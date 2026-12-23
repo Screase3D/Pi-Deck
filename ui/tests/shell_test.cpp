@@ -11,6 +11,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QSignalSpy>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -434,13 +435,31 @@ private Q_SLOTS:
 
     void switchingOffAsksFirst()
     {
-        QMetaObject::invokeMethod(item("quickMenu"), "confirmRequested", Q_ARG(QString, u"?"_s), Q_ARG(QString, u"?"_s),
-                                  Q_ARG(QString, u"!"_s), Q_ARG(QVariant, QVariant()));
-        auto *box = item("confirm");
-        QTRY_VERIFY(box->property("shown").toBool());
-        // "Cancel" comes first, so Enter alone does no harm.
+        auto *menu = item("powerMenu");
+        QSignalSpy refused(Session::create(nullptr, nullptr), &Session::failed);
+        QMetaObject::invokeMethod(item("quickMenu"), "powerRequested");
+        QTRY_VERIFY(menu->property("shown").toBool());
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!menu->property("shown").toBool());
+        QCOMPARE(refused.size(), 0);
+        QMetaObject::invokeMethod(item("quickMenu"), "powerRequested");
+        QTRY_VERIFY(menu->property("shown").toBool());
         key(Qt::Key_Return);
-        QTRY_VERIFY(!box->property("shown").toBool());
+        // The simulation does not switch anything off.
+        QTRY_COMPARE(refused.size(), 1);
+        QVERIFY(!menu->property("shown").toBool());
+    }
+
+    void everySettingHasItsPlace()
+    {
+        open("settings");
+        const auto groups = page()->property("groups").toList();
+        QVERIFY(groups.size() >= 8);
+        for (const auto &group : groups) {
+            page()->setProperty("group", group.toMap().value(u"id"_s));
+            QTest::qWait(60);
+            QVERIFY(focusOnPage() || !focus() || focus()->activeFocusOnTab());
+        }
     }
 };
 

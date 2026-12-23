@@ -36,6 +36,9 @@ Q_SIGNALS:
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
+    /// As if somebody had touched the screen.
+    Q_INVOKABLE void wake();
+
 private:
     explicit Idle(QObject *parent);
     void setAsleep(bool asleep);

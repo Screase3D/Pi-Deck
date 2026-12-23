@@ -37,6 +37,66 @@ pub enum News {
     Asked { id: u32, ok: bool },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Side {
+    Left,
+    Right,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Place {
+    Top,
+    Middle,
+    Bottom,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Way {
+    Tap,
+    /// Away from the edge, so that a hand at the edge does nothing.
+    Swipe,
+}
+
+/// The handle that leads back to the interface.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Grip {
+    pub shown: bool,
+    pub side: Side,
+    pub place: Place,
+    /// Size of the area that can be touched. The visible bar is smaller.
+    pub width: u32,
+    pub height: u32,
+    pub way: Way,
+}
+
+impl Default for Grip {
+    fn default() -> Self {
+        Self {
+            shown: true,
+            side: Side::Right,
+            place: Place::Middle,
+            width: 20,
+            height: 150,
+            way: Way::Tap,
+        }
+    }
+}
+
+impl Grip {
+    /// Never so small that it cannot be hit, never half of the screen.
+    pub fn sane(self) -> Self {
+        Self {
+            width: self.width.clamp(8, 80),
+            height: self.height.clamp(60, 2000),
+            ..self
+        }
+    }
+}
+
 /// From the interface.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -45,8 +105,10 @@ pub enum Order {
     Close(u32),
     /// Brings the interface to the front.
     Home,
-    /// Whether there may be a handle at the edge.
-    Handle(bool),
+    /// How the handle at the edge looks and reacts.
+    Handle(Grip),
+    /// Switches the screen on or off. The next input switches it on again.
+    Screen(bool),
     /// Colours the handle, because the deck is hot or gets too little power.
     Alarm(bool),
     Password {
@@ -86,6 +148,9 @@ mod tests {
             r#"{"activate":3}"#,
             r#""home""#,
             r#"{"password":{"id":1,"text":"x"}}"#,
+            r#"{"handle":{"shown":false}}"#,
+            r#"{"handle":{"side":"left","place":"top","width":34,"height":300,"way":"swipe"}}"#,
+            r#"{"screen":false}"#,
         ] {
             assert!(serde_json::from_str::<Order>(text).is_ok(), "{text}");
         }

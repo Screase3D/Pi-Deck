@@ -26,6 +26,9 @@
     <keybind key="XF86HomePage">
       <action name="Execute" command="pideck-session home"/>
     </keybind>
+    <keybind key="XF86PowerOff" onRelease="yes">
+      <action name="Execute" command="pideck-session power"/>
+    </keybind>
     <keybind key="A-Tab"><action name="NextWindow"/></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>
     <keybind key="XF86AudioRaiseVolume">

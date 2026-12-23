@@ -1664,6 +1664,37 @@
     </message>
 </context>
 <context>
+    <name>PowerMenu</name>
+    <message>
+        <source>Switch off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Neu starten</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <translation>Abmelden</translation>
+    </message>
+    <message>
+        <source>Screen off</source>
+        <translation>Bildschirm aus</translation>
+    </message>
+    <message>
+        <source>What shall the deck do?</source>
+        <translation>Was soll das Deck tun?</translation>
+    </message>
+    <message>
+        <source>Open programs are closed. Pressing the button again switches off.</source>
+        <translation>Offene Programme werden beendet. Drückst du den Taster noch einmal, geht das Deck aus.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
     <name>PowerPage</name>
     <message>
         <source>Choose</source>
@@ -1819,30 +1850,6 @@
         <translation>Zum Desktop</translation>
     </message>
     <message>
-        <source>Restart</source>
-        <translation>Neu starten</translation>
-    </message>
-    <message>
-        <source>Restart the deck?</source>
-        <translation>Deck neu starten?</translation>
-    </message>
-    <message>
-        <source>Open programs are closed.</source>
-        <translation>Offene Programme werden beendet.</translation>
-    </message>
-    <message>
-        <source>Switch off</source>
-        <translation>Ausschalten</translation>
-    </message>
-    <message>
-        <source>Switch off the deck?</source>
-        <translation>Deck ausschalten?</translation>
-    </message>
-    <message>
-        <source>Open programs are closed. Wait until the screen is dark before you unplug it.</source>
-        <translation>Offene Programme werden beendet. Zieh das Kabel erst, wenn der Bildschirm dunkel ist.</translation>
-    </message>
-    <message>
         <source>Close menu</source>
         <translation>Menü schließen</translation>
     </message>
@@ -1895,16 +1902,12 @@
         <translation>Zur Startseite</translation>
     </message>
     <message>
-        <source>Log out</source>
-        <translation>Abmelden</translation>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
     </message>
     <message>
-        <source>Log out?</source>
-        <translation>Abmelden?</translation>
-    </message>
-    <message>
-        <source>Open programs are closed. On the login screen you can choose the desktop.</source>
-        <translation>Offene Programme werden beendet. Auf dem Anmeldebildschirm kannst du den Desktop wählen.</translation>
+        <source>Power</source>
+        <translation>Ein/Aus</translation>
     </message>
 </context>
 <context>
@@ -2098,14 +2101,6 @@
     <message>
         <source>Comes back as soon as you move it</source>
         <translation>Kommt zurück, sobald du ihn bewegst</translation>
-    </message>
-    <message>
-        <source>Quick menu from the edge</source>
-        <translation>Schnellmenü vom Rand</translation>
-    </message>
-    <message>
-        <source>Swipe in from the right</source>
-        <translation>Von rechts hereinwischen</translation>
     </message>
     <message>
         <source>Quick menu</source>
@@ -2328,10 +2323,6 @@
         <translation>Griff über anderen Programmen</translation>
     </message>
     <message>
-        <source>A touch at the right edge opens the quick menu</source>
-        <translation>Eine Berührung am rechten Rand öffnet das Schnellmenü</translation>
-    </message>
-    <message>
         <source>Pin</source>
         <translation>Anheften</translation>
     </message>
@@ -2470,6 +2461,114 @@
     <message>
         <source>After logging in, on top of the desktop</source>
         <translation>Nach der Anmeldung, über dem Desktop</translation>
+    </message>
+    <message>
+        <source>Edge and button</source>
+        <translation>Rand und Taster</translation>
+    </message>
+    <message>
+        <source>Leads from every program to the quick menu</source>
+        <translation>Führt aus jedem Programm zum Schnellmenü</translation>
+    </message>
+    <message>
+        <source>The handle reacts to</source>
+        <translation>Der Griff reagiert auf</translation>
+    </message>
+    <message>
+        <source>Swiping helps against touches by accident</source>
+        <translation>Wischen hilft gegen versehentliche Berührungen</translation>
+    </message>
+    <message>
+        <source>Tapping</source>
+        <translation>Tippen</translation>
+    </message>
+    <message>
+        <source>Swiping</source>
+        <translation>Wischen</translation>
+    </message>
+    <message>
+        <source>Depth of the area</source>
+        <translation>Breite der Fläche</translation>
+    </message>
+    <message>
+        <source>So far from the edge a touch counts</source>
+        <translation>So weit vom Rand zählt eine Berührung</translation>
+    </message>
+    <message>
+        <source>Slim</source>
+        <translation>Schmal</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Wide</source>
+        <translation>Breit</translation>
+    </message>
+    <message>
+        <source>Very wide</source>
+        <translation>Sehr breit</translation>
+    </message>
+    <message>
+        <source>Length of the area</source>
+        <translation>Länge der Fläche</translation>
+    </message>
+    <message>
+        <source>Short</source>
+        <translation>Kurz</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>Lang</translation>
+    </message>
+    <message>
+        <source>Whole edge</source>
+        <translation>Ganzer Rand</translation>
+    </message>
+    <message>
+        <source>Height</source>
+        <translation>Höhe</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Seite</translation>
+    </message>
+    <message>
+        <source>The quick menu comes from there too</source>
+        <translation>Von dort kommt auch das Schnellmenü</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
+    </message>
+    <message>
+        <source>Swipe inside Pi-Deck</source>
+        <translation>Wischen in Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Pulls the quick menu in from the whole edge</source>
+        <translation>Zieht das Schnellmenü am ganzen Rand herein</translation>
+    </message>
+    <message>
+        <source>Power button</source>
+        <translation>Power-Taster</translation>
+    </message>
+    <message>
+        <source>Held for a long time it always switches off</source>
+        <translation>Lange gedrückt schaltet er immer aus</translation>
+    </message>
+    <message>
+        <source>Switch off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <source>Screen off</source>
+        <translation>Bildschirm aus</translation>
     </message>
 </context>
 <context>

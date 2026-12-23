@@ -7,8 +7,8 @@ Item {
 
     signal closed
     signal homeRequested
+    signal powerRequested
     signal openRequested(string id)
-    signal confirmRequested(string title, string text, string action, var callback)
     readonly property var presets: Daemon.settings.presets ?? {}
     readonly property var fan: Daemon.settings.config?.fan ?? {}
 
@@ -19,6 +19,9 @@ Item {
     // The window the user came from. Closing the menu leads back there.
     property int origin: 0
     readonly property bool switching: Desk.windows.length > 0
+    readonly property bool leftSide: Prefs.edgeSide === "left"
+    // Distances away from the edge count.
+    readonly property int inwards: leftSide ? 1 : -1
 
     function open(): void {
         if (!shown) {
@@ -72,13 +75,18 @@ Item {
 
     // What is open, only known when there is no desktop below.
     Item {
-        anchors { left: parent.left; leftMargin: Theme.margin; right: sheet.left; rightMargin: Theme.margin; top: parent.top; topMargin: 26; bottom: parent.bottom; bottomMargin: 26 }
+        x: menu.leftSide ? sheet.width + 12 + Theme.margin : Theme.margin
+        width: parent.width - sheet.width - 12 - 2 * Theme.margin
+        anchors { top: parent.top; topMargin: 26; bottom: parent.bottom; bottomMargin: 26 }
         visible: menu.switching
         opacity: menu.progress
-        transform: Translate { x: (menu.progress - 1) * 40 }
+        transform: Translate { x: (1 - menu.progress) * 40 * menu.inwards }
         Heading { id: openTitle; text: qsTr("Open"); font.pixelSize: 22 }
         ListView {
-            anchors { left: parent.left; right: parent.right; margins: -6; top: openTitle.bottom; topMargin: 8; bottom: home.top; bottomMargin: 12 }
+            anchors { left: parent.left; right: parent.right; margins: -6; top: openTitle.bottom; topMargin: 8 }
+            // No higher than needed, a touch below closes the menu.
+            height: Math.min(contentHeight + 12, home.y - y - 12)
+            interactive: contentHeight + 12 > height
             leftMargin: 6
             rightMargin: 6
             topMargin: 6
@@ -90,6 +98,8 @@ Item {
             model: Desk.windows
             delegate: WindowCard {
                 required property var modelData
+                // A finger would reach the area that closes the menu as well.
+                MouseArea { anchors.fill: parent; z: -1 }
                 width: ListView.view.width - 12
                 window: modelData
                 onChosen: menu.show(modelData.id)
@@ -102,6 +112,7 @@ Item {
         }
         DeckButton {
             id: home
+            MouseArea { anchors.fill: parent; z: -1 }
             anchors { left: parent.left; bottom: parent.bottom }
             height: 52
             text: qsTr("To the start page")
@@ -115,7 +126,7 @@ Item {
     Panel {
         id: sheet
         anchors { top: parent.top; bottom: parent.bottom; margins: 12 }
-        x: parent.width - (width + 12) * menu.progress
+        x: menu.leftSide ? (width + 12) * menu.progress - width : parent.width - (width + 12) * menu.progress
         width: 360
         MouseArea { anchors.fill: parent }
         DragHandler {
@@ -128,10 +139,10 @@ Item {
                     begun = menu.progress;
                     menu.held = true;
                 } else {
-                    menu.release(-centroid.velocity.x);
+                    menu.release(centroid.velocity.x * menu.inwards);
                 }
             }
-            onActiveTranslationChanged: if (active) menu.progress = Math.max(0, Math.min(1, begun - activeTranslation.x / sheet.width))
+            onActiveTranslationChanged: if (active) menu.progress = Math.max(0, Math.min(1, begun + activeTranslation.x * menu.inwards / sheet.width))
         }
 
         Item {
@@ -218,15 +229,9 @@ Item {
             DeckButton {
                 width: parent.width
                 height: 52
-                text: Desk.alone ? qsTr("Log out") : qsTr("To the desktop")
-                onClicked: {
-                    if (!Desk.alone) {
-                        Session.quit();
-                        return;
-                    }
-                    menu.leave();
-                    menu.confirmRequested(qsTr("Log out?"), qsTr("Open programs are closed. On the login screen you can choose the desktop."), qsTr("Log out"), () => Desk.logOut());
-                }
+                visible: !Desk.alone
+                text: qsTr("To the desktop")
+                onClicked: Session.quit()
             }
             Row {
                 width: parent.width
@@ -234,19 +239,22 @@ Item {
                 DeckButton {
                     width: (parent.width - 8) / 2
                     height: 52
-                    text: qsTr("Restart")
+                    icon: "settings"
+                    text: qsTr("Settings")
                     onClicked: {
                         menu.leave();
-                        menu.confirmRequested(qsTr("Restart the deck?"), qsTr("Open programs are closed."), qsTr("Restart"), () => Session.reboot());
+                        menu.openRequested("settings");
                     }
                 }
                 DeckButton {
+                    objectName: "powerButton"
                     width: (parent.width - 8) / 2
                     height: 52
-                    text: qsTr("Switch off")
+                    icon: "power"
+                    text: qsTr("Power")
                     onClicked: {
                         menu.leave();
-                        menu.confirmRequested(qsTr("Switch off the deck?"), qsTr("Open programs are closed. Wait until the screen is dark before you unplug it."), qsTr("Switch off"), () => Session.powerOff());
+                        menu.powerRequested();
                     }
                 }
             }

@@ -27,8 +27,9 @@ class Desk : public QObject
     Q_PROPERTY(QVariantList windows READ windows NOTIFY windowsChanged)
     /// `id`, `message`, `user` and `again` while somebody needs a password.
     Q_PROPERTY(QVariantMap question READ question NOTIFY questionChanged)
-    /// A handle at the edge leads back from other programs.
-    Q_PROPERTY(bool handle READ handle WRITE setHandle NOTIFY handleChanged)
+    /// The handle at the edge that leads back from other programs, see `Grip`
+    /// in crates/pideck-session/src/link.rs.
+    Q_PROPERTY(QVariantMap grip READ grip WRITE setGrip NOTIFY gripChanged)
     /// The handle turns red.
     Q_PROPERTY(bool alarm READ alarm WRITE setAlarm NOTIFY alarmChanged)
 
@@ -39,8 +40,8 @@ public:
     bool alone() const { return isAlone(); }
     QVariantList windows() const { return m_windows; }
     QVariantMap question() const { return m_question; }
-    bool handle() const { return m_handle; }
-    void setHandle(bool wanted);
+    QVariantMap grip() const { return m_grip; }
+    void setGrip(const QVariantMap &grip);
     bool alarm() const { return m_alarm; }
     void setAlarm(bool alarm);
 
@@ -54,18 +55,27 @@ public:
     Q_INVOKABLE void refuse();
     /// Ends the session, back to the login screen.
     Q_INVOKABLE void logOut();
+    /// The next input switches it on again.
+    Q_INVOKABLE void screenOff();
+    /// Back to the program that was in front before Pi-Deck came up by itself.
+    Q_INVOKABLE void goBack();
+    /// Forgets that program.
+    Q_INVOKABLE void stay();
 
 public Q_SLOTS:
     /// Called over D-Bus by the key that leads home.
     Q_SCRIPTABLE void Home();
+    /// The power button.
+    Q_SCRIPTABLE void Power();
 
 Q_SIGNALS:
     void windowsChanged();
     void questionChanged();
-    void handleChanged();
+    void gripChanged();
     void alarmChanged();
     /// The key was pressed while the interface was already in front.
     void homePressed();
+    void powerPressed();
     /// The handle was touched, the interface comes to the front.
     void handleTouched();
     /// A program has opened its first window.
@@ -77,6 +87,7 @@ private:
     void send(const QJsonValue &order);
     void read();
     void take(const QJsonObject &news);
+    void comeUp();
     void takeWindows(const QJsonArray &windows);
 
     QProcess m_helper;
@@ -88,8 +99,8 @@ private:
     QString m_expected;
     QTimer m_patience;
     bool m_front = true;
-    /// The window a question has interrupted.
+    /// The window Pi-Deck has interrupted.
     int m_interrupted = 0;
-    bool m_handle = true;
+    QVariantMap m_grip;
     bool m_alarm = false;
 };

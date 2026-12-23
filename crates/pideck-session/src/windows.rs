@@ -11,6 +11,7 @@ use wayland_client::globals::{GlobalListContents, registry_queue_init};
 use wayland_client::protocol::{
     wl_buffer::WlBuffer,
     wl_compositor::WlCompositor,
+    wl_output::WlOutput,
     wl_pointer::{self, WlPointer},
     wl_registry::WlRegistry,
     wl_seat::{self, WlSeat},
@@ -22,6 +23,10 @@ use wayland_client::protocol::{
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop, event_created_child,
 };
+use wayland_protocols::ext::idle_notify::v1::client::{
+    ext_idle_notification_v1::{self, ExtIdleNotificationV1},
+    ext_idle_notifier_v1::ExtIdleNotifierV1,
+};
 use wayland_protocols_wlr::foreign_toplevel::v1::client::{
     zwlr_foreign_toplevel_handle_v1::{self as toplevel, ZwlrForeignToplevelHandleV1},
     zwlr_foreign_toplevel_manager_v1::{self as manager, ZwlrForeignToplevelManagerV1},
@@ -32,14 +37,19 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
         self as layer_surface, Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1,
     },
 };
+use wayland_protocols_wlr::output_power_management::v1::client::{
+    zwlr_output_power_manager_v1::ZwlrOutputPowerManagerV1,
+    zwlr_output_power_v1::{Mode, ZwlrOutputPowerV1},
+};
 
-use crate::link::{News, Window, tell};
+use crate::link::{Grip, News, Place, Side, Way, Window, tell};
 
 /// The interface itself.
 const OWN: &str = "io.github.screase3d.PiDeck";
-/// Size of the area that can be touched. The visible bar is smaller.
-const WIDTH: u32 = 20;
-const HEIGHT: u32 = 150;
+/// So far a finger has to move for a swipe.
+const SWIPE: f64 = 36.0;
+/// Without input for this long, the next one counts as waking up.
+const PAUSE: u32 = 400;
 
 struct Known {
     handle: ZwlrForeignToplevelHandleV1,
@@ -64,7 +74,16 @@ pub struct State {
     last: u32,
     told: Option<(Vec<Window>, bool)>,
     handle: Option<Handle>,
-    handle_wanted: bool,
+    grip: Grip,
+    /// Where a touch on the handle has begun.
+    begun: Option<f64>,
+    pointer_x: f64,
+    output: Option<WlOutput>,
+    power: Option<ZwlrOutputPowerManagerV1>,
+    power_control: Option<ZwlrOutputPowerV1>,
+    idle: Option<ExtIdleNotifierV1>,
+    /// Only while the screen is off.
+    wake: Option<ExtIdleNotificationV1>,
     alarm: bool,
 }
 
@@ -93,7 +112,14 @@ impl Screen {
             last: 0,
             told: None,
             handle: None,
-            handle_wanted: true,
+            grip: Grip::default(),
+            begun: None,
+            pointer_x: 0.0,
+            output: globals.bind(&q, 1..=4, ()).ok(),
+            power: globals.bind(&q, 1..=1, ()).ok(),
+            power_control: None,
+            idle: globals.bind(&q, 1..=1, ()).ok(),
+            wake: None,
             alarm: false,
         };
         queue.roundtrip(&mut state)?;
@@ -126,8 +152,66 @@ impl State {
         }
     }
 
-    pub fn want_handle(&mut self, wanted: bool) {
-        self.handle_wanted = wanted;
+    pub fn set_grip(&mut self, grip: Grip, q: &QueueHandle<Self>) {
+        let grip = grip.sane();
+        if grip != self.grip {
+            self.grip = grip;
+            self.drop_handle();
+            self.settle(q);
+        }
+    }
+
+    fn drop_handle(&mut self) {
+        self.begun = None;
+        if let Some(handle) = self.handle.take() {
+            handle.layer.destroy();
+            handle.surface.destroy();
+        }
+    }
+
+    /// Off only works if something can switch it on again.
+    pub fn switch_screen(&mut self, on: bool, q: &QueueHandle<Self>) {
+        let (Some(power), Some(idle), Some(output)) = (&self.power, &self.idle, &self.output)
+        else {
+            return;
+        };
+        let control = self
+            .power_control
+            .get_or_insert_with(|| power.get_output_power(output, q, ()));
+        control.set_mode(if on { Mode::On } else { Mode::Off });
+        if let Some(wake) = self.wake.take() {
+            wake.destroy();
+        }
+        if !on {
+            self.wake = Some(idle.get_idle_notification(PAUSE, &self.seat, q, ()));
+        }
+    }
+
+    fn touched(&mut self) {
+        tell(&News::Handle);
+        self.home();
+    }
+
+    fn press(&mut self, x: f64) {
+        self.begun = Some(x);
+    }
+
+    fn drag(&mut self, x: f64) {
+        let Some(begun) = self.begun else { return };
+        let away = match self.grip.side {
+            Side::Right => begun - x,
+            Side::Left => x - begun,
+        };
+        if self.grip.way == Way::Swipe && away > SWIPE {
+            self.begun = None;
+            self.touched();
+        }
+    }
+
+    fn release(&mut self) {
+        if self.begun.take().is_some() && self.grip.way == Way::Tap {
+            self.touched();
+        }
     }
 
     pub fn set_alarm(&mut self, alarm: bool, q: &QueueHandle<Self>) {
@@ -150,13 +234,10 @@ impl State {
             .iter()
             .any(|k| k.window.app == OWN && k.window.active);
         let covered = !front && !others.is_empty();
-        if covered && self.handle_wanted {
-            if self.handle.is_none() {
-                self.show_handle(q);
-            }
-        } else if let Some(handle) = self.handle.take() {
-            handle.layer.destroy();
-            handle.surface.destroy();
+        if !covered || !self.grip.shown {
+            self.drop_handle();
+        } else if self.handle.is_none() {
+            self.show_handle(q);
         }
         let now = (others, front);
         if self.told.as_ref() != Some(&now) {
@@ -179,8 +260,16 @@ impl State {
             q,
             (),
         );
-        layer.set_size(WIDTH, HEIGHT);
-        layer.set_anchor(Anchor::Right);
+        let side = match self.grip.side {
+            Side::Left => Anchor::Left,
+            Side::Right => Anchor::Right,
+        };
+        layer.set_size(self.grip.width, self.grip.height);
+        layer.set_anchor(match self.grip.place {
+            Place::Top => side | Anchor::Top,
+            Place::Middle => side,
+            Place::Bottom => side | Anchor::Bottom,
+        });
         layer.set_exclusive_zone(-1);
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
         surface.commit();
@@ -195,19 +284,17 @@ impl State {
         let Some(handle) = self.handle.as_ref().filter(|h| h.ready) else {
             return;
         };
-        match picture(self.alarm).map(|file| {
-            let size = (WIDTH * HEIGHT * 4) as i32;
-            let pool = self.shm.create_pool(file.as_fd(), size, q, ());
-            let (w, h) = (WIDTH as i32, HEIGHT as i32);
+        let (width, height) = (self.grip.width, self.grip.height);
+        let (w, h) = (width as i32, height as i32);
+        match picture(width, height, self.grip.side, self.alarm).map(|file| {
+            let pool = self.shm.create_pool(file.as_fd(), w * h * 4, q, ());
             let buffer = pool.create_buffer(0, w, h, w * 4, wl_shm::Format::Argb8888, q, ());
             pool.destroy();
             buffer
         }) {
             Ok(buffer) => {
                 handle.surface.attach(Some(&buffer), 0, 0);
-                handle
-                    .surface
-                    .damage_buffer(0, 0, WIDTH as i32, HEIGHT as i32);
+                handle.surface.damage_buffer(0, 0, w, h);
                 handle.surface.commit();
             }
             Err(e) => eprintln!("no handle: {e:#}"),
@@ -216,18 +303,24 @@ impl State {
 }
 
 /// A slim rounded bar, half transparent. Red if something is wrong.
-fn picture(alarm: bool) -> Result<File> {
+fn picture(width: u32, height: u32, side: Side, alarm: bool) -> Result<File> {
     let (r, g, b, strength) = if alarm {
         (229.0, 67.0, 45.0, 0.95)
     } else {
         (250.0, 249.0, 245.0, 0.42)
     };
     let radius = 2.5f32;
-    let (x0, x1) = (WIDTH as f32 - 8.0, WIDTH as f32 - 3.0);
-    let (y0, y1) = (18.0, HEIGHT as f32 - 18.0);
-    let mut pixels = Vec::with_capacity((WIDTH * HEIGHT * 4) as usize);
-    for y in 0..HEIGHT {
-        for x in 0..WIDTH {
+    let (x0, x1) = match side {
+        Side::Right => (width as f32 - 8.0, width as f32 - 3.0),
+        Side::Left => (3.0, 8.0),
+    };
+    // A long area does not need a long bar.
+    let bar = (height as f32 - 36.0).clamp(24.0, 170.0);
+    let y0 = (height as f32 - bar) / 2.0;
+    let y1 = y0 + bar;
+    let mut pixels = Vec::with_capacity((width * height * 4) as usize);
+    for y in 0..height {
+        for x in 0..width {
             let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
             // Distance to the line in the middle of the bar.
             let dx = px - f32::midpoint(x0, x1);
@@ -364,13 +457,20 @@ impl Dispatch<WlPointer, ()> for State {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_pointer::Event::Button {
-            state: WEnum::Value(wl_pointer::ButtonState::Pressed),
-            ..
-        } = event
-        {
-            tell(&News::Handle);
-            state.home();
+        match event {
+            wl_pointer::Event::Enter { surface_x, .. } => state.pointer_x = surface_x,
+            wl_pointer::Event::Motion { surface_x, .. } => {
+                state.pointer_x = surface_x;
+                state.drag(surface_x);
+            }
+            wl_pointer::Event::Button {
+                state: WEnum::Value(pressed),
+                ..
+            } => match pressed {
+                wl_pointer::ButtonState::Pressed => state.press(state.pointer_x),
+                _ => state.release(),
+            },
+            _ => {}
         }
     }
 }
@@ -384,9 +484,27 @@ impl Dispatch<WlTouch, ()> for State {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_touch::Event::Down { .. } = event {
-            tell(&News::Handle);
-            state.home();
+        match event {
+            wl_touch::Event::Down { x, .. } => state.press(x),
+            wl_touch::Event::Motion { x, .. } => state.drag(x),
+            wl_touch::Event::Up { .. } => state.release(),
+            wl_touch::Event::Cancel => state.begun = None,
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<ExtIdleNotificationV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &ExtIdleNotificationV1,
+        event: ext_idle_notification_v1::Event,
+        (): &(),
+        _: &Connection,
+        q: &QueueHandle<Self>,
+    ) {
+        if let ext_idle_notification_v1::Event::Resumed = event {
+            state.switch_screen(true, q);
         }
     }
 }
@@ -417,6 +535,10 @@ impl Dispatch<WlBuffer, ()> for State {
     }
 }
 
+delegate_noop!(State: ignore WlOutput);
+delegate_noop!(State: ignore ZwlrOutputPowerManagerV1);
+delegate_noop!(State: ignore ZwlrOutputPowerV1);
+delegate_noop!(State: ignore ExtIdleNotifierV1);
 delegate_noop!(State: ignore WlCompositor);
 delegate_noop!(State: ignore WlSurface);
 delegate_noop!(State: ignore WlShm);
@@ -430,14 +552,16 @@ mod tests {
 
     #[test]
     fn the_handle_is_a_bar_at_the_edge() {
-        let mut file = picture(false).unwrap();
-        file.rewind().unwrap();
-        let mut pixels = Vec::new();
-        file.read_to_end(&mut pixels).unwrap();
-        assert_eq!(pixels.len(), (WIDTH * HEIGHT * 4) as usize);
-        let alpha = |x: u32, y: u32| pixels[((y * WIDTH + x) * 4 + 3) as usize];
-        assert_eq!(alpha(0, HEIGHT / 2), 0);
-        assert!(alpha(WIDTH - 6, HEIGHT / 2) > 90);
-        assert_eq!(alpha(WIDTH - 6, 2), 0);
+        for (side, inside, outside) in [(Side::Right, 28, 0), (Side::Left, 5, 33)] {
+            let mut file = picture(34, 300, side, false).unwrap();
+            file.rewind().unwrap();
+            let mut pixels = Vec::new();
+            file.read_to_end(&mut pixels).unwrap();
+            assert_eq!(pixels.len(), 34 * 300 * 4);
+            let alpha = |x: usize, y: usize| pixels[(y * 34 + x) * 4 + 3];
+            assert_eq!(alpha(outside, 150), 0);
+            assert!(alpha(inside, 150) > 90);
+            assert_eq!(alpha(inside, 2), 0);
+        }
     }
 }

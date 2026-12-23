@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""A stand-in for the helper of the session: two programs are open. Orders
+from the interface go to the file $PIDECK_ORDERS."""
+
+import json
+import os
+import sys
+
+windows = [
+    {"id": 1, "app": "Alpha", "title": "Alpha", "active": False},
+    {"id": 2, "app": "Beta", "title": "Beta", "active": True},
+]
+
+
+def tell(news):
+    print(json.dumps(news), flush=True)
+
+
+def show():
+    tell({"windows": windows})
+    tell({"front": not any(w["active"] for w in windows)})
+
+
+if sys.argv[1:] != ["helper"]:
+    sys.exit("only the helper is here")
+show()
+log = open(os.environ.get("PIDECK_ORDERS", os.devnull), "a")
+for line in sys.stdin:
+    order = json.loads(line)
+    print(json.dumps(order), file=log, flush=True)
+    kind, value = (order, None) if isinstance(order, str) else next(iter(order.items()))
+    if kind in ("home", "activate"):
+        for window in windows:
+            window["active"] = window["id"] == value
+        show()
+    elif kind == "close":
+        windows = [w for w in windows if w["id"] != value]
+        show()

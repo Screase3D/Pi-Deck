@@ -5,6 +5,8 @@ Rectangle {
     id: button
 
     property string text
+    // Name of an icon in front of the text.
+    property string icon
     property bool primary: false
     property bool danger: false
     // Marks the chosen one of a group.
@@ -14,7 +16,9 @@ Rectangle {
     readonly property bool filled: primary || selected
     signal clicked
 
-    implicitWidth: label.implicitWidth + 2 * padding
+    readonly property color tone: filled ? Theme.accentText : danger ? Theme.errorText : Theme.text
+    readonly property int iconSpace: icon ? glyph.width + (text ? 9 : 0) : 0
+    implicitWidth: label.implicitWidth + iconSpace + 2 * padding
     implicitHeight: Theme.touch
     radius: Theme.buttonRadius
     color: filled ? Theme.accent : Theme.raised
@@ -41,13 +45,22 @@ Rectangle {
         }
     }
 
+    Glyph {
+        id: glyph
+        anchors.verticalCenter: parent.verticalCenter
+        x: (parent.width - label.width - button.iconSpace) / 2
+        visible: button.icon !== ""
+        name: button.icon
+        tone: button.tone
+        size: button.text ? 20 : 24
+    }
     DeckText {
         id: label
-        anchors.centerIn: parent
-        width: Math.min(implicitWidth, parent.width - 12)
+        anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: button.iconSpace / 2 }
+        width: Math.min(implicitWidth, parent.width - 12 - button.iconSpace)
         horizontalAlignment: Text.AlignHCenter
         text: button.text
-        color: button.filled ? Theme.accentText : button.danger ? Theme.errorText : Theme.text
+        color: button.tone
         font.family: button.primary ? Theme.display : Theme.body
         font.weight: button.primary ? Font.Bold : Font.DemiBold
         font.pixelSize: button.fontSize

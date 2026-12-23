@@ -9,6 +9,7 @@ mod agent;
 mod helper;
 mod keyboard;
 mod link;
+mod power;
 mod windows;
 
 use std::os::unix::process::CommandExt;
@@ -22,6 +23,8 @@ const CONFIG: &str = "/usr/share/pideck/session";
 /// A program that ends this quickly this often will not get better.
 const BRIEF: Duration = Duration::from_secs(20);
 const ATTEMPTS: u32 = 4;
+/// The interface wants to be started again, for example after an update.
+const AGAIN: i32 = 75;
 
 fn main() -> ExitCode {
     let task = std::env::args().nth(1);
@@ -29,7 +32,8 @@ fn main() -> ExitCode {
         None => start(),
         Some("inside") => inside(),
         Some("helper") => helper::run(),
-        Some("home") => home(),
+        Some("home") => call("Home"),
+        Some("power") => power::pressed(),
         Some("--version") => {
             println!("pideck-session {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -105,6 +109,10 @@ fn inside() -> Result<()> {
             .status();
         match end {
             Ok(status) if status.success() => break Ok(()),
+            Ok(status) if status.code() == Some(AGAIN) => {
+                brief = 0;
+                continue;
+            }
             Ok(status) => eprintln!("pideck-shell ended: {status}"),
             Err(e) => break Err(anyhow::anyhow!("pideck-shell: {e}")),
         }
@@ -127,14 +135,14 @@ fn inside() -> Result<()> {
     result
 }
 
-/// Asks the interface to come to the front. Bound to a key in `rc.xml`.
-fn home() -> Result<()> {
+/// Tells the interface about a key. They are bound in `rc.xml`.
+fn call(method: &str) -> Result<()> {
     let bus = zbus::blocking::Connection::session().context("session bus")?;
     bus.call_method(
         Some("io.github.screase3d.PiDeck.Shell"),
         "/io/github/screase3d/PiDeck/Shell",
         Some("io.github.screase3d.PiDeck.Shell"),
-        "Home",
+        method,
         &(),
     )
     .context("the interface does not answer")?;

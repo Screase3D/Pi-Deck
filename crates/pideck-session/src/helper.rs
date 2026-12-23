@@ -9,6 +9,7 @@ use wayland_client::backend::WaylandError;
 
 use crate::agent::{self, Desk};
 use crate::link::Order;
+use crate::power;
 use crate::windows::Screen;
 
 pub fn run() -> Result<()> {
@@ -17,6 +18,9 @@ pub fn run() -> Result<()> {
     // still works.
     let _agent = agent::register(desk.clone())
         .map_err(|e| eprintln!("no passwords: {e:#}"))
+        .ok();
+    let _power_key = power::keep_the_key()
+        .map_err(|e| eprintln!("the power button switches off at once: {e:#}"))
         .ok();
     let mut screen = Screen::open()?;
     let q = screen.queue.handle();
@@ -83,10 +87,8 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) {
         Order::Activate(id) => state.activate(id),
         Order::Close(id) => state.close(id),
         Order::Home => state.home(),
-        Order::Handle(wanted) => {
-            state.want_handle(wanted);
-            state.settle(&q);
-        }
+        Order::Handle(grip) => state.set_grip(grip, &q),
+        Order::Screen(on) => state.switch_screen(on, &q),
         Order::Alarm(alarm) => state.set_alarm(alarm, &q),
         Order::Password { id, text } => desk.answer(id, Some(text)),
         Order::Cancel(id) => desk.answer(id, None),
