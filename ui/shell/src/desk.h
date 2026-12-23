@@ -32,6 +32,20 @@ class Desk : public QObject
     Q_PROPERTY(QVariantMap grip READ grip WRITE setGrip NOTIFY gripChanged)
     /// The handle turns red.
     Q_PROPERTY(bool alarm READ alarm WRITE setAlarm NOTIFY alarmChanged)
+    /// `accent` and `quiet` for everything that lies on top of programs.
+    Q_PROPERTY(QVariantMap look READ look WRITE setLook NOTIFY lookChanged)
+    /// Readings on top of programs: `corner` and `readings` with `text` and
+    /// `tone`. Empty to take them away.
+    Q_PROPERTY(QVariantMap values READ values WRITE setValues NOTIFY valuesChanged)
+    /// Colour temperature of the screen in Kelvin, 0 for its own.
+    Q_PROPERTY(int warmth READ warmth WRITE setWarmth NOTIFY warmthChanged)
+    /// The keyboard on the screen.
+    Q_PROPERTY(bool keyboard READ keyboard WRITE setKeyboard NOTIFY keyboardChanged)
+    /// Messages of programs, the newest first. Maps with `id`, `app`,
+    /// `program`, `title`, `text`, `critical` and `time`.
+    Q_PROPERTY(QVariantList notices READ notices NOTIFY noticesChanged)
+    /// How many of them the user has not seen yet.
+    Q_PROPERTY(int unread READ unread NOTIFY noticesChanged)
 
 public:
     static Desk *create(QQmlEngine *, QJSEngine *);
@@ -44,6 +58,16 @@ public:
     void setGrip(const QVariantMap &grip);
     bool alarm() const { return m_alarm; }
     void setAlarm(bool alarm);
+    QVariantMap look() const { return m_look; }
+    void setLook(const QVariantMap &look);
+    QVariantMap values() const { return m_values; }
+    void setValues(const QVariantMap &values);
+    int warmth() const { return m_warmth; }
+    void setWarmth(int kelvin);
+    bool keyboard() const { return m_keyboard; }
+    void setKeyboard(bool shown);
+    QVariantList notices() const { return m_notices; }
+    int unread() const { return m_unread; }
 
     Q_INVOKABLE void activate(int window);
     /// Brings the window of a program back that is already open.
@@ -55,6 +79,13 @@ public:
     Q_INVOKABLE void refuse();
     /// Ends the session, back to the login screen.
     Q_INVOKABLE void logOut();
+    /// Shows a bar for a moment.
+    Q_INVOKABLE void showLevel(const QString &icon, qreal value, const QString &text);
+    /// Saves a picture of the screen, the answer is `pictureTaken`.
+    Q_INVOKABLE void takePicture();
+    Q_INVOKABLE void readNotices();
+    Q_INVOKABLE void dropNotice(int id);
+    Q_INVOKABLE void clearNotices();
     /// The next input switches it on again.
     Q_INVOKABLE void screenOff();
     /// Back to the program that was in front before Pi-Deck came up by itself.
@@ -67,6 +98,8 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Home();
     /// The power button.
     Q_SCRIPTABLE void Power();
+    /// A key that concerns the whole deck, such as `volume-up`.
+    Q_SCRIPTABLE void Key(const QString &name);
 
 Q_SIGNALS:
     void windowsChanged();
@@ -76,6 +109,14 @@ Q_SIGNALS:
     /// The key was pressed while the interface was already in front.
     void homePressed();
     void powerPressed();
+    void keyPressed(const QString &name);
+    void lookChanged();
+    void valuesChanged();
+    void warmthChanged();
+    void keyboardChanged();
+    void noticesChanged();
+    void pictureTaken(const QString &path, bool saved);
+    void asleepChanged(bool asleep);
     /// The handle was touched, the interface comes to the front.
     void handleTouched();
     /// A program has opened its first window.
@@ -88,6 +129,8 @@ private:
     void read();
     void take(const QJsonObject &news);
     void comeUp();
+    void sendAll();
+    void takeNotice(QVariantMap notice);
     void takeWindows(const QJsonArray &windows);
 
     QProcess m_helper;
@@ -103,4 +146,10 @@ private:
     int m_interrupted = 0;
     QVariantMap m_grip;
     bool m_alarm = false;
+    QVariantMap m_look;
+    QVariantMap m_values;
+    int m_warmth = 0;
+    bool m_keyboard = false;
+    QVariantList m_notices;
+    int m_unread = 0;
 };

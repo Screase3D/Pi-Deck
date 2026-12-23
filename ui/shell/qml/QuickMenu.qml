@@ -7,6 +7,10 @@ Item {
 
     signal closed
     signal homeRequested
+    // Name of a group on the settings page.
+    signal settingsRequested(string group)
+    signal launchRequested(string id)
+    signal pictureRequested
     signal powerRequested
     signal openRequested(string id)
     readonly property var presets: Daemon.settings.presets ?? {}
@@ -18,7 +22,6 @@ Item {
     property bool held: false
     // The window the user came from. Closing the menu leads back there.
     property int origin: 0
-    readonly property bool switching: Desk.windows.length > 0
     readonly property bool leftSide: Prefs.edgeSide === "left"
     // Distances away from the edge count.
     readonly property int inwards: leftSide ? 1 : -1
@@ -28,9 +31,12 @@ Item {
             Audio.refresh();
             Backlight.refresh();
             Network.refresh();
+            Player.refresh();
         }
         shown = true;
         progress = 1;
+        lists.contentY = 0;
+        Desk.readNotices();
         profile.focusCurrent();
     }
     // Away from the menu, but not back to where the user came from.
@@ -70,52 +76,96 @@ Item {
         NumberAnimation { duration: Theme.normal * 1.2; easing.type: Easing.OutCubic }
     }
 
-    Rectangle { anchors.fill: parent; color: Theme.ground; opacity: (menu.switching ? 0.92 : 0.72) * menu.progress }
+    Rectangle { anchors.fill: parent; color: Theme.ground; opacity: (Desk.alone ? 0.92 : 0.72) * menu.progress }
     MouseArea { anchors.fill: parent; enabled: menu.shown; onClicked: menu.close() }
 
-    // What is open, only known when there is no desktop below.
+    // What is open and what programs have said. Only known when there is no
+    // desktop below.
     Item {
+        id: aside
         x: menu.leftSide ? sheet.width + 12 + Theme.margin : Theme.margin
         width: parent.width - sheet.width - 12 - 2 * Theme.margin
         anchors { top: parent.top; topMargin: 26; bottom: parent.bottom; bottomMargin: 26 }
-        visible: menu.switching
+        visible: Desk.alone
         opacity: menu.progress
         transform: Translate { x: (1 - menu.progress) * 40 * menu.inwards }
-        Heading { id: openTitle; text: qsTr("Open"); font.pixelSize: 22 }
-        ListView {
-            anchors { left: parent.left; right: parent.right; margins: -6; top: openTitle.bottom; topMargin: 8 }
+        Flickable {
+            id: lists
+            anchors { left: parent.left; right: parent.right; margins: -6; top: parent.top }
             // No higher than needed, a touch below closes the menu.
-            height: Math.min(contentHeight + 12, home.y - y - 12)
-            interactive: contentHeight + 12 > height
-            leftMargin: 6
-            rightMargin: 6
-            topMargin: 6
-            bottomMargin: 6
+            height: Math.min(contentHeight, home.y - 12)
+            contentWidth: width
+            contentHeight: both.height + 12
+            interactive: contentHeight > height
             clip: true
-            spacing: 10
-            keyNavigationEnabled: false
             boundsBehavior: Flickable.StopAtBounds
-            model: Desk.windows
-            delegate: WindowCard {
-                required property var modelData
-                // A finger would reach the area that closes the menu as well.
-                MouseArea { anchors.fill: parent; z: -1 }
-                width: ListView.view.width - 12
-                window: modelData
-                onChosen: menu.show(modelData.id)
-                onCloseRequested: {
-                    if (menu.origin === modelData.id)
-                        menu.origin = 0;
-                    Desk.close(modelData.id);
+            Column {
+                id: both
+                x: 6
+                width: parent.width - 12
+                spacing: 10
+                Heading { text: qsTr("Open"); font.pixelSize: 22; height: 40 }
+                DeckText {
+                    visible: Desk.windows.length === 0
+                    text: qsTr("No other program is open.")
+                    color: Theme.quiet
+                }
+                Repeater {
+                    model: Desk.windows
+                    WindowCard {
+                        required property var modelData
+                        width: both.width
+                        window: modelData
+                        // A finger would reach the area that closes the menu as well.
+                        MouseArea { anchors.fill: parent; z: -1 }
+                        onChosen: menu.show(modelData.id)
+                        onCloseRequested: {
+                            if (menu.origin === modelData.id)
+                                menu.origin = 0;
+                            Desk.close(modelData.id);
+                        }
+                    }
+                }
+                Item {
+                    width: parent.width
+                    height: 52
+                    visible: Desk.notices.length > 0
+                    Heading { anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 6 } text: qsTr("Messages"); font.pixelSize: 22 }
+                    DeckButton {
+                        anchors { right: parent.right; bottom: parent.bottom }
+                        height: 44
+                        text: qsTr("Clear")
+                        onClicked: Desk.clearNotices()
+                        MouseArea { anchors.fill: parent; z: -1 }
+                    }
+                }
+                Repeater {
+                    model: Desk.notices
+                    NoticeRow {
+                        required property var modelData
+                        width: both.width
+                        notice: modelData
+                        MouseArea { anchors.fill: parent; z: -1 }
+                        onDropped: Desk.dropNotice(modelData.id)
+                        onChosen: {
+                            const id = program.id ?? "";
+                            Desk.dropNotice(modelData.id);
+                            if (id) {
+                                menu.leave();
+                                menu.launchRequested(id);
+                            }
+                        }
+                    }
                 }
             }
         }
         DeckButton {
             id: home
-            MouseArea { anchors.fill: parent; z: -1 }
             anchors { left: parent.left; bottom: parent.bottom }
             height: 52
+            icon: "home"
             text: qsTr("To the start page")
+            MouseArea { anchors.fill: parent; z: -1 }
             onClicked: {
                 menu.leave();
                 menu.homeRequested();
@@ -168,45 +218,96 @@ Item {
             ProfilePicker { id: profile; width: parent.width; padding: 0; buttonHeight: 54 }
             Grid {
                 id: tiles
-                readonly property real half: (width - spacing) / 2
+                readonly property real third: (width - 2 * spacing) / 3
                 width: parent.width
-                columns: 2
+                columns: 3
                 spacing: 8
                 QuickTile {
-                    width: tiles.half
-                    enabled: Daemon.connected && (Daemon.machine.has_fan ?? false)
-                    label: qsTr("Extra cooling")
-                    stateText: qsTr("Fan %1").arg(Fmt.percent(Daemon.snapshot.fan?.percent))
-                    on: menu.fan.mode === "custom" && Fmt.sameCurve(menu.fan.curve, menu.presets.cool)
-                    onToggled: Daemon.change("fan", on ? { mode: "follow-profile" } : { mode: "custom", curve: menu.presets.cool })
+                    width: tiles.third
+                    icon: "wifi"
+                    label: qsTr("Wi-Fi")
+                    enabled: Network.wifiPresent
+                    stateText: Network.kind === "wifi" ? Network.name : ""
+                    on: Network.wifiOn
+                    onToggled: Network.wifiOn = !Network.wifiOn
+                    onHeld: { menu.leave(); menu.openRequested("network"); }
                 }
                 QuickTile {
-                    width: tiles.half
+                    width: tiles.third
+                    icon: "bluetooth"
+                    label: qsTr("Bluetooth")
+                    enabled: Network.bluetoothPresent
+                    on: Network.bluetoothOn
+                    onToggled: Network.bluetoothOn = !Network.bluetoothOn
+                }
+                QuickTile {
+                    width: tiles.third
+                    icon: Audio.muted ? "sound-off" : "sound"
                     label: qsTr("Mute")
                     enabled: Audio.available
-                    stateText: !Audio.available ? qsTr("No output") : on ? qsTr("On") : qsTr("Off")
                     on: Audio.muted
                     onToggled: Audio.muted = !Audio.muted
                 }
                 QuickTile {
-                    width: tiles.half
-                    label: qsTr("Wi-Fi")
-                    enabled: Network.wifiPresent
-                    stateText: Network.kind === "wifi" ? Network.name : Network.wifiOn ? qsTr("Not connected") : qsTr("Off")
-                    on: Network.wifiOn
-                    onToggled: Network.wifiOn = !Network.wifiOn
+                    width: tiles.third
+                    enabled: Daemon.connected && (Daemon.machine.has_fan ?? false)
+                    icon: "snow"
+                    label: qsTr("Extra cooling")
+                    on: menu.fan.mode === "custom" && Fmt.sameCurve(menu.fan.curve, menu.presets.cool)
+                    onToggled: Daemon.change("fan", on ? { mode: "follow-profile" } : { mode: "custom", curve: menu.presets.cool })
                 }
                 QuickTile {
-                    width: tiles.half
-                    label: qsTr("Bluetooth")
-                    enabled: Network.bluetoothPresent
-                    stateText: on ? qsTr("On") : qsTr("Off")
-                    on: Network.bluetoothOn
-                    onToggled: Network.bluetoothOn = !Network.bluetoothOn
+                    width: tiles.third
+                    visible: Desk.alone
+                    icon: "gauge"
+                    label: qsTr("Readings")
+                    on: Prefs.overlay
+                    onToggled: Prefs.overlay = !Prefs.overlay
+                    onHeld: { menu.leave(); menu.settingsRequested("display"); }
+                }
+                QuickTile {
+                    width: tiles.third
+                    visible: Desk.alone
+                    icon: "moon"
+                    label: qsTr("Night light")
+                    on: Prefs.nightLight !== "off"
+                    onToggled: Prefs.nightLight = on ? "off" : "evening"
+                    onHeld: { menu.leave(); menu.settingsRequested("display"); }
+                }
+                QuickTile {
+                    width: tiles.third
+                    visible: Desk.alone
+                    icon: "keyboard"
+                    label: qsTr("Keyboard")
+                    on: Desk.keyboard
+                    onToggled: {
+                        Desk.keyboard = !on;
+                        menu.close();
+                    }
+                }
+                QuickTile {
+                    width: tiles.third
+                    visible: Desk.alone
+                    icon: "camera"
+                    label: qsTr("Picture")
+                    onToggled: {
+                        menu.close();
+                        menu.pictureRequested();
+                    }
+                }
+                QuickTile {
+                    width: tiles.third
+                    visible: Desk.alone
+                    icon: Prefs.quiet ? "bell-off" : "bell"
+                    label: qsTr("Quiet")
+                    on: Prefs.quiet
+                    onToggled: Prefs.quiet = !Prefs.quiet
                 }
             }
             SliderRow {
                 width: parent.width
+                height: 40
+                icon: Audio.muted ? "sound-off" : "sound"
                 label: qsTr("Volume")
                 enabled: Audio.available
                 value: Audio.volume
@@ -215,12 +316,32 @@ Item {
             }
             SliderRow {
                 width: parent.width
+                height: 40
+                icon: "brightness"
                 label: qsTr("Brightness")
-                enabled: Backlight.available
+                visible: Backlight.available
                 from: 0.05
                 value: Backlight.level
-                text: Backlight.available ? Fmt.percent(Backlight.level * 100) : Fmt.none
+                text: Fmt.percent(Backlight.level * 100)
                 onMoved: value => Backlight.level = value
+            }
+            Item {
+                width: parent.width
+                height: 48
+                visible: Player.available
+                Column {
+                    anchors { left: parent.left; right: controls.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    DeckText { width: parent.width; text: Player.title; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    DeckText { width: parent.width; visible: text !== ""; text: Player.artist; color: Theme.quiet; font.pixelSize: 13 }
+                }
+                Row {
+                    id: controls
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    spacing: 4
+                    DeckButton { width: 44; padding: 0; icon: "previous"; Accessible.name: qsTr("Previous title"); onClicked: Player.previous() }
+                    DeckButton { width: 44; padding: 0; icon: Player.playing ? "pause" : "play"; Accessible.name: Player.playing ? qsTr("Pause") : qsTr("Play"); onClicked: Player.playPause() }
+                    DeckButton { width: 44; padding: 0; icon: "next"; Accessible.name: qsTr("Next title"); onClicked: Player.next() }
+                }
             }
         }
         Column {

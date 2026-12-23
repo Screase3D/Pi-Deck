@@ -66,7 +66,7 @@ depends+=", libqt6core6t64 (>= 6.4), libqt6dbus6 | libqt6dbus6t64, libqt6gui6 | 
 depends+=", libqt6qml6, libqt6quick6, qml6-module-qtquick, qml6-module-qtquick-window"
 depends+=", qt6-svg-plugins | libqt6svg6 (<< 6.5), qt6-wayland"
 # The ground of the session without a desktop.
-depends+=", labwc, xwayland, dbus-user-session"
+depends+=", labwc, xwayland, dbus-user-session, grim"
 
 install -d "$root/DEBIAN"
 install -m755 -t "$root/DEBIAN" packaging/debian/{postinst,prerm,postrm}

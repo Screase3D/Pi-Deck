@@ -5,6 +5,8 @@ Item {
     id: row
 
     property string label
+    // Takes the place of the label.
+    property string icon
     property string text
     property real value: 0
     property real from: 0
@@ -16,12 +18,13 @@ Item {
 
     DeckText {
         id: name
-        width: 96
+        width: row.icon ? 34 : 96
         anchors.verticalCenter: parent.verticalCenter
-        text: row.label
+        text: row.icon ? "" : row.label
         color: Theme.quiet
         font.pixelSize: 15
     }
+    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: row.icon !== ""; name: row.icon; tone: Theme.quiet; size: 22 }
     DeckSlider {
         anchors { left: name.right; right: number.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
         height: row.height

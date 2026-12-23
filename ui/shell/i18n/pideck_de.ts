@@ -578,6 +578,13 @@
     </message>
 </context>
 <context>
+    <name>Desk</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>Bildschirmfotos</translation>
+    </message>
+</context>
+<context>
     <name>FanPage</name>
     <message>
         <source>Arrows</source>
@@ -1634,6 +1641,32 @@
     </message>
 </context>
 <context>
+    <name>NoticeRow</name>
+    <message>
+        <source>Remove this message</source>
+        <translation>Diese Mitteilung entfernen</translation>
+    </message>
+</context>
+<context>
+    <name>OnTop</name>
+    <message>
+        <source>Fan %1</source>
+        <translation>Lüfter %1</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Stumm</translation>
+    </message>
+    <message>
+        <source>Picture saved</source>
+        <translation>Bild gespeichert</translation>
+    </message>
+    <message>
+        <source>The picture could not be saved</source>
+        <translation>Das Bild ließ sich nicht speichern</translation>
+    </message>
+</context>
+<context>
     <name>PickBox</name>
     <message>
         <source>Search</source>
@@ -1854,32 +1887,12 @@
         <translation>Menü schließen</translation>
     </message>
     <message>
-        <source>Fan %1</source>
-        <translation>Lüfter %1</translation>
-    </message>
-    <message>
         <source>Mute</source>
         <translation>Stumm</translation>
     </message>
     <message>
-        <source>No output</source>
-        <translation>Keine Ausgabe</translation>
-    </message>
-    <message>
-        <source>On</source>
-        <translation>An</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Aus</translation>
-    </message>
-    <message>
         <source>Wi-Fi</source>
         <translation>WLAN</translation>
-    </message>
-    <message>
-        <source>Not connected</source>
-        <translation>Nicht verbunden</translation>
     </message>
     <message>
         <source>Bluetooth</source>
@@ -1908,6 +1921,54 @@
     <message>
         <source>Power</source>
         <translation>Ein/Aus</translation>
+    </message>
+    <message>
+        <source>No other program is open.</source>
+        <translation>Kein anderes Programm ist offen.</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mitteilungen</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
+        <source>Readings</source>
+        <translation>Messwerte</translation>
+    </message>
+    <message>
+        <source>Night light</source>
+        <translation>Nachtlicht</translation>
+    </message>
+    <message>
+        <source>Keyboard</source>
+        <translation>Tastatur</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Nicht stören</translation>
+    </message>
+    <message>
+        <source>Previous title</source>
+        <translation>Voriger Titel</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Wiedergabe</translation>
+    </message>
+    <message>
+        <source>Next title</source>
+        <translation>Nächster Titel</translation>
     </message>
 </context>
 <context>
@@ -2569,6 +2630,122 @@
     <message>
         <source>Screen off</source>
         <translation>Bildschirm aus</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Anzeige</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mitteilungen</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Helligkeit</translation>
+    </message>
+    <message>
+        <source>Night light</source>
+        <translation>Nachtlicht</translation>
+    </message>
+    <message>
+        <source>Warmer colours from %1 to %2</source>
+        <translation>Wärmere Farben von %1 bis %2</translation>
+    </message>
+    <message>
+        <source>Warmer colours, easier on the eyes</source>
+        <translation>Wärmere Farben schonen die Augen</translation>
+    </message>
+    <message>
+        <source>In the evening</source>
+        <translation>Abends</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Immer</translation>
+    </message>
+    <message>
+        <source>Begins</source>
+        <translation>Beginn</translation>
+    </message>
+    <message>
+        <source>Ends</source>
+        <translation>Ende</translation>
+    </message>
+    <message>
+        <source>Strength of the night light</source>
+        <translation>Stärke des Nachtlichts</translation>
+    </message>
+    <message>
+        <source>Slight</source>
+        <translation>Leicht</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Stark</translation>
+    </message>
+    <message>
+        <source>Readings over other programs</source>
+        <translation>Messwerte über anderen Programmen</translation>
+    </message>
+    <message>
+        <source>A slim line in a corner, also over games. Super + O switches it.</source>
+        <translation>Eine schmale Zeile in der Ecke, auch über Spielen. Super + O schaltet sie um.</translation>
+    </message>
+    <message>
+        <source>What is shown</source>
+        <translation>Was angezeigt wird</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Uhrzeit</translation>
+    </message>
+    <message>
+        <source>Corner</source>
+        <translation>Ecke</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Nicht stören</translation>
+    </message>
+    <message>
+        <source>Messages only go to the quick menu, important ones still appear</source>
+        <translation>Mitteilungen landen nur im Schnellmenü, wichtige erscheinen trotzdem</translation>
+    </message>
+    <message>
+        <source>Send a message to try it</source>
+        <translation>Mitteilung zum Ausprobieren senden</translation>
+    </message>
+    <message>
+        <source>Hello from Pi-Deck</source>
+        <translation>Hallo von Pi-Deck</translation>
+    </message>
+    <message>
+        <source>This is what messages look like. A touch leads to the program, the cross takes them away.</source>
+        <translation>So sehen Mitteilungen aus. Ein Tipp führt zum Programm, das Kreuz entfernt sie.</translation>
+    </message>
+    <message>
+        <source>On the desktop the messages come from the desktop itself.</source>
+        <translation>Auf dem Desktop zeigt der Desktop die Mitteilungen selbst.</translation>
+    </message>
+    <message>
+        <source>Pi-Deck and back</source>
+        <translation>Zu Pi-Deck und zurück</translation>
+    </message>
+    <message>
+        <source>Picture of the screen</source>
+        <translation>Bildschirmfoto</translation>
+    </message>
+    <message>
+        <source>Keyboard on the screen</source>
+        <translation>Bildschirmtastatur</translation>
+    </message>
+    <message>
+        <source>Readings</source>
+        <translation>Messwerte</translation>
     </message>
 </context>
 <context>

@@ -1,0 +1,866 @@
+//! The connection to the compositor: windows of other programs, everything
+//! that lies on top of them, and the power of the screen.
+
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::Write;
+use std::os::fd::AsFd;
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result};
+use rustix::fs::{MemfdFlags, memfd_create};
+use wayland_client::globals::{GlobalListContents, registry_queue_init};
+use wayland_client::protocol::{
+    wl_buffer::WlBuffer,
+    wl_compositor::WlCompositor,
+    wl_output::{self, WlOutput},
+    wl_pointer::{self, WlPointer},
+    wl_region::WlRegion,
+    wl_registry::WlRegistry,
+    wl_seat::{self, WlSeat},
+    wl_shm::{self, WlShm},
+    wl_shm_pool::WlShmPool,
+    wl_surface::WlSurface,
+    wl_touch::{self, WlTouch},
+};
+use wayland_client::{
+    Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop, event_created_child,
+};
+use wayland_protocols::ext::idle_notify::v1::client::{
+    ext_idle_notification_v1::{self, ExtIdleNotificationV1},
+    ext_idle_notifier_v1::ExtIdleNotifierV1,
+};
+use wayland_protocols_misc::zwp_virtual_keyboard_v1::client::{
+    zwp_virtual_keyboard_manager_v1::ZwpVirtualKeyboardManagerV1,
+    zwp_virtual_keyboard_v1::ZwpVirtualKeyboardV1,
+};
+use wayland_protocols_wlr::foreign_toplevel::v1::client::{
+    zwlr_foreign_toplevel_handle_v1::{self as toplevel, ZwlrForeignToplevelHandleV1},
+    zwlr_foreign_toplevel_manager_v1::{self as manager, ZwlrForeignToplevelManagerV1},
+};
+use wayland_protocols_wlr::gamma_control::v1::client::{
+    zwlr_gamma_control_manager_v1::ZwlrGammaControlManagerV1,
+    zwlr_gamma_control_v1::{self as gamma, ZwlrGammaControlV1},
+};
+use wayland_protocols_wlr::layer_shell::v1::client::{
+    zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
+    zwlr_layer_surface_v1::{
+        self as layer_surface, Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1,
+    },
+};
+use wayland_protocols_wlr::output_power_management::v1::client::{
+    zwlr_output_power_manager_v1::ZwlrOutputPowerManagerV1,
+    zwlr_output_power_v1::{Mode, ZwlrOutputPowerV1},
+};
+
+use crate::handle::Handle;
+use crate::keys::Keys;
+use crate::levels::{Level, Values};
+use crate::link::{News, Window, tell};
+use crate::notices::Notices;
+use crate::paint::{Canvas, Tone};
+
+/// The interface itself.
+const OWN: &str = "io.github.screase3d.PiDeck";
+/// Without input for this long, the next one counts as waking up.
+const PAUSE: u32 = 400;
+
+/// What lies on top of other programs. There is one of each at most.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Role {
+    /// Leads back to the interface.
+    Handle,
+    Notices,
+    /// Volume or brightness after a key.
+    Level,
+    /// Readings in a corner.
+    Values,
+    Keys,
+}
+
+/// Where something lies.
+#[derive(Clone, Copy, Debug)]
+pub struct Place {
+    pub anchor: Anchor,
+    /// Distance to the edges it is anchored to.
+    pub margin: i32,
+    /// Other windows make room.
+    pub exclusive: bool,
+    /// Without it, touches go through.
+    pub touch: bool,
+}
+
+struct Sheet {
+    surface: WlSurface,
+    layer: ZwlrLayerSurfaceV1,
+    size: (u32, u32),
+    ready: bool,
+    /// Drawn before the compositor was ready for it.
+    waiting: Option<Vec<u8>>,
+}
+
+struct Known {
+    handle: ZwlrForeignToplevelHandleV1,
+    window: Window,
+}
+
+/// Objects of the compositor we ask things of.
+struct Tools {
+    compositor: WlCompositor,
+    shm: WlShm,
+    layers: Option<ZwlrLayerShellV1>,
+    seat: WlSeat,
+    output: Option<WlOutput>,
+    power: Option<ZwlrOutputPowerManagerV1>,
+    idle: Option<ExtIdleNotifierV1>,
+    gamma: Option<ZwlrGammaControlManagerV1>,
+    keyboards: Option<ZwpVirtualKeyboardManagerV1>,
+}
+
+pub struct State {
+    tools: Tools,
+    q: QueueHandle<Self>,
+    // Only there to keep their events coming.
+    pointer: Option<WlPointer>,
+    touch: Option<WlTouch>,
+    /// Size of the screen in pixels and what one of them stands for.
+    mode: (i32, i32),
+    turned: bool,
+    windows: Vec<Known>,
+    last: u32,
+    told: Option<(Vec<Window>, bool)>,
+    sheets: HashMap<Role, Sheet>,
+    /// Which sheet the pointer is on, and where.
+    under: Option<(Role, f64, f64)>,
+    fingers: HashMap<i32, Role>,
+    power_control: Option<ZwlrOutputPowerV1>,
+    /// Only while the screen is off.
+    wake: Option<ExtIdleNotificationV1>,
+    gamma_control: Option<(ZwlrGammaControlV1, u32)>,
+    warmth: Option<u32>,
+    pub accent: Tone,
+    pub handle: Handle,
+    /// The handle is out of the picture until then.
+    hidden: Option<Instant>,
+    pub notices: Notices,
+    pub level: Option<Level>,
+    pub values: Option<Values>,
+    pub keys: Keys,
+}
+
+pub struct Screen {
+    pub connection: Connection,
+    pub queue: EventQueue<State>,
+    pub state: State,
+}
+
+impl Screen {
+    pub fn open() -> Result<Self> {
+        let connection = Connection::connect_to_env().context("no compositor")?;
+        let (globals, mut queue) = registry_queue_init::<State>(&connection)?;
+        let q = queue.handle();
+        let _manager: ZwlrForeignToplevelManagerV1 = globals
+            .bind(&q, 1..=3, ())
+            .context("the compositor does not tell about windows")?;
+        let tools = Tools {
+            compositor: globals.bind(&q, 1..=4, ())?,
+            shm: globals.bind(&q, 1..=1, ())?,
+            layers: globals.bind(&q, 1..=4, ()).ok(),
+            seat: globals.bind(&q, 1..=5, ())?,
+            output: globals.bind(&q, 1..=4, ()).ok(),
+            power: globals.bind(&q, 1..=1, ()).ok(),
+            idle: globals.bind(&q, 1..=1, ()).ok(),
+            gamma: globals.bind(&q, 1..=1, ()).ok(),
+            keyboards: globals.bind(&q, 1..=1, ()).ok(),
+        };
+        let mut state = State {
+            tools,
+            q,
+            pointer: None,
+            touch: None,
+            mode: (1024, 600),
+            turned: false,
+            windows: Vec::new(),
+            last: 0,
+            told: None,
+            sheets: HashMap::new(),
+            under: None,
+            fingers: HashMap::new(),
+            power_control: None,
+            wake: None,
+            gamma_control: None,
+            warmth: None,
+            accent: Tone(232, 112, 58, 255),
+            handle: Handle::default(),
+            hidden: None,
+            notices: Notices::default(),
+            level: None,
+            values: None,
+            keys: Keys::default(),
+        };
+        queue.roundtrip(&mut state)?;
+        queue.roundtrip(&mut state)?;
+        Ok(Self {
+            connection,
+            queue,
+            state,
+        })
+    }
+}
+
+// -------------------------------------------------------------- windows
+
+impl State {
+    pub fn activate(&self, id: u32) {
+        if let Some(known) = self.windows.iter().find(|k| k.window.id == id) {
+            known.handle.unset_minimized();
+            known.handle.activate(&self.tools.seat);
+        }
+    }
+
+    pub fn close(&self, id: u32) {
+        if let Some(known) = self.windows.iter().find(|k| k.window.id == id) {
+            known.handle.close();
+        }
+    }
+
+    pub fn home(&self) {
+        if let Some(known) = self.windows.iter().find(|k| k.window.app == OWN) {
+            self.activate(known.window.id);
+        }
+    }
+
+    /// Brings the program to the front that sent a notice.
+    pub fn activate_app(&self, app: &str) {
+        let same = |k: &&Known| {
+            let name = k.window.app.rsplit('.').next().unwrap_or_default();
+            k.window.app.eq_ignore_ascii_case(app) || name.eq_ignore_ascii_case(app)
+        };
+        if let Some(known) = self.windows.iter().find(same) {
+            self.activate(known.window.id);
+        }
+    }
+
+    /// Whether another program is in front.
+    fn covered(&self) -> bool {
+        let front = |k: &Known| k.window.app == OWN && k.window.active;
+        !self.windows.iter().any(front) && self.windows.iter().any(|k| k.window.app != OWN)
+    }
+
+    /// Tells the interface what has changed and shows what belongs on top.
+    pub fn settle(&mut self) {
+        let others: Vec<Window> = self
+            .windows
+            .iter()
+            .filter(|k| k.window.app != OWN)
+            .map(|k| k.window.clone())
+            .collect();
+        let front = self
+            .windows
+            .iter()
+            .any(|k| k.window.app == OWN && k.window.active);
+        self.show_handle();
+        self.show_values();
+        let now = (others, front);
+        if self.told.as_ref() != Some(&now) {
+            tell(&News::Windows(now.0.clone()));
+            tell(&News::Front(now.1));
+            self.told = Some(now);
+        }
+    }
+}
+
+// --------------------------------------------------------------- sheets
+
+impl State {
+    /// How much larger than 1024 × 600 everything is drawn.
+    pub fn scale(&self) -> f32 {
+        let (w, h) = self.size();
+        (w / 1024.0).min(h / 600.0).max(0.5)
+    }
+
+    /// Size of the screen in pixels.
+    pub fn size(&self) -> (f32, f32) {
+        let (w, h) = (self.mode.0 as f32, self.mode.1 as f32);
+        if self.turned { (h, w) } else { (w, h) }
+    }
+
+    pub fn put(&mut self, role: Role, place: Place, canvas: Canvas) {
+        let size = (canvas.pixels.width(), canvas.pixels.height());
+        let bytes = canvas.into_bytes();
+        let Some(layers) = &self.tools.layers else {
+            return;
+        };
+        let q = &self.q;
+        let sheet = self.sheets.entry(role).or_insert_with(|| {
+            let surface = self.tools.compositor.create_surface(q, ());
+            let layer =
+                layers.get_layer_surface(&surface, None, Layer::Overlay, "pideck".into(), q, role);
+            layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+            layer.set_anchor(place.anchor);
+            if !place.touch {
+                let nothing = self.tools.compositor.create_region(q, ());
+                surface.set_input_region(Some(&nothing));
+                nothing.destroy();
+            }
+            Sheet {
+                surface,
+                layer,
+                size: (0, 0),
+                ready: false,
+                waiting: None,
+            }
+        });
+        if sheet.size == size && sheet.ready {
+            attach(&self.tools.shm, q, sheet, &bytes);
+            return;
+        }
+        if sheet.size != size {
+            sheet.size = size;
+            sheet.ready = false;
+            let m = place.margin;
+            sheet.layer.set_size(size.0, size.1);
+            sheet.layer.set_margin(m, m, m, m);
+            sheet
+                .layer
+                .set_exclusive_zone(if place.exclusive { size.1 as i32 } else { -1 });
+            sheet.surface.commit();
+        }
+        sheet.waiting = Some(bytes);
+    }
+
+    pub fn take_away(&mut self, role: Role) {
+        if let Some(sheet) = self.sheets.remove(&role) {
+            sheet.layer.destroy();
+            sheet.surface.destroy();
+        }
+        if self.under.is_some_and(|(r, ..)| r == role) {
+            self.under = None;
+        }
+        self.fingers.retain(|_, r| *r != role);
+    }
+
+    fn role_of(&self, surface: &WlSurface) -> Option<Role> {
+        self.sheets
+            .iter()
+            .find(|(_, s)| s.surface == *surface)
+            .map(|(role, _)| *role)
+    }
+
+    /// `finger` tells touches apart, the mouse is -1.
+    fn down(&mut self, role: Role, finger: i32, x: f64, y: f64) {
+        let k = f64::from(self.scale());
+        let (x, y) = (x / k, y / k);
+        match role {
+            Role::Handle => self.handle.press(x),
+            Role::Keys => self.key_down(finger, x as f32, y as f32),
+            _ => {}
+        }
+        // Everything else counts when the finger leaves.
+        self.fingers.insert(finger, role);
+        self.under = Some((role, x, y));
+    }
+
+    fn moved(&mut self, role: Role, x: f64, y: f64) {
+        let k = f64::from(self.scale());
+        let (x, y) = (x / k, y / k);
+        self.under = Some((role, x, y));
+        if role == Role::Handle && self.handle.drag(x) {
+            self.touched();
+        }
+    }
+
+    fn up(&mut self, finger: i32) {
+        let Some(role) = self.fingers.remove(&finger) else {
+            return;
+        };
+        match role {
+            Role::Handle if self.handle.release() => self.touched(),
+            Role::Keys => self.key_up(finger),
+            Role::Notices => {
+                if let Some((_, x, y)) = self.under {
+                    self.touch_notice(x as f32, y as f32);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The handle was used.
+    fn touched(&mut self) {
+        tell(&News::Handle);
+        self.home();
+    }
+
+    fn show_handle(&mut self) {
+        let wanted = self.covered() && self.handle.grip.shown && self.hidden.is_none();
+        if !wanted {
+            self.handle.forget();
+            self.take_away(Role::Handle);
+        } else if !self.sheets.contains_key(&Role::Handle) {
+            self.draw_handle();
+        }
+    }
+
+    pub fn hide_handle(&mut self, time: Duration) {
+        self.hidden = Some(Instant::now() + time);
+        self.show_handle();
+    }
+
+    fn draw_handle(&mut self) {
+        let canvas = self.handle.draw(self.scale());
+        self.put(Role::Handle, self.handle.place(), canvas);
+    }
+
+    /// Something about the handle has changed.
+    pub fn renew_handle(&mut self) {
+        self.take_away(Role::Handle);
+        self.show_handle();
+    }
+
+    pub fn show_level(&mut self, level: Level) {
+        let canvas = level.draw(self.scale(), self.accent);
+        self.put(Role::Level, Level::PLACE, canvas);
+        self.level = Some(level);
+    }
+
+    pub fn show_values(&mut self) {
+        // The interface has its own readings.
+        match &self.values {
+            Some(values) if self.covered() => {
+                let place = values.place();
+                let canvas = values.draw(self.scale(), self.accent);
+                self.put(Role::Values, place, canvas);
+            }
+            _ => self.take_away(Role::Values),
+        }
+    }
+
+    // --------------------------------------------------------------- time
+
+    /// When something has to happen without anybody doing anything.
+    pub fn next(&self) -> Option<Instant> {
+        let level = self.level.as_ref().map(|l| l.until);
+        level
+            .into_iter()
+            .chain(self.notices.next())
+            .chain(self.hidden)
+            .min()
+    }
+
+    pub fn tick(&mut self) {
+        let now = Instant::now();
+        if self.level.as_ref().is_some_and(|l| l.until <= now) {
+            self.level = None;
+            self.take_away(Role::Level);
+        }
+        if self.hidden.is_some_and(|until| until <= now) {
+            self.hidden = None;
+            self.show_handle();
+        }
+        if self.notices.expire(now) {
+            self.show_notices();
+        }
+    }
+
+    // ------------------------------------------------------------- screen
+
+    /// Off only works if something can switch it on again.
+    pub fn switch_screen(&mut self, on: bool) {
+        let tools = &self.tools;
+        let (Some(power), Some(idle), Some(output)) = (&tools.power, &tools.idle, &tools.output)
+        else {
+            return;
+        };
+        let control = self
+            .power_control
+            .get_or_insert_with(|| power.get_output_power(output, &self.q, ()));
+        control.set_mode(if on { Mode::On } else { Mode::Off });
+        if let Some(wake) = self.wake.take() {
+            wake.destroy();
+        }
+        if !on {
+            self.wake = Some(idle.get_idle_notification(PAUSE, &tools.seat, &self.q, ()));
+        }
+        tell(&News::Asleep(!on));
+    }
+
+    /// Less blue light. Nothing means the colours of the screen itself.
+    pub fn set_warmth(&mut self, kelvin: Option<u32>) {
+        self.warmth = kelvin;
+        if kelvin.is_none() {
+            if let Some((control, _)) = self.gamma_control.take() {
+                // Brings back what was there before.
+                control.destroy();
+            }
+            return;
+        }
+        match &self.gamma_control {
+            Some((_, 0)) => {}
+            Some(_) => self.send_gamma(),
+            None => {
+                if let (Some(gamma), Some(output)) = (&self.tools.gamma, &self.tools.output) {
+                    let control = gamma.get_gamma_control(output, &self.q, ());
+                    self.gamma_control = Some((control, 0));
+                }
+            }
+        }
+    }
+
+    fn send_gamma(&self) {
+        let (Some(kelvin), Some((control, size))) = (self.warmth, &self.gamma_control) else {
+            return;
+        };
+        let table = crate::levels::gamma_table(kelvin, *size as usize);
+        match memory("pideck-gamma", &table) {
+            Ok(file) => control.set_gamma(file.as_fd()),
+            Err(e) => eprintln!("no warmer colours: {e:#}"),
+        }
+    }
+
+    pub fn virtual_keyboard(&self) -> Option<ZwpVirtualKeyboardV1> {
+        let keyboards = self.tools.keyboards.as_ref()?;
+        Some(keyboards.create_virtual_keyboard(&self.tools.seat, &self.q, ()))
+    }
+}
+
+/// A file that only lives in memory, the way the compositor gets data.
+pub fn memory(name: &str, bytes: &[u8]) -> Result<File> {
+    use std::io::Seek;
+    let mut file = File::from(memfd_create(name, MemfdFlags::CLOEXEC)?);
+    file.write_all(bytes)?;
+    file.rewind()?;
+    Ok(file)
+}
+
+fn attach(shm: &WlShm, q: &QueueHandle<State>, sheet: &Sheet, bytes: &[u8]) {
+    let (w, h) = (sheet.size.0 as i32, sheet.size.1 as i32);
+    let file = match memory("pideck-picture", bytes) {
+        Ok(file) => file,
+        Err(e) => {
+            eprintln!("nothing can be drawn: {e:#}");
+            return;
+        }
+    };
+    let pool = shm.create_pool(file.as_fd(), w * h * 4, q, ());
+    let buffer = pool.create_buffer(0, w, h, w * 4, wl_shm::Format::Argb8888, q, ());
+    pool.destroy();
+    sheet.surface.attach(Some(&buffer), 0, 0);
+    sheet.surface.damage_buffer(0, 0, w, h);
+    sheet.surface.commit();
+}
+
+// --------------------------------------------------------------- events
+
+impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &ZwlrForeignToplevelManagerV1,
+        event: manager::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let manager::Event::Toplevel { toplevel } = event {
+            state.last += 1;
+            state.windows.push(Known {
+                handle: toplevel,
+                window: Window {
+                    id: state.last,
+                    app: String::new(),
+                    title: String::new(),
+                    active: false,
+                },
+            });
+        }
+    }
+
+    event_created_child!(State, ZwlrForeignToplevelManagerV1, [
+        manager::EVT_TOPLEVEL_OPCODE => (ZwlrForeignToplevelHandleV1, ()),
+    ]);
+}
+
+impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        handle: &ZwlrForeignToplevelHandleV1,
+        event: toplevel::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let Some(at) = state.windows.iter().position(|k| k.handle == *handle) else {
+            return;
+        };
+        let window = &mut state.windows[at].window;
+        match event {
+            toplevel::Event::Title { title } => window.title = title,
+            toplevel::Event::AppId { app_id } => window.app = app_id,
+            toplevel::Event::State { state } => {
+                window.active = state
+                    .chunks_exact(4)
+                    .filter_map(|b| b.try_into().ok().map(u32::from_ne_bytes))
+                    .any(|s| s == toplevel::State::Activated as u32);
+            }
+            // Several changes belong together until here.
+            toplevel::Event::Done => state.settle(),
+            toplevel::Event::Closed => {
+                handle.destroy();
+                state.windows.remove(at);
+                state.settle();
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<ZwlrLayerSurfaceV1, Role> for State {
+    fn event(
+        state: &mut Self,
+        layer: &ZwlrLayerSurfaceV1,
+        event: layer_surface::Event,
+        role: &Role,
+        _: &Connection,
+        q: &QueueHandle<Self>,
+    ) {
+        match event {
+            layer_surface::Event::Configure { serial, .. } => {
+                layer.ack_configure(serial);
+                if let Some(sheet) = state.sheets.get_mut(role).filter(|s| s.layer == *layer) {
+                    sheet.ready = true;
+                    if let Some(bytes) = sheet.waiting.take() {
+                        attach(&state.tools.shm, q, sheet, &bytes);
+                    }
+                }
+            }
+            layer_surface::Event::Closed => {
+                // The screen is gone. The next change brings it back.
+                if state.sheets.get(role).is_some_and(|s| s.layer == *layer) {
+                    state.take_away(*role);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WlOutput, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &WlOutput,
+        event: wl_output::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            wl_output::Event::Mode {
+                flags: WEnum::Value(flags),
+                width,
+                height,
+                ..
+            } if flags.contains(wl_output::Mode::Current) => state.mode = (width, height),
+            wl_output::Event::Geometry {
+                transform: WEnum::Value(transform),
+                ..
+            } => {
+                state.turned = matches!(
+                    transform,
+                    wl_output::Transform::_90
+                        | wl_output::Transform::_270
+                        | wl_output::Transform::Flipped90
+                        | wl_output::Transform::Flipped270
+                );
+            }
+            wl_output::Event::Done => state.keys.stale = true,
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WlSeat, ()> for State {
+    fn event(
+        state: &mut Self,
+        seat: &WlSeat,
+        event: wl_seat::Event,
+        (): &(),
+        _: &Connection,
+        q: &QueueHandle<Self>,
+    ) {
+        if let wl_seat::Event::Capabilities {
+            capabilities: WEnum::Value(can),
+        } = event
+        {
+            // Asking again while there is one would bring every event twice.
+            if !can.contains(wl_seat::Capability::Pointer) {
+                state.pointer = None;
+            } else if state.pointer.is_none() {
+                state.pointer = Some(seat.get_pointer(q, ()));
+            }
+            if !can.contains(wl_seat::Capability::Touch) {
+                state.touch = None;
+            } else if state.touch.is_none() {
+                state.touch = Some(seat.get_touch(q, ()));
+            }
+        }
+    }
+}
+
+impl Dispatch<WlPointer, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &WlPointer,
+        event: wl_pointer::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            wl_pointer::Event::Enter {
+                surface,
+                surface_x,
+                surface_y,
+                ..
+            } => {
+                if let Some(role) = state.role_of(&surface) {
+                    state.moved(role, surface_x, surface_y);
+                }
+            }
+            wl_pointer::Event::Motion {
+                surface_x,
+                surface_y,
+                ..
+            } => {
+                if let Some((role, ..)) = state.under {
+                    state.moved(role, surface_x, surface_y);
+                }
+            }
+            wl_pointer::Event::Leave { .. } => state.under = None,
+            wl_pointer::Event::Button {
+                state: WEnum::Value(pressed),
+                ..
+            } => match (pressed, state.under) {
+                (wl_pointer::ButtonState::Pressed, Some((role, x, y))) => {
+                    let k = f64::from(state.scale());
+                    state.down(role, -1, x * k, y * k);
+                }
+                _ => state.up(-1),
+            },
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WlTouch, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &WlTouch,
+        event: wl_touch::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            wl_touch::Event::Down {
+                surface, id, x, y, ..
+            } => {
+                if let Some(role) = state.role_of(&surface) {
+                    state.down(role, id, x, y);
+                }
+            }
+            wl_touch::Event::Motion { id, x, y, .. } => {
+                if let Some(role) = state.fingers.get(&id).copied() {
+                    state.moved(role, x, y);
+                }
+            }
+            wl_touch::Event::Up { id, .. } => state.up(id),
+            wl_touch::Event::Cancel => {
+                state.handle.forget();
+                for finger in state.fingers.keys().copied().collect::<Vec<_>>() {
+                    state.key_up(finger);
+                }
+                state.fingers.clear();
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<ExtIdleNotificationV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &ExtIdleNotificationV1,
+        event: ext_idle_notification_v1::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let ext_idle_notification_v1::Event::Resumed = event {
+            state.switch_screen(true);
+        }
+    }
+}
+
+impl Dispatch<ZwlrGammaControlV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        control: &ZwlrGammaControlV1,
+        event: gamma::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            gamma::Event::GammaSize { size } => {
+                if let Some((_, known)) = &mut state.gamma_control {
+                    *known = size;
+                }
+                state.send_gamma();
+            }
+            gamma::Event::Failed => {
+                control.destroy();
+                state.gamma_control = None;
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WlRegistry, GlobalListContents> for State {
+    fn event(
+        _: &mut Self,
+        _: &WlRegistry,
+        _: <WlRegistry as Proxy>::Event,
+        _: &GlobalListContents,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
+}
+
+impl Dispatch<WlBuffer, ()> for State {
+    fn event(
+        _: &mut Self,
+        buffer: &WlBuffer,
+        _: <WlBuffer as Proxy>::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        // The only event says that the compositor has read it.
+        buffer.destroy();
+    }
+}
+
+delegate_noop!(State: ignore ZwlrOutputPowerManagerV1);
+delegate_noop!(State: ignore ZwlrOutputPowerV1);
+delegate_noop!(State: ignore ZwlrGammaControlManagerV1);
+delegate_noop!(State: ignore ZwpVirtualKeyboardManagerV1);
+delegate_noop!(State: ignore ZwpVirtualKeyboardV1);
+delegate_noop!(State: ignore ExtIdleNotifierV1);
+delegate_noop!(State: ignore WlCompositor);
+delegate_noop!(State: ignore WlRegion);
+delegate_noop!(State: ignore WlSurface);
+delegate_noop!(State: ignore WlShm);
+delegate_noop!(State: ignore WlShmPool);
+delegate_noop!(State: ignore ZwlrLayerShellV1);

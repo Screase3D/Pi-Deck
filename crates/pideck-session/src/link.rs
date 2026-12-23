@@ -35,6 +35,21 @@ pub enum News {
     },
     /// The question is over.
     Asked { id: u32, ok: bool },
+    /// A program has sent a message.
+    Notice {
+        id: u32,
+        app: String,
+        program: String,
+        title: String,
+        text: String,
+        critical: bool,
+    },
+    /// Whether the keyboard on the screen is there.
+    Keyboard(bool),
+    /// The screen was switched off or on again.
+    Asleep(bool),
+    /// A picture of the screen was saved, or not.
+    Shot { path: String, ok: bool },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -46,7 +61,7 @@ pub enum Side {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Place {
+pub enum Height {
     Top,
     Middle,
     Bottom,
@@ -66,7 +81,7 @@ pub enum Way {
 pub struct Grip {
     pub shown: bool,
     pub side: Side,
-    pub place: Place,
+    pub place: Height,
     /// Size of the area that can be touched. The visible bar is smaller.
     pub width: u32,
     pub height: u32,
@@ -78,7 +93,7 @@ impl Default for Grip {
         Self {
             shown: true,
             side: Side::Right,
-            place: Place::Middle,
+            place: Height::Middle,
             width: 20,
             height: 150,
             way: Way::Tap,
@@ -97,6 +112,33 @@ impl Grip {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Reading {
+    pub text: String,
+    /// `accent`, `quiet` or `error`.
+    #[serde(default)]
+    pub tone: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Corner {
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+/// How everything that lies on top looks and behaves.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Look {
+    /// `#RRGGBB`.
+    pub accent: String,
+    /// Messages wait for a better moment.
+    #[serde(default)]
+    pub quiet: bool,
+}
+
 /// From the interface.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -111,6 +153,26 @@ pub enum Order {
     Screen(bool),
     /// Colours the handle, because the deck is hot or gets too little power.
     Alarm(bool),
+    Look(Look),
+    /// Shows a bar for a moment, for example after a key for the volume.
+    Level {
+        icon: String,
+        value: f32,
+        text: String,
+    },
+    /// Readings that stay on top, none to take them away.
+    Values {
+        corner: Corner,
+        readings: Vec<Reading>,
+    },
+    /// The keyboard on the screen.
+    Keyboard(bool),
+    /// Warmer colours, in Kelvin. Nothing for the usual ones.
+    Warmth(Option<u32>),
+    /// The user sees the messages in the interface now.
+    Hush,
+    /// Saves a picture of the screen in this file.
+    Shot(String),
     Password {
         id: u32,
         text: String,
@@ -151,6 +213,12 @@ mod tests {
             r#"{"handle":{"shown":false}}"#,
             r#"{"handle":{"side":"left","place":"top","width":34,"height":300,"way":"swipe"}}"#,
             r#"{"screen":false}"#,
+            r##"{"look":{"accent":"#E8703A","quiet":true}}"##,
+            r#"{"level":{"icon":"sound","value":0.4,"text":"40 %"}}"#,
+            r#"{"values":{"corner":"top-left","readings":[{"text":"58 °C"},{"text":"2.4","tone":"accent"}]}}"#,
+            r#"{"warmth":null}"#,
+            r#"{"warmth":3400}"#,
+            r#"{"keyboard":true}"#,
         ] {
             assert!(serde_json::from_str::<Order>(text).is_ok(), "{text}");
         }

@@ -32,7 +32,7 @@ public:
     Q_INVOKABLE void restartShell();
     Q_INVOKABLE void quit();
     /// Shows a message over other programs.
-    Q_INVOKABLE void notify(const QString &title, const QString &text);
+    Q_INVOKABLE void notify(const QString &title, const QString &text, bool important = true);
 
 Q_SIGNALS:
     void inputChanged();

@@ -4,7 +4,7 @@
 #
 #   dbus-run-session -- tests/session.sh target/debug build/ui/shell [pictures]
 #
-# Needs labwc, foot, grim and wlrctl.
+# Needs labwc, foot, grim, wlrctl and notify-send.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -92,13 +92,44 @@ import sys
 kind, width, height, _, pixels = sys.stdin.buffer.read().split(maxsplit=4)
 w, h = int(width), int(height)
 pixels = pixels[-w * h * 3:]
-at = lambda x, y: pixels[(y * w + x) * 3:][:3].hex()
+at = lambda x, y: pixels[(y * w + x) * 3:(y * w + x) * 3 + 3].hex()
 print(*{at(x, y) for x in (1, w - 2) for y in (1, h - 2)})')
 if [ "$corners" != 242424 ]; then
     echo "the program does not fill the screen, its corners are $corners" >&2
     exit 1
 fi
 echo "ok: it fills the whole screen"
+# What lies on top of programs. A picture has other colours then.
+colours() { grim -t ppm - | python3 -c '
+import sys
+_, w, h, _, pixels = sys.stdin.buffer.read().split(maxsplit=4)
+w, h = int(w), int(h)
+x0, y0, x1, y1 = (int(float(a) * b) for a, b in zip(sys.argv[1:], (w, h, w, h)))
+pixels = pixels[-w * h * 3:]
+at = lambda i: pixels[i:i + 3]
+print(len({at((y * w + x) * 3) for y in range(y0, y1) for x in range(x0, x1)}))' "$@"; }
+appears() { # left, top, right and bottom as shares of the screen, what it means
+    local what=$5
+    for _ in $(seq 60); do
+        if [ "$(colours "$1" "$2" "$3" "$4")" -gt 20 ]; then
+            echo "ok: $what"
+            return
+        fi
+        sleep 0.1
+    done
+    grim "$pictures/session-failure.png"
+    echo "nothing there: $what" >&2
+    return 1
+}
+notify-send -a Mail "New message" "It is seen over a program"
+appears 0.7 0 1 0.15 "a message appears over a program"
+pideck-session key volume-up
+appears 0.3 0.75 0.7 0.95 "a key for the volume shows a bar"
+pideck-session key keyboard
+appears 0 0.65 1 1 "the keyboard on the screen comes up"
+picture keyboard
+pideck-session key keyboard
+sleep 1
 pideck-session home
 in_front "$own" "the key leads home"
 picture start

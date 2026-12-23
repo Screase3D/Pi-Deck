@@ -37,6 +37,8 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Offene Programme wechseln, Griff über fremden Programmen, Passwortfragen
 - [ ] Startseite anpassen: Hintergründe, eigene Bilder, angeheftete Programme
 - [ ] WLAN, Name, Zeitzone, SSH und Updates des Systems
+- [ ] Mitteilungen, Bildschirmtastatur, Messwerte, Bildschirmfotos und Nachtlicht über anderen Programmen
+- [ ] Bluetooth, Ton, Eingabegeräte und Standardprogramme
 - [ ] Deutsch und Englisch, umschaltbar in den Einstellungen
 - [ ] Bildschirm dunkelt ab, die weckende Berührung löst nichts aus
 - [ ] Ziel im Leerlauf auf dem Deck: unter 2 % CPU und unter 200 MB RAM
@@ -85,8 +87,6 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 - Lizenz
 - Signierte Pakete (siehe Architektur, Updates)
-- Bildschirmtastatur in der eigenen Sitzung
-- Mitteilungen anderer Programme in der eigenen Sitzung
 - Suspend-to-RAM, sobald es die Vorschau verlässt
 
 ## Bewusst nicht dabei

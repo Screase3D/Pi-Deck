@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QMetaProperty>
 #include <QQmlEngine>
 #include <QSettings>
 #include <QStandardPaths>
@@ -23,6 +24,19 @@ QString settingsFile()
 QString autostartFile()
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/autostart/"_s + desktopFile;
+}
+
+/// `frameRate` is `frame-rate` in the file.
+QString keyOf(const char *property)
+{
+    QString key;
+    for (const char *c = property; *c; ++c) {
+        if (*c >= 'A' && *c <= 'Z') {
+            key += u'-';
+        }
+        key += QChar::fromLatin1(*c).toLower();
+    }
+    return key;
 }
 
 /// One thread keeps the writes in order and away from the interface.
@@ -85,70 +99,26 @@ Prefs::Prefs(QObject *parent)
 
 QVariantHash Prefs::values() const
 {
-    return {
-        {u"accent"_s, m_accent},
-        {u"language"_s, m_language},
-        {u"motion"_s, m_motion},
-        {u"frame-rate"_s, m_frameRate},
-        {u"headline"_s, m_headline},
-        {u"start-page"_s, m_startPage},
-        {u"hide-pointer"_s, m_hidePointer},
-        {u"edge-swipe"_s, m_edgeSwipe},
-        {u"edge-handle"_s, m_edgeHandle},
-        {u"edge-side"_s, m_edgeSide},
-        {u"edge-place"_s, m_edgePlace},
-        {u"edge-width"_s, m_edgeWidth},
-        {u"edge-length"_s, m_edgeLength},
-        {u"edge-way"_s, m_edgeWay},
-        {u"power-button"_s, m_powerButton},
-        {u"background"_s, m_background},
-        {u"background-cut"_s, m_backgroundCut},
-        {u"start-card"_s, m_startCard},
-        {u"start-order"_s, m_startOrder},
-        {u"pinned"_s, m_pinned},
-        {u"recent"_s, m_recent},
-        {u"dim-after"_s, m_dimAfter},
-        {u"warn-outside"_s, m_warnOutside},
-        {u"assistant-model"_s, m_assistantModel},
-        {autostartKey, m_autostart},
-        {u"setup-done"_s, m_setupDone},
-        {u"session-offered"_s, m_sessionOffered},
-        {u"power-bank"_s, m_powerBank},
-        {u"last-program"_s, m_lastProgram},
-    };
+    QVariantHash all;
+    const auto *meta = metaObject();
+    for (int i = meta->propertyOffset(); i < meta->propertyCount(); ++i) {
+        const auto property = meta->property(i);
+        all.insert(keyOf(property.name()), property.read(this));
+    }
+    return all;
 }
 
 void Prefs::take(const QVariantHash &values)
 {
-    m_accent = values[u"accent"_s].toString();
-    m_language = values[u"language"_s].toString();
-    m_motion = values[u"motion"_s].toBool();
-    m_frameRate = values[u"frame-rate"_s].toBool();
-    m_headline = values[u"headline"_s].toString();
-    m_startPage = values[u"start-page"_s].toString();
-    m_hidePointer = values[u"hide-pointer"_s].toBool();
-    m_edgeSwipe = values[u"edge-swipe"_s].toBool();
-    m_edgeHandle = values[u"edge-handle"_s].toBool();
-    m_edgeSide = values[u"edge-side"_s].toString();
-    m_edgePlace = values[u"edge-place"_s].toString();
-    m_edgeWidth = values[u"edge-width"_s].toInt();
-    m_edgeLength = values[u"edge-length"_s].toInt();
-    m_edgeWay = values[u"edge-way"_s].toString();
-    m_powerButton = values[u"power-button"_s].toString();
-    m_background = values[u"background"_s].toString();
-    m_backgroundCut = values[u"background-cut"_s].toReal();
-    m_startCard = values[u"start-card"_s].toBool();
-    m_startOrder = values[u"start-order"_s].toString();
-    m_pinned = values[u"pinned"_s].toStringList();
-    m_recent = values[u"recent"_s].toStringList();
-    m_dimAfter = values[u"dim-after"_s].toInt();
-    m_warnOutside = values[u"warn-outside"_s].toBool();
-    m_assistantModel = values[u"assistant-model"_s].toString();
-    m_autostart = values[autostartKey].toBool();
-    m_setupDone = values[u"setup-done"_s].toBool();
-    m_sessionOffered = values[u"session-offered"_s].toBool();
-    m_powerBank = values[u"power-bank"_s].toInt();
-    m_lastProgram = values[u"last-program"_s].toString();
+    const auto *meta = metaObject();
+    for (int i = meta->propertyOffset(); i < meta->propertyCount(); ++i) {
+        const auto property = meta->property(i);
+        auto value = values.value(keyOf(property.name()));
+        // The file only knows text. What does not fit, for example an empty
+        // list, becomes the empty value.
+        value.convert(property.metaType());
+        property.write(this, value);
+    }
 }
 
 void Prefs::save()

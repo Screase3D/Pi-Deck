@@ -9,13 +9,18 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+# 0.9.5 needs a newer Rust than Debian 13 has.
+fontdue = "=0.9.3"
+kurbo = { version = "0.13", default-features = false, features = ["std"] }
 libc = "0.2"
 rustix = { version = "1", features = ["event", "fs", "process"] }
 serde.workspace = true
 serde_json.workspace = true
+tiny-skia = "0.12"
 tokio = { workspace = true }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-misc = { version = "0.3", features = ["client"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 zbus = { workspace = true, features = ["blocking-api"] }
 

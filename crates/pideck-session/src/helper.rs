@@ -1,16 +1,21 @@
-//! Waits for the compositor and for the interface at the same time.
+//! Waits for the compositor, the interface and other programs at once.
 
 use std::io::{ErrorKind, Read};
 use std::os::fd::AsFd;
+use std::process::Command;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use rustix::event::{PollFd, PollFlags, poll};
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use wayland_client::backend::WaylandError;
 
 use crate::agent::{self, Desk};
-use crate::link::Order;
+use crate::levels::{Level, Values};
+use crate::link::{News, Order, tell};
+use crate::paint::parse_tone;
 use crate::power;
-use crate::windows::Screen;
+use crate::screen::{Role, Screen, State};
+use crate::server::{self, Call, Calls, Ended};
 
 pub fn run() -> Result<()> {
     let desk = Desk::default();
@@ -23,31 +28,54 @@ pub fn run() -> Result<()> {
         .map_err(|e| eprintln!("the power button switches off at once: {e:#}"))
         .ok();
     let mut screen = Screen::open()?;
-    let q = screen.queue.handle();
-    screen.state.settle(&q);
+    let mut calls = match server::open() {
+        Ok((calls, reply)) => {
+            screen.state.notices.reply = Some(reply);
+            Some(calls)
+        }
+        Err(e) => {
+            eprintln!("no messages: {e:#}");
+            None
+        }
+    };
+    screen.state.settle();
 
     let mut stdin = std::io::stdin();
     let mut text = Vec::new();
     loop {
         screen.queue.dispatch_pending(&mut screen.state)?;
+        screen.state.tick();
+        if screen.state.keys.stale {
+            screen.state.draw_keys();
+        }
         screen.connection.flush()?;
         let Some(guard) = screen.queue.prepare_read() else {
             continue;
         };
-        let (from_screen, from_interface) = {
+        let (from_screen, from_interface, from_others) = {
             let wayland = guard.connection_fd();
-            let mut waiting = [
+            let mut waiting = vec![
                 PollFd::new(&wayland, PollFlags::IN),
                 PollFd::from_borrowed_fd(stdin.as_fd(), PollFlags::IN),
             ];
-            match poll(&mut waiting, None) {
+            if let Some(calls) = &calls {
+                waiting.push(PollFd::new(&calls.bell, PollFlags::IN));
+            }
+            let time = screen.state.next().map(|then| {
+                // A bit later rather than a bit too early.
+                let rest =
+                    then.saturating_duration_since(Instant::now()) + Duration::from_millis(2);
+                Timespec {
+                    tv_sec: rest.as_secs() as i64,
+                    tv_nsec: rest.subsec_nanos().into(),
+                }
+            });
+            match poll(&mut waiting, time.as_ref()) {
                 Err(rustix::io::Errno::INTR) => continue,
                 other => other?,
             };
-            (
-                !waiting[0].revents().is_empty(),
-                !waiting[1].revents().is_empty(),
-            )
+            let ready = |i: usize| waiting.get(i).is_some_and(|w| !w.revents().is_empty());
+            (ready(0), ready(1), ready(2))
         };
         if from_screen {
             match guard.read() {
@@ -60,6 +88,14 @@ pub fn run() -> Result<()> {
         } else {
             drop(guard);
         }
+        if from_others {
+            for call in calls.as_mut().map(Calls::take).unwrap_or_default() {
+                match call {
+                    Call::Notify(notice) => screen.state.add_notice(notice),
+                    Call::Close(id) => screen.state.close_notice(id, Ended::Closed),
+                }
+            }
+        }
         if from_interface {
             let mut block = [0; 4096];
             let read = stdin.read(&mut block)?;
@@ -71,7 +107,7 @@ pub fn run() -> Result<()> {
             while let Some(end) = text.iter().position(|b| *b == b'\n') {
                 let line: Vec<u8> = text.drain(..=end).collect();
                 match serde_json::from_slice(&line) {
-                    Ok(order) => obey(order, &mut screen, &desk),
+                    Ok(order) => obey(order, &mut screen, &desk)?,
                     // Not printed, it may be a password.
                     Err(_) => eprintln!("an order was not understood"),
                 }
@@ -80,17 +116,69 @@ pub fn run() -> Result<()> {
     }
 }
 
-fn obey(order: Order, screen: &mut Screen, desk: &Desk) {
-    let q = screen.queue.handle();
+fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
     let state = &mut screen.state;
     match order {
         Order::Activate(id) => state.activate(id),
         Order::Close(id) => state.close(id),
         Order::Home => state.home(),
-        Order::Handle(grip) => state.set_grip(grip, &q),
-        Order::Screen(on) => state.switch_screen(on, &q),
-        Order::Alarm(alarm) => state.set_alarm(alarm, &q),
+        Order::Handle(grip) => {
+            let grip = grip.sane();
+            if grip != state.handle.grip {
+                state.handle.grip = grip;
+                state.renew_handle();
+            }
+        }
+        Order::Screen(on) => state.switch_screen(on),
+        Order::Alarm(alarm) => {
+            if alarm != state.handle.alarm {
+                state.handle.alarm = alarm;
+                state.renew_handle();
+            }
+        }
+        Order::Look(look) => {
+            state.notices.quiet = look.quiet;
+            if let Some(accent) = parse_tone(&look.accent) {
+                state.accent = accent;
+                state.show_values();
+                state.draw_keys();
+            }
+        }
+        Order::Level { icon, value, text } => state.show_level(Level::new(icon, value, text)),
+        Order::Values { corner, readings } => {
+            let values = (!readings.is_empty()).then_some(Values { corner, readings });
+            let moved =
+                state.values.as_ref().map(|v| v.corner) != values.as_ref().map(|v| v.corner);
+            if moved {
+                state.take_away(Role::Values);
+            }
+            if values != state.values || moved {
+                state.values = values;
+                state.show_values();
+            }
+        }
+        Order::Keyboard(wanted) => state.show_keys(wanted),
+        Order::Warmth(kelvin) => state.set_warmth(kelvin),
+        Order::Hush => state.hush(),
+        Order::Shot(path) => take_picture(state, path),
         Order::Password { id, text } => desk.answer(id, Some(text)),
         Order::Cancel(id) => desk.answer(id, None),
     }
+    Ok(())
+}
+
+/// Without what we have put on top ourselves for a moment.
+fn take_picture(state: &mut State, path: String) {
+    state.level = None;
+    state.take_away(Role::Level);
+    state.hide_handle(Duration::from_secs(1));
+    std::thread::spawn(move || {
+        // Until the next picture is on the screen.
+        std::thread::sleep(Duration::from_millis(120));
+        let ok = Command::new("grim")
+            .arg(&path)
+            .status()
+            .is_ok_and(|s| s.success());
+        tell(&News::Shot { path, ok });
+    });
 }

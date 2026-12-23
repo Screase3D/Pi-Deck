@@ -149,6 +149,16 @@ SDDM → pideck-session → labwc → pideck-session inside → pideck-shell
 
 Ohne eigene Sitzung läuft Pi-Deck als normales Programm auf dem Desktop. Dann gibt es keine Liste offener Programme und keinen Griff.
 
+## Über anderen Programmen
+
+Alles, was über Programmen liegt, zeichnet der Helfer selbst (`paint.rs`, Layer-Shell): Griff, Mitteilungen, Balken für die Lautstärke, Messwerte und Bildschirmtastatur. So bleibt die Oberfläche ein normales Fenster und muss dafür nicht nach vorn. Schriften, Farben und Symbole sind dieselben. Entschieden wird in `OnTop.qml`, der Helfer führt nur aus.
+
+- **Mitteilungen:** Der Helfer ist in der eigenen Sitzung der Dienst `org.freedesktop.Notifications`. Höchstens drei sind gleichzeitig zu sehen, die letzten 40 stehen im Schnellmenü. Auszeichnungen im Text fallen weg, Bilder werden nur aus lokalen PNG-Dateien geladen.
+- **Bildschirmtastatur:** Sie benutzt das Layout des Nutzers und schickt echte Tastencodes, damit auch Terminals, Editoren und Spiele sie verstehen. Fenster machen ihr Platz.
+- **Messwerte:** Solange sie eingeschaltet sind, fragt die Oberfläche den Dienst auch im Hintergrund.
+- **Nachtlicht:** ändert die Farbkurven des Bildschirms (`wlr-gamma-control`). Beim Ende des Helfers gelten wieder die normalen Farben.
+- **Bildschirmfotos:** `grim`, abgelegt unter Bilder, Bildschirmfotos.
+
 ## Overlay
 
 Das Overlay liegt per Layer-Shell über dem Spiel und erzeugt über `uinput` ein virtuelles Gamepad. So gilt ein Touch-Layout für PPSSPP, RetroArch und Moonlight gleichermaßen.
