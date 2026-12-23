@@ -1,5 +1,6 @@
 #include "shell.h"
 
+#include "glyphs.h"
 #include "navigator.h"
 #include "prefs.h"
 
@@ -39,6 +40,7 @@ QQuickWindow *shell::open(QQmlApplicationEngine &engine)
     for (const auto &font : fonts) {
         QFontDatabase::addApplicationFont(font.filePath());
     }
+    engine.addImageProvider(u"glyph"_s, new Glyphs);
     engine.addImportPath(u"qrc:/qt/qml"_s);
     engine.load(QUrl(u"qrc:/qt/qml/PiDeck/qml/Main.qml"_s));
     const auto roots = engine.rootObjects();

@@ -46,6 +46,7 @@ done
 test_program=$shell_dir/../tests/shell-test
 if [ -x "$test_program" ]; then
     "$test_program"
+    XDG_CONFIG_HOME=$(mktemp -d) "$shell_dir/../tests/desk-test"
 fi
 
 "$shell_dir/pideck-shell" --simulate --screenshots "$pictures"

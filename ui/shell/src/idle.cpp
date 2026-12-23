@@ -55,6 +55,12 @@ void Idle::restart()
     }
 }
 
+void Idle::wake()
+{
+    setAsleep(false);
+    restart();
+}
+
 void Idle::setAsleep(bool asleep)
 {
     if (asleep != m_asleep) {

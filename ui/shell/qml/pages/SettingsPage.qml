@@ -17,61 +17,110 @@ Item {
         { key: "Esc", label: qsTr("Back") }
     ]
     readonly property string note: "github.com/Screase3D/Pi-Deck"
-    readonly property Item entry: groupItems.itemAt(Math.max(0, groups.findIndex(g => g.id === group)))
+    readonly property Item entry: groupItems.itemAtIndex(Math.max(0, groups.findIndex(g => g.id === group)))
+    // The window marks the area at the edge.
+    readonly property bool showsEdge: shown && group === "edge"
 
     property string group: "look"
     readonly property var groups: [
-        { id: "look", label: qsTr("Look"), content: look },
-        { id: "start", label: qsTr("Start page"), content: start },
-        { id: "control", label: qsTr("Controls"), content: control },
-        { id: "warnings", label: qsTr("Warnings"), content: warnings },
-        { id: "assistant", label: qsTr("Assistant"), content: assistant },
-        { id: "deck", label: qsTr("Deck"), content: deck },
-        { id: "system", label: "Pi-Deck", content: system },
-        { id: "about", label: qsTr("About"), content: about }
+        { id: "look", icon: "palette", label: qsTr("Look"), content: look },
+        { id: "start", icon: "home", label: qsTr("Start page"), content: start },
+        { id: "control", icon: "keyboard", label: qsTr("Controls"), content: control },
+        { id: "edge", icon: "touch", label: qsTr("Edge and button"), content: edge },
+        { id: "warnings", icon: "warning", label: qsTr("Warnings"), content: warnings },
+        { id: "assistant", icon: "assistant", label: qsTr("Assistant"), content: assistant },
+        { id: "deck", icon: "deck", label: qsTr("Deck"), content: deck },
+        { id: "system", icon: "refresh", label: "Pi-Deck", content: system },
+        { id: "about", icon: "info", label: qsTr("About"), content: about }
     ]
     readonly property var config: Daemon.settings.config ?? ({})
     // The program has to start again to speak another language.
     property string spoken
     Component.onCompleted: spoken = Prefs.language
 
-    Column {
-        id: list
-        x: Theme.margin
-        y: 68
-        width: 200
-        spacing: 7
-        Repeater {
-            id: groupItems
-            model: page.groups
-            DeckButton {
-                required property var modelData
-                width: list.width
-                height: 46
-                text: modelData.label
-                selected: modelData.id === page.group
-                Accessible.role: Accessible.PageTab
-                onClicked: {
-                    if (page.group === modelData.id)
-                        return;
-                    page.group = modelData.id;
-                    if (Theme.motion)
-                        enter.restart();
+    ListView {
+        id: groupItems
+        anchors { left: parent.left; leftMargin: Theme.margin - 6; top: parent.top; topMargin: 62; bottom: parent.bottom }
+        width: 212
+        leftMargin: 6
+        rightMargin: 6
+        topMargin: 6
+        bottomMargin: 12
+        clip: true
+        spacing: 6
+        keyNavigationEnabled: false
+        cacheBuffer: 2000
+        boundsBehavior: Flickable.StopAtBounds
+        model: page.groups
+        delegate: Rectangle {
+            id: groupItem
+            required property var modelData
+            readonly property bool selected: modelData.id === page.group
+            width: 200
+            height: 46
+            radius: Theme.buttonRadius
+            color: selected ? Theme.accent : "transparent"
+            Behavior on color { ColorAnimation { duration: Theme.quick } }
+            activeFocusOnTab: true
+            Accessible.role: Accessible.PageTab
+            Accessible.name: modelData.label
+            Accessible.selected: selected
+            function choose(): void {
+                if (selected)
+                    return;
+                page.group = modelData.id;
+                scroll.contentY = 0;
+                if (Theme.motion)
+                    enter.restart();
+            }
+            Keys.onPressed: event => {
+                if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key) && !event.isAutoRepeat) {
+                    event.accepted = true;
+                    choose();
+                }
+            }
+            Glyph {
+                id: groupIcon
+                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                size: 22
+                name: groupItem.modelData.icon
+                tone: groupItem.selected ? Theme.accentText : Theme.quiet
+            }
+            DeckText {
+                anchors { left: groupIcon.right; leftMargin: 12; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                text: groupItem.modelData.label
+                color: groupItem.selected ? Theme.accentText : Theme.text
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+            }
+            Tap {
+                onHit: {
+                    groupItem.forceActiveFocus();
+                    groupItem.choose();
                 }
             }
         }
     }
-    Loader {
-        id: content
-        anchors { left: list.right; leftMargin: Theme.gap; right: parent.right; rightMargin: Theme.margin }
-        y: 68
-        height: 422
-        sourceComponent: page.groups.find(g => g.id === page.group).content
-        transform: Translate { id: slide }
-        ParallelAnimation {
-            id: enter
-            NumberAnimation { target: content; property: "opacity"; from: 0; to: 1; duration: Theme.normal }
-            NumberAnimation { target: slide; property: "y"; from: 14; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
+    Flickable {
+        id: scroll
+        anchors { left: groupItems.right; leftMargin: 8; right: parent.right; rightMargin: Theme.margin - 6; top: parent.top; topMargin: 62; bottom: parent.bottom }
+        contentWidth: width
+        contentHeight: content.height + 18
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        Loader {
+            id: content
+            x: 6
+            y: 6
+            width: scroll.width - 12
+            sourceComponent: page.groups.find(g => g.id === page.group).content
+            transform: Translate { id: slide }
+            ParallelAnimation {
+                id: enter
+                NumberAnimation { target: content; property: "opacity"; from: 0; to: 1; duration: Theme.normal }
+                NumberAnimation { target: slide; property: "y"; from: 14; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
+            }
         }
     }
 
@@ -261,21 +310,6 @@ Item {
                 on: Prefs.hidePointer
                 onToggled: Prefs.hidePointer = !Prefs.hidePointer
             }
-            SwitchRow {
-                width: parent.width
-                label: qsTr("Quick menu from the edge")
-                detail: qsTr("Swipe in from the right")
-                on: Prefs.edgeSwipe
-                onToggled: Prefs.edgeSwipe = !Prefs.edgeSwipe
-            }
-            SwitchRow {
-                width: parent.width
-                visible: Desk.alone
-                label: qsTr("Handle over other programs")
-                detail: qsTr("A touch at the right edge opens the quick menu")
-                on: Prefs.edgeHandle
-                onToggled: Prefs.edgeHandle = !Prefs.edgeHandle
-            }
             Item { width: 1; height: 2 }
             Flow {
                 width: parent.width
@@ -285,6 +319,100 @@ Item {
                 KeyHint { key: "F11"; label: qsTr("Full screen") }
                 KeyHint { key: "F"; label: qsTr("Pin") }
                 KeyHint { key: "Esc"; label: qsTr("Back") }
+            }
+        }
+    }
+    Component {
+        id: edge
+        Column {
+            spacing: 8
+            SwitchRow {
+                width: parent.width
+                visible: Desk.alone
+                label: qsTr("Handle over other programs")
+                detail: qsTr("Leads from every program to the quick menu")
+                on: Prefs.edgeHandle
+                onToggled: Prefs.edgeHandle = !Prefs.edgeHandle
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone
+                enabled: Prefs.edgeHandle
+                label: qsTr("The handle reacts to")
+                detail: qsTr("Swiping helps against touches by accident")
+                options: [
+                    { value: "tap", label: qsTr("Tapping") },
+                    { value: "swipe", label: qsTr("Swiping") }
+                ]
+                current: Prefs.edgeWay
+                onPicked: value => Prefs.edgeWay = value
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Depth of the area")
+                detail: qsTr("So far from the edge a touch counts")
+                options: [
+                    { value: 12, label: qsTr("Slim") },
+                    { value: 20, label: qsTr("Normal") },
+                    { value: 32, label: qsTr("Wide") },
+                    { value: 48, label: qsTr("Very wide") }
+                ]
+                current: Prefs.edgeWidth
+                onPicked: value => Prefs.edgeWidth = value
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Length of the area")
+                options: [
+                    { value: 100, label: qsTr("Short") },
+                    { value: 150, label: qsTr("Normal") },
+                    { value: 300, label: qsTr("Long") },
+                    { value: 600, label: qsTr("Whole edge") }
+                ]
+                current: Prefs.edgeLength
+                onPicked: value => Prefs.edgeLength = value
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Height")
+                options: [
+                    { value: "top", label: qsTr("Top") },
+                    { value: "middle", label: qsTr("Middle") },
+                    { value: "bottom", label: qsTr("Bottom") }
+                ]
+                current: Prefs.edgePlace
+                onPicked: value => Prefs.edgePlace = value
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Side")
+                detail: qsTr("The quick menu comes from there too")
+                options: [
+                    { value: "left", label: qsTr("Left") },
+                    { value: "right", label: qsTr("Right") }
+                ]
+                current: Prefs.edgeSide
+                onPicked: value => Prefs.edgeSide = value
+            }
+            SwitchRow {
+                width: parent.width
+                label: qsTr("Swipe inside Pi-Deck")
+                detail: qsTr("Pulls the quick menu in from the whole edge")
+                on: Prefs.edgeSwipe
+                onToggled: Prefs.edgeSwipe = !Prefs.edgeSwipe
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone
+                label: qsTr("Power button")
+                detail: qsTr("Held for a long time it always switches off")
+                options: [
+                    { value: "ask", label: qsTr("Ask") },
+                    { value: "off", label: qsTr("Switch off") },
+                    { value: "screen", label: qsTr("Screen off") }
+                ]
+                current: Prefs.powerButton
+                onPicked: value => Prefs.powerButton = value
             }
         }
     }

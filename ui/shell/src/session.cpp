@@ -13,6 +13,8 @@ using namespace Qt::StringLiterals;
 
 namespace {
 bool simulation = false;
+/// `pideck-session` knows it too.
+constexpr int again = 75;
 }
 
 void Session::setSimulated()
@@ -85,6 +87,12 @@ void Session::reboot()
 
 void Session::restartShell()
 {
+    if (qEnvironmentVariableIsSet("PIDECK_SESSION")) {
+        // Ending normally would end the session. Anything else brings a new
+        // interface, and other programs keep running.
+        QCoreApplication::exit(again);
+        return;
+    }
     // After an update the file is a new one, so the path from /proc would
     // point to the deleted old one.
     auto arguments = QCoreApplication::arguments();

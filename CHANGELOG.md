@@ -2,6 +2,14 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.5.1
+
+- Der Power-Taster fragt jetzt: Ausschalten, Neu starten, Abmelden oder Bildschirm aus. Was er tun soll, lässt sich einstellen
+- Behoben: „Zur Startseite“ und das Wechseln zwischen Programmen führten mit dem Finger zurück ins letzte Programm
+- Der Griff am Rand lässt sich anpassen: Breite, Länge, Höhe, Seite und ob er auf Tippen oder Wischen reagiert. Die Fläche ist beim Einstellen sichtbar
+- Einstellungen mit Symbolen und mehr Platz
+- Behoben: „Pi-Deck neu starten“ beendete in der eigenen Sitzung alles, statt nur die Oberfläche neu zu laden
+
 ## 0.5.0
 
 Pi-Deck kann jetzt die ganze Oberfläche sein.

@@ -33,6 +33,18 @@ class Prefs : public QObject
     Q_PROPERTY(bool edgeSwipe MEMBER m_edgeSwipe NOTIFY changed)
     /// A handle at the right edge of other programs leads back.
     Q_PROPERTY(bool edgeHandle MEMBER m_edgeHandle NOTIFY changed)
+    /// Side of the handle and of the edge that pulls the quick menu in: `right`
+    /// or `left`.
+    Q_PROPERTY(QString edgeSide MEMBER m_edgeSide NOTIFY changed)
+    /// `top`, `middle` or `bottom`.
+    Q_PROPERTY(QString edgePlace MEMBER m_edgePlace NOTIFY changed)
+    /// How far from the edge a touch counts, in pixels.
+    Q_PROPERTY(int edgeWidth MEMBER m_edgeWidth NOTIFY changed)
+    Q_PROPERTY(int edgeLength MEMBER m_edgeLength NOTIFY changed)
+    /// `tap` or `swipe`.
+    Q_PROPERTY(QString edgeWay MEMBER m_edgeWay NOTIFY changed)
+    /// What the power button does: `ask`, `off` or `screen`.
+    Q_PROPERTY(QString powerButton MEMBER m_powerButton NOTIFY changed)
     /// Name of a scene, `daily`, `plain` or `own:` and the name of a picture.
     Q_PROPERTY(QString background MEMBER m_background NOTIFY changed)
     /// Which part of a tall picture is visible, 0 is the top and 1 the bottom.
@@ -88,6 +100,12 @@ private:
     bool m_hidePointer = true;
     bool m_edgeSwipe = true;
     bool m_edgeHandle = true;
+    QString m_edgeSide = QStringLiteral("right");
+    QString m_edgePlace = QStringLiteral("middle");
+    int m_edgeWidth = 20;
+    int m_edgeLength = 150;
+    QString m_edgeWay = QStringLiteral("tap");
+    QString m_powerButton = QStringLiteral("ask");
     QString m_background = QStringLiteral("sea");
     qreal m_backgroundCut = 0.5;
     bool m_startCard = true;

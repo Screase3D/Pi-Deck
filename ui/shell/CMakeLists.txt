@@ -20,6 +20,7 @@ set(qml_files
     qml/controls/DeckText.qml
     qml/controls/FanIcon.qml
     qml/controls/FooterBar.qml
+    qml/controls/Glyph.qml
     qml/controls/HeaderBar.qml
     qml/controls/Heading.qml
     qml/controls/HistoryGraph.qml
@@ -31,6 +32,7 @@ set(qml_files
     qml/controls/PictureBox.qml
     qml/controls/PictureTile.qml
     qml/controls/Pivot.qml
+    qml/controls/PowerMenu.qml
     qml/controls/ProfilePicker.qml
     qml/controls/ProgramIcon.qml
     qml/controls/ProposalBanner.qml
@@ -94,6 +96,7 @@ qt_add_qml_module(deckshell
         src/daemon.cpp src/daemon.h
         src/desk.cpp src/desk.h
         src/framemeter.cpp src/framemeter.h
+        src/glyphs.cpp src/glyphs.h
         src/idle.cpp src/idle.h
         src/lineshape.cpp src/lineshape.h
         src/meter.cpp src/meter.h
@@ -130,6 +133,7 @@ qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
 
 file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*.ttf)
 file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)
-qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images})
+file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
+qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons})
 
 install(TARGETS pideck-shell RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

@@ -72,7 +72,7 @@ void Desk::startHelper()
     const auto near = QStandardPaths::findExecutable(u"pideck-session"_s, {QCoreApplication::applicationDirPath()});
     m_buffer.clear();
     m_helper.start(near.isEmpty() ? u"pideck-session"_s : near, {u"helper"_s});
-    send(QJsonObject{{u"handle"_s, m_handle}});
+    send(QJsonObject{{u"handle"_s, QJsonObject::fromVariantMap(m_grip)}});
     send(QJsonObject{{u"alarm"_s, m_alarm}});
 }
 
@@ -110,21 +110,47 @@ void Desk::take(const QJsonObject &news)
         m_front = news["front"_L1].toBool();
     } else if (news.contains("ask"_L1)) {
         m_question = news["ask"_L1].toObject().toVariantMap();
-        if (!m_front && !m_windows.isEmpty()) {
-            m_interrupted = m_windows.first().toMap().value(u"id"_s).toInt();
-        }
         Q_EMIT questionChanged();
-        // The question is part of the interface, so it has to be seen.
-        send(u"home"_s);
+        comeUp();
     } else if (news.contains("asked"_L1)) {
         if (news["asked"_L1]["id"_L1].toInt() == m_question.value(u"id"_s).toInt()) {
             m_question.clear();
             Q_EMIT questionChanged();
-            if (const int back = std::exchange(m_interrupted, 0)) {
-                activate(back);
-            }
+            goBack();
         }
     }
+}
+
+/// Something that belongs to the interface has to be seen.
+void Desk::comeUp()
+{
+    if (!m_front) {
+        m_interrupted = m_windows.isEmpty() ? 0 : m_windows.first().toMap().value(u"id"_s).toInt();
+        send(u"home"_s);
+    }
+}
+
+void Desk::goBack()
+{
+    if (const int back = std::exchange(m_interrupted, 0)) {
+        activate(back);
+    }
+}
+
+void Desk::stay()
+{
+    m_interrupted = 0;
+}
+
+void Desk::Power()
+{
+    comeUp();
+    Q_EMIT powerPressed();
+}
+
+void Desk::screenOff()
+{
+    send(QJsonObject{{u"screen"_s, false}});
 }
 
 void Desk::takeWindows(const QJsonArray &windows)
@@ -160,7 +186,9 @@ void Desk::takeWindows(const QJsonArray &windows)
         }
     }
     for (const auto &fresh : std::as_const(now)) {
-        sorted.prepend(fresh);
+        const bool behind = !fresh.value(u"active"_s).toBool() && !sorted.isEmpty()
+            && sorted.first().toMap().value(u"active"_s).toBool();
+        sorted.insert(behind ? 1 : 0, fresh);
     }
     if (sorted != m_windows) {
         m_windows = sorted;
@@ -168,12 +196,12 @@ void Desk::takeWindows(const QJsonArray &windows)
     }
 }
 
-void Desk::setHandle(bool wanted)
+void Desk::setGrip(const QVariantMap &grip)
 {
-    if (wanted != m_handle) {
-        m_handle = wanted;
-        Q_EMIT handleChanged();
-        send(QJsonObject{{u"handle"_s, wanted}});
+    if (grip != m_grip) {
+        m_grip = grip;
+        Q_EMIT gripChanged();
+        send(QJsonObject{{u"handle"_s, QJsonObject::fromVariantMap(grip)}});
     }
 }
 

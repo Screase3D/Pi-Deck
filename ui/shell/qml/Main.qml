@@ -46,6 +46,17 @@ Window {
         if (!Desk.resume(id))
             Programs.start(id);
     }
+    function power(id: string): void {
+        switch (id) {
+        case "off": Session.powerOff(); break;
+        case "restart": Session.reboot(); break;
+        case "logout": Desk.logOut(); break;
+        case "screen":
+            Desk.goBack();
+            Desk.screenOff();
+            break;
+        }
+    }
     property string route: pages[Prefs.startPage] ? Prefs.startPage : "start"
     readonly property var area: areas.find(a => a.pages.some(p => p.id === route))
 
@@ -96,7 +107,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: cover.shown ? cover : password.shown ? password : input.shown ? input : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+    readonly property Item dialog: powerMenu.shown ? powerMenu : cover.shown ? cover : password.shown ? password : input.shown ? input : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
 
     // Once for everybody who still runs Pi-Deck on top of a desktop.
     function offerSession(): void {
@@ -356,7 +367,7 @@ Window {
             objectName: "quickMenu"
             anchors.fill: parent
             onClosed: window.refocus()
-            onConfirmRequested: (title, text, action, callback) => confirm.ask(title, text, action, callback)
+            onPowerRequested: powerMenu.open()
             onHomeRequested: window.open("start")
             onOpenRequested: id => window.open(id)
         }
@@ -398,18 +409,40 @@ Window {
             onClosed: window.refocus()
             onOverdue: name => toast.show(qsTr("%1 has not opened a window").arg(name), true)
         }
+        PowerMenu {
+            id: powerMenu
+            objectName: "powerMenu"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onDismissed: Desk.goBack()
+            onChosen: id => window.power(id)
+        }
         // Pulling at the right edge brings the quick menu in with the finger.
         Item {
-            anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
-            width: 18
+            x: quickMenu.leftSide ? 0 : parent.width - width
+            anchors { top: parent.top; bottom: parent.bottom }
+            width: Prefs.edgeWidth
             enabled: Prefs.edgeSwipe && !quickMenu.shown && !setup.active && !window.dialog
             DragHandler {
                 target: null
                 xAxis.enabled: true
                 yAxis.enabled: false
-                onActiveChanged: active ? quickMenu.grab() : quickMenu.release(-centroid.velocity.x)
-                onActiveTranslationChanged: if (active) quickMenu.pull(-activeTranslation.x)
+                onActiveChanged: active ? quickMenu.grab() : quickMenu.release(centroid.velocity.x * quickMenu.inwards)
+                onActiveTranslationChanged: if (active) quickMenu.pull(activeTranslation.x * quickMenu.inwards)
             }
+        }
+        // Shows where the handle would be while it is being set up.
+        Rectangle {
+            visible: host.page?.showsEdge ?? false
+            width: Prefs.edgeWidth
+            height: Math.min(parent.height, Prefs.edgeLength)
+            x: quickMenu.leftSide ? 0 : parent.width - width
+            y: Prefs.edgePlace === "top" ? 0 : Prefs.edgePlace === "bottom" ? parent.height - height : (parent.height - height) / 2
+            color: Theme.accent
+            opacity: 0.55
+            Behavior on width { NumberAnimation { duration: Theme.normal } }
+            Behavior on height { NumberAnimation { duration: Theme.normal } }
+            Behavior on y { NumberAnimation { duration: Theme.normal } }
         }
         FocusFrame {
             id: frame
@@ -503,6 +536,13 @@ Window {
     Connections {
         target: Desk
         function onAppeared(program: string): void { cover.close(); }
+        function onPowerPressed(): void {
+            Idle.wake();
+            if (Prefs.powerButton === "ask" && !powerMenu.shown)
+                powerMenu.open();
+            else
+                window.power(Prefs.powerButton === "screen" ? "screen" : "off");
+        }
         // From Pi-Deck back to the last program, otherwise to the menu.
         function onHomePressed(): void {
             if (window.dialog || setup.active)
@@ -535,8 +575,8 @@ Window {
     }
     Binding {
         target: Desk
-        property: "handle"
-        value: Prefs.edgeHandle
+        property: "grip"
+        value: ({ shown: Prefs.edgeHandle, side: Prefs.edgeSide, place: Prefs.edgePlace, width: Prefs.edgeWidth, height: Prefs.edgeLength, way: Prefs.edgeWay })
     }
     Binding {
         target: Desk

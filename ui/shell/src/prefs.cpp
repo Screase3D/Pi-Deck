@@ -76,6 +76,8 @@ Prefs::Prefs(QObject *parent)
     take(stored);
     m_powerBank = qBound(5'000, m_powerBank, 40'000);
     m_dimAfter = qBound(0, m_dimAfter, 60);
+    m_edgeWidth = qBound(8, m_edgeWidth, 60);
+    m_edgeLength = qBound(80, m_edgeLength, 600);
     m_backgroundCut = qBound(0.0, m_backgroundCut, 1.0);
     m_saved = values();
     connect(this, &Prefs::changed, this, &Prefs::save);
@@ -93,6 +95,12 @@ QVariantHash Prefs::values() const
         {u"hide-pointer"_s, m_hidePointer},
         {u"edge-swipe"_s, m_edgeSwipe},
         {u"edge-handle"_s, m_edgeHandle},
+        {u"edge-side"_s, m_edgeSide},
+        {u"edge-place"_s, m_edgePlace},
+        {u"edge-width"_s, m_edgeWidth},
+        {u"edge-length"_s, m_edgeLength},
+        {u"edge-way"_s, m_edgeWay},
+        {u"power-button"_s, m_powerButton},
         {u"background"_s, m_background},
         {u"background-cut"_s, m_backgroundCut},
         {u"start-card"_s, m_startCard},
@@ -121,6 +129,12 @@ void Prefs::take(const QVariantHash &values)
     m_hidePointer = values[u"hide-pointer"_s].toBool();
     m_edgeSwipe = values[u"edge-swipe"_s].toBool();
     m_edgeHandle = values[u"edge-handle"_s].toBool();
+    m_edgeSide = values[u"edge-side"_s].toString();
+    m_edgePlace = values[u"edge-place"_s].toString();
+    m_edgeWidth = values[u"edge-width"_s].toInt();
+    m_edgeLength = values[u"edge-length"_s].toInt();
+    m_edgeWay = values[u"edge-way"_s].toString();
+    m_powerButton = values[u"power-button"_s].toString();
     m_background = values[u"background"_s].toString();
     m_backgroundCut = values[u"background-cut"_s].toReal();
     m_startCard = values[u"start-card"_s].toBool();
