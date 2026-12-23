@@ -8,14 +8,13 @@ Item {
     property bool shown: false
     signal openRequested(string id)
     signal menuRequested(string title, string text, var entries, var callback, var refused)
-    signal padRequested(string path)
     readonly property var hints: Games.list.length === 0 ? [{ key: "Esc", label: qsTr("Back") }] : [
         { key: "Enter", label: qsTr("Play") },
         { key: "F", label: qsTr("Favourite") },
         { key: "Esc", label: qsTr("Back") }
     ]
     readonly property string note: Games.looking ? qsTr("Looking for games …") : ""
-    readonly property Item entry: grid.itemAtIndex(Math.max(0, grid.at)) ?? null
+    readonly property Item entry: grid.contentHeight > 0 ? grid.itemAtIndex(Math.max(0, grid.at)) : null
     onShownChanged: {
         if (shown) {
             sortAgain();

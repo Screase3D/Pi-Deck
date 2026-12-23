@@ -111,7 +111,7 @@ Window {
         const entry = host.page?.entry;
         if (last && last.visible && last.enabled)
             last.forceActiveFocus();
-        else if (entry)
+        else if (entry && entry.visible && entry.enabled)
             entry.forceActiveFocus();
         else if (!Navigator.enter(host.page))
             stage.forceActiveFocus();
@@ -304,6 +304,8 @@ Window {
         Connections {
             target: host.page
             ignoreUnknownSignals: true
+            // Lists may take a moment until there is something to choose.
+            function onEntryChanged(): void { Qt.callLater(window.settleFocus); }
             function onOpenRequested(id: string): void { window.open(id); }
             function onSetupRequested(): void { setup.active = true; }
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {

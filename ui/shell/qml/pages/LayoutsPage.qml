@@ -13,7 +13,7 @@ Item {
         { key: "Enter", label: qsTr("Save") }
     ]
     readonly property string note: qsTr("Appears over games")
-    readonly property Item entry: stage.itemAt(chosen) ?? save
+    readonly property Item entry: (stage.count > chosen ? stage.itemAt(chosen) : null) ?? save
 
     // An id of a console, a path of a game, or empty for everything else.
     property string target: Games.running.path ?? Games.consoles[0]?.id ?? "psp"
