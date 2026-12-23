@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi-Deck</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #141413; color: #f4f1ea; font: 17px/1.5 system-ui, sans-serif; }
+  main { width: min(320px, 88vw); }
+  h1 { font: 800 28px ui-monospace, monospace; letter-spacing: -1px; margin: 0 0 20px; }
+  h1 b { color: #e8703a; }
+  label { color: #a8a297; }
+  input { box-sizing: border-box; width: 100%; margin: 8px 0 14px; padding: 14px; font: 700 30px ui-monospace, monospace; letter-spacing: 8px; text-align: center; color: inherit; background: #1e1d1b; border: 1px solid #3a3732; border-radius: 10px; }
+  input:focus { outline: 2px solid #e8703a; border-color: transparent; }
+  button { width: 100%; padding: 15px; border: 0; border-radius: 10px; font: 700 18px inherit; color: #141413; background: #e8703a; }
+</style>
+<main>
+  <h1>PI<b>//</b>DECK</h1>
+  <form method="post" action="/pin">
+    <label for="pin" id="ask">Number on the screen of the deck</label>
+    <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autofocus required>
+    <button id="go">Connect</button>
+  </form>
+</main>
+<script>
+  if (navigator.language.startsWith("de")) {
+    document.documentElement.lang = "de";
+    ask.textContent = "Zahl auf dem Bildschirm des Decks";
+    go.textContent = "Verbinden";
+  }
+</script>
+</html>

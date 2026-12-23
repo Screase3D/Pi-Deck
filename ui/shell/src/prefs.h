@@ -70,6 +70,8 @@ class Prefs : public QObject
     Q_PROPERTY(int streamRate MEMBER m_streamRate NOTIFY changed)
     Q_PROPERTY(QString streamCodec MEMBER m_streamCodec NOTIFY changed)
     Q_PROPERTY(QString streamHost MEMBER m_streamHost NOTIFY changed)
+    /// What arrives from a phone goes to the downloads, nothing is sorted.
+    Q_PROPERTY(bool transferPlain MEMBER m_transferPlain NOTIFY changed)
     /// Program that opens whole projects, empty for the best one there is.
     Q_PROPERTY(QString editor MEMBER m_editor NOTIFY changed)
     /// Where to look for projects, empty for the usual places.
@@ -185,6 +187,7 @@ private:
     int m_streamRate = 20;
     QString m_streamCodec = QStringLiteral("auto");
     QString m_streamHost;
+    bool m_transferPlain = false;
     QString m_editor;
     QStringList m_projectFolders;
     int m_serialSpeed = 115200;

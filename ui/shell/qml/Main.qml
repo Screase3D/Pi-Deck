@@ -17,7 +17,7 @@ Window {
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "games", label: qsTr("Games"), pages: [{ id: "games", label: qsTr("Library") }, { id: "stream", label: qsTr("Streaming") }, { id: "layouts", label: qsTr("Touch buttons") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
-        { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }] },
+        { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }, { id: "transfer", label: qsTr("Phone") }] },
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
@@ -38,7 +38,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
-        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
+        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
@@ -412,7 +412,8 @@ Window {
             x: Theme.margin
             y: header.height + 10
             // Keeps its entries while it fades out.
-            readonly property bool needed: window.area.pages.length > 1
+            // The files need all the room there is, their pages lead to each other.
+            readonly property bool needed: window.area.pages.length > 1 && window.area.id !== "files"
             property var last: []
             onNeededChanged: if (needed) last = window.area.pages
             opacity: needed ? 1 : 0
@@ -867,6 +868,22 @@ Window {
         target: Streams
         function onUnreachable(name: string): void { window.tell(qsTr("%1 did not wake up").arg(name), true); }
         function onFailed(name: string): void { toast.show(qsTr("%1 could not be started").arg(name), true); }
+    }
+    Binding { target: Exchange; property: "games"; value: Games.home }
+    Binding { target: Exchange; property: "plain"; value: Prefs.transferPlain }
+    Connections {
+        target: Exchange
+        function onArrived(name: string, place: string, system: string): void {
+            window.tell(qsTr("%1 has arrived").arg(name), false);
+            if (place === "games")
+                Games.refresh();
+        }
+        function onBroken(name: string): void { window.tell(qsTr("%1 did not arrive completely").arg(name), true); }
+        function onText(text: string): void {
+            Session.copy(text);
+            window.tell(qsTr("Text from the phone is in the clipboard"), false);
+        }
+        function onFailed(reason: string): void { toast.show(reason === "network" ? qsTr("The deck is in no network a phone could reach") : qsTr("The exchange could not be started"), true); }
     }
     Binding { target: Projects; property: "folders"; value: Prefs.projectFolders }
     Connections {
