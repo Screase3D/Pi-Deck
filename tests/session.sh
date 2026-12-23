@@ -71,10 +71,17 @@ if [[ $(labwc --version) != "labwc 0.7."* ]] && grep -F '[ERROR]' "$work/session
     echo "labwc does not like rc.xml" >&2
     exit 1
 fi
-# The first key only shows where the focus is.
-wtype -k Right
-sleep 0.5
-wtype -k Return
+# The first key only shows where the focus is, and a slow computer may not
+# have found any programs yet.
+for _ in $(seq 8); do
+    wtype -k Right
+    sleep 0.5
+    wtype -k Return
+    for _ in $(seq 30); do
+        [ -n "$(wlrctl toplevel list app_id:foot)" ] && break 2
+        sleep 0.1
+    done
+done
 in_front foot "a program opens in front"
 picture program
 # No desktop, no bar and no frame: every corner has the colour of the program.
