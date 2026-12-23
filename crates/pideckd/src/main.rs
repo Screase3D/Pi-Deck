@@ -2,6 +2,7 @@
 
 mod auth;
 mod notify;
+mod power;
 mod service;
 mod updater;
 
@@ -12,12 +13,15 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use clap::Parser;
 use pideck_core::engine::Engine;
+use pideck_core::sim::SimHandle;
+use pideck_core::stress::Tally;
+use pideck_core::trial::Restart;
 use pideck_core::{BUS_NAME, OBJECT_PATH, pi, sim};
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::time::MissedTickBehavior;
 
 use crate::auth::Guard;
-use crate::service::{JournalApi, SensorsApi, SettingsApi, UpdatesApi};
+use crate::service::{BootApi, JournalApi, SensorsApi, SettingsApi, UpdatesApi};
 use crate::updater::Updater;
 
 #[derive(Parser)]
@@ -30,6 +34,10 @@ struct Args {
     /// Hand the fan back to the kernel and exit.
     #[arg(long, conflicts_with = "simulate")]
     release_fan: bool,
+
+    /// Load all cores for a while and check their arithmetic, without D-Bus.
+    #[arg(long, value_name = "SECONDS", conflicts_with = "simulate")]
+    stress: Option<u64>,
 
     /// Where settings and journal live.
     #[arg(long, value_name = "DIR")]
@@ -84,32 +92,71 @@ fn main() -> Result<()> {
     if args.release_fan {
         return pi::release_fan().context("cannot release the fan");
     }
-    tokio::runtime::Builder::new_multi_thread()
+    if let Some(seconds) = args.stress {
+        return stress(Duration::from_secs(seconds));
+    }
+    let sim = args.simulate.then(|| sim::board().1);
+    let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
-        .build()?
-        .block_on(run(args))
+        .build()?;
+    // Only a simulated deck comes back from a restart.
+    while let Some(restart) = runtime.block_on(run(&args, sim.as_ref()))? {
+        let Some(sim) = &sim else { break };
+        tracing::info!("the simulated deck restarts, trial: {}", restart.trial);
+        std::thread::sleep(Duration::from_millis(1500));
+        sim.restart(restart.trial);
+    }
+    Ok(())
 }
 
-async fn run(args: Args) -> Result<()> {
+/// The part of the stress test that runs in a process of its own. Prints the
+/// checked rounds and the errors among them.
+fn stress(duration: Duration) -> Result<()> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    // Must not outlive the daemon, nor get in the way of the fan control.
+    rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::KILL))?;
+    rustix::process::nice(5)?;
+    let tally = Tally::default();
+    let stop = AtomicBool::new(false);
+    let report = || {
+        let rounds = tally.rounds.load(Ordering::Relaxed);
+        let errors = tally.errors.load(Ordering::Relaxed);
+        let mut out = std::io::stdout().lock();
+        let _ = writeln!(out, "{rounds} {errors}").and_then(|()| out.flush());
+        errors
+    };
+    std::thread::scope(|scope| {
+        let work = scope.spawn(|| pideck_core::stress::run(duration, &tally, &stop));
+        while !work.is_finished() {
+            std::thread::sleep(Duration::from_millis(500));
+            if report() > 0 {
+                stop.store(true, Ordering::Relaxed);
+            }
+        }
+    });
+    anyhow::ensure!(report() == 0, "wrong results");
+    Ok(())
+}
+
+/// Runs until the daemon is told to stop, or until the deck restarts.
+async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     let (default_state, default_cache) = if args.simulate {
         let base = std::env::temp_dir().join("pideck-simulation");
         (base.join("state"), base.join("cache"))
     } else {
         ("/var/lib/pideck".into(), "/var/cache/pideck".into())
     };
-    let state_dir = args.state_dir.unwrap_or(default_state);
-    let cache_dir = args.cache_dir.unwrap_or(default_cache);
+    let state_dir = args.state_dir.clone().unwrap_or(default_state);
+    let cache_dir = args.cache_dir.clone().unwrap_or(default_cache);
     for directory in [&state_dir, &cache_dir] {
         std::fs::create_dir_all(directory)
             .with_context(|| format!("cannot create {}", directory.display()))?;
     }
 
-    let board = if args.simulate {
-        sim::board().0
-    } else {
-        pi::board()
-    };
+    let board = sim.map_or_else(pi::board, SimHandle::board);
     let engine = Engine::open(board, &state_dir).context("cannot open the state")?;
     let machine = engine.machine();
     tracing::info!(
@@ -136,6 +183,7 @@ async fn run(args: Args) -> Result<()> {
             OBJECT_PATH,
             JournalApi::new(engine.clone(), updater.clone(), guard),
         )?
+        .serve_at(OBJECT_PATH, BootApi::new(engine.clone(), guard))?
         .serve_at(OBJECT_PATH, UpdatesApi::new(updater.clone(), guard))?
         .name(BUS_NAME)?
         .build()
@@ -150,20 +198,36 @@ async fn run(args: Args) -> Result<()> {
     clock.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
-    loop {
+    if !args.simulate && engine.with(|e| e.boot_status().trial.is_some()).await {
+        power::watch_for_hangs(&connection).await;
+    }
+    let end = loop {
         tokio::select! {
             _ = clock.tick() => {
-                engine.with(Engine::tick).await;
+                let restart = engine.with(Engine::tick).await;
                 // Only sent after a finished step, so a stuck one gets us restarted.
                 notify::alive();
+                if let Some(restart) = restart {
+                    if args.simulate {
+                        break Some(restart);
+                    }
+                    if let Err(e) = power::restart(&connection, restart).await {
+                        tracing::error!("cannot restart the deck: {e}");
+                        let _ = engine.with(Engine::cancel_trial).await;
+                    }
+                }
             }
-            _ = terminate.recv() => break,
-            _ = interrupt.recv() => break,
+            _ = terminate.recv() => break None,
+            _ = interrupt.recv() => break None,
         }
-    }
+    };
     checks.abort();
     notify::stopping();
     engine.with(Engine::release).await;
+    // Clones of it live on in tasks, waiting for them would take forever.
+    if let Err(e) = connection.close().await {
+        tracing::debug!("closing the bus: {e}");
+    }
     tracing::info!("stopped, the kernel controls the fan again");
-    Ok(())
+    Ok(end)
 }

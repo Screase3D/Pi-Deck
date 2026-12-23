@@ -1,7 +1,9 @@
 //! D-Bus interfaces. Structured data travels as JSON, so that the interface,
 //! the command line and later the MCP server share one format.
 
+use pideck_core::boot::{self, BootConfig};
 use pideck_core::setting::Source;
+use pideck_core::tuner::Limits;
 use pideck_core::{Error, FanCurve, Setting};
 use serde_json::json;
 use zbus::message::Header;
@@ -32,6 +34,7 @@ impl From<Error> for ApiError {
             Error::Invalid(_) => Self::InvalidValue(message),
             Error::NotFound(_) => Self::NotFound(message),
             Error::Unsupported(_) => Self::Unsupported(message),
+            Error::Busy(_) => Self::Busy(message),
             _ => Self::Failed(message),
         }
     }
@@ -173,7 +176,8 @@ impl JournalApi {
             .and_then(|entries| to_json(&entries))
     }
 
-    /// Brings back the value from before an entry. Returns the new entry.
+    /// Brings back the value from before an entry. Returns the new entry, or 0
+    /// if the deck restarts for a trial first.
     async fn undo(
         &self,
         id: i64,
@@ -194,11 +198,129 @@ impl JournalApi {
                 .install_version(previous, source, uid, Some(id))
                 .await;
         }
+        // Going back to other values than the regular ones is a trial again.
+        let before = entry.before.clone();
+        let trial = self.engine.with(move |e| e.needs_trial(&before)).await;
+        if let Some(config) = trial {
+            self.guard.check(connection, &header, Action::Boot).await?;
+            self.engine.with(move |e| e.try_boot(config)).await?;
+            return Ok(0);
+        }
         let uid = self.guard.check(connection, &header, Action::Tune).await?;
         let undo = self.engine.with(move |e| e.undo(id, source, uid)).await?;
         let settings = SignalEmitter::new(connection, emitter.path().to_owned())?;
         SettingsApi::changed(&settings, entry.after.key()).await?;
         Ok(undo)
+    }
+}
+
+// -------------------------------------------------------------------- boot
+
+/// Clock, voltage and the other settings of `config.txt`. New values are tried
+/// for one start, then kept or dropped.
+pub struct BootApi {
+    engine: Shared,
+    guard: Guard,
+}
+
+impl BootApi {
+    pub fn new(engine: Shared, guard: Guard) -> Self {
+        Self { engine, guard }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.Boot")]
+impl BootApi {
+    /// See `pideck_core::trial::BootStatus`, plus the highest allowed values.
+    async fn status(&self) -> Result<String, ApiError> {
+        self.engine
+            .with(|e| {
+                to_json(&json!({
+                    "status": e.boot_status(),
+                    "limits": {
+                        "arm_mhz": boot::MAX_ARM_MHZ,
+                        "gpu_mhz": boot::MAX_GPU_MHZ,
+                        "voltage_mv": boot::MAX_VOLTAGE_MV,
+                        "stock_arm_mhz": boot::STOCK_ARM_MHZ,
+                        "stock_gpu_mhz": boot::STOCK_GPU_MHZ,
+                    },
+                }))
+            })
+            .await
+    }
+
+    /// Restarts the deck once with these settings, after a few seconds in which
+    /// `Cancel` stops it. `config` is a `pideck_core::boot::BootConfig`.
+    async fn try_out(
+        &self,
+        config: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<(), ApiError> {
+        let config: BootConfig =
+            serde_json::from_str(&config).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        self.guard.check(connection, &header, Action::Boot).await?;
+        Ok(self.engine.with(move |e| e.try_boot(config)).await?)
+    }
+
+    /// Takes over the settings of the running trial for good.
+    async fn keep(
+        &self,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> Result<i64, ApiError> {
+        let uid = self.guard.check(connection, &header, Action::Tune).await?;
+        let source = Source::parse(&source);
+        let id = self
+            .engine
+            .with(move |e| {
+                let trial = e.boot_status().trial.filter(|t| t.running);
+                let config = trial
+                    .ok_or_else(|| Error::invalid("no trial is running"))?
+                    .config;
+                e.change(Setting::Boot(config), source, uid)
+            })
+            .await?;
+        let settings = SignalEmitter::new(connection, emitter.path().to_owned())?;
+        SettingsApi::changed(&settings, "boot").await?;
+        Ok(id.unwrap_or(0))
+    }
+
+    /// Ends a trial, a search and a stress test.
+    async fn cancel(
+        &self,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<(), ApiError> {
+        self.guard.check(connection, &header, Action::Tune).await?;
+        Ok(self.engine.with(|e| e.cancel_trial()).await?)
+    }
+
+    /// Looks for the highest stable clock. Restarts the deck many times.
+    /// `limits` is a `pideck_core::tuner::Limits`.
+    async fn search(
+        &self,
+        limits: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<(), ApiError> {
+        let limits: Limits =
+            serde_json::from_str(&limits).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        self.guard.check(connection, &header, Action::Boot).await?;
+        Ok(self.engine.with(move |e| e.search_clock(limits)).await?)
+    }
+
+    /// Runs the stress test with the current settings.
+    async fn test(
+        &self,
+        seconds: u32,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<(), ApiError> {
+        self.guard.check(connection, &header, Action::Tune).await?;
+        Ok(self.engine.with(move |e| e.start_stress(seconds)).await?)
     }
 }
 

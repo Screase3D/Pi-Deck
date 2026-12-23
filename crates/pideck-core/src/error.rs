@@ -10,6 +10,9 @@ pub enum Error {
     /// The requested entry does not exist.
     #[error("{0}")]
     NotFound(String),
+    /// Something else has to end first.
+    #[error("{0}")]
+    Busy(String),
     /// This machine lacks the hardware or kernel interface.
     #[error("{0}")]
     Unsupported(String),

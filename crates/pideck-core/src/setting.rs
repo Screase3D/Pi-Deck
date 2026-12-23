@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::boot::BootConfig;
 use crate::update::Channel;
 use crate::{Error, FanCurve, Profile, Result};
 
@@ -25,6 +26,8 @@ pub enum Setting {
     /// Estimated draw of display, USB and SSD in watts. The Pi cannot measure it.
     BaseWatts(f32),
     UpdateChannel(Channel),
+    /// Clock, voltage and other settings in `config.txt`.
+    Boot(BootConfig),
     /// Installed version of Pi-Deck itself.
     Version(String),
 }
@@ -36,6 +39,7 @@ impl Setting {
             Self::Fan(_) => "fan",
             Self::BaseWatts(_) => "base-watts",
             Self::UpdateChannel(_) => "update-channel",
+            Self::Boot(_) => "boot",
             Self::Version(_) => "version",
         }
     }
@@ -43,6 +47,7 @@ impl Setting {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Fan(FanSetting::Custom { curve }) => curve.validate(),
+            Self::Boot(config) => config.validate(),
             Self::BaseWatts(w) if !(0.0..=30.0).contains(w) => {
                 Err(Error::invalid("the estimate must be 0 to 30 W"))
             }
@@ -106,6 +111,14 @@ mod tests {
                     curve: FanCurve::new(&[(40, 10), (80, 100)], 5),
                 }),
                 r#"{"key":"fan","value":{"mode":"custom","curve":{"points":[{"temp":40,"speed":10},{"temp":80,"speed":100}],"hysteresis":5}}}"#,
+            ),
+            (
+                Setting::Boot(BootConfig {
+                    arm_mhz: Some(2800),
+                    voltage_mv: 30,
+                    ..Default::default()
+                }),
+                r#"{"key":"boot","value":{"arm-mhz":2800,"voltage-mv":30,"pcie-gen3":false,"usb-full-current":false,"small-pages":false}}"#,
             ),
             (
                 Setting::Version("0.1.0".into()),

@@ -2,6 +2,8 @@
 
 use std::sync::OnceLock;
 
+use pideck_core::boot::BootConfig;
+use pideck_core::stress::Verdict;
 use pideck_core::update::Channel;
 use pideck_core::{FanSetting, Profile, Setting, now_ms};
 
@@ -63,7 +65,45 @@ pub fn describe(setting: &Setting) -> String {
         Setting::UpdateChannel(Channel::Beta) => {
             say("Updates: auch Vorabversionen", "Updates: also previews").into()
         }
+        Setting::Boot(config) => boot(config),
         Setting::Version(v) => format!("Pi-Deck {v}"),
+    }
+}
+
+pub fn boot(config: &BootConfig) -> String {
+    if config.is_stock() {
+        return say("Standard", "Regular settings").into();
+    }
+    let mut parts = Vec::new();
+    if let Some(mhz) = config.arm_mhz {
+        parts.push(format!("CPU {mhz} MHz"));
+    }
+    if config.voltage_mv > 0 {
+        parts.push(format!("+{} mV", config.voltage_mv));
+    }
+    if let Some(mhz) = config.gpu_mhz {
+        parts.push(format!("GPU {mhz} MHz"));
+    }
+    if config.pcie_gen3 {
+        parts.push("PCIe Gen 3".into());
+    }
+    if config.usb_full_current {
+        parts.push(say("USB mit vollem Strom", "USB with full current").into());
+    }
+    if config.small_pages {
+        parts.push(say("4K-Kernel", "4K kernel").into());
+    }
+    parts.join(", ")
+}
+
+pub fn verdict(verdict: Verdict) -> &'static str {
+    match verdict {
+        Verdict::Passed => say("bestanden", "passed"),
+        Verdict::Errors => say("Rechenfehler", "wrong results"),
+        Verdict::Crashed => say("abgestürzt", "crashed"),
+        Verdict::TooHot => say("zu heiß, gedrosselt", "too hot, slowed down"),
+        Verdict::LowVoltage => say("Unterspannung", "voltage too low"),
+        Verdict::Cancelled => say("abgebrochen", "stopped"),
     }
 }
 

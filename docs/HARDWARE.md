@@ -39,5 +39,6 @@ Andere Pi-5-Geräte sollen ebenfalls laufen. Fehlende Teile blendet die Ersteinr
 - **Suspend-to-RAM** ist eine Vorschau (Dezember 2026). Nötig sind Raspberry Pi OS 64 Bit, der Vorab-Kernel und ein komplett neu geschriebener Bootloader. Wecken geht über Power-Taster und Uhr, nicht über USB, also nicht über die Rii.
 - **Seitengröße:** Manche Emulatoren brauchen den 4K-Kernel (`kernel8.img`), Suspend setzt den Standardkernel voraus. Beides zusammen ist vorerst nicht eingeplant.
 - **Kein Akku:** Zieht man das Kabel, ist das Gerät sofort aus. Spielstände und Journal deshalb laufend und ausfallsicher schreiben.
+- **Zu hoch übertaktet:** Startet das Deck nach dem Übernehmen nicht mehr, beim Einschalten Umschalt gedrückt halten. Das setzt laut Raspberry-Pi-Dokumentation die Übertaktung für einen Start aus, auf dem Deck ist es noch nicht geprüft. Alternativ die SSD an einem PC öffnen und in der `config.txt` den Block von Pi-Deck löschen.
 - **Takt:** Wie weit ein Pi 5 geht, hängt vom einzelnen Board ab. Keine festen Werte voraussetzen.
 - **Video:** Nur HEVC wird in Hardware dekodiert. Moonlight darauf einstellen.

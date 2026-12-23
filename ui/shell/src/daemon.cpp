@@ -77,6 +77,18 @@ void Daemon::setHistoryPoints(int points)
     loadHistory();
 }
 
+void Daemon::setBootWatched(bool watched)
+{
+    if (watched == m_bootWatched) {
+        return;
+    }
+    m_bootWatched = watched;
+    Q_EMIT bootWatchedChanged();
+    if (watched) {
+        loadBoot();
+    }
+}
+
 void Daemon::setPaused(bool paused)
 {
     if (paused == m_paused) {
@@ -127,12 +139,48 @@ void Daemon::act(const QString &action, const char *interface, const char *metho
         interface, method, arguments, timeoutMs,
         [this, action](const QVariantList &answer) {
             loadJournal();
+            loadBoot();
             Q_EMIT done(action, answer.value(0).toLongLong());
         },
         [this, action](const QDBusError &error) {
             loadJournal();
             Q_EMIT failed(action, error.name().section(u'.', -1), error.message());
         });
+}
+
+QString Daemon::json(const QVariant &value)
+{
+    QVariant plain = value;
+    if (plain.metaType() == QMetaType::fromType<QJSValue>()) {
+        plain = plain.value<QJSValue>().toVariant();
+    }
+    return QString::fromUtf8(
+        QJsonDocument(QJsonObject::fromVariantMap(plain.toMap())).toJson(QJsonDocument::Compact));
+}
+
+void Daemon::tryBoot(const QVariant &config)
+{
+    act(u"try"_s, "Boot", "TryOut", {json(config)}, changeTimeout);
+}
+
+void Daemon::keepBoot()
+{
+    act(u"keep"_s, "Boot", "Keep", {u"ui"_s}, changeTimeout);
+}
+
+void Daemon::cancelBoot()
+{
+    act(u"cancel"_s, "Boot", "Cancel", {}, changeTimeout);
+}
+
+void Daemon::searchClock(int mhz, int millivolts)
+{
+    act(u"search"_s, "Boot", "Search", {json(QVariantMap{{u"mhz"_s, mhz}, {u"mv"_s, millivolts}})}, changeTimeout);
+}
+
+void Daemon::stressTest(int seconds)
+{
+    act(u"test"_s, "Boot", "Test", {QVariant::fromValue(quint32(seconds))}, changeTimeout);
 }
 
 void Daemon::change(const QString &key, const QVariant &value)
@@ -204,6 +252,25 @@ void Daemon::poll()
         },
         [this](const QDBusError &) { m_waiting = false; });
     loadHistory();
+    if (--m_bootDue <= 0) {
+        // Set again by the answer.
+        m_bootDue = 5;
+        loadBoot();
+    }
+}
+
+void Daemon::loadBoot()
+{
+    call("Boot", "Status", {}, readTimeout, [this](const QVariantList &answer) {
+        const auto all = parse(answer).object().toVariantMap();
+        m_boot = all.value(u"status"_s).toMap();
+        m_bootLimits = all.value(u"limits"_s).toMap();
+        // Something is going on that every page tells about.
+        const bool busy = !m_boot.value(u"restart_in"_s).isNull() || !m_boot.value(u"trial"_s).isNull()
+            || m_boot.value(u"test"_s).toMap().value(u"running"_s).toBool();
+        m_bootDue = m_bootWatched || busy ? 1 : 5;
+        Q_EMIT bootChanged();
+    });
 }
 
 void Daemon::loadHistory()
@@ -228,6 +295,7 @@ void Daemon::loadAll()
     loadSettings();
     loadJournal();
     loadUpdate();
+    loadBoot();
 }
 
 void Daemon::loadSettings()

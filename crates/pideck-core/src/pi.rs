@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::board::{Board, ClockControl, FanDevice, Reading, Sensors, SlowReading};
+use crate::pi_boot::{FirmwareFiles, StressProcess};
 use crate::power::parse_pmic;
 use crate::profile::ClockRange;
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
@@ -101,6 +102,8 @@ pub fn board() -> Board {
 fn board_at(root: PathBuf, firmware: Box<dyn Firmware>) -> Board {
     let root = Root(root);
     Board {
+        boot: Box::new(FirmwareFiles::find(&root.0)),
+        stress: Box::new(StressProcess::default()),
         fan: Box::new(PwmFan::find(&root)),
         clock: Box::new(CpuFreq { root: root.clone() }),
         sensors: Box::new(PiSensors::new(root, firmware)),

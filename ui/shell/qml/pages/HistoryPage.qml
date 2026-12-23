@@ -119,7 +119,11 @@ Item {
                         text: qsTr("Undo")
                         onClicked: {
                             const change = entry.modelData;
-                            if (change.after.key === "version")
+                            if (change.after.key === "boot" && Fmt.settingValue(change.before) !== Fmt.boot({}))
+                                page.confirmRequested(qsTr("Back to %1?").arg(Fmt.settingValue(change.before)),
+                                    qsTr("The deck restarts once with these settings. After that you decide whether they stay."),
+                                    qsTr("Trial start"), () => Daemon.undo(change.id));
+                            else if (change.after.key === "version")
                                 page.confirmRequested(qsTr("Back to Pi-Deck %1?").arg(change.before.value),
                                     qsTr("The previous version is downloaded and installed. Your settings stay."),
                                     qsTr("Go back"), () => Daemon.undo(change.id));

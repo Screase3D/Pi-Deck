@@ -28,6 +28,11 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantMap update READ update NOTIFY updateChanged)
     Q_PROPERTY(QVariantList journal READ journal NOTIFY journalChanged)
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
+    /// Clock, trial, stress test and search, see `pideck_core::trial::BootStatus`.
+    Q_PROPERTY(QVariantMap boot READ boot NOTIFY bootChanged)
+    Q_PROPERTY(QVariantMap bootLimits READ bootLimits NOTIFY bootChanged)
+    /// Somebody looks at `boot`, so it is read every second.
+    Q_PROPERTY(bool bootWatched READ bootWatched WRITE setBootWatched NOTIFY bootWatchedChanged)
     /// Points wanted in `history`. Zero saves the call.
     Q_PROPERTY(int historyPoints READ historyPoints WRITE setHistoryPoints NOTIFY historyPointsChanged)
     /// No polling while another program is in front.
@@ -47,6 +52,10 @@ public:
     QVariantMap update() const { return m_update; }
     QVariantList journal() const { return m_journal; }
     QVariantList history() const { return m_history; }
+    QVariantMap boot() const { return m_boot; }
+    QVariantMap bootLimits() const { return m_bootLimits; }
+    bool bootWatched() const { return m_bootWatched; }
+    void setBootWatched(bool watched);
     int historyPoints() const { return m_historyPoints; }
     bool paused() const { return m_paused; }
     void setHistoryPoints(int points);
@@ -58,6 +67,13 @@ public:
     Q_INVOKABLE void checkForUpdate();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void retry();
+    /// Restarts the deck once with new settings.
+    Q_INVOKABLE void tryBoot(const QVariant &config);
+    Q_INVOKABLE void keepBoot();
+    /// Ends a trial, a search and a stress test.
+    Q_INVOKABLE void cancelBoot();
+    Q_INVOKABLE void searchClock(int mhz, int millivolts);
+    Q_INVOKABLE void stressTest(int seconds);
 
 Q_SIGNALS:
     void connectedChanged();
@@ -67,10 +83,13 @@ Q_SIGNALS:
     void updateChanged();
     void journalChanged();
     void historyChanged();
+    void bootChanged();
+    void bootWatchedChanged();
     void historyPointsChanged();
     void pausedChanged();
-    /// `action` is `change`, `undo`, `check` or `install`. `entry` is 0 if
-    /// nothing had to change.
+    /// `action` names the call: `change`, `undo`, `check`, `install`, `try`,
+    /// `keep`, `cancel`, `search` or `test`. `entry` is 0 if nothing had to
+    /// change.
     void done(const QString &action, qint64 entry);
     /// `kind` is the last part of the D-Bus error name.
     void failed(const QString &action, const QString &kind, const QString &message);
@@ -84,9 +103,11 @@ private:
               Handler handler, ErrorHandler onError = {});
     void act(const QString &action, const char *interface, const char *method, const QVariantList &arguments,
              int timeoutMs);
+    static QString json(const QVariant &value);
     void setConnected(bool connected);
     void poll();
     void loadHistory();
+    void loadBoot();
     void loadAll();
     void loadSettings();
     void loadJournal();
@@ -103,6 +124,10 @@ private:
     bool m_asked = false;
     bool m_waiting = false;
     bool m_paused = false;
+    bool m_bootWatched = false;
+    int m_bootDue = 0;
+    QVariantMap m_boot;
+    QVariantMap m_bootLimits;
     int m_historyPoints = 0;
     QVariantMap m_snapshot;
     QVariantMap m_machine;

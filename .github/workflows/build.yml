@@ -91,6 +91,8 @@ jobs:
           pideckctl --version
           pideckctl doctor
           pideck-shell --version
+          # The known results of the stress test have to be right on ARM too.
+          pideckd --stress 5
       - name: Open every page of the installed interface
         env:
           LANG: C.UTF-8

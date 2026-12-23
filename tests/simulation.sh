@@ -56,6 +56,21 @@ expect "Custom curve" ctl fan
 expect "Balance" ctl profile
 expect "undone" ctl journal
 
+# Overclocking: one start on trial, then kept, then taken back.
+expect "steps of 25" ctl clock try --mhz 2710
+expect "about to start once" ctl clock try --mhz 2700 --mv 10
+expect "about to restart" ctl clock test 10
+for _ in $(seq 60); do
+    ctl clock 2>/dev/null | grep -q "Trial is running" && break
+    sleep 0.5
+done
+expect "CPU 2700 MHz, +10 mV" ctl clock
+expect "passed" ctl clock test 60
+expect "Kept, entry" ctl clock keep
+expect "CPU 2700 MHz" ctl journal
+expect "Takes a restart" ctl clock stock
+expect "After restart Regular settings" ctl clock
+
 expect "Available" ctl update check
 expect "does not install anything" ctl update install
 expect "failed" ctl journal

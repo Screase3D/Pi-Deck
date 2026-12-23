@@ -775,6 +775,7 @@ dependencies = [
  "anyhow",
  "clap",
  "pideck-core",
+ "rustix",
  "semver",
  "serde",
  "serde_json",

@@ -17,6 +17,18 @@
     </defaults>
   </action>
 
+  <action id="io.github.screase3d.pideck.boot">
+    <description>Try another clock, voltage or kernel on the next start</description>
+    <description xml:lang="de">Beim nächsten Start einen anderen Takt, eine andere Spannung oder einen anderen Kernel ausprobieren</description>
+    <message>Authentication is required to restart the deck with overclocking settings</message>
+    <message xml:lang="de">Zum Neustart mit Übertaktung ist eine Anmeldung nötig</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
   <action id="io.github.screase3d.pideck.update">
     <description>Install another version of Pi-Deck</description>
     <description xml:lang="de">Eine andere Version von Pi-Deck installieren</description>

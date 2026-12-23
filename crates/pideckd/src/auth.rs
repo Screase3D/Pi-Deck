@@ -12,6 +12,8 @@ use crate::service::ApiError;
 pub enum Action {
     /// Profiles, fan and other settings that can be taken back.
     Tune,
+    /// Starting the deck with a clock or voltage beyond the regular one.
+    Boot,
     /// Installing another version of Pi-Deck.
     Update,
 }
@@ -20,6 +22,7 @@ impl Action {
     fn id(self) -> &'static str {
         match self {
             Self::Tune => "io.github.screase3d.pideck.tune",
+            Self::Boot => "io.github.screase3d.pideck.boot",
             Self::Update => "io.github.screase3d.pideck.update",
         }
     }
