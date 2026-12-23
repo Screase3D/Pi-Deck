@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>KI-Assistent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 22px"><a href="Monitor.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Monitor</a><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Assistent</h1><a href="Verlauf.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Verlauf</a></div><div style="margin-left: auto; display: flex; gap: 6px; align-items: center"><span style="color: #BDB8AB">Zuletzt geprüft um 08:26</span></div></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<section aria-label="Befunde" style="width: 640px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between">
+<div aria-live="polite" style="min-height: 74px"><p style="margin: 0; font: 700 20px/1.3 'JetBrains Mono', ui-monospace, monospace">{{ kopf }}</p><p style="margin: 6px 0 0; color: #BDB8AB; line-height: 1.4">{{ antwort }}</p></div>
+<div><sc-for list="{{ befunde }}" as="b" hint-placeholder-count="3"><div style="height: 76px; box-sizing: border-box; border-top: 1px solid #45423C; display: flex; align-items: center; gap: 14px"><div aria-hidden="true" style="width: 9px; height: 34px; margin: 0 4px; flex: none; transform: skewX(-20deg); background: {{ b.ton }}"></div><div style="flex: 1; min-width: 0"><div style="font-weight: 600; font-size: 17px">{{ b.titel }}</div><div style="margin-top: 3px; font-size: 15px; color: #BDB8AB">{{ b.text }}</div></div><button type="button" onClick="{{ b.um }}" style="width: 136px; flex: none; height: 48px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ b.bg }}; color: {{ b.farbe }}">{{ b.knopf }}</button></div></sc-for></div>
+<div style="display: flex; gap: 6px"><sc-for list="{{ fragen }}" as="f" hint-placeholder-count="3"><button type="button" onClick="{{ f.stellen }}" style="flex: 1; height: 48px; padding: 0 8px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-weight: 500">{{ f.name }}</button></sc-for></div>
+</section>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px">Die KI darf</h2><sc-for list="{{ stufen }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="height: 44px; flex: none; padding: 0 14px; text-align: left; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for><h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px; margin-top: 4px">Verbindung</h2><div role="group" aria-label="Verbindung" style="display: flex; gap: 6px"><sc-for list="{{ modelle }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="flex: 1; height: 44px; padding: 0 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div><p style="margin: 2px 0 0; font-size: 15px; line-height: 1.4; color: #BDB8AB">{{ info }}</p><button type="button" onClick="{{ pruefen }}" style="margin-top: auto; height: 52px; flex: none; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace">Alles prüfen</button>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Beheben</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Esc</kbd>Zurück</span><span style="margin-left: auto">Befunde sind Beispiele</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { stufe: 'frage', modell: 'claude', weg: {}, frage: '' };
+  renderVals() {
+    const s = this.state, selbst = s.stufe === 'selbst', lesen = s.stufe === 'lesen', aus = s.modell === 'aus';
+    const an = (b) => ({ an: b, bg: b ? '#E8703A' : '#2B2A27', farbe: b ? '#1A0E07' : '#FAF9F5' });
+    const l = [['a', 'Lüfter reagiert zu spät', 'Gestern im Spiel 79 °C, kurz vor der Drosselung.', '#E8703A'], ['b', 'Start wartet auf das Netzwerk', 'Das kostet bei jedem Einschalten 22 Sekunden.', '#F2C29A'], ['c', 'Protokolle wachsen stark', 'Ein Dienst schreibt 340 MB am Tag auf die SSD.', '#8FB4CE']];
+    const erledigt = (k) => s.weg[k] !== undefined ? s.weg[k] : selbst, offen = l.filter((b) => !erledigt(b[0])).length;
+    const fragen = {
+      ruckelt: ['Warum ruckelt das Spiel?', 'Die CPU läuft im Profil Leise mit 1,8 GHz. Mit Balance hält das Spiel in diesem Beispiel 60 FPS.'],
+      start: ['Geht der Start schneller?', 'Ja. Ohne das Warten auf das Netzwerk sinkt er in diesem Beispiel von 41 auf 19 Sekunden.'],
+      laufzeit: ['Wie hält die Powerbank länger?', 'FPS-Limit 40 und etwas weniger Helligkeit sparen hier rund 2 Watt.']
+    };
+    const f = fragen[s.frage];
+    return {
+      kopf: aus ? 'Der Assistent ist aus' : (f ? f[0] : (offen ? (offen === 1 ? '1 Punkt gefunden' : offen + ' Punkte gefunden') : 'Alles in Ordnung')),
+      antwort: aus ? 'Alle anderen Funktionen laufen ohne KI weiter.' : (f ? f[1] : (offen ? 'Vor jeder Änderung wird der alte Stand gesichert.' : 'Alle Änderungen stehen im Verlauf und lassen sich zurücknehmen.')),
+      befunde: aus ? [] : l.map((b) => {
+        const d = erledigt(b[0]);
+        return { titel: b[1], text: d ? 'Behoben und im Verlauf gespeichert.' : b[2], ton: d ? '#5A564E' : b[3], ...an(!d && !lesen), knopf: d ? 'Zurücknehmen' : (lesen ? 'Anleitung' : 'Beheben'), um: () => { if (d || !lesen) this.setState({ frage: '', weg: { ...s.weg, [b[0]]: !d } }); else this.setState({ frage: 'start' }); } };
+      }),
+      fragen: [['ruckelt', 'Spiel ruckelt'], ['start', 'Schneller starten'], ['laufzeit', 'Länger spielen']].map((q) => ({ name: q[1], stellen: () => this.setState({ frage: q[0] }) })),
+      stufen: [['lesen', 'Nur lesen und erklären'], ['frage', 'Vor Änderungen fragen'], ['selbst', 'Umkehrbares selbst beheben']].map((q) => ({ name: q[1], ...an(s.stufe === q[0]), waehlen: () => this.setState({ stufe: q[0], weg: {}, frage: '' }) })),
+      modelle: [['claude', 'Claude'], ['lokal', 'Lokal'], ['aus', 'Aus']].map((q) => ({ name: q[1], ...an(s.modell === q[0]), waehlen: () => this.setState({ modell: q[0], frage: '' }) })),
+      info: { claude: 'Messwerte und Protokolle gehen zur Auswertung an Claude.', lokal: 'Das Modell läuft auf deinem PC, nichts verlässt dein Netz.', aus: 'Es werden keine Daten ausgewertet.' }[s.modell],
+      pruefen: () => this.setState({ frage: '', weg: {}, modell: aus ? 'claude' : s.modell })
+    };
+  }
+}
+</script>
+</body>
+</html>

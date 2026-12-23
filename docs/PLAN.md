@@ -1,0 +1,76 @@
+# Projektplan
+
+Reihenfolge nach Risiko: Erst klären, was die Hardware wirklich kann, dann den Dienst mit sicherem Rückweg, dann alles, was darauf aufbaut.
+
+## Meilenstein 0: Machbarkeit auf dem Deck
+
+- [ ] Tabelle in `HARDWARE.md` ausgefüllt
+- [ ] Probestart mit `tryboot` und harmloser Einstellung: neuer Wert aktiv, nach Neustart wieder der alte
+- [ ] Verhalten bei einem Hänger geklärt: startet der Watchdog neu?
+- [ ] Testfenster per Layer-Shell liegt über PPSSPP im Vollbild, mit labwc und mit KWin
+- [ ] Virtuelles Gamepad über `uinput` steuert PPSSPP, zwei Finger gleichzeitig, Verzögerung gemessen
+- [ ] Entscheidung für den Compositor in `ARCHITEKTUR.md` eingetragen
+
+## Meilenstein 1: Systemdienst
+
+- [ ] Rust-Workspace, CI mit Tests, Linter und `.deb` für arm64
+- [ ] Sensoren: Takt, Temperatur, Lüfter, Spannung, Leistung, Drosselung, RAM, SSD
+- [ ] Lüfterkurve mit Hysterese, bei beendetem Dienst übernimmt die Firmware
+- [ ] Profile Leise, Balance, Turbo ohne Neustart
+- [ ] Journal mit Zurücknehmen, übersteht einen Stromausfall mitten in der Änderung
+- [ ] `pideckctl` kann alles davon, `--simulate` läuft ohne Pi
+
+## Meilenstein 2: Oberfläche
+
+- [ ] Theme aus `tokens.json`, Navigation mit Finger, Tastatur und Controller
+- [ ] Start, Monitor, Strom, Lüfter, Verlauf, Ersteinrichtung mit echten Werten
+- [ ] Eigene Sitzung neben KDE und Fenstermodus
+- [ ] Deutsch und Englisch
+- [ ] Ziel im Leerlauf auf dem Deck: unter 2 % CPU und unter 200 MB RAM
+
+## Meilenstein 3: Tuning und Pflege
+
+- [ ] Auto-Tuner findet ein stabiles Limit und übersteht Abstürze
+- [ ] Takt, Spannung und GPU von Hand, PCIe-Generation, Kernelwechsel, alles mit Probestart
+- [ ] Sicherung auf NAS oder USB, Wiederherstellung einmal wirklich durchgespielt
+- [ ] Updates mit Sicherung davor
+- [ ] Reaktion auf Unterspannung
+
+## Meilenstein 4: Werkzeuge und Apps
+
+- [ ] Datei-Explorer mit zwei Seiten, NAS über SMB, Kopieren mit Prüfsumme und Fortsetzen
+- [ ] NAS fällt aus: Oberfläche bleibt flüssig, Verbindung kommt von selbst zurück
+- [ ] Terminal mit Touch-Tasten und SSH-Zielen
+- [ ] Empfang vom Handy per QR-Code und PIN
+- [ ] Desktops und Programme installieren und restlos entfernen, Anbindung an Pi-Apps
+
+## Meilenstein 5: Spiele
+
+- [ ] Bibliothek, Start von PPSSPP und RetroArch, Einstellungen pro Spiel
+- [ ] Schnellmenü und Leistungsanzeige über dem Spiel
+- [ ] Layout-Editor für Touch und Rii, Layout pro Spiel
+- [ ] Streaming mit Moonlight, PC wecken, GeForce NOW im Browser
+- [ ] Spiele vom NAS
+
+## Meilenstein 6: KI-Assistent
+
+- [ ] MCP-Server mit Lese-Werkzeugen und Filter für private Daten
+- [ ] Vorschläge mit Freigabe, danach die Stufe „Umkehrbares selbst beheben“
+- [ ] Anbindung an Claude Code und an ein lokales Modell
+- [ ] Test mit manipulierten Protokolleinträgen: Der Assistent löst dadurch keine Änderung aus
+
+## Meilenstein 7: Veröffentlichung
+
+- [ ] Installation und Deinstallation auf frischem System geprüft
+- [ ] Anleitung auf Deutsch und Englisch, APT-Quelle, Link auf MakerWorld
+- [ ] Repo auf private Angaben geprüft und öffentlich gestellt
+
+## Noch zu entscheiden
+
+- Lizenz, spätestens vor der Veröffentlichung
+- Compositor (Meilenstein 0)
+- Suspend-to-RAM, sobald es die Vorschau verlässt
+
+## Bewusst nicht dabei
+
+Steuerung von 3D-Druckern, Robotern und Ähnlichem.

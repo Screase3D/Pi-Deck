@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Layout-Editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 12px"><div style="display: flex; align-items: center; gap: 22px"><a href="Spiele.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Bibliothek</a><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Layouts</h1></div><span style="color: #BDB8AB">Sturmfischer</span>
+<div role="group" aria-label="Eingabeart" style="margin-left: auto; display: flex; gap: 6px"><button type="button" aria-pressed="{{ istTouch }}" onClick="{{ zuTouch }}" style="height: 48px; padding: 0 20px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ touchBg }}; color: {{ touchFarbe }}">Touch</button><button type="button" aria-pressed="{{ istRii }}" onClick="{{ zuRii }}" style="height: 48px; padding: 0 20px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ riiBg }}; color: {{ riiFarbe }}">Rii X1</button></div>
+<button type="button" onClick="{{ sichern }}" style="height: 48px; min-width: 136px; padding: 0 20px; border: 0; border-radius: 8px; background: #FAF9F5; color: #141413; font: 700 16px 'JetBrains Mono', ui-monospace, monospace">{{ sichernText }}</button></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<sc-if value="{{ istTouch }}" hint-placeholder-val="{{ true }}">
+<div style="width: 620px; flex: none; display: flex; flex-direction: column; gap: 11px">
+<div style="position: relative; width: 620px; height: 363px; overflow: hidden; border-radius: 10px; background: #11212E">
+<svg width="620" height="364" viewBox="0 0 1024 600" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; opacity: .75" aria-hidden="true"><defs><linearGradient id="l1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16222E"/><stop offset=".5" stop-color="#A0532F"/><stop offset="1" stop-color="#F4B27C"/></linearGradient></defs>
+<rect width="1024" height="370" fill="url(#l1)"/><circle cx="650" cy="296" r="96" fill="#FFE0B5"/>
+<path d="M0 150c120-34 230-12 330 0s210 10 300-14v20c-90 28-220 22-320 8S120 162 0 180zM600 126c130-32 250-24 424-4v18c-180-16-300-26-424-14z" fill="#16222E" opacity=".5"/>
+<path d="M300 200l13 7 13-7M352 226l10 6 10-6M420 186l10 6 10-6" fill="none" stroke="#14181C" stroke-width="4" stroke-linecap="round"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v262H0z" fill="#2F5470"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v9c-74 24-164 32-234 8s-170-22-270 10-190 40-270 10-160-34-250 0z" fill="#F0A066"/>
+<g transform="translate(59 90) scale(1.35) rotate(-9 372 158)"><path d="M300 152h142l-20 40H322z" fill="#14181C"/><path d="M300 152h142l-4 9H305z" fill="#E8703A"/><path d="M344 116h44v36h-44z" fill="#33302B"/><path d="M350 123h13v13h-13zM369 123h13v13h-13z" fill="#FFE2AE"/><path d="M340 110h54v7h-54z" fill="#14181C"/><path d="M412 152V62M412 68l-52 42M412 68l28 84" stroke="#14181C" stroke-width="4" fill="none"/><circle cx="412" cy="60" r="6" fill="#FFE2AE"/><path d="M412 76h26l-8 8 8 8h-26z" fill="#FAF9F5"/></g>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v196H0z" fill="#1D3A50"/>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v8c-54 20-102 36-172 4s-190-36-276 10-198 62-282 26S110 378 0 432z" fill="#8FB4CE"/>
+<path d="M0 500c140-40 270-16 392 4s360 6 632-24v120H0z" fill="#11212E"/></svg>
+<sc-if value="{{ raster }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0; background-image: linear-gradient(rgba(250,249,245,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(250,249,245,.14) 1px, transparent 1px); background-size: 31px 30.25px"></div></sc-if>
+<sc-for list="{{ elemente }}" as="e" hint-placeholder-count="7"><button type="button" aria-label="{{ e.name }}" aria-pressed="{{ e.gewaehlt }}" onPointerDown="{{ e.greifen }}" onPointerMove="{{ e.ziehen }}" onPointerUp="{{ e.loslassen }}" onKeyDown="{{ e.taste }}" style="position: absolute; left: {{ e.x }}%; top: {{ e.y }}%; width: {{ e.b }}px; height: {{ e.h }}px; padding: 0; transform: translate(-50%, -50%); touch-action: none; cursor: grab; border: {{ e.rand }}; border-radius: {{ e.radius }}; background: {{ e.bg }}; color: #FAF9F5; opacity: {{ e.deck }}; font: 600 16px Inter, sans-serif">
+<sc-if value="{{ e.istKreuz }}" hint-placeholder-val="{{ false }}"><svg width="100%" height="100%" viewBox="0 0 100 100" style="display: block" aria-hidden="true"><path d="M35 6h30v29h29v30H65v29H35V65H6V35h29z" fill="#FAF9F5" fill-opacity=".28" stroke="#FAF9F5" stroke-width="3"/><path d="M50 14l8 11H42zM50 86l8-11H42zM14 50l11-8v16zM86 50l-11-8v16z" fill="#FAF9F5"/></svg></sc-if>
+<sc-if value="{{ e.istStick }}" hint-placeholder-val="{{ false }}"><svg width="100%" height="100%" viewBox="0 0 100 100" style="display: block" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#FAF9F5" fill-opacity=".14" stroke="#FAF9F5" stroke-width="3"/><circle cx="50" cy="50" r="22" fill="#FAF9F5" fill-opacity=".75"/></svg></sc-if>
+<sc-if value="{{ e.istAktion }}" hint-placeholder-val="{{ false }}"><svg width="100%" height="100%" viewBox="0 0 100 100" style="display: block" fill="none" stroke="#FAF9F5" stroke-width="3" aria-hidden="true"><g fill="#FAF9F5" fill-opacity=".22"><circle cx="50" cy="19" r="17"/><circle cx="81" cy="50" r="17"/><circle cx="50" cy="81" r="17"/><circle cx="19" cy="50" r="17"/></g><path d="M50 11l8 14H42zM44 75l12 12M56 75L44 87M12 43h14v14H12z"/><circle cx="81" cy="50" r="8"/></svg></sc-if>
+{{ e.text }}</button></sc-for>
+</div>
+<div style="display: flex; gap: 6px; align-items: center"><span style="color: #BDB8AB; margin-right: 6px">Vorlage</span><sc-for list="{{ vorlagen }}" as="v" hint-placeholder-count="3"><button type="button" aria-pressed="{{ v.an }}" onClick="{{ v.nehmen }}" style="height: 48px; padding: 0 18px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ v.bg }}; color: {{ v.farbe }}">{{ v.name }}</button></sc-for><button type="button" aria-pressed="{{ raster }}" onClick="{{ rasterUm }}" style="margin-left: auto; height: 48px; padding: 0 16px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">{{ rasterText }}</button></div>
+</div>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px">{{ wahlName }}</h2>
+<div><div style="display: flex; justify-content: space-between"><label for="groesse">Größe</label><span style="font-weight: 600">{{ wahlGroesse }} %</span></div><input id="groesse" type="range" min="70" max="150" step="5" value="{{ wahlGroesse }}" onChange="{{ groesseAendern }}" style="width: 100%; height: 40px; margin: 0; accent-color: #E8703A"></div>
+<div><div style="display: flex; justify-content: space-between"><label for="deckkraft">Deckkraft</label><span style="font-weight: 600">{{ deckkraft }} %</span></div><input id="deckkraft" type="range" min="20" max="100" step="5" value="{{ deckkraft }}" onChange="{{ deckAendern }}" style="width: 100%; height: 40px; margin: 0; accent-color: #E8703A"></div>
+<button type="button" aria-pressed="{{ dauer }}" onClick="{{ dauerUm }}" style="height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-weight: 500"><span>Dauerfeuer</span><span style="font-weight: 600">{{ dauerText }}</span></button>
+<div style="margin-top: auto"><div style="color: #BDB8AB; margin-bottom: 6px">Gilt für</div><div role="group" aria-label="Geltungsbereich" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ bereiche }}" as="g" hint-placeholder-count="2"><button type="button" aria-pressed="{{ g.an }}" onClick="{{ g.nehmen }}" style="height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ g.bg }}; color: {{ g.farbe }}">{{ g.name }}</button></sc-for></div></div>
+</aside>
+</sc-if>
+<sc-if value="{{ istRii }}" hint-placeholder-val="{{ false }}">
+<div style="width: 620px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; line-height: 1.4">Rechts eine PSP-Taste wählen, dann hier die Taste antippen, die sie auslösen soll.</p>
+<div style="display: flex; gap: 14px; padding: 16px 14px; background: #0E0E0D; border-radius: 16px"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ tastenreihen }}" as="r" hint-placeholder-count="4"><div style="display: flex; gap: 5px; padding-left: {{ r.versatz }}px"><sc-for list="{{ r.tasten }}" as="t" hint-placeholder-count="10"><button type="button" aria-label="{{ t.lang }}" onClick="{{ t.belegen }}" style="width: {{ t.b }}px; height: 50px; padding: 0; border: 0; border-radius: 7px; background: {{ t.bg }}; color: {{ t.farbe }}; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 600 15px/1.15 Inter, sans-serif"><span style="font-size: 13px; font-weight: 500">{{ t.id }}</span><span>{{ t.psp }}</span></button></sc-for></div></sc-for></div>
+<button type="button" aria-pressed="{{ pad }}" onClick="{{ padUm }}" style="width: 140px; flex: none; border: 2px solid {{ padFarbe }}; border-radius: 12px; background: #1E1D1B; color: #FAF9F5; font: 600 15px/1.35 Inter, sans-serif">Touchpad<br>{{ padText }}</button></div>
+<p style="margin: auto 0 0; color: #BDB8AB; line-height: 1.4">Touch und Tastatur funktionieren gleichzeitig: zum Beispiel links der Stick auf dem Display, rechts die Aktionstasten auf der Rii.</p>
+</div>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px">PSP-Tasten</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ pspTasten }}" as="p" hint-placeholder-count="12"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="height: 62px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; line-height: 1.25; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}<br><span style="font-size: 14px; font-weight: 500">{{ p.taste }}</span></button></sc-for></div>
+<button type="button" onClick="{{ riiZurueck }}" style="margin-top: auto; height: 52px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">Zurücksetzen</button>
+</aside>
+</sc-if>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Pfeile</kbd>Taste verschieben</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Sichern</span><span style="margin-left: auto">Tastenanordnung der Rii schematisch</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  vorgaben() {
+    return {
+      standard: { kreuz: [13, 55], stick: [15, 84], aktion: [87, 60], l: [9, 10], r: [91, 10], select: [42, 93], start: [58, 93] },
+      renn: { kreuz: [38, 86], stick: [14, 70], aktion: [86, 72], l: [9, 34], r: [91, 34], select: [44, 9], start: [56, 9] },
+      links: { kreuz: [87, 55], stick: [85, 84], aktion: [13, 60], l: [9, 10], r: [91, 10], select: [42, 93], start: [58, 93] }
+    };
+  }
+  belegungStart() {
+    return { hoch: 'W', links: 'A', runter: 'S', rechts: 'D', dreieck: 'I', viereck: 'J', kreuz: 'K', kreis: 'L', l: 'Q', r: 'P', select: 'Del', start: 'Enter' };
+  }
+  state = {
+    modus: 'touch', vorlage: 'standard', wahl: 'aktion', raster: true, deckkraft: 80, gesichert: false, dauer: false, bereich: 'spiel',
+    pos: this.vorgaben().standard,
+    gr: { kreuz: 100, stick: 100, aktion: 100, l: 100, r: 100, select: 100, start: 100 },
+    psp: 'dreieck', belegung: this.belegungStart(), pad: true
+  };
+  versetzen(id, x, y) {
+    const s = this.state.raster ? 2.5 : 0.1;
+    const rund = (v) => Math.round(v / s) * s;
+    const p = [Math.max(5, Math.min(95, rund(x))), Math.max(6, Math.min(94, rund(y)))];
+    this.setState((st) => ({ pos: { ...st.pos, [id]: p }, vorlage: 'eigene', gesichert: false }));
+  }
+  renderVals() {
+    const s = this.state;
+    const an = (b) => ({ an: b, bg: b ? '#E8703A' : '#2B2A27', farbe: b ? '#1A0E07' : '#FAF9F5' });
+    const def = {
+      kreuz: ['Steuerkreuz', 104, 104, ''], stick: ['Analogstick', 84, 84, ''], aktion: ['Aktionstasten', 128, 128, ''],
+      l: ['Schultertaste L', 84, 42, 'L'], r: ['Schultertaste R', 84, 42, 'R'], select: ['Select', 78, 34, 'Select'], start: ['Start', 78, 34, 'Start']
+    };
+    const elemente = Object.keys(def).map((id) => {
+      const d = def[id], f = s.gr[id] / 100, g = s.wahl === id, rund = id === 'kreuz' || id === 'stick' || id === 'aktion';
+      return {
+        name: d[0], text: d[3], x: s.pos[id][0], y: s.pos[id][1], b: d[1] * f, h: d[2] * f, gewaehlt: g,
+        istKreuz: id === 'kreuz', istStick: id === 'stick', istAktion: id === 'aktion',
+        rand: g ? '3px dashed #E8703A' : (rund ? '3px solid transparent' : '2px solid #FAF9F5'),
+        radius: rund ? '14px' : '10px', bg: rund ? 'transparent' : 'rgba(250,249,245,.24)', deck: g ? 1 : s.deckkraft / 100,
+        greifen: (e) => { this.zug = id; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} this.setState({ wahl: id }); },
+        ziehen: (e) => {
+          if (this.zug !== id) return;
+          const r = e.currentTarget.parentElement.getBoundingClientRect();
+          this.versetzen(id, (e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
+        },
+        loslassen: () => { this.zug = null; },
+        taste: (e) => {
+          const w = { ArrowLeft: [-2.5, 0], ArrowRight: [2.5, 0], ArrowUp: [0, -2.5], ArrowDown: [0, 2.5] }[e.key];
+          if (!w) return;
+          e.preventDefault();
+          this.setState({ wahl: id });
+          this.versetzen(id, s.pos[id][0] + w[0], s.pos[id][1] + w[1]);
+        }
+      };
+    });
+    const vorlagen = [['standard', 'Standard'], ['renn', 'Rennspiel'], ['links', 'Linkshänder']].map((v) => ({
+      name: v[1], ...an(s.vorlage === v[0]), nehmen: () => this.setState({ vorlage: v[0], pos: this.vorgaben()[v[0]], gesichert: false })
+    }));
+    const bereiche = [['spiel', 'Dieses Spiel'], ['alle', 'Alle PSP']].map((b) => ({ name: b[1], ...an(s.bereich === b[0]), nehmen: () => this.setState({ bereich: b[0], gesichert: false }) }));
+    const namen = { l: 'L', hoch: '↑', r: 'R', links: '←', runter: '↓', rechts: '→', dreieck: '△', kreis: '○', kreuz: '✕', viereck: '□', select: 'Select', start: 'Start' };
+    const pspTasten = Object.keys(namen).map((k) => ({ name: namen[k], taste: s.belegung[k] || 'frei', ...an(s.psp === k), waehlen: () => this.setState({ psp: k }) }));
+    const nachTaste = {};
+    Object.keys(s.belegung).forEach((k) => { if (s.belegung[k]) nachTaste[s.belegung[k]] = k; });
+    const taste = (id, b) => {
+      const k = nachTaste[id], w = k && k === s.psp;
+      return {
+        id: id, b: b || 34, lang: 'Taste ' + id, psp: k ? (k === 'select' ? 'Sel' : namen[k]) : '',
+        bg: w ? '#E8703A' : (k ? '#F2C29A' : '#2B2A27'), farbe: w ? '#1A0E07' : (k ? '#1A0E07' : '#FAF9F5'),
+        belegen: () => { const n = { ...s.belegung }; if (k) n[k] = ''; n[s.psp] = id; this.setState({ belegung: n, gesichert: false }); }
+      };
+    };
+    const tastenreihen = [
+      { versatz: 0, tasten: 'QWERTZUIOP'.split('').map((c) => taste(c)) },
+      { versatz: 10, tasten: 'ASDFGHJKL'.split('').map((c) => taste(c)) },
+      { versatz: 22, tasten: 'YXCVBNM'.split('').map((c) => taste(c)) },
+      { versatz: 0, tasten: [taste('Fn', 44), taste('Alt', 44), taste('Leer', 144), taste('Del', 50), taste('Enter', 60)] }
+    ];
+    const t = s.modus === 'touch', a = an(t), b = an(!t);
+    return {
+      istTouch: t, istRii: !t, touchBg: a.bg, touchFarbe: a.farbe, riiBg: b.bg, riiFarbe: b.farbe,
+      zuTouch: () => this.setState({ modus: 'touch' }), zuRii: () => this.setState({ modus: 'rii' }),
+      sichern: () => this.setState({ gesichert: true }), sichernText: s.gesichert ? 'Gesichert' : 'Sichern',
+      elemente: elemente, vorlagen: vorlagen, bereiche: bereiche,
+      raster: s.raster, rasterUm: () => this.setState({ raster: !s.raster }), rasterText: s.raster ? 'Raster an' : 'Raster aus',
+      wahlName: def[s.wahl][0], wahlGroesse: s.gr[s.wahl], deckkraft: s.deckkraft,
+      groesseAendern: (e) => { const v = Number(e.target.value); this.setState((st) => ({ gr: { ...st.gr, [st.wahl]: v }, gesichert: false })); },
+      deckAendern: (e) => this.setState({ deckkraft: Number(e.target.value), gesichert: false }),
+      dauer: s.dauer, dauerUm: () => this.setState({ dauer: !s.dauer }), dauerText: s.dauer ? 'An' : 'Aus', dauerFarbe: s.dauer ? '#FAF9F5' : '#BDB8AB',
+      pspTasten: pspTasten, tastenreihen: tastenreihen, riiZurueck: () => this.setState({ belegung: this.belegungStart(), gesichert: false }),
+      pad: s.pad, padUm: () => this.setState({ pad: !s.pad }), padFarbe: s.pad ? '#E8703A' : '#45423C', padText: s.pad ? 'als Analogstick' : 'als Maus'
+    };
+  }
+}
+</script>
+</body>
+</html>

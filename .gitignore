@@ -1,0 +1,9 @@
+/target/
+/build/
+/ui/**/build/
+*.deb
+*.buildinfo
+*.changes
+.env
+*.credentials
+.DS_Store

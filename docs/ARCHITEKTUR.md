@@ -1,0 +1,87 @@
+# Architektur
+
+## Überblick
+
+```
+ pideck-shell (Qt/QML)   pideck-overlay (Qt/QML)   pideckctl   pideck-mcp
+        │  Benutzer            │  Benutzer             │            │  Benutzer
+        └──────────────────────┴───── D-Bus, polkit ───┴────────────┘
+                                      │
+                                 pideckd (Rust, Root)
+              Sensoren · Lüfter · Profile · Bootconfig · Pakete · NAS · Journal
+```
+
+| Teil | Aufgabe | Rechte |
+|---|---|---|
+| `crates/pideck-core` | Datentypen, Regeln, Simulation | keine |
+| `crates/pideckd` | Systemdienst, einzige Stelle mit Root | Root, mit systemd eingegrenzt |
+| `crates/pideckctl` | Kommandozeile für alles, was der Dienst kann | Benutzer |
+| `crates/pideck-mcp` | MCP-Server (stdio) für den KI-Assistenten | Benutzer |
+| `ui/shell` | Oberfläche, als eigene Sitzung oder als Fenster | Benutzer |
+| `ui/overlay` | Schnellmenü, Leistungsanzeige und Touch-Tasten über dem Spiel | Benutzer, Zugriff auf `uinput` |
+| `packaging/` | `.deb`, systemd-Units, polkit-Regeln, Sitzungsdateien | |
+
+## Systemdienst
+
+D-Bus-Name `io.github.screase3d.PiDeck1`, je Bereich ein Interface: `Sensors`, `Fan`, `Profiles`, `Boot`, `Tuner`, `Packages`, `Storage`, `Journal`.
+
+Lesen darf jeder angemeldete Benutzer. Ändern braucht eine polkit-Aktion je Bereich, die am Gerät ohne Passwort erlaubt ist. Eingriffe mit Risiko (Boot, Pakete entfernen) fragen immer nach.
+
+### Journal
+
+Jede Änderung wird vor der Ausführung gespeichert: Zeit, Auslöser (Oberfläche, CLI, KI), Operation, alter Wert, neuer Wert, Neustart nötig, Rückweg. Ablage in SQLite unter `/var/lib/pideck/`, geänderte Dateien zusätzlich als Kopie. „Zurücknehmen“ ist selbst eine Änderung und steht ebenfalls im Journal.
+
+### Bootconfig und Auto-Tuner
+
+- Pi-Deck schreibt nur in `/boot/firmware/pideck.txt`. Die `config.txt` bekommt genau eine Zeile: `include pideck.txt`.
+- Für einen Probestart entsteht `tryboot.txt` als Kopie der `config.txt`, die `pideck-try.txt` einbindet. `reboot "0 tryboot"` lädt sie genau einmal. Nach jedem weiteren Neustart gilt wieder die normale `config.txt`.
+- Der Tuner ist ein Zustandsautomat, dessen Stand vor jedem Neustart auf die SSD geschrieben wird. Eine Stufe gilt als bestanden, wenn Rechenprüfung, Temperatur, Drosselung und Spannung über die ganze Laufzeit in Ordnung sind. Fehlt nach dem Start das Ergebnis der letzten Stufe, gilt sie als Absturz.
+- Der Hardware-Watchdog soll einen hängenden Pi selbst neu starten. Bis das auf dem Deck bestätigt ist, sagt die Oberfläche, dass man aus- und einschalten muss.
+- Spannung nur über `over_voltage_delta`, damit die dynamische Regelung aktiv bleibt.
+- Der gefundene Takt ist die Obergrenze. Profile begrenzen darunter über `scaling_max_freq` und brauchen deshalb keinen Neustart.
+
+### Lüfter
+
+Kurve mit Hysterese im Dienst, Ausgabe über das PWM-Gerät des Kernels. Zusätzlich trägt Pi-Deck die Kurve vereinfacht auf vier Stufen in die Firmware ein, damit der Lüfter auch ohne Dienst passend läuft.
+
+### Strom
+
+`vcgencmd pmic_read_adc` liefert die Eingangsspannung und die Werte der einzelnen Schienen, `get_throttled` die Ereignisse. Display, USB und Wandlerverluste misst der Pi nicht. Dieser Anteil wird über einen einstellbaren Grundwert geschätzt und in der Oberfläche so benannt. Das PD-Modul meldet keinen Akkustand, die Restlaufzeit ergibt sich aus Kapazität und Verbrauch.
+
+## Sitzung und Overlay
+
+Im Handheld-Modus startet eine eigene Wayland-Sitzung mit der Shell im Vollbild. KDE bleibt daneben installiert. Das Overlay liegt per Layer-Shell über dem Spiel und erzeugt über `uinput` ein virtuelles Gamepad. So gilt ein Touch-Layout für PPSSPP, RetroArch und Moonlight gleichermaßen.
+
+**Offen:** labwc oder KWin als Compositor. Entscheidung in Meilenstein 0 nach Latenz, Vollbildverhalten und Speicherbedarf.
+
+## Dateien und NAS
+
+- SMB zuerst, NFS danach. Getestet wird gegen OpenMediaVault.
+- `pideckd` legt je Freigabe eine Mount- und eine Automount-Unit an: Verbindung erst beim Zugriff, Trennung bei Leerlauf, `soft`, damit nichts hängt, wenn das WLAN weg ist.
+- Zugangsdaten liegen in `/etc/pideck/credentials/`, nur für Root lesbar.
+- Kopieren schreibt in eine temporäre Datei, vergleicht die Prüfsumme und benennt erst dann um. Abgebrochene Übertragungen lassen sich fortsetzen.
+- Verschieben löscht die Quelle erst nach bestandener Prüfung.
+- Löschen legt lokal in den Papierkorb, auf dem NAS in einen Ordner `.papierkorb` der Freigabe.
+- Spiele lassen sich vom NAS in die Bibliothek aufnehmen. Vor dem Start werden sie auf die SSD kopiert, damit ein WLAN-Aussetzer das Spiel nicht beendet.
+
+## KI-Assistent
+
+`pideck-mcp` stellt die Operationen des Dienstes als Werkzeuge bereit. Der Assistent bekommt keine Shell.
+
+| Stufe | Bedeutung |
+|---|---|
+| Nur lesen | Sensoren, Dienste, gefilterte Protokolle, Journal |
+| Vor Änderungen fragen | Vorschlag mit altem und neuem Wert, Ausführung nach Tippen auf „Beheben“ |
+| Umkehrbares selbst beheben | nur Operationen, die der Dienst als umkehrbar, ohne Neustart und ohne Einfluss auf Takt oder Spannung kennzeichnet |
+
+- Die Stufe prüft `pideckd`, nicht das Modell. Übertakten, Löschen und Pakete entfernen verlangen in jeder Stufe eine Bestätigung am Gerät.
+- Vor dem Versand entfernt der MCP-Server Zugangsdaten, WLAN-Namen, Adressen und Hostnamen aus Protokollen.
+- Verbindung wahlweise über Claude Code auf dem Deck oder über ein lokales Modell auf einem PC im Heimnetz.
+- **Zugang:** Pi-Deck bietet keinen eigenen Claude-Login an. Jeder Nutzer installiert Claude Code selbst und meldet sich dort an oder nutzt seinen eigenen API-Schlüssel. Grundlage: <https://code.claude.com/docs/en/legal-and-compliance>
+- Ohne KI funktioniert alles andere unverändert.
+
+## Quellen
+
+- `tryboot` und `config.txt`: <https://www.raspberrypi.com/documentation/computers/config_txt.html>
+- Suspend-to-RAM (Vorschau): <https://www.raspberrypi.com/news/suspend-to-ram-comes-to-raspberry-pi-5>
+- MCP in Claude Code: <https://code.claude.com/docs/en/mcp>

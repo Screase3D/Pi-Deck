@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Dateien</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Tuning</a><a href="Dateien.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 22px"><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Dateien</h1><a href="Terminal.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Terminal</a><a href="Uebertragen.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Übertragen</a></div><div style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button type="button" aria-pressed="{{ netz }}" onClick="{{ netzUm }}" style="height: 48px; padding: 0 18px; display: flex; align-items: center; gap: 10px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif"><span aria-hidden="true" style="width: 8px; height: 20px; transform: skewX(-20deg); background: {{ netzTon }}"></span>{{ netzText }}</button></div></div>
+<div style="height: 422px; display: flex; flex-direction: column; gap: 10px">
+<div style="flex: 1; min-height: 0; display: flex; gap: 12px">
+<section aria-label="Pi-Deck" style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border-color: {{ deck.rand }}">
+<div style="height: 54px; flex: none; padding: 0 8px 0 6px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #45423C"><button type="button" aria-label="Ordner nach oben" onClick="{{ deck.hoch }}" style="width: 48px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 8px; background: transparent; color: {{ deck.hochTon }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.250" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin: auto" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px 'JetBrains Mono', ui-monospace, monospace">{{ deck.pfad }}</span><span style="flex: none; font-size: 14px; color: #BDB8AB">{{ deck.frei }}</span></div>
+<div style="flex: 1; min-height: 0; overflow-y: auto"><sc-for list="{{ deck.zeilen }}" as="z" hint-placeholder-count="5"><button type="button" aria-pressed="{{ z.an }}" onClick="{{ z.tippen }}" style="width: 100%; height: 50px; padding: 0 14px; border: 0; border-bottom: 1px solid #2B2A27; display: flex; align-items: center; gap: 12px; text-align: left; background: {{ z.bg }}; color: {{ z.farbe }}; font: 500 16px Inter, sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{ z.fuell }}" stroke="{{ z.icon }}" stroke-width="2" stroke-linejoin="round" style="flex: none" aria-hidden="true"><path d="{{ z.d }}"/></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ z.name }}</span><span style="flex: none; font-size: 14px">{{ z.info }}</span></button></sc-for>
+<sc-if value="{{ deck.leer }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 26px 20px; line-height: 1.45; color: #BDB8AB">{{ deck.hinweis }}</p></sc-if></div>
+</section>
+<section aria-label="NAS" style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border-color: {{ nas.rand }}">
+<div style="height: 54px; flex: none; padding: 0 8px 0 6px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #45423C"><button type="button" aria-label="Ordner nach oben" onClick="{{ nas.hoch }}" style="width: 48px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 8px; background: transparent; color: {{ nas.hochTon }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.250" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin: auto" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px 'JetBrains Mono', ui-monospace, monospace">{{ nas.pfad }}</span><span style="flex: none; font-size: 14px; color: #BDB8AB">{{ nas.frei }}</span></div>
+<div style="flex: 1; min-height: 0; overflow-y: auto"><sc-for list="{{ nas.zeilen }}" as="z" hint-placeholder-count="5"><button type="button" aria-pressed="{{ z.an }}" onClick="{{ z.tippen }}" style="width: 100%; height: 50px; padding: 0 14px; border: 0; border-bottom: 1px solid #2B2A27; display: flex; align-items: center; gap: 12px; text-align: left; background: {{ z.bg }}; color: {{ z.farbe }}; font: 500 16px Inter, sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{ z.fuell }}" stroke="{{ z.icon }}" stroke-width="2" stroke-linejoin="round" style="flex: none" aria-hidden="true"><path d="{{ z.d }}"/></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ z.name }}</span><span style="flex: none; font-size: 14px">{{ z.info }}</span></button></sc-for>
+<sc-if value="{{ nas.leer }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 26px 20px; line-height: 1.45; color: #BDB8AB">{{ nas.hinweis }}</p></sc-if></div>
+</section>
+</div>
+<div style="height: 56px; flex: none; display: flex; align-items: center; gap: 8px"><p aria-live="polite" style="margin: 0; flex: 1; min-width: 0; color: #BDB8AB">{{ meldung }}</p><button type="button" onClick="{{ loeschen }}" style="height: 56px; padding: 0 20px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; opacity: {{ aktiv }}">{{ loeschText }}</button><button type="button" onClick="{{ schieben }}" style="height: 56px; padding: 0 20px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; opacity: {{ aktiv }}">Verschieben</button><button type="button" onClick="{{ kopieren }}" style="height: 56px; width: 214px; padding: 0; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace; opacity: {{ aktiv }}">{{ kopierText }}</button></div>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Öffnen</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Leer</kbd>Auswählen</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Tab</kbd>Seite wechseln</span><span style="margin-left: auto">Dateien sind Beispiele</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = {
+    netz: true, seite: 'nas', wahl: ['Tiefgang.iso', 'Wellenreiter.iso'], sicher: false, meldung: '',
+    pfad: { deck: 'Spiele/PSP', nas: 'Spiele' },
+    baum: {
+      deck: {
+        '': [['Spiele'], ['Bilder'], ['Dokumente'], ['anleitung.pdf', 4]],
+        'Spiele': [['PSP'], ['GBA'], ['SNES']], 'Spiele/PSP': [['Sturmfischer.iso', 1120], ['Frostkrone.iso', 840]], 'Spiele/GBA': [['orbit-neun.gba', 16]], 'Spiele/SNES': [['moosgolem.sfc', 3], ['bienenstaat.sfc', 2]],
+        'Bilder': [['bildschirm-01.png', 1], ['bildschirm-02.png', 1]], 'Dokumente': []
+      },
+      nas: {
+        '': [['Filme'], ['Musik'], ['Spiele'], ['Sicherungen']],
+        'Filme': [['Kurzfilm.mkv', 1900], ['Urlaub.mp4', 740]], 'Musik': [['Sampler.flac', 310]],
+        'Spiele': [['Cover'], ['Tiefgang.iso', 1430], ['Wellenreiter.iso', 620], ['nachtfalter.gba', 8]], 'Spiele/Cover': [['tiefgang.png', 1]],
+        'Sicherungen': [['pi-deck-22-12.tar.zst', 2300], ['pi-deck-15-12.tar.zst', 2250]]
+      }
+    }
+  };
+  mb(n) { return n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' GB' : n + ' MB'; }
+  uebertragen(weg) {
+    const s = this.state, von = s.seite, nach = von === 'nas' ? 'deck' : 'nas';
+    if (!s.wahl.length || (!s.netz)) return;
+    const dv = s.baum[von][s.pfad[von]].filter((d) => s.wahl.includes(d[0])), da = s.baum[nach][s.pfad[nach]];
+    const neu = da.concat(dv.filter((d) => !da.some((x) => x[0] === d[0])));
+    const b = { ...s.baum, [nach]: { ...s.baum[nach], [s.pfad[nach]]: neu } };
+    if (weg) b[von] = { ...s.baum[von], [s.pfad[von]]: s.baum[von][s.pfad[von]].filter((d) => !s.wahl.includes(d[0])) };
+    const n = dv.length;
+    this.setState({ baum: b, wahl: [], sicher: false, meldung: (n === 1 ? '1 Datei ' : n + ' Dateien ') + (weg ? 'verschoben' : 'kopiert') + ', Prüfsumme stimmt' });
+  }
+  renderVals() {
+    const s = this.state, v = {};
+    const ordner = 'M3 6h6l2 3h10v11H3z', datei = 'M6 3h8l5 5v13H6zM14 3v5h5';
+    [['deck', 'Pi-Deck', '163 GB frei'], ['nas', 'NAS', '1,8 TB frei']].forEach((p) => {
+      const k = p[0], pf = s.pfad[k], zu = k === 'nas' && !s.netz, inhalt = zu ? [] : s.baum[k][pf];
+      v[k] = {
+        pfad: p[1] + (pf ? '/' + pf : ''), frei: zu ? '' : p[2], rand: s.seite === k && s.wahl.length ? '#E8703A' : '#45423C', hochTon: pf && !zu ? '#FAF9F5' : '#5A564E',
+        hoch: () => { if (pf && !zu) this.setState({ pfad: { ...s.pfad, [k]: pf.split('/').slice(0, -1).join('/') }, wahl: [], sicher: false, meldung: '' }); },
+        leer: !inhalt.length, hinweis: zu ? 'Das NAS ist nicht erreichbar. Kopien auf dem Deck bleiben nutzbar, die Verbindung kommt von selbst zurück.' : 'Dieser Ordner ist leer.',
+        zeilen: inhalt.map((d) => {
+          const f = d[1] === undefined, an = !f && s.seite === k && s.wahl.includes(d[0]);
+          return {
+            name: d[0], info: f ? '' : this.mb(d[1]), an: an, d: f ? ordner : datei, icon: an ? '#1A0E07' : (f ? '#E8703A' : '#BDB8AB'), fuell: f ? 'rgba(232,112,58,.22)' : 'none', bg: an ? '#E8703A' : 'transparent', farbe: an ? '#1A0E07' : '#FAF9F5',
+            tippen: () => {
+              if (f) this.setState({ pfad: { ...s.pfad, [k]: (pf ? pf + '/' : '') + d[0] }, wahl: [], sicher: false, meldung: '' });
+              else { const w = s.seite === k ? s.wahl : []; this.setState({ seite: k, wahl: an ? w.filter((x) => x !== d[0]) : [...w, d[0]], sicher: false, meldung: '' }); }
+            }
+          };
+        })
+      };
+    });
+    const n = s.wahl.length, summe = (s.baum[s.seite][s.pfad[s.seite]] || []).filter((d) => s.wahl.includes(d[0])).reduce((a, d) => a + d[1], 0);
+    return Object.assign(v, {
+      netz: s.netz, netzTon: s.netz ? '#E8703A' : '#5A564E', netzText: s.netz ? 'NAS verbunden' : 'NAS getrennt',
+      netzUm: () => this.setState({ netz: !s.netz, wahl: [], seite: 'deck', sicher: false, meldung: '' }),
+      meldung: n ? n + ' ausgewählt, ' + this.mb(summe) : (s.meldung || 'Dateien antippen, um sie auszuwählen'), aktiv: n ? 1 : 0.45,
+      kopierText: s.seite === 'nas' ? 'Aufs Deck kopieren' : 'Aufs NAS kopieren', kopieren: () => this.uebertragen(false), schieben: () => this.uebertragen(true),
+      loeschText: s.sicher ? 'Wirklich löschen?' : 'Löschen',
+      loeschen: () => {
+        if (!n) return;
+        if (!s.sicher) { this.setState({ sicher: true }); return; }
+        const k = s.seite, pf = s.pfad[k];
+        this.setState({ baum: { ...s.baum, [k]: { ...s.baum[k], [pf]: s.baum[k][pf].filter((d) => !s.wahl.includes(d[0])) } }, wahl: [], sicher: false, meldung: 'In den Papierkorb gelegt' });
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>

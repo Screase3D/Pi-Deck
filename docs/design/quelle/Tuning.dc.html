@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Auto-Tuner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 22px"><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Takt</h1><a href="Luefter.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Lüfter</a><a href="Strom.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Strom</a></div><span aria-live="polite" style="color: #BDB8AB">{{ status }}</span><button type="button" onClick="{{ suchen }}" style="margin-left: auto; height: 48px; padding: 0 22px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">{{ suchText }}</button></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<section aria-label="Ergebnis der Suche" style="width: 640px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px 20px 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: baseline; gap: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace"><span style="font-weight: 800; font-size: 54px; line-height: 1; letter-spacing: -2px">{{ bestes }}</span><span style="font-weight: 700; font-size: 24px">GHz</span><span style="font: 400 16px Inter, sans-serif; color: #BDB8AB">{{ satz }}</span></div>
+<div style="flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 12px; margin-top: 10px"><sc-for list="{{ stufen }}" as="s" hint-placeholder-count="7"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="font-size: 15px; font-weight: 600; color: {{ s.oben }}">{{ s.temp }}</span><div style="width: 100%; height: {{ s.hoehe }}px; box-sizing: border-box; border: {{ s.rand }}; border-radius: 6px; background: {{ s.bg }}"></div><span style="font: 700 16px 'JetBrains Mono', ui-monospace, monospace">{{ s.takt }}</span></div></sc-for></div>
+</section>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><div><div style="color: #BDB8AB; font-size: 15px">CPU-Takt</div><div style="font: 700 19px 'JetBrains Mono', ui-monospace, monospace; color: {{ cpuFarbe }}">{{ cpu }}</div></div><div style="display: flex; gap: 6px"><button type="button" aria-label="CPU-Takt senken" onClick="{{ cpuMinus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">−</button><button type="button" aria-label="CPU-Takt erhöhen" onClick="{{ cpuPlus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">+</button></div></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><div><div style="color: #BDB8AB; font-size: 15px">Spannung</div><div style="font: 700 19px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5">{{ volt }}</div></div><div style="display: flex; gap: 6px"><button type="button" aria-label="Spannung senken" onClick="{{ voltMinus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">−</button><button type="button" aria-label="Spannung erhöhen" onClick="{{ voltPlus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">+</button></div></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><div><div style="color: #BDB8AB; font-size: 15px">GPU-Takt</div><div style="font: 700 19px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5">{{ gpu }}</div></div><div style="display: flex; gap: 6px"><button type="button" aria-label="GPU-Takt senken" onClick="{{ gpuMinus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">−</button><button type="button" aria-label="GPU-Takt erhöhen" onClick="{{ gpuPlus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">+</button></div></div>
+<p style="margin: auto 0 0; line-height: 1.4; font-size: 15px; color: {{ hinweisFarbe }}">{{ hinweis }}</p>
+<button type="button" onClick="{{ anwenden }}" style="height: 58px; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace">{{ anwendenText }}</button>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Anwenden</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">+ −</kbd>Wert ändern</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Esc</kbd>Zurück</span><span style="margin-left: auto">Ergebnis ist ein Beispiel</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { fertig: 6, laeuft: false, cpu: 2800, volt: 30, gpu: 900, probe: false };
+  componentWillUnmount() { clearInterval(this.uhr); }
+  suchen() {
+    clearInterval(this.uhr);
+    if (this.state.laeuft) { this.setState({ laeuft: false, fertig: 6 }); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { this.setState({ fertig: 6, cpu: 2800 }); return; }
+    this.setState({ laeuft: true, fertig: 0, probe: false });
+    this.uhr = setInterval(() => {
+      const n = this.state.fertig + 1;
+      if (n >= 6) { clearInterval(this.uhr); this.setState({ fertig: 6, laeuft: false, cpu: 2800 }); } else this.setState({ fertig: n });
+    }, 900);
+  }
+  renderVals() {
+    const s = this.state;
+    const temps = [58, 60, 63, 66, 69, 73, 78];
+    const farben = ['#8FB4CE', '#C5CBC6', '#F2C29A', '#EE9A67', '#E8703A'];
+    const komma = (v) => (v / 1000).toFixed(1).replace('.', ',');
+    const stufen = temps.map((t, i) => {
+      const mhz = 2400 + i * 100, h = 76 + i * 28;
+      const offen = i >= s.fertig, absturz = i === 5 && !offen, jetzt = s.laeuft && i === s.fertig;
+      return {
+        takt: komma(mhz), hoehe: h,
+        temp: absturz ? 'Absturz' : (jetzt ? 'Test …' : (offen ? '' : t + ' °C')),
+        oben: absturz ? '#F0785C' : '#FAF9F5',
+        bg: absturz ? 'repeating-linear-gradient(110deg, #E5432D 0 6px, #2B2A27 6px 15px)' : (offen ? (jetzt ? '#45423C' : 'transparent') : farben[i]),
+        rand: offen && !jetzt ? '2px dashed #5A564E' : '0 solid transparent'
+      };
+    });
+    const best = Math.max(0, Math.min(4, s.fertig - 1));
+    const zuviel = s.cpu > 2800;
+    const setze = (k, d, min, max) => () => this.setState((st) => ({ [k]: Math.max(min, Math.min(max, st[k] + d)), probe: false }));
+    return {
+      stufen: stufen, bestes: komma(2400 + best * 100),
+      satz: s.laeuft ? 'Jede Stufe: Neustart, Stresstest, Temperaturprüfung' : 'laufen stabil, bei 2,9 GHz steigt das Board aus',
+      status: s.laeuft ? 'Suche läuft' : 'Letzte Suche: heute, 41 Minuten',
+      suchen: () => this.suchen(), suchText: s.laeuft ? 'Abbrechen' : 'Neu suchen',
+      cpu: s.cpu.toLocaleString('de-DE') + ' MHz', volt: '+' + s.volt + ' mV', gpu: s.gpu.toLocaleString('de-DE') + ' MHz',
+      cpuFarbe: zuviel ? '#F0785C' : '#FAF9F5',
+      cpuMinus: setze('cpu', -50, 1500, 3000), cpuPlus: setze('cpu', 50, 1500, 3000),
+      voltMinus: setze('volt', -5, 0, 75), voltPlus: setze('volt', 5, 0, 75),
+      gpuMinus: setze('gpu', -25, 800, 1000), gpuPlus: setze('gpu', 25, 800, 1000),
+      hinweis: zuviel ? 'Über dem gemessenen Limit. Der Probestart kann hängen bleiben.' : (s.probe ? 'Läuft auf Probe. Startest du neu, ohne zu behalten, gilt wieder die alte Config.' : 'Gilt erst nur für einen Start. Hängt der Pi, schaltest du ihn aus und ein und die alte Config ist zurück.'),
+      hinweisFarbe: zuviel ? '#F4A08C' : '#BDB8AB',
+      anwenden: () => this.setState({ probe: !s.probe }), anwendenText: s.probe ? 'Werte behalten' : 'Probestart'
+    };
+  }
+}
+</script>
+</body>
+</html>

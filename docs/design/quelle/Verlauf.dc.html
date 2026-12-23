@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Verlauf und Sicherung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 22px"><a href="Monitor.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Monitor</a><a href="Assistent.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Assistent</a><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Verlauf</h1></div><div style="margin-left: auto; display: flex; gap: 6px; align-items: center"><span style="color: #BDB8AB">Jede Änderung lässt sich zurücknehmen</span></div></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<section aria-label="Änderungen" style="width: 640px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 4px 16px"><sc-for list="{{ liste }}" as="e" hint-placeholder-count="5"><div style="height: 82px; box-sizing: border-box; border-bottom: 1px solid {{ e.linie }}; display: flex; align-items: center; gap: 16px"><span style="width: 74px; flex: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB">{{ e.zeit }}</span><div style="flex: 1; min-width: 0; opacity: {{ e.deck }}"><div style="font-weight: 600; font-size: 17px">{{ e.titel }}</div><div style="margin-top: 3px; color: #BDB8AB; text-decoration: {{ e.strich }}">{{ e.text }}</div></div><button type="button" onClick="{{ e.um }}" style="width: 142px; flex: none; height: 48px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">{{ e.knopf }}</button></div></sc-for></section>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px">Sicherung</h2><p style="margin: 0 0 2px; color: #BDB8AB">{{ stand }}</p><div role="group" aria-label="Ziel" style="display: flex; gap: 6px"><sc-for list="{{ ziele }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="flex: 1; height: 48px; padding: 0 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div><button type="button" onClick="{{ sichern }}" style="height: 48px; flex: none; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">Jetzt sichern</button><h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px; margin-top: 10px">Updates</h2><div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">System</span><span style="font-weight: 600">{{ paket }}</span></div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Emulatoren</span><span style="font-weight: 600">{{ emu }}</span></div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Bootloader</span><span style="font-weight: 600">Aktuell</span></div></div><button type="button" onClick="{{ aktual }}" style="margin-top: auto; height: 58px; flex: none; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace; font-size: 16px">{{ aktualText }}</button>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Zurücknehmen</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Esc</kbd>Zurück</span><span style="margin-left: auto">Einträge sind Beispiele</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { weg: {}, ziel: 'NAS', frisch: false, neu: false };
+  renderVals() {
+    const s = this.state;
+    const an = (b) => ({ an: b, bg: b ? '#E8703A' : '#2B2A27', farbe: b ? '#1A0E07' : '#FAF9F5' });
+    const l = [['a', '08:12', 'CPU-Takt', '2.400 auf 2.800 MHz'], ['b', '08:04', 'Lüfterkurve', 'Leise auf Normal'], ['c', 'gestern', 'Kernel für N64', '16K- auf 4K-Seiten'], ['d', 'gestern', 'XFCE installiert', '214 Pakete, 480 MB'], ['e', 'Montag', 'PCIe', 'Gen 2 auf Gen 3']];
+    return {
+      liste: l.map((e, i) => ({ zeit: e[1], titel: e[2], text: e[3], linie: i === 4 ? 'transparent' : '#45423C', deck: s.weg[e[0]] ? 0.55 : 1, strich: s.weg[e[0]] ? 'line-through' : 'none', knopf: s.weg[e[0]] ? 'Wiederholen' : 'Zurücknehmen', um: () => this.setState({ weg: { ...s.weg, [e[0]]: !s.weg[e[0]] } }) })),
+      stand: s.frisch ? 'Gerade eben auf ' + s.ziel : 'Gestern, 22:10 auf NAS',
+      ziele: ['NAS', 'USB-Stick'].map((z) => ({ name: z, ...an(s.ziel === z), waehlen: () => this.setState({ ziel: z, frisch: false }) })),
+      sichern: () => this.setState({ frisch: true }), paket: s.neu ? 'Aktuell' : '12 Pakete', emu: s.neu ? 'Aktuell' : '2 neu',
+      aktual: () => this.setState({ frisch: true, neu: true }), aktualText: s.neu ? 'Alles aktuell' : 'Sichern und updaten'
+    };
+  }
+}
+</script>
+</body>
+</html>

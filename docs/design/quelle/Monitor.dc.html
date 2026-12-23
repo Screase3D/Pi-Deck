@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Systemmonitor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 22px"><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Monitor</h1><a href="Assistent.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Assistent</a><a href="Verlauf.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Verlauf</a></div><div style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button type="button" onClick="{{ stress }}" style="height: 48px; padding: 0 22px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">{{ stressText }}</button></div></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<section aria-label="Auslastung" style="width: 640px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: baseline; gap: 12px"><span style="font: 800 50px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -2px">{{ cpu }}</span><span style="font: 700 22px 'JetBrains Mono', ui-monospace, monospace">CPU</span><span style="margin-left: auto; font: 500 17px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB">{{ takt }}</span><span style="font: 700 22px 'JetBrains Mono', ui-monospace, monospace">{{ temp }}</span></div>
+<div><sc-for list="{{ reihen }}" as="r" hint-placeholder-count="6"><div style="height: 40px; display: flex; align-items: center; gap: 16px"><span style="width: 58px; flex: none; color: #BDB8AB">{{ r.name }}</span><div style="flex: 1; display: flex; gap: 5px"><sc-for list="{{ r.striche }}" as="b" hint-placeholder-count="28"><div style="flex: 1; height: 20px; transform: skewX(-20deg); background: {{ b.bg }}"></div></sc-for></div><span style="width: 74px; flex: none; text-align: right; font: 700 15px 'JetBrains Mono', ui-monospace, monospace">{{ r.wert }}</span></div></sc-for></div>
+<div style="font: 500 15px 'JetBrains Mono', ui-monospace, monospace"><sc-for list="{{ prozesse }}" as="p" hint-placeholder-count="3"><div style="height: 27px; border-top: 1px solid #45423C; display: flex; align-items: center; justify-content: space-between"><span>{{ p.name }}</span><span style="color: #BDB8AB">{{ p.wert }}</span></div></sc-for></div>
+</section>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px">SSD</h2><div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Zustand</span><span style="font-weight: 600">98 %</span></div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Temperatur</span><span style="font-weight: 600">41 °C</span></div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Lesen</span><span style="font-weight: 600">812 MB/s</span></div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Anbindung</span><span style="font-weight: 600">PCIe Gen 3</span></div></div><h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px; margin-top: 8px">System</h2><div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Drosselung</span><span style="font-weight: 600">{{ drossel }}</span></div><div style="height: 34px; display: flex; align-items: center; justify-content: space-between"><span style="color: #BDB8AB">Kernel</span><span style="font-weight: 600">{{ kernel }}</span></div></div><button type="button" onClick="{{ kernelUm }}" style="margin-top: auto; height: 52px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">{{ kernelText }}</button>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Stresstest</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Esc</kbd>Zurück</span><span style="margin-left: auto">Messwerte sind Beispiele</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { last: false, klein: false };
+  renderVals() {
+    const s = this.state, l = s.last;
+    const ton = (i) => i < 10 ? '#8FB4CE' : (i < 17 ? '#F2C29A' : (i < 24 ? '#E8703A' : '#E5432D'));
+    const reihe = (name, p, wert) => ({ name: name, wert: wert || p + ' %', striche: Array.from({ length: 28 }, (_, i) => ({ bg: i < Math.round(p * 0.28) ? ton(i) : '#3A3833' })) });
+    return {
+      cpu: l ? '100 %' : '24 %', takt: l ? '2,8 GHz' : '1,8 GHz', temp: l ? '71 °C' : '57 °C',
+      reihen: [reihe('Kern 1', l ? 100 : 38), reihe('Kern 2', l ? 100 : 21), reihe('Kern 3', l ? 100 : 25), reihe('Kern 4', l ? 100 : 12), reihe('GPU', l ? 64 : 17), reihe('RAM', l ? 46 : 31, l ? '3,7 GB' : '2,5 GB')],
+      prozesse: l ? [{ name: 'stress-ng', wert: '397 %' }, { name: 'pideck-shell', wert: '3 %' }, { name: 'pideckd', wert: '1 %' }] : [{ name: 'PPSSPP', wert: '71 %' }, { name: 'pideck-shell', wert: '9 %' }, { name: 'pideckd', wert: '1 %' }],
+      stress: () => this.setState({ last: !l }), stressText: l ? 'Stresstest beenden' : 'Stresstest', drossel: 'Keine',
+      kernel: s.klein ? '4K-Seiten' : '16K-Seiten', kernelUm: () => this.setState({ klein: !s.klein }), kernelText: s.klein ? 'Zurück zum 16K-Kernel' : 'Zum 4K-Kernel wechseln'
+    };
+  }
+}
+</script>
+</body>
+</html>

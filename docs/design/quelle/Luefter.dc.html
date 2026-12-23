@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lüfterkurve</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center"><div style="display: flex; align-items: center; gap: 22px"><a href="Tuning.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Takt</a><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Lüfter</h1><a href="Strom.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Strom</a></div><div role="group" aria-label="Vorlage" style="margin-left: auto; display: flex; gap: 6px"><sc-for list="{{ vorlagen }}" as="v" hint-placeholder-count="3"><button type="button" aria-pressed="{{ v.an }}" onClick="{{ v.nehmen }}" style="height: 48px; padding: 0 20px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ v.bg }}; color: {{ v.farbe }}">{{ v.name }}</button></sc-for></div></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<section aria-label="Kurve" style="width: 640px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 8px 0 0">
+<div style="position: relative; width: 638px; height: 404px">
+<svg width="638" height="404" viewBox="0 0 638 404" style="position: absolute; inset: 0" font-family="Inter, sans-serif" font-size="14" fill="#BDB8AB" aria-hidden="true"><path d="M58 16H602" stroke="#3A3833"/><path d="M58 104H602" stroke="#3A3833"/><path d="M58 192H602" stroke="#3A3833"/><path d="M58 280H602" stroke="#3A3833"/><path d="M58 368H602" stroke="#3A3833"/><path d="M58.0 16V368" stroke="#3A3833"/><path d="M148.7 16V368" stroke="#3A3833"/><path d="M239.3 16V368" stroke="#3A3833"/><path d="M330.0 16V368" stroke="#3A3833"/><path d="M420.7 16V368" stroke="#3A3833"/><path d="M511.3 16V368" stroke="#3A3833"/><path d="M602.0 16V368" stroke="#3A3833"/><text x="50" y="21" text-anchor="end">100 %</text><text x="50" y="109" text-anchor="end">75 %</text><text x="50" y="197" text-anchor="end">50 %</text><text x="50" y="285" text-anchor="end">25 %</text><text x="50" y="373" text-anchor="end">0 %</text><text x="58.0" y="392" text-anchor="middle">30°</text><text x="148.7" y="392" text-anchor="middle">40°</text><text x="239.3" y="392" text-anchor="middle">50°</text><text x="330.0" y="392" text-anchor="middle">60°</text><text x="420.7" y="392" text-anchor="middle">70°</text><text x="511.3" y="392" text-anchor="middle">80°</text><text x="602.0" y="392" text-anchor="middle">90°</text><polygon points="{{ flaeche }}" fill="#E8703A" fill-opacity=".18"/><polyline points="{{ linie }}" fill="none" stroke="#E8703A" stroke-width="4" stroke-linejoin="round"/><line x1="{{ lx }}" x2="{{ lx }}" y1="{{ ly }}" y2="368" stroke="#FAF9F5" stroke-width="2" stroke-dasharray="5 5"/><circle cx="{{ lx }}" cy="{{ ly }}" r="7" fill="#FAF9F5"/></svg>
+<sc-for list="{{ punkte }}" as="p" hint-placeholder-count="5"><button type="button" aria-label="{{ p.name }}" onPointerDown="{{ p.greifen }}" onPointerMove="{{ p.ziehen }}" onPointerUp="{{ p.loslassen }}" onKeyDown="{{ p.taste }}" style="position: absolute; left: {{ p.x }}px; top: {{ p.y }}px; width: 56px; height: 56px; padding: 0; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: transparent; touch-action: none; cursor: grab; display: flex; align-items: center; justify-content: center"><span style="width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box; background: #141413; border: 4px solid #E8703A"></span></button></sc-for>
+</div>
+</section>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between"><div><div style="color: #BDB8AB">Lüfter jetzt</div><div style="font: 800 44px/1.1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -1px">{{ jetzt }}</div></div><svg width="78" height="78" viewBox="-42 -42 84 84" role="img" aria-label="Lüfter"><circle r="40" fill="#2B2A27" stroke="#45423C" stroke-width="2"/><g fill="#E8703A" transform="rotate({{ winkel }})"><path d="M0-6C-12-14-12-34 4-34 16-34 14-16 3-5z" transform="rotate(0)"/><path d="M0-6C-12-14-12-34 4-34 16-34 14-16 3-5z" transform="rotate(72)"/><path d="M0-6C-12-14-12-34 4-34 16-34 14-16 3-5z" transform="rotate(144)"/><path d="M0-6C-12-14-12-34 4-34 16-34 14-16 3-5z" transform="rotate(216)"/><path d="M0-6C-12-14-12-34 4-34 16-34 14-16 3-5z" transform="rotate(288)"/></g><circle r="9" fill="#1E1D1B"/></svg></div>
+<div><div style="display: flex; justify-content: space-between"><label for="temp">Temperatur ausprobieren</label><span style="font-weight: 600">{{ temp }} °C</span></div><input id="temp" type="range" min="30" max="90" step="1" value="{{ temp }}" onChange="{{ tempAendern }}" style="width: 100%; height: 40px; margin: 0; accent-color: #E8703A"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><div><div style="color: #BDB8AB; font-size: 15px">Hysterese</div><div style="font: 700 19px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5">{{ hystText }}</div></div><div style="display: flex; gap: 6px"><button type="button" aria-label="Hysterese senken" onClick="{{ hystMinus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">−</button><button type="button" aria-label="Hysterese erhöhen" onClick="{{ hystPlus }}" style="width: 52px; height: 52px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 24px">+</button></div></div>
+<button type="button" aria-pressed="{{ still }}" onClick="{{ stillUm }}" style="height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-weight: 500"><span>Unter 45 °C ganz aus</span><span style="font-weight: 600">{{ stillText }}</span></button>
+<button type="button" onClick="{{ sichern }}" style="margin-top: auto; height: 58px; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace">{{ sichernText }}</button>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Pfeile</kbd>Punkt verschieben</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Übernehmen</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Esc</kbd>Zurück</span><span style="margin-left: auto">Punkte lassen sich ziehen</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  kurven() {
+    return {
+      leise: [[40, 0], [52, 15], [64, 30], [74, 60], [84, 100]],
+      normal: [[40, 10], [50, 30], [60, 50], [70, 75], [80, 100]],
+      kuehl: [[36, 30], [45, 50], [54, 70], [63, 90], [72, 100]]
+    };
+  }
+  state = { vorlage: 'normal', p: this.kurven().normal, temp: 57, hyst: 5, still: false, gesichert: false };
+  setze(i, t, v) {
+    this.setState((st) => {
+      const p = st.p.map((q) => q.slice());
+      const links = i ? p[i - 1] : [27, 0], rechts = i < p.length - 1 ? p[i + 1] : [93, 100];
+      p[i] = [Math.round(Math.max(links[0] + 3, Math.min(rechts[0] - 3, t))), Math.round(Math.max(links[1], Math.min(rechts[1], v)))];
+      return { p: p, vorlage: 'eigene', gesichert: false };
+    });
+  }
+  renderVals() {
+    const s = this.state, X = (t) => 58 + (t - 30) / 60 * 544, Y = (v) => 368 - v / 100 * 352;
+    const wert = (t) => {
+      if (s.still && t < 45) return 0;
+      if (t <= s.p[0][0]) return s.p[0][1];
+      for (let i = 1; i < s.p.length; i++) if (t <= s.p[i][0]) { const a = s.p[i - 1], b = s.p[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); }
+      return s.p[s.p.length - 1][1];
+    };
+    const roh = [[30, s.p[0][1]], ...s.p, [90, s.p[s.p.length - 1][1]]].map((q) => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1));
+    const jetzt = Math.round(wert(s.temp));
+    const punkte = s.p.map((q, i) => ({
+      x: X(q[0]), y: Y(q[1]), name: q[0] + ' Grad, ' + q[1] + ' Prozent',
+      greifen: (e) => { this.zug = i; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} },
+      ziehen: (e) => {
+        if (this.zug !== i) return;
+        const r = e.currentTarget.parentElement.getBoundingClientRect(), f = 638 / r.width;
+        this.setze(i, 30 + ((e.clientX - r.left) * f - 58) / 544 * 60, (368 - (e.clientY - r.top) * f) / 352 * 100);
+      },
+      loslassen: () => { this.zug = null; },
+      taste: (e) => {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[e.key];
+        if (d) { e.preventDefault(); this.setze(i, q[0] + d[0], q[1] + d[1]); }
+      }
+    }));
+    const vorlagen = [['leise', 'Leise'], ['normal', 'Normal'], ['kuehl', 'Kühl']].map((v) => {
+      const an = s.vorlage === v[0];
+      return { name: v[1], an: an, bg: an ? '#E8703A' : '#2B2A27', farbe: an ? '#1A0E07' : '#FAF9F5', nehmen: () => this.setState({ vorlage: v[0], p: this.kurven()[v[0]], gesichert: false }) };
+    });
+    return {
+      linie: roh.join(' '), flaeche: '58,368 ' + roh.join(' ') + ' 602,368', lx: X(s.temp), ly: Y(jetzt),
+      punkte: punkte, vorlagen: vorlagen, jetzt: jetzt ? jetzt + ' %' : 'Aus', winkel: jetzt * 3,
+      temp: s.temp, tempAendern: (e) => this.setState({ temp: Number(e.target.value) }),
+      hystText: s.hyst + ' °C', hystMinus: () => this.setState({ hyst: Math.max(1, s.hyst - 1), gesichert: false }), hystPlus: () => this.setState({ hyst: Math.min(12, s.hyst + 1), gesichert: false }),
+      still: s.still, stillUm: () => this.setState({ still: !s.still, gesichert: false }), stillText: s.still ? 'An' : 'Aus', stillFarbe: s.still ? '#FAF9F5' : '#BDB8AB',
+      sichern: () => this.setState({ gesichert: true }), sichernText: s.gesichert ? 'Übernommen' : 'Übernehmen'
+    };
+  }
+}
+</script>
+</body>
+</html>

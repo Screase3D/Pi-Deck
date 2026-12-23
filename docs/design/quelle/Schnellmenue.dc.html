@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schnellmenü im Spiel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<svg width="1024" height="600" viewBox="0 0 1024 600" style="position: absolute; inset: 0; opacity: {{ licht }}" role="img" aria-label="Laufendes Spiel: Fischerboot auf hohen Wellen"><defs><linearGradient id="q1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16222E"/><stop offset=".5" stop-color="#A0532F"/><stop offset="1" stop-color="#F4B27C"/></linearGradient></defs>
+<rect width="1024" height="370" fill="url(#q1)"/><circle cx="650" cy="296" r="96" fill="#FFE0B5"/>
+<path d="M0 150c120-34 230-12 330 0s210 10 300-14v20c-90 28-220 22-320 8S120 162 0 180zM600 126c130-32 250-24 424-4v18c-180-16-300-26-424-14z" fill="#16222E" opacity=".5"/>
+<path d="M300 200l13 7 13-7M352 226l10 6 10-6M420 186l10 6 10-6" fill="none" stroke="#14181C" stroke-width="4" stroke-linecap="round"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v262H0z" fill="#2F5470"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v9c-74 24-164 32-234 8s-170-22-270 10-190 40-270 10-160-34-250 0z" fill="#F0A066"/>
+<g transform="translate(59 90) scale(1.35) rotate(-9 372 158)"><path d="M300 152h142l-20 40H322z" fill="#14181C"/><path d="M300 152h142l-4 9H305z" fill="#E8703A"/><path d="M344 116h44v36h-44z" fill="#33302B"/><path d="M350 123h13v13h-13zM369 123h13v13h-13z" fill="#FFE2AE"/><path d="M340 110h54v7h-54z" fill="#14181C"/><path d="M412 152V62M412 68l-52 42M412 68l28 84" stroke="#14181C" stroke-width="4" fill="none"/><circle cx="412" cy="60" r="6" fill="#FFE2AE"/><path d="M412 76h26l-8 8 8 8h-26z" fill="#FAF9F5"/></g>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v196H0z" fill="#1D3A50"/>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v8c-54 20-102 36-172 4s-190-36-276 10-198 62-282 26S110 378 0 432z" fill="#8FB4CE"/>
+<path d="M0 500c140-40 270-16 392 4s360 6 632-24v120H0z" fill="#11212E"/></svg>
+<sc-if value="{{ overlay }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; left: 12px; top: 12px; padding: 7px 12px; border-radius: 6px; background: rgba(20,20,19,.85); font: 500 15px 'JetBrains Mono', ui-monospace, monospace; display: flex; gap: 14px"><span style="color: #E8703A; font-weight: 700">{{ fps }} FPS</span><span>{{ takt }}</span><span>{{ temp }}</span><span>{{ watt }}</span></div></sc-if>
+<sc-if value="{{ tasten }}" hint-placeholder-val="{{ true }}"><svg width="150" height="150" viewBox="0 0 100 100" style="position: absolute; left: 34px; top: 380px; opacity: .85" aria-hidden="true"><path d="M35 6h30v29h29v30H65v29H35V65H6V35h29z" fill="#FAF9F5" fill-opacity=".25" stroke="#FAF9F5" stroke-width="3"/></svg><svg width="170" height="170" viewBox="0 0 100 100" style="position: absolute; left: 440px; top: 366px; opacity: .85" aria-hidden="true"><g fill="#FAF9F5" fill-opacity=".2" stroke="#FAF9F5" stroke-width="3"><circle cx="50" cy="19" r="17"/><circle cx="81" cy="50" r="17"/><circle cx="50" cy="81" r="17"/><circle cx="19" cy="50" r="17"/></g><path d="M50 11l8 14H42zM44 75l12 12M56 75L44 87M12 43h14v14H12z" fill="none" stroke="#FAF9F5" stroke-width="3"/><circle cx="81" cy="50" r="8" fill="none" stroke="#FAF9F5" stroke-width="3"/></svg></sc-if>
+<aside aria-label="Schnellmenü" style="position: absolute; right: 0; top: 0; width: 372px; height: 600px; box-sizing: border-box; padding: 14px 20px; background: #1A1918; border-left: 1px solid #45423C; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Schnellmenü</h1><span style="font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB">08:30</span></div>
+<div><div style="display: flex; justify-content: space-between"><label for="hell">Helligkeit</label><span style="font-weight: 600">{{ hell }} %</span></div><input id="hell" type="range" min="20" max="100" step="5" value="{{ hell }}" onChange="{{ hellAendern }}" style="width: 100%; height: 30px; margin: 0; accent-color: #E8703A"></div>
+<div><div style="display: flex; justify-content: space-between"><label for="laut">Lautstärke</label><span style="font-weight: 600">{{ laut }} %</span></div><input id="laut" type="range" min="0" max="100" step="5" value="{{ laut }}" onChange="{{ lautAendern }}" style="width: 100%; height: 30px; margin: 0; accent-color: #E8703A"></div>
+<div><div style="margin-bottom: 6px">Profil</div><div role="group" aria-label="Profil" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ profile }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="height: 48px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div></div>
+<div><div style="margin-bottom: 6px">FPS-Limit</div><div role="group" aria-label="FPS-Limit" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ limits }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="height: 48px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div></div>
+<button type="button" aria-pressed="{{ overlay }}" onClick="{{ overlayUm }}" style="height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-weight: 500"><span>Leistungsanzeige</span><span style="font-weight: 600">{{ overlayText }}</span></button>
+<button type="button" aria-pressed="{{ tasten }}" onClick="{{ tastenUm }}" style="height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-weight: 500"><span>Touch-Tasten</span><span style="font-weight: 600">{{ tastenText }}</span></button>
+<div style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><button type="button" onClick="{{ standUm }}" style="height: 46px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 14px">{{ standText }}</button><button type="button" onClick="{{ fotoUm }}" style="height: 46px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 14px">{{ fotoText }}</button><button type="button" onClick="{{ ruheUm }}" style="height: 46px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 14px">{{ ruheText }}</button></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><a href="Main.dc.html" style="height: 54px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-decoration: none; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">Startseite</a><a href="Spiele.dc.html" style="height: 54px; display: flex; align-items: center; justify-content: center; text-decoration: none; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace">Spiel beenden</a></div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { hell: 80, laut: 45, profil: 'turbo', limit: 60, overlay: true, tasten: true, stand: false, foto: false, ruhe: false };
+  renderVals() {
+    const s = this.state;
+    const an = (b) => ({ an: b, bg: b ? '#E8703A' : '#2B2A27', farbe: b ? '#1A0E07' : '#FAF9F5' });
+    const w = { leise: ['Leise', 1.8, 49, 4.6], balance: ['Balance', 2.4, 59, 6.9], turbo: ['Turbo', 2.8, 68, 9.1] };
+    const p = w[s.profil], spar = (60 - s.limit) / 30, f = s.profil === 'leise' ? Math.min(s.limit, 42) : s.limit;
+    return {
+      hell: s.hell, laut: s.laut, licht: 0.35 + s.hell / 100 * 0.65,
+      hellAendern: (e) => this.setState({ hell: Number(e.target.value) }), lautAendern: (e) => this.setState({ laut: Number(e.target.value) }),
+      profile: Object.keys(w).map((k) => ({ name: w[k][0], ...an(k === s.profil), waehlen: () => this.setState({ profil: k }) })),
+      limits: [30, 40, 60].map((l) => ({ name: String(l), ...an(l === s.limit), waehlen: () => this.setState({ limit: l }) })),
+      fps: f, takt: String(p[1]).replace('.', ',') + ' GHz', temp: Math.round(p[2] - spar * 6) + ' °C', watt: (p[3] - spar * 1.6).toFixed(1).replace('.', ',') + ' W',
+      overlay: s.overlay, overlayUm: () => this.setState({ overlay: !s.overlay }), overlayText: s.overlay ? 'An' : 'Aus',
+      tasten: s.tasten, tastenUm: () => this.setState({ tasten: !s.tasten }), tastenText: s.tasten ? 'An' : 'Aus',
+      standUm: () => this.setState({ stand: true }), standText: s.stand ? 'Gesichert' : 'Speichern', fotoUm: () => this.setState({ foto: true }), fotoText: s.foto ? 'Bild liegt ab' : 'Screenshot', ruheUm: () => this.setState({ ruhe: !s.ruhe }), ruheText: s.ruhe ? 'Schläft gleich' : 'Ruhezustand'
+    };
+  }
+}
+</script>
+</body>
+</html>

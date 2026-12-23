@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Terminal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Tuning</a><a href="Dateien.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 22px"><a href="Dateien.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Dateien</a><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Terminal</h1><a href="Uebertragen.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Übertragen</a></div><div style="margin-left: auto; display: flex; gap: 6px; align-items: center"><div role="group" aria-label="Sitzung" style="display: flex; gap: 6px"><sc-for list="{{ hosts }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="height: 48px; padding: 0 18px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div></div></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<div style="width: 640px; flex: none; display: flex; flex-direction: column; gap: 10px">
+<section aria-label="Ausgabe" aria-live="polite" style="flex: 1; min-height: 0; box-sizing: border-box; overflow: hidden; padding: 14px 16px; border: 1px solid #45423C; border-radius: 10px; background: #0E0E0D; font: 500 15px/1.55 'JetBrains Mono', ui-monospace, monospace; display: flex; flex-direction: column; justify-content: flex-end">
+<sc-for list="{{ zeilen }}" as="z" hint-placeholder-count="8"><div style="white-space: pre; color: {{ z.farbe }}">{{ z.text }}</div></sc-for>
+<div style="white-space: pre"><span style="color: #E8703A">{{ prompt }}</span>{{ eingabe }}<span style="background: #FAF9F5; color: #FAF9F5">_</span></div>
+</section>
+<div role="group" aria-label="Sondertasten" style="display: flex; gap: 6px"><sc-for list="{{ tasten }}" as="t" hint-placeholder-count="11"><button type="button" aria-label="{{ t.lang }}" onClick="{{ t.tippen }}" style="flex: 1; min-width: 0; height: 50px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font: 700 15px 'JetBrains Mono', ui-monospace, monospace; background: {{ t.bg }}; color: {{ t.farbe }}">{{ t.name }}</button></sc-for></div>
+</div>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px; margin-bottom: 2px">Schnellbefehle</h2><sc-for list="{{ befehle }}" as="b" hint-placeholder-count="6"><button type="button" onClick="{{ b.los }}" style="height: 50px; flex: none; padding: 0 14px; text-align: left; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif">{{ b.name }}</button></sc-for>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Strg+T</kbd>Neue Sitzung</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">↑</kbd>Letzter Befehl</span><span style="margin-left: auto">Ausgaben sind Beispiele</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  befehle() {
+    return [
+      ['Drosselung prüfen', 'vcgencmd get_throttled', ['throttled=0x0']],
+      ['Temperatur', 'vcgencmd measure_temp', ["temp=57.1'C"]],
+      ['Eingangsspannung', 'vcgencmd pmic_read_adc EXT5V_V', ['EXT5V_V volt(24)=5.06340000V']],
+      ['Speicherplatz', 'df -h /', ['Filesystem      Size  Used Avail Use% Mounted on', '/dev/nvme0n1p2  235G   61G  163G  28% /']],
+      ['SSD-Zustand', 'sudo nvme smart-log /dev/nvme0', ['temperature      : 41 °C', 'percentage_used  : 2%', 'media_errors     : 0']],
+      ['Takt anzeigen', 'vcgencmd measure_clock arm', ['frequency(0)=2400018432']]
+    ];
+  }
+  state = { host: 'pi-deck', eingabe: '', strg: false, alt: false, log: [['pi@pi-deck:~$ vcgencmd get_throttled', 1], ['throttled=0x0', 0], ['pi@pi-deck:~$ df -h /', 1], ['Filesystem      Size  Used Avail Use% Mounted on', 0], ['/dev/nvme0n1p2  235G   61G  163G  28% /', 0]] };
+  los(cmd) {
+    if (!cmd.trim()) return;
+    const b = this.befehle().find((x) => x[1] === cmd.trim());
+    const aus = b ? b[2] : ['bash: ' + cmd.trim().split(' ')[0] + ': command not found'];
+    this.letzter = cmd;
+    this.setState((s) => ({ eingabe: '', log: [...s.log, ['pi@' + s.host + ':~$ ' + cmd, 1], ...aus.map((a) => [a, 0])].slice(-13) }));
+  }
+  renderVals() {
+    const s = this.state;
+    const an = (b) => ({ an: b, bg: b ? '#E8703A' : '#2B2A27', farbe: b ? '#1A0E07' : '#FAF9F5' });
+    const plus = (z) => () => this.setState((st) => ({ eingabe: st.eingabe + z }));
+    const t = (name, lang, tippen, da) => ({ name: name, lang: lang, tippen: tippen, ...an(!!da) });
+    return {
+      zeilen: s.log.map((z) => ({ text: z[0], farbe: z[1] ? '#FAF9F5' : '#BDB8AB' })), prompt: 'pi@' + s.host + ':~$ ', eingabe: s.eingabe,
+      befehle: this.befehle().map((b) => ({ name: b[0], los: () => this.los(b[1]) })),
+      hosts: [['pi-deck', 'Lokal'], ['server', 'SSH server'], ['nas', 'SSH nas']].map((h) => ({ name: h[1], ...an(s.host === h[0]), waehlen: () => this.setState({ host: h[0], eingabe: '' }) })),
+      tasten: [
+        t('Esc', 'Eingabe leeren', () => this.setState({ eingabe: '' })),
+        t('Tab', 'Vervollständigen', () => { const b = this.befehle().find((x) => x[1].startsWith(s.eingabe)); if (b) this.setState({ eingabe: b[1] }); }),
+        t('Strg', 'Strg halten', () => this.setState({ strg: !s.strg }), s.strg), t('Alt', 'Alt halten', () => this.setState({ alt: !s.alt }), s.alt),
+        t('|', 'Senkrechter Strich', plus('|')), t('/', 'Schrägstrich', plus('/')), t('~', 'Tilde', plus('~')), t('-', 'Minus', plus('-')),
+        t('↑', 'Letzter Befehl', () => this.setState({ eingabe: this.letzter || 'df -h /' })), t('↓', 'Eingabe leeren', () => this.setState({ eingabe: '' })),
+        t('↵', 'Ausführen', () => this.los(s.eingabe))
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Leistungsmonitor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Streaming</a><a href="Tuning.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 22px"><a href="Tuning.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Takt</a><a href="Luefter.dc.html" style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px; color: #BDB8AB; text-decoration: none; height: 48px; display: flex; align-items: center">Lüfter</a><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Strom</h1></div><div style="margin-left: auto; display: flex; gap: 6px; align-items: center"><div role="group" aria-label="Anzeige" style="display: flex; gap: 6px"><sc-for list="{{ arten }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="height: 48px; padding: 0 18px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div></div></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<section aria-label="Leistungsmonitor" style="width: 640px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: baseline; gap: 12px"><span style="font: 800 50px/1.1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -2px">{{ watt }}</span><span style="font: 700 22px 'JetBrains Mono', ui-monospace, monospace">Watt</span><span style="color: #BDB8AB">mit Display, teils geschätzt</span><span style="margin-left: auto; font: 700 22px 'JetBrains Mono', ui-monospace, monospace">{{ volt }}</span></div>
+<svg width="606" height="132" viewBox="0 0 606 132" style="display: block" font-family="Inter, sans-serif" font-size="13" fill="#BDB8AB" role="img" aria-label="Verlauf der letzten 10 Minuten"><path d="M44 10H604M44 63H604M44 116H604" stroke="#3A3833"/><text x="36" y="15" text-anchor="end">{{ oben }}</text><text x="36" y="68" text-anchor="end">{{ mitte }}</text><text x="36" y="121" text-anchor="end">{{ unten }}</text><polygon points="{{ flaeche }}" fill="{{ farbe }}" fill-opacity=".18"/><polyline points="{{ linie }}" fill="none" stroke="{{ farbe }}" stroke-width="3" stroke-linejoin="round"/></svg>
+<div><div aria-hidden="true" style="display: flex; gap: 4px; margin: 0 4px"><sc-for list="{{ teile }}" as="v" hint-placeholder-count="4"><div style="flex: {{ v.w }} 1 0; height: 20px; transform: skewX(-20deg); background: {{ v.bg }}"></div></sc-for></div><div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 15px"><sc-for list="{{ teile }}" as="v" hint-placeholder-count="4"><span style="display: flex; align-items: center; gap: 7px"><span style="width: 10px; height: 10px; background: {{ v.bg }}"></span><span style="color: #BDB8AB">{{ v.name }}</span><span style="font-weight: 600">{{ v.text }}</span></span></sc-for></div></div>
+<div role="group" aria-label="Profil" style="display: flex; gap: 6px"><sc-for list="{{ profile }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="flex: 1; height: 48px; padding: 0 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div>
+<div style="display: flex; align-items: center; gap: 12px"><label for="pb" style="flex: none">Powerbank</label><input id="pb" type="range" min="5000" max="30000" step="1000" value="{{ mah }}" onChange="{{ mahAendern }}" style="flex: 1; min-width: 0; height: 36px; margin: 0; accent-color: #E8703A"><span style="flex: none">{{ mahText }}</span><span style="flex: none; width: 136px; text-align: right; font: 700 17px 'JetBrains Mono', ui-monospace, monospace; color: #E8703A">{{ zeit }}</span></div>
+</section>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px; margin-bottom: 2px">Schutz und Sparen</h2><sc-for list="{{ schalter }}" as="w" hint-placeholder-count="4"><button type="button" aria-pressed="{{ w.an }}" onClick="{{ w.um }}" style="height: 48px; flex: none; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-weight: 500"><span>{{ w.name }}</span><span style="font-weight: 600; color: {{ w.ton }}">{{ w.text }}</span></button></sc-for><p style="margin: auto 0 0; color: #BDB8AB; font-size: 15px; line-height: 1.4">Das PD-Modul meldet keinen Akkustand. Die Laufzeit wird aus dem Verbrauch berechnet.</p>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">← →</kbd>Profil</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Esc</kbd>Zurück</span><span style="margin-left: auto">Messwerte sind Beispiele</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { art: 'w', profil: 'balance', mah: 20000, an: { unter: true, usb: true, aus: true, ruhe: false, stand: true } };
+  renderVals() {
+    const s = this.state;
+    const an = (b) => ({ an: b, bg: b ? '#E8703A' : '#2B2A27', farbe: b ? '#1A0E07' : '#FAF9F5' });const schalter = (o) => Object.keys(o).map((k) => ({ name: o[k], an: !!s.an[k], text: s.an[k] ? 'An' : 'Aus', ton: s.an[k] ? '#E8703A' : '#BDB8AB', um: () => this.setState({ an: { ...s.an, [k]: !s.an[k] } }) }));
+    const w = { leise: ['Leise', 5.2], balance: ['Balance', 7.4], turbo: ['Turbo', 10.6] }, watt = w[s.profil][1], volt = 5.13 - watt * 0.009;
+    const lw = s.art === 'w', min = lw ? 0 : 4.6, max = lw ? 14 : 5.2, z = (x, n) => x.toFixed(n).replace('.', ',');
+    const linie = Array.from({ length: 57 }, (_, i) => {
+      const l = Math.sin(i * 1.7) * 0.05 + Math.sin(i * 0.45) * 0.08 + (i % 19 === 11 ? 0.22 : 0);
+      const v = lw ? watt * (1 + l) : volt - l * watt * 0.02;
+      return (44 + i * 10) + ',' + (116 - (v - min) / (max - min) * 106).toFixed(1);
+    }).join(' ');
+    const rest = watt - 2.9 - 0.7 - 1.1, teile = [['Prozessor', rest, '#E8703A'], ['RAM', 0.7, '#F2C29A'], ['SSD', 1.1, '#8FB4CE'], ['Display und USB', 2.9, '#8A8578']];
+    const std = s.mah * 3.7 / 1000 * 0.85 / watt, m = Math.round(std * 12) * 5;
+    return {
+      watt: z(watt, 1), volt: z(volt, 2) + ' V', linie: linie, flaeche: '44,116 ' + linie + ' 604,116', farbe: lw ? '#E8703A' : '#8FB4CE',
+      oben: lw ? '14 W' : '5,2 V', mitte: lw ? '7 W' : '4,9 V', unten: lw ? '0 W' : '4,6 V',
+      arten: [['w', 'Leistung'], ['v', 'Spannung']].map((a) => ({ name: a[1], ...an(s.art === a[0]), waehlen: () => this.setState({ art: a[0] }) })),
+      teile: teile.map((t) => ({ name: t[0], w: t[1], text: z(t[1], 1) + ' W', bg: t[2] })),
+      profile: Object.keys(w).map((k) => ({ name: w[k][0], ...an(k === s.profil), waehlen: () => this.setState({ profil: k }) })),
+      mah: s.mah, mahText: s.mah.toLocaleString('de-DE') + ' mAh', mahAendern: (e) => this.setState({ mah: Number(e.target.value) }),
+      zeit: Math.floor(m / 60) + ' h ' + (m % 60) + ' min',
+      schalter: schalter({ unter: 'Bei Unterspannung drosseln', usb: 'USB mit vollem Strom', aus: 'Display aus nach 2 Min.', ruhe: 'Ruhezustand nach 10 Min.', stand: 'Spielstand laufend sichern' })
+    };
+  }
+}
+</script>
+</body>
+</html>

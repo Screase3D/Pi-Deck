@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ersteinrichtung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<div style="flex: 1; min-height: 0; display: flex">
+<nav aria-label="Schritte" style="width: 300px; flex: none; box-sizing: border-box; padding: 32px 24px; background: #1E1D1B; border-right: 1px solid #45423C; display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0 0 24px; font: 800 30px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -1px">PI<span style="color: {{ akz }}">//</span>DECK</p>
+<sc-for list="{{ schritte }}" as="s" hint-placeholder-count="4"><button type="button" aria-pressed="{{ s.an }}" onClick="{{ s.gehe }}" style="height: 56px; padding: 0 16px; text-align: left; border: 0; border-radius: 8px; background: {{ s.bg }}; color: {{ s.farbe }}; font: 600 16px Inter, sans-serif">{{ s.name }}</button></sc-for>
+<a href="Main.dc.html" style="margin-top: auto; height: 48px; display: flex; align-items: center; color: #BDB8AB; text-decoration: none">Überspringen</a>
+</nav>
+<main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 36px 40px 32px; display: flex; flex-direction: column">
+<h1 style="margin: 0; font: 800 34px/1.1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -1px">{{ titel }}</h1>
+<p style="margin: 10px 0 26px; font-size: 17px; color: #BDB8AB">{{ text }}</p>
+<sc-if value="{{ s0 }}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><sc-for list="{{ teile }}" as="t" hint-placeholder-count="6"><button type="button" aria-pressed="{{ t.an }}" onClick="{{ t.um }}" style="height: 84px; padding: 0 16px; text-align: left; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; line-height: 1.35; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-color: {{ t.rand }}"><span><span style="display: block; font-size: 17px">{{ t.name }}</span><span style="font-weight: 500; color: #BDB8AB">{{ t.info }}</span></span><span style="color: {{ t.ton }}">{{ t.text }}</span></button></sc-for></div></sc-if>
+<sc-if value="{{ s1 }}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><sc-for list="{{ toene }}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{ t.an }}" onClick="{{ t.um }}" style="height: 132px; padding: 0; border: 3px solid {{ t.rand }}; border-radius: 10px; background: {{ t.ton }}; color: #1A0E07; font: 700 20px 'JetBrains Mono', ui-monospace, monospace">{{ t.name }}</button></sc-for></div><div role="img" aria-label="Vorschau der Akzentfarbe" style="margin-top: 26px; display: flex; gap: 7px"><sc-for list="{{ striche }}" as="b" hint-placeholder-count="26"><div style="flex: 1; height: 34px; transform: skewX(-20deg); background: {{ b.bg }}"></div></sc-for></div></sc-if>
+<sc-if value="{{ s2 }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ starts }}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{ t.an }}" onClick="{{ t.um }}" style="height: 82px; padding: 0 20px; text-align: left; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; line-height: 1.35; background: {{ t.bg }}; color: {{ t.farbe }}"><span style="display: block; font-size: 18px">{{ t.name }}</span><span style="font-weight: 500">{{ t.info }}</span></button></sc-for></div></sc-if>
+<sc-if value="{{ s3 }}" hint-placeholder-val="{{ false }}"><div style="font-size: 18px"><sc-for list="{{ fazit }}" as="f" hint-placeholder-count="4"><div style="height: 54px; border-top: 1px solid #45423C; display: flex; align-items: center; justify-content: space-between; gap: 16px"><span style="color: #BDB8AB">{{ f.name }}</span><span style="font-weight: 600">{{ f.wert }}</span></div></sc-for></div></sc-if>
+<div style="margin-top: auto; display: flex; justify-content: space-between"><button type="button" onClick="{{ zurueck }}" style="height: 58px; padding: 0 26px; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; font-size: 16px">Zurück</button><sc-if value="{{ mehr }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ weiter }}" style="height: 58px; padding: 0 34px; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace; background: {{ akz }}">Weiter</button></sc-if><sc-if value="{{ s3 }}" hint-placeholder-val="{{ false }}"><a href="Main.dc.html" style="box-sizing: border-box; height: 58px; padding: 0 34px; display: flex; align-items: center; text-decoration: none; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace; background: {{ akz }}">Los geht’s</a></sc-if></div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { schritt: 0, da: { ssd: true, pd: true, fan: true, touch: true, rii: true, cam: false }, ton: 'Orange', start: 'deck' };
+  renderVals() {
+    const s = this.state, i = s.schritt;
+    const toene = { Glut: '#F2603C', Orange: '#E8703A', Bernstein: '#F0A03C' }, akz = toene[s.ton];
+    const teile = { ssd: ['NVMe-SSD', '256 GB erkannt'], pd: ['PD-Modul', '5 V, 5 A freigeben'], fan: ['CPU-Lüfter', 'Regelbar'], touch: ['Touch-Display', '1024 × 600'], rii: ['Rii X1', 'Funkempfänger steckt'], cam: ['Kamera', 'Nicht gefunden'] };
+    const starts = { deck: ['Pi-Deck', 'Direkt in diese Oberfläche'], kde: ['KDE Plasma', 'Pi-Deck läuft als normale App'], frage: ['Jedes Mal fragen', 'Auswahl für fünf Sekunden'] };
+    const texte = [['Was steckt in deinem Deck?', 'Module, die fehlen, blendet Pi-Deck aus.'], ['Welche Farbe magst du?', 'Lässt sich später jederzeit ändern.'], ['Womit startet das Deck?', 'Der andere Desktop bleibt installiert.'], ['Alles bereit', 'Vor der ersten Änderung wird eine Sicherung angelegt.']];
+    return {
+      akz: akz, titel: texte[i][0], text: texte[i][1], s0: i === 0, s1: i === 1, s2: i === 2, s3: i === 3, mehr: i < 3,
+      schritte: ['Hardware', 'Aussehen', 'Start', 'Fertig'].map((n, k) => ({ name: n, an: k === i, bg: k === i ? '#2B2A27' : 'transparent', farbe: k === i ? '#FAF9F5' : '#BDB8AB', gehe: () => this.setState({ schritt: k }) })),
+      zurueck: () => this.setState({ schritt: Math.max(0, i - 1) }), weiter: () => this.setState({ schritt: Math.min(3, i + 1) }),
+      teile: Object.keys(teile).map((k) => ({ name: teile[k][0], info: teile[k][1], an: s.da[k], text: s.da[k] ? 'An' : 'Aus', ton: s.da[k] ? akz : '#BDB8AB', rand: s.da[k] ? akz : '#45423C', um: () => this.setState({ da: { ...s.da, [k]: !s.da[k] } }) })),
+      toene: Object.keys(toene).map((k) => ({ name: k, ton: toene[k], an: s.ton === k, rand: s.ton === k ? '#FAF9F5' : 'transparent', um: () => this.setState({ ton: k }) })),
+      striche: Array.from({ length: 26 }, (_, k) => ({ bg: k < 17 ? akz : '#3A3833' })),
+      starts: Object.keys(starts).map((k) => ({ name: starts[k][0], info: starts[k][1], an: s.start === k, bg: s.start === k ? akz : '#2B2A27', farbe: s.start === k ? '#1A0E07' : '#FAF9F5', um: () => this.setState({ start: k }) })),
+      fazit: [{ name: 'Hardware', wert: Object.keys(s.da).filter((k) => s.da[k]).length + ' Module aktiv' }, { name: 'Akzentfarbe', wert: s.ton }, { name: 'Start mit', wert: starts[s.start][0] }]
+    };
+  }
+}
+</script>
+</body>
+</html>

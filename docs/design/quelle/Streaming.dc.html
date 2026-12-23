@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Streaming</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+body{margin:0;background:#141413}
+a{color:#FAF9F5}a:hover{color:#F2B394}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #FAF9F5;outline-offset:2px}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 1024px; height: 600px; box-sizing: border-box; display: flex; flex-direction: column; background: #141413; color: #FAF9F5; font-family: Inter, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.25; overflow: hidden">
+<header style="position: relative; height: 60px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #141413">
+<a href="Main.dc.html" aria-label="Pi-Deck Start" style="text-decoration: none; font: 800 22px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; letter-spacing: -.5px">PI<span style="color: #E8703A">//</span>DECK</a>
+<nav aria-label="Bereiche" style="display: flex"><a href="Main.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Start</a><a href="Spiele.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Spiele</a><a href="Streaming.dc.html" aria-current="page" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5; border-bottom: 3px solid #E8703A">Streaming</a><a href="Tuning.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Tuning</a><a href="Dateien.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Werkzeuge</a><a href="Apps.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">Apps</a><a href="Monitor.dc.html" style="height: 60px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; text-decoration: none; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #BDB8AB; border-bottom: 3px solid transparent">System</a></nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font: 500 15px 'JetBrains Mono', ui-monospace, monospace; color: #FAF9F5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="WLAN verbunden"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.500 16.500a4 4 0 0 1 5 0M12 20v.1"/></svg><span>57 °C</span><span style="font-weight: 700">08:30</span></div>
+</header>
+<main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 10px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 48px; display: flex; align-items: center; gap: 16px"><h1 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 22px">Streaming</h1><span style="margin-left: auto; color: #BDB8AB">{{ status }}</span></div>
+<div style="height: 422px; display: flex; gap: 20px">
+<section aria-label="Verbindung" style="width: 640px; flex: none; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px 17px; display: flex; flex-direction: column; justify-content: space-between">
+<svg width="604" height="190" viewBox="0 0 604 190" style="display: block" role="img" aria-label="Der Windows-PC sendet sein Bild per WLAN an das Pi-Deck">
+<path d="M26 34h40v116H26z" fill="#33302B"/><path d="M26 34h40v116H26z" fill="none" stroke="#5A564E" stroke-width="2"/><path d="M34 46h24M34 54h24" stroke="#5A564E" stroke-width="3"/><circle cx="46" cy="76" r="5" fill="#E8703A"/>
+<rect x="80" y="30" width="160" height="96" rx="5" fill="#0E0E0D" stroke="#5A564E" stroke-width="3"/><svg x="85" y="35" width="150" height="86" viewBox="0 0 1024 600" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="p1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16222E"/><stop offset=".5" stop-color="#A0532F"/><stop offset="1" stop-color="#F4B27C"/></linearGradient></defs>
+<rect width="1024" height="370" fill="url(#p1)"/><circle cx="650" cy="296" r="96" fill="#FFE0B5"/>
+<path d="M0 150c120-34 230-12 330 0s210 10 300-14v20c-90 28-220 22-320 8S120 162 0 180zM600 126c130-32 250-24 424-4v18c-180-16-300-26-424-14z" fill="#16222E" opacity=".5"/>
+<path d="M300 200l13 7 13-7M352 226l10 6 10-6M420 186l10 6 10-6" fill="none" stroke="#14181C" stroke-width="4" stroke-linecap="round"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v262H0z" fill="#2F5470"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v9c-74 24-164 32-234 8s-170-22-270 10-190 40-270 10-160-34-250 0z" fill="#F0A066"/>
+<g transform="translate(59 90) scale(1.35) rotate(-9 372 158)"><path d="M300 152h142l-20 40H322z" fill="#14181C"/><path d="M300 152h142l-4 9H305z" fill="#E8703A"/><path d="M344 116h44v36h-44z" fill="#33302B"/><path d="M350 123h13v13h-13zM369 123h13v13h-13z" fill="#FFE2AE"/><path d="M340 110h54v7h-54z" fill="#14181C"/><path d="M412 152V62M412 68l-52 42M412 68l28 84" stroke="#14181C" stroke-width="4" fill="none"/><circle cx="412" cy="60" r="6" fill="#FFE2AE"/><path d="M412 76h26l-8 8 8 8h-26z" fill="#FAF9F5"/></g>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v196H0z" fill="#1D3A50"/>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v8c-54 20-102 36-172 4s-190-36-276 10-198 62-282 26S110 378 0 432z" fill="#8FB4CE"/>
+<path d="M0 500c140-40 270-16 392 4s360 6 632-24v120H0z" fill="#11212E"/></svg><path d="M152 126h16v18h26v7h-68v-7h26z" fill="#5A564E"/>
+<g fill="{{ pfeil }}"><path d="M266 72h12l-9 34h-12zM290 72h12l-9 34h-12zM314 72h12l-9 34h-12zM338 72h12l-9 34h-12zM362 72h12l-9 34h-12zM386 72h12l-9 34h-12z"/></g>
+<rect x="418" y="12" width="164" height="158" rx="12" fill="#2B2A27" stroke="#5A564E" stroke-width="3"/><rect x="430" y="24" width="140" height="82" rx="3" fill="#0E0E0D"/><svg x="430" y="24" width="140" height="82" viewBox="0 0 1024 600" preserveAspectRatio="xMidYMid slice" opacity="{{ bildDa }}"><defs><linearGradient id="p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16222E"/><stop offset=".5" stop-color="#A0532F"/><stop offset="1" stop-color="#F4B27C"/></linearGradient></defs>
+<rect width="1024" height="370" fill="url(#p2)"/><circle cx="650" cy="296" r="96" fill="#FFE0B5"/>
+<path d="M0 150c120-34 230-12 330 0s210 10 300-14v20c-90 28-220 22-320 8S120 162 0 180zM600 126c130-32 250-24 424-4v18c-180-16-300-26-424-14z" fill="#16222E" opacity=".5"/>
+<path d="M300 200l13 7 13-7M352 226l10 6 10-6M420 186l10 6 10-6" fill="none" stroke="#14181C" stroke-width="4" stroke-linecap="round"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v262H0z" fill="#2F5470"/>
+<path d="M0 344c90-34 170-28 250 2s170 22 270-10 200-14 270 10 160 16 234-8v9c-74 24-164 32-234 8s-170-22-270 10-190 40-270 10-160-34-250 0z" fill="#F0A066"/>
+<g transform="translate(59 90) scale(1.35) rotate(-9 372 158)"><path d="M300 152h142l-20 40H322z" fill="#14181C"/><path d="M300 152h142l-4 9H305z" fill="#E8703A"/><path d="M344 116h44v36h-44z" fill="#33302B"/><path d="M350 123h13v13h-13zM369 123h13v13h-13z" fill="#FFE2AE"/><path d="M340 110h54v7h-54z" fill="#14181C"/><path d="M412 152V62M412 68l-52 42M412 68l28 84" stroke="#14181C" stroke-width="4" fill="none"/><circle cx="412" cy="60" r="6" fill="#FFE2AE"/><path d="M412 76h26l-8 8 8 8h-26z" fill="#FAF9F5"/></g>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v196H0z" fill="#1D3A50"/>
+<path d="M0 424c110-54 210-36 294 0s196 20 282-26 206-22 276 10 118 16 172-4v8c-54 20-102 36-172 4s-190-36-276 10-198 62-282 26S110 378 0 432z" fill="#8FB4CE"/>
+<path d="M0 500c140-40 270-16 392 4s360 6 632-24v120H0z" fill="#11212E"/></svg>
+<path d="M434 120h96M434 131h96M434 142h96M434 153h96" stroke="#8A8578" stroke-width="7" stroke-dasharray="7 2.500"/><rect x="540" y="117" width="30" height="39" rx="3" fill="#8A8578"/></svg>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 92px; flex: none; color: #BDB8AB">Auflösung</span><div role="group" aria-label="Auflösung" style="flex: 1; display: flex; gap: 6px"><sc-for list="{{ aufl }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="flex: 1; height: 48px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 92px; flex: none; color: #BDB8AB">Bildrate</span><div role="group" aria-label="Bildrate" style="flex: 1; display: flex; gap: 6px"><sc-for list="{{ raten }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.an }}" onClick="{{ p.waehlen }}" style="flex: 1; height: 48px; padding: 0; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; background: {{ p.bg }}; color: {{ p.farbe }}">{{ p.name }}</button></sc-for></div></div>
+<div style="display: flex; align-items: center; gap: 12px"><label for="bit" style="width: 92px; flex: none; color: #BDB8AB">Bitrate</label><input id="bit" type="range" min="5" max="50" step="5" value="{{ bit }}" onChange="{{ bitAendern }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #E8703A"><span style="width: 88px; text-align: right; font-weight: 600">{{ bit }} Mbit/s</span></div>
+</div>
+</section>
+<aside style="flex: 1; min-width: 0; box-sizing: border-box; background: #1E1D1B; border: 1px solid #45423C; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 19px; margin-bottom: 4px">Quelle</h2>
+<sc-for list="{{ quellen }}" as="q" hint-placeholder-count="4"><button type="button" aria-pressed="{{ q.an }}" onClick="{{ q.waehlen }}" style="height: 60px; padding: 0 14px; text-align: left; border: 1px solid #45423C; border-radius: 8px; background: #2B2A27; color: #FAF9F5; font: 600 15px Inter, sans-serif; line-height: 1.3; background: {{ q.bg }}; color: {{ q.farbe }}">{{ q.name }}<br><span style="font-weight: 500; font-size: 14px">{{ q.text }}</span></button></sc-for>
+<button type="button" onClick="{{ verbinden }}" style="margin-top: auto; height: 58px; border: 0; border-radius: 8px; background: #E8703A; color: #1A0E07; font: 700 17px 'JetBrains Mono', ui-monospace, monospace; font-size: 19px">{{ knopf }}</button>
+</aside>
+</div>
+</main>
+<footer style="position: relative; height: 44px; flex: none; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 20px; color: #BDB8AB; font-size: 14px; border-top: 1px solid #45423C; background: #141413">
+<span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Enter</kbd>Verbinden</span><span><kbd style="font: 500 13px 'JetBrains Mono', ui-monospace, monospace; border: 1px solid #45423C; border-radius: 5px; color: #FAF9F5; padding: 2px 8px; margin-right: 7px">Pfeile</kbd>Einstellen</span><span style="margin-left: auto">Vorschau, es wird nichts gestreamt</span><a href="Schnellmenue.dc.html" style="color: #FAF9F5; text-decoration: none; font-weight: 600; height: 44px; display: flex; align-items: center">Schnellmenü</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":600}}'>
+class Component extends DCLogic {
+  state = { aufl: '720p', rate: 60, bit: 20, quelle: 'desktop', an: false };
+  renderVals() {
+    const s = this.state;
+    const an = (b) => ({ an: b, bg: b ? '#E8703A' : '#2B2A27', farbe: b ? '#1A0E07' : '#FAF9F5' });
+    const q = { desktop: ['Ganzer Bildschirm', 'Windows-PC über Moonlight'], steam: ['Steam', 'Windows-PC über Moonlight'], gfn: ['GeForce NOW', 'Cloud, läuft in Chrome'], link: ['Steam Link', 'Alternative von Valve'] };
+    return {
+      status: s.an ? 'Verbunden, HEVC in Hardware dekodiert' : 'PC schläft und wird beim Verbinden geweckt',
+      pfeil: s.an ? '#E8703A' : '#4A4740', bildDa: s.an ? 1 : 0.12,
+      aufl: ['1024 × 600', '720p', '1080p'].map((n) => ({ name: n, ...an(s.aufl === n), waehlen: () => this.setState({ aufl: n }) })),
+      raten: [30, 60].map((n) => ({ name: n + ' FPS', ...an(s.rate === n), waehlen: () => this.setState({ rate: n }) })),
+      bit: s.bit, bitAendern: (e) => this.setState({ bit: Number(e.target.value) }),
+      quellen: Object.keys(q).map((k) => ({ name: q[k][0], text: q[k][1], ...an(s.quelle === k), waehlen: () => this.setState({ quelle: k, an: false }) })),
+      verbinden: () => this.setState({ an: !s.an }), knopf: s.an ? 'Trennen' : 'Verbinden'
+    };
+  }
+}
+</script>
+</body>
+</html>
