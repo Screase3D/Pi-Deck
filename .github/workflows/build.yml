@@ -133,7 +133,8 @@ jobs:
             exit 0
           fi
           packaging/release-notes.sh "$version" > notes.md
-          test -s notes.md || { echo "CHANGELOG.md has no section $version"; exit 1; }
+          # A version is finished once the change list says what is in it.
+          test -s notes.md || { echo "::notice::CHANGELOG.md has no section $version, nothing published"; exit 0; }
           preview=
           case $version in *-*) preview=--prerelease ;; esac
           gh release create "v$version" dist/*.deb dist/SHA256SUMS \
