@@ -159,6 +159,7 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
         }
         Order::Keyboard(wanted) => state.show_keys(wanted),
         Order::Warmth(kelvin) => state.set_warmth(kelvin),
+        Order::Hush => state.hush(),
         Order::Shot(path) => take_picture(state, path),
         Order::Password { id, text } => desk.answer(id, Some(text)),
         Order::Cancel(id) => desk.answer(id, None),

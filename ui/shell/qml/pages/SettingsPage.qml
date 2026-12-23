@@ -414,7 +414,7 @@ Item {
                 height: 52
                 icon: "bell"
                 text: qsTr("Send a message to try it")
-                onClicked: Session.notify(qsTr("Hello from Pi-Deck"), qsTr("This is what messages look like. A touch leads to the program, the cross takes them away."))
+                onClicked: Session.notify(qsTr("Hello from Pi-Deck"), qsTr("This is what messages look like. A touch leads to the program, the cross takes them away."), false)
             }
             DeckText {
                 width: parent.width

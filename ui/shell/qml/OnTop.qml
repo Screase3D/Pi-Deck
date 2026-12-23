@@ -14,8 +14,8 @@ Item {
         switch (id) {
         case "clock": return { text: Fmt.clock(now.cpu?.mhz), tone: "accent" };
         case "temperature": return { text: Fmt.temperature(now.temp_c), tone: (now.temp_c ?? 0) >= 80 ? "error" : "text" };
-        case "cpu": return { text: "CPU " + Fmt.percent(now.cpu?.percent) };
-        case "gpu": return { text: "GPU " + Fmt.percent(now.gpu?.percent) };
+        case "cpu": return { text: "CPU " + Fmt.percent(now.cpu?.usage) };
+        case "gpu": return { text: "GPU " + Fmt.percent(now.gpu_usage) };
         case "memory": return { text: "RAM " + Fmt.gigabytes(now.memory?.used_mb) };
         case "power": return { text: Fmt.watts(now.power?.total_w) };
         case "fan": return { text: qsTr("Fan %1").arg(Fmt.percent(now.fan?.percent)), tone: "quiet" };
@@ -98,7 +98,7 @@ Item {
         }
         function onPictureTaken(path: string, saved: bool): void {
             if (saved)
-                Session.notify(qsTr("Picture saved"), path.replace(/^.*\/([^/]+\/[^/]+)$/, "$1"));
+                Session.notify(qsTr("Picture saved"), path.replace(/^.*\/([^/]+\/[^/]+)$/, "$1"), false);
             else
                 onTop.said(qsTr("The picture could not be saved"), true);
         }

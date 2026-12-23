@@ -305,6 +305,7 @@ void Desk::takeNotice(QVariantMap notice)
 
 void Desk::readNotices()
 {
+    send(u"hush"_s);
     if (m_unread != 0) {
         m_unread = 0;
         Q_EMIT noticesChanged();

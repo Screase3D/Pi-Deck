@@ -2,6 +2,18 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.6.0
+
+Alles, was sonst der Desktop über Programmen zeigt.
+
+- Mitteilungen: erscheinen über jedem Programm, stehen danach im Schnellmenü und lassen sich auf „Nicht stören“ stellen
+- Neues Schnellmenü mit Symbolen, offenen Programmen, Mitteilungen und Steuerung für Musik und Filme
+- Bildschirmtastatur mit Umlauten, Strg, Alt und Pfeiltasten (Super + K)
+- Messwerte über Spielen: Takt, Wärme, Auslastung, Verbrauch und mehr, in der Ecke deiner Wahl (Super + O)
+- Bildschirmfotos mit Druck, Super + P oder aus dem Schnellmenü
+- Nachtlicht mit wärmeren Farben, auf Wunsch nur abends
+- Tasten für Lautstärke und Helligkeit zeigen einen Balken
+
 ## 0.5.1
 
 - Der Power-Taster fragt jetzt: Ausschalten, Neu starten, Abmelden oder Bildschirm aus. Was er tun soll, lässt sich einstellen

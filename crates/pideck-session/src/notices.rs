@@ -228,6 +228,14 @@ impl State {
         }
     }
 
+    /// Takes all of them away, the interface has them in its list.
+    pub fn hush(&mut self) {
+        for shown in std::mem::take(&mut self.notices.shown) {
+            self.notices.closed(shown.notice.id, Ended::Expired);
+        }
+        self.show_notices();
+    }
+
     pub fn show_notices(&mut self) {
         if self.notices.shown.is_empty() {
             self.take_away(Role::Notices);

@@ -169,6 +169,8 @@ pub enum Order {
     Keyboard(bool),
     /// Warmer colours, in Kelvin. Nothing for the usual ones.
     Warmth(Option<u32>),
+    /// The user sees the messages in the interface now.
+    Hush,
     /// Saves a picture of the screen in this file.
     Shot(String),
     Password {
