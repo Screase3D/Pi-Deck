@@ -87,6 +87,9 @@ void Desk::sendAll()
     if (!m_values.isEmpty()) {
         send(QJsonObject{{u"values"_s, QJsonObject::fromVariantMap(m_values)}});
     }
+    if (!m_input.isEmpty()) {
+        send(QJsonObject{{u"input"_s, QJsonObject::fromVariantMap(m_input)}});
+    }
     if (m_warmth > 0) {
         send(QJsonObject{{u"warmth"_s, m_warmth}});
     }
@@ -112,6 +115,8 @@ void Desk::read()
         m_buffer.remove(0, end + 1);
         if (line == "\"handle\"") {
             Q_EMIT handleTouched();
+        } else if (line == "\"refused\"") {
+            Q_EMIT arrangeFailed();
         } else {
             take(QJsonDocument::fromJson(line).object());
         }
@@ -124,6 +129,9 @@ void Desk::take(const QJsonObject &news)
         takeWindows(news["windows"_L1].toArray());
     } else if (news.contains("front"_L1)) {
         m_front = news["front"_L1].toBool();
+        if (!m_front && m_holding.isActive()) {
+            send(u"home"_s);
+        }
     } else if (news.contains("notice"_L1)) {
         takeNotice(news["notice"_L1].toObject().toVariantMap());
     } else if (news.contains("keyboard"_L1)) {
@@ -131,6 +139,9 @@ void Desk::take(const QJsonObject &news)
         Q_EMIT keyboardChanged();
     } else if (news.contains("asleep"_L1)) {
         Q_EMIT asleepChanged(news["asleep"_L1].toBool());
+    } else if (news.contains("outputs"_L1)) {
+        m_outputs = news["outputs"_L1].toArray().toVariantList();
+        Q_EMIT outputsChanged();
     } else if (news.contains("shot"_L1)) {
         const auto shot = news["shot"_L1].toObject();
         Q_EMIT pictureTaken(shot["path"_L1].toString(), shot["ok"_L1].toBool());
@@ -274,6 +285,29 @@ void Desk::setKeyboard(bool shown)
     if (shown != m_keyboard) {
         send(QJsonObject{{u"keyboard"_s, shown}});
     }
+}
+
+void Desk::setInput(const QVariantMap &input)
+{
+    if (input != m_input) {
+        m_input = input;
+        Q_EMIT inputChanged();
+        send(QJsonObject{{u"input"_s, QJsonObject::fromVariantMap(input)}});
+    }
+}
+
+void Desk::arrange(const QString &name, const QVariantMap &wish, bool keep)
+{
+    auto order = QJsonObject::fromVariantMap(wish);
+    order.insert(u"name"_s, name);
+    order.insert(u"keep"_s, keep);
+    send(QJsonObject{{u"arrange"_s, order}});
+}
+
+void Desk::stayInFront(int seconds)
+{
+    m_holding.setSingleShot(true);
+    m_holding.start(seconds * 1000);
 }
 
 void Desk::showLevel(const QString &icon, qreal value, const QString &text)

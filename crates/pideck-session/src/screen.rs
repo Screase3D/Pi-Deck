@@ -9,14 +9,14 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use rustix::fs::{MemfdFlags, memfd_create};
-use wayland_client::globals::{GlobalListContents, registry_queue_init};
+use wayland_client::globals::{GlobalList, GlobalListContents, registry_queue_init};
 use wayland_client::protocol::{
     wl_buffer::WlBuffer,
     wl_compositor::WlCompositor,
     wl_output::{self, WlOutput},
     wl_pointer::{self, WlPointer},
     wl_region::WlRegion,
-    wl_registry::WlRegistry,
+    wl_registry::{self, WlRegistry},
     wl_seat::{self, WlSeat},
     wl_shm::{self, WlShm},
     wl_shm_pool::WlShmPool,
@@ -29,6 +29,9 @@ use wayland_client::{
 use wayland_protocols::ext::idle_notify::v1::client::{
     ext_idle_notification_v1::{self, ExtIdleNotificationV1},
     ext_idle_notifier_v1::ExtIdleNotifierV1,
+};
+use wayland_protocols::wp::viewporter::client::{
+    wp_viewport::WpViewport, wp_viewporter::WpViewporter,
 };
 use wayland_protocols_misc::zwp_virtual_keyboard_v1::client::{
     zwp_virtual_keyboard_manager_v1::ZwpVirtualKeyboardManagerV1,
@@ -58,6 +61,7 @@ use crate::keys::Keys;
 use crate::levels::{Level, Values};
 use crate::link::{News, Window, tell};
 use crate::notices::Notices;
+use crate::outputs::Outputs;
 use crate::paint::{Canvas, Tone};
 
 /// The interface itself.
@@ -93,6 +97,7 @@ pub struct Place {
 struct Sheet {
     surface: WlSurface,
     layer: ZwlrLayerSurfaceV1,
+    view: Option<WpViewport>,
     size: (u32, u32),
     ready: bool,
     /// Drawn before the compositor was ready for it.
@@ -110,22 +115,34 @@ struct Tools {
     shm: WlShm,
     layers: Option<ZwlrLayerShellV1>,
     seat: WlSeat,
-    output: Option<WlOutput>,
     power: Option<ZwlrOutputPowerManagerV1>,
     idle: Option<ExtIdleNotifierV1>,
     gamma: Option<ZwlrGammaControlManagerV1>,
     keyboards: Option<ZwpVirtualKeyboardManagerV1>,
+    views: Option<WpViewporter>,
+}
+
+/// A screen that is on. The first one carries everything that lies on top.
+struct Monitor {
+    id: u32,
+    output: WlOutput,
+    name: String,
+    /// Size in pixels.
+    mode: (i32, i32),
+    turned: bool,
+    power: Option<ZwlrOutputPowerV1>,
+    /// Colours and how many steps they have, 0 until that is known.
+    gamma: Option<(ZwlrGammaControlV1, u32)>,
 }
 
 pub struct State {
     tools: Tools,
-    q: QueueHandle<Self>,
+    pub q: QueueHandle<Self>,
     // Only there to keep their events coming.
     pointer: Option<WlPointer>,
     touch: Option<WlTouch>,
-    /// Size of the screen in pixels and what one of them stands for.
-    mode: (i32, i32),
-    turned: bool,
+    monitors: Vec<Monitor>,
+    pub outputs: Outputs,
     windows: Vec<Known>,
     last: u32,
     told: Option<(Vec<Window>, bool)>,
@@ -133,10 +150,8 @@ pub struct State {
     /// Which sheet the pointer is on, and where.
     under: Option<(Role, f64, f64)>,
     fingers: HashMap<i32, Role>,
-    power_control: Option<ZwlrOutputPowerV1>,
     /// Only while the screen is off.
     wake: Option<ExtIdleNotificationV1>,
-    gamma_control: Option<(ZwlrGammaControlV1, u32)>,
     warmth: Option<u32>,
     pub accent: Tone,
     pub handle: Handle,
@@ -167,28 +182,28 @@ impl Screen {
             shm: globals.bind(&q, 1..=1, ())?,
             layers: globals.bind(&q, 1..=4, ()).ok(),
             seat: globals.bind(&q, 1..=5, ())?,
-            output: globals.bind(&q, 1..=4, ()).ok(),
             power: globals.bind(&q, 1..=1, ()).ok(),
             idle: globals.bind(&q, 1..=1, ()).ok(),
             gamma: globals.bind(&q, 1..=1, ()).ok(),
             keyboards: globals.bind(&q, 1..=1, ()).ok(),
+            views: globals.bind(&q, 1..=1, ()).ok(),
         };
+        let mut outputs = Outputs::default();
+        outputs.manager = globals.bind(&q, 1..=4, ()).ok();
         let mut state = State {
+            monitors: monitors(&globals, &q),
             tools,
             q,
             pointer: None,
             touch: None,
-            mode: (1024, 600),
-            turned: false,
+            outputs,
             windows: Vec::new(),
             last: 0,
             told: None,
             sheets: HashMap::new(),
             under: None,
             fingers: HashMap::new(),
-            power_control: None,
             wake: None,
-            gamma_control: None,
             warmth: None,
             accent: Tone(232, 112, 58, 255),
             handle: Handle::default(),
@@ -205,6 +220,41 @@ impl Screen {
             queue,
             state,
         })
+    }
+}
+
+fn monitors(globals: &GlobalList, q: &QueueHandle<State>) -> Vec<Monitor> {
+    globals.contents().with_list(|list| {
+        list.iter()
+            .filter(|g| g.interface == WlOutput::interface().name)
+            .map(|g| Monitor::new(globals.registry(), g.name, g.version, q))
+            .collect()
+    })
+}
+
+impl Monitor {
+    fn new(registry: &WlRegistry, id: u32, version: u32, q: &QueueHandle<State>) -> Self {
+        Self {
+            id,
+            output: registry.bind(id, version.min(4), q, ()),
+            name: String::new(),
+            mode: (1024, 600),
+            turned: false,
+            power: None,
+            gamma: None,
+        }
+    }
+
+    fn forget(self) {
+        if let Some(power) = self.power {
+            power.destroy();
+        }
+        if let Some((gamma, _)) = self.gamma {
+            gamma.destroy();
+        }
+        if self.output.version() >= 3 {
+            self.output.release();
+        }
     }
 }
 
@@ -281,21 +331,69 @@ impl State {
 
     /// Size of the screen in pixels.
     pub fn size(&self) -> (f32, f32) {
-        let (w, h) = (self.mode.0 as f32, self.mode.1 as f32);
-        if self.turned { (h, w) } else { (w, h) }
+        let Some(first) = self.monitors.first() else {
+            return (1024.0, 600.0);
+        };
+        let (w, h) = (first.mode.0 as f32, first.mode.1 as f32);
+        if first.turned { (h, w) } else { (w, h) }
+    }
+
+    /// How large the user wants everything on this screen. Sheets are drawn
+    /// in pixels, but the compositor counts in these.
+    fn zoom(&self) -> f32 {
+        self.monitors
+            .first()
+            .and_then(|m| self.outputs.scale_of(&m.name))
+            .unwrap_or(1.0)
+    }
+
+    /// Pixels of the design for one step of the pointer.
+    fn pace(&self) -> f64 {
+        f64::from(self.scale() / self.zoom())
+    }
+
+    /// Another screen or another size, everything has to be drawn again.
+    pub fn renew_sheets(&mut self) {
+        for role in [
+            Role::Handle,
+            Role::Notices,
+            Role::Level,
+            Role::Values,
+            Role::Keys,
+        ] {
+            self.take_away(role);
+        }
+        self.level = None;
+        self.show_handle();
+        self.show_values();
+        self.show_notices();
+        self.draw_keys();
     }
 
     pub fn put(&mut self, role: Role, place: Place, canvas: Canvas) {
         let size = (canvas.pixels.width(), canvas.pixels.height());
         let bytes = canvas.into_bytes();
+        let zoom = self.zoom();
         let Some(layers) = &self.tools.layers else {
             return;
         };
         let q = &self.q;
+        let output = self.monitors.first().map(|m| &m.output);
+        let views = self
+            .tools
+            .views
+            .as_ref()
+            .filter(|_| (zoom - 1.0).abs() > 0.001);
         let sheet = self.sheets.entry(role).or_insert_with(|| {
             let surface = self.tools.compositor.create_surface(q, ());
-            let layer =
-                layers.get_layer_surface(&surface, None, Layer::Overlay, "pideck".into(), q, role);
+            let layer = layers.get_layer_surface(
+                &surface,
+                output,
+                Layer::Overlay,
+                "pideck".into(),
+                q,
+                role,
+            );
             layer.set_keyboard_interactivity(KeyboardInteractivity::None);
             layer.set_anchor(place.anchor);
             if !place.touch {
@@ -304,6 +402,7 @@ impl State {
                 nothing.destroy();
             }
             Sheet {
+                view: views.map(|v| v.get_viewport(&surface, q, ())),
                 surface,
                 layer,
                 size: (0, 0),
@@ -318,12 +417,23 @@ impl State {
         if sheet.size != size {
             sheet.size = size;
             sheet.ready = false;
-            let m = place.margin;
-            sheet.layer.set_size(size.0, size.1);
+            let shown = |n: f32| {
+                if sheet.view.is_some() {
+                    (n / zoom).round()
+                } else {
+                    n
+                }
+            };
+            let m = shown(place.margin as f32) as i32;
+            let (w, h) = (shown(size.0 as f32) as u32, shown(size.1 as f32) as u32);
+            if let Some(view) = &sheet.view {
+                view.set_destination(w as i32, h as i32);
+            }
+            sheet.layer.set_size(w, h);
             sheet.layer.set_margin(m, m, m, m);
             sheet
                 .layer
-                .set_exclusive_zone(if place.exclusive { size.1 as i32 } else { -1 });
+                .set_exclusive_zone(if place.exclusive { h as i32 } else { -1 });
             sheet.surface.commit();
         }
         sheet.waiting = Some(bytes);
@@ -331,6 +441,9 @@ impl State {
 
     pub fn take_away(&mut self, role: Role) {
         if let Some(sheet) = self.sheets.remove(&role) {
+            if let Some(view) = sheet.view {
+                view.destroy();
+            }
             sheet.layer.destroy();
             sheet.surface.destroy();
         }
@@ -349,7 +462,7 @@ impl State {
 
     /// `finger` tells touches apart, the mouse is -1.
     fn down(&mut self, role: Role, finger: i32, x: f64, y: f64) {
-        let k = f64::from(self.scale());
+        let k = self.pace();
         let (x, y) = (x / k, y / k);
         match role {
             Role::Handle => self.handle.press(x),
@@ -362,7 +475,7 @@ impl State {
     }
 
     fn moved(&mut self, role: Role, x: f64, y: f64) {
-        let k = f64::from(self.scale());
+        let k = self.pace();
         let (x, y) = (x / k, y / k);
         self.under = Some((role, x, y));
         if role == Role::Handle && self.handle.drag(x) {
@@ -468,14 +581,15 @@ impl State {
     /// Off only works if something can switch it on again.
     pub fn switch_screen(&mut self, on: bool) {
         let tools = &self.tools;
-        let (Some(power), Some(idle), Some(output)) = (&tools.power, &tools.idle, &tools.output)
-        else {
+        let (Some(power), Some(idle)) = (&tools.power, &tools.idle) else {
             return;
         };
-        let control = self
-            .power_control
-            .get_or_insert_with(|| power.get_output_power(output, &self.q, ()));
-        control.set_mode(if on { Mode::On } else { Mode::Off });
+        for one in &mut self.monitors {
+            let control = one
+                .power
+                .get_or_insert_with(|| power.get_output_power(&one.output, &self.q, ()));
+            control.set_mode(if on { Mode::On } else { Mode::Off });
+        }
         if let Some(wake) = self.wake.take() {
             wake.destroy();
         }
@@ -488,33 +602,33 @@ impl State {
     /// Less blue light. Nothing means the colours of the screen itself.
     pub fn set_warmth(&mut self, kelvin: Option<u32>) {
         self.warmth = kelvin;
-        if kelvin.is_none() {
-            if let Some((control, _)) = self.gamma_control.take() {
-                // Brings back what was there before.
-                control.destroy();
-            }
-            return;
-        }
-        match &self.gamma_control {
-            Some((_, 0)) => {}
-            Some(_) => self.send_gamma(),
-            None => {
-                if let (Some(gamma), Some(output)) = (&self.tools.gamma, &self.tools.output) {
-                    let control = gamma.get_gamma_control(output, &self.q, ());
-                    self.gamma_control = Some((control, 0));
+        for one in &mut self.monitors {
+            if kelvin.is_none() {
+                if let Some((control, _)) = one.gamma.take() {
+                    // Brings back what was there before.
+                    control.destroy();
+                }
+            } else if one.gamma.is_none() {
+                if let Some(gamma) = &self.tools.gamma {
+                    let control = gamma.get_gamma_control(&one.output, &self.q, ());
+                    one.gamma = Some((control, 0));
                 }
             }
         }
+        self.send_gamma();
     }
 
     fn send_gamma(&self) {
-        let (Some(kelvin), Some((control, size))) = (self.warmth, &self.gamma_control) else {
-            return;
-        };
-        let table = crate::levels::gamma_table(kelvin, *size as usize);
-        match memory("pideck-gamma", &table) {
-            Ok(file) => control.set_gamma(file.as_fd()),
-            Err(e) => eprintln!("no warmer colours: {e:#}"),
+        let Some(kelvin) = self.warmth else { return };
+        for one in &self.monitors {
+            let Some((control, size @ 1..)) = &one.gamma else {
+                continue;
+            };
+            let table = crate::levels::gamma_table(kelvin, *size as usize);
+            match memory("pideck-gamma", &table) {
+                Ok(file) => control.set_gamma(file.as_fd()),
+                Err(e) => eprintln!("no warmer colours: {e:#}"),
+            }
         }
     }
 
@@ -647,24 +761,28 @@ impl Dispatch<ZwlrLayerSurfaceV1, Role> for State {
 impl Dispatch<WlOutput, ()> for State {
     fn event(
         state: &mut Self,
-        _: &WlOutput,
+        output: &WlOutput,
         event: wl_output::Event,
         (): &(),
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+        let Some(one) = state.monitors.iter_mut().find(|m| m.output == *output) else {
+            return;
+        };
         match event {
             wl_output::Event::Mode {
                 flags: WEnum::Value(flags),
                 width,
                 height,
                 ..
-            } if flags.contains(wl_output::Mode::Current) => state.mode = (width, height),
+            } if flags.contains(wl_output::Mode::Current) => one.mode = (width, height),
+            wl_output::Event::Name { name } => one.name = name,
             wl_output::Event::Geometry {
                 transform: WEnum::Value(transform),
                 ..
             } => {
-                state.turned = matches!(
+                one.turned = matches!(
                     transform,
                     wl_output::Transform::_90
                         | wl_output::Transform::_270
@@ -741,7 +859,7 @@ impl Dispatch<WlPointer, ()> for State {
                 ..
             } => match (pressed, state.under) {
                 (wl_pointer::ButtonState::Pressed, Some((role, x, y))) => {
-                    let k = f64::from(state.scale());
+                    let k = state.pace();
                     state.down(role, -1, x * k, y * k);
                 }
                 _ => state.up(-1),
@@ -812,14 +930,20 @@ impl Dispatch<ZwlrGammaControlV1, ()> for State {
     ) {
         match event {
             gamma::Event::GammaSize { size } => {
-                if let Some((_, known)) = &mut state.gamma_control {
-                    *known = size;
+                for one in &mut state.monitors {
+                    if let Some((_, known)) = one.gamma.as_mut().filter(|(c, _)| c == control) {
+                        *known = size;
+                    }
                 }
                 state.send_gamma();
             }
             gamma::Event::Failed => {
                 control.destroy();
-                state.gamma_control = None;
+                for one in &mut state.monitors {
+                    if one.gamma.as_ref().is_some_and(|(c, _)| c == control) {
+                        one.gamma = None;
+                    }
+                }
             }
             _ => {}
         }
@@ -828,13 +952,32 @@ impl Dispatch<ZwlrGammaControlV1, ()> for State {
 
 impl Dispatch<WlRegistry, GlobalListContents> for State {
     fn event(
-        _: &mut Self,
-        _: &WlRegistry,
-        _: <WlRegistry as Proxy>::Event,
+        state: &mut Self,
+        registry: &WlRegistry,
+        event: wl_registry::Event,
         _: &GlobalListContents,
         _: &Connection,
-        _: &QueueHandle<Self>,
+        q: &QueueHandle<Self>,
     ) {
+        match event {
+            wl_registry::Event::Global {
+                name,
+                interface,
+                version,
+            } if interface == WlOutput::interface().name => {
+                state
+                    .monitors
+                    .push(Monitor::new(registry, name, version, q));
+                state.set_warmth(state.warmth);
+            }
+            wl_registry::Event::GlobalRemove { name } => {
+                if let Some(at) = state.monitors.iter().position(|m| m.id == name) {
+                    state.monitors.remove(at).forget();
+                    state.renew_sheets();
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -852,6 +995,8 @@ impl Dispatch<WlBuffer, ()> for State {
     }
 }
 
+delegate_noop!(State: ignore WpViewporter);
+delegate_noop!(State: ignore WpViewport);
 delegate_noop!(State: ignore ZwlrOutputPowerManagerV1);
 delegate_noop!(State: ignore ZwlrOutputPowerV1);
 delegate_noop!(State: ignore ZwlrGammaControlManagerV1);

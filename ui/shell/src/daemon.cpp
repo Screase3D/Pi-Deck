@@ -196,6 +196,14 @@ void Daemon::askTimezones()
          [this](const QVariantList &answer) { Q_EMIT timezonesFound(answer.value(0).toStringList()); });
 }
 
+void Daemon::askLeftovers()
+{
+    call("Apps", "Leftovers", {}, changeTimeout, [this](const QVariantList &answer) {
+        m_leftovers = parse(answer).object().toVariantMap();
+        Q_EMIT leftoversChanged();
+    });
+}
+
 void Daemon::loadHost()
 {
     call("Settings", "Host", {}, readTimeout, [this](const QVariantList &answer) {
@@ -484,6 +492,10 @@ void Daemon::onAppStatus(const QString &status)
     if (m_appStatus.value(u"phase"_s) == u"idle"_s && before != u"idle"_s) {
         loadApps();
         loadJournal();
+        if (before == u"cleaning"_s) {
+            Q_EMIT cleaned(m_appStatus.value(u"fault"_s).toString());
+            return;
+        }
         if (before == u"upgrading"_s) {
             Q_EMIT upgradeFinished(m_appStatus.value(u"fault"_s).toString());
             return;

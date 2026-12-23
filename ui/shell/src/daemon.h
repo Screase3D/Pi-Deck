@@ -39,6 +39,9 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantList apps READ apps NOTIFY appsChanged)
     /// Name, time and start of the computer, see `pideck_core::host::HostState`.
     Q_PROPERTY(QVariantMap host READ host NOTIFY hostChanged)
+    /// Bytes that could be freed: `downloads`, `orphans`, `log`, and `names` of
+    /// the packages. Empty until `askLeftovers` is answered.
+    Q_PROPERTY(QVariantMap leftovers READ leftovers NOTIFY leftoversChanged)
     /// The running job with `phase`, `app`, `progress` and `fault`.
     Q_PROPERTY(QVariantMap appStatus READ appStatus NOTIFY appStatusChanged)
     /// Clock, trial, stress test and search, see `pideck_core::trial::BootStatus`.
@@ -70,6 +73,7 @@ public:
     QVariantList alerts() const { return m_alerts; }
     QVariantList apps() const { return m_apps; }
     QVariantMap host() const { return m_host; }
+    QVariantMap leftovers() const { return m_leftovers; }
     QVariantMap appStatus() const { return m_appStatus; }
     QVariantMap boot() const { return m_boot; }
     QVariantMap bootLimits() const { return m_bootLimits; }
@@ -94,6 +98,7 @@ public:
     /// The answer is `timezonesFound`.
     Q_INVOKABLE void askTimezones();
     Q_INVOKABLE void loadHost();
+    Q_INVOKABLE void askLeftovers();
     Q_INVOKABLE void installApp(const QString &id);
     Q_INVOKABLE void removeApp(const QString &id);
     /// Looks for troubles, the result is in `assistant`.
@@ -129,6 +134,9 @@ Q_SIGNALS:
     void hostChanged();
     /// The updates of the system are through, `fault` is empty if they worked.
     void upgradeFinished(const QString &fault);
+    void leftoversChanged();
+    /// Something was deleted, or not.
+    void cleaned(const QString &fault);
     void timezonesFound(const QStringList &zones);
     void upgradePreviewed(const QVariantMap &preview);
     void appStatusChanged();
@@ -192,6 +200,7 @@ private:
     int m_lastProposal = 0;
     bool m_checking = false;
     QVariantMap m_host;
+    QVariantMap m_leftovers;
     QVariantMap m_appStatus;
     QVariantMap m_bootLimits;
     int m_historyPoints = 0;

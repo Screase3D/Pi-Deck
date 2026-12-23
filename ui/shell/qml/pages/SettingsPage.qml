@@ -12,6 +12,7 @@ Item {
     signal pictureRequested(var callback)
     signal noticeRequested(string text)
     signal confirmRequested(string title, string text, string action, var callback)
+    signal trialRequested(string title, string text, string action, var callback, var refused)
     readonly property var hints: [
         { key: "Enter", label: qsTr("Choose") },
         { key: "Esc", label: qsTr("Back") }
@@ -26,15 +27,19 @@ Item {
         { id: "look", icon: "palette", label: qsTr("Look"), content: look },
         { id: "start", icon: "home", label: qsTr("Start page"), content: start },
         { id: "display", icon: "display", label: qsTr("Display"), content: display },
-        { id: "control", icon: "keyboard", label: qsTr("Controls"), content: control },
+        { id: "sound", icon: "sound", label: qsTr("Sound"), content: sound },
+        { id: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), content: bluetooth }
+    ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard and mouse"), content: input }] : []).concat([
+        { id: "control", icon: "game", label: qsTr("Controls"), content: control },
         { id: "edge", icon: "touch", label: qsTr("Edge and button"), content: edge },
+        { id: "programs", icon: "grid", label: qsTr("Programs"), content: programs },
         { id: "messages", icon: "bell", label: qsTr("Messages"), content: messages },
         { id: "warnings", icon: "warning", label: qsTr("Warnings"), content: warnings },
         { id: "assistant", icon: "assistant", label: qsTr("Assistant"), content: assistant },
         { id: "deck", icon: "deck", label: qsTr("Deck"), content: deck },
         { id: "system", icon: "refresh", label: "Pi-Deck", content: system },
         { id: "about", icon: "info", label: qsTr("About"), content: about }
-    ]
+    ])
     readonly property var config: Daemon.settings.config ?? ({})
     // The program has to start again to speak another language.
     property string spoken
@@ -42,7 +47,7 @@ Item {
 
     ListView {
         id: groupItems
-        anchors { left: parent.left; leftMargin: Theme.margin - 6; top: parent.top; topMargin: 62; bottom: parent.bottom }
+        anchors { left: parent.left; leftMargin: Theme.margin - 6; top: parent.top; topMargin: 8; bottom: parent.bottom }
         width: 212
         leftMargin: 6
         rightMargin: 6
@@ -58,6 +63,9 @@ Item {
             id: groupItem
             required property var modelData
             readonly property bool selected: modelData.id === page.group
+            // Also when somebody else has chosen it.
+            onSelectedChanged: if (selected) ListView.view.positionViewAtIndex(index, ListView.Contain)
+            required property int index
             width: 200
             height: 46
             radius: Theme.buttonRadius
@@ -105,7 +113,7 @@ Item {
     }
     Flickable {
         id: scroll
-        anchors { left: groupItems.right; leftMargin: 8; right: parent.right; rightMargin: Theme.margin - 6; top: parent.top; topMargin: 62; bottom: parent.bottom }
+        anchors { left: groupItems.right; leftMargin: 8; right: parent.right; rightMargin: Theme.margin - 6; top: parent.top; topMargin: 8; bottom: parent.bottom }
         contentWidth: width
         contentHeight: content.height + 18
         clip: true
@@ -279,7 +287,25 @@ Item {
     Component {
         id: display
         Column {
+            id: displayColumn
             spacing: 8
+            // A screen nobody can read any more would be hard to repair.
+            function arrange(name: string, before: var, wish: var): void {
+                Desk.arrange(name, wish, false);
+                page.trialRequested(qsTr("Is it fine like this?"), qsTr("Otherwise everything goes back to how it was."), qsTr("Keep"),
+                    () => Desk.arrange(name, wish, true), () => Desk.arrange(name, before, false));
+            }
+            Repeater {
+                model: Desk.outputs.length
+                ScreenSettings {
+                    required property int index
+                    width: displayColumn.width
+                    output: Desk.outputs[index] ?? ({ on: false, scale: 1, turn: 0, modes: [] })
+                    several: Desk.outputs.length > 1
+                    onWished: wish => displayColumn.arrange(output.name, now, wish)
+                    onModesRequested: (names, current, callback) => page.pickRequested(qsTr("Resolution"), names, current, callback)
+                }
+            }
             SliderRow {
                 width: parent.width
                 visible: Backlight.available
@@ -390,6 +416,10 @@ Item {
             }
         }
     }
+    Component { id: sound; SoundSettings { owner: page } }
+    Component { id: bluetooth; BluetoothSettings { owner: page } }
+    Component { id: input; InputSettings { owner: page } }
+    Component { id: programs; ProgramSettings { owner: page } }
     Component {
         id: messages
         Column {

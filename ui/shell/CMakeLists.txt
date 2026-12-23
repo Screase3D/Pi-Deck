@@ -19,6 +19,7 @@ set(qml_files
     qml/controls/DeckButton.qml
     qml/controls/DeckSlider.qml
     qml/controls/DeckText.qml
+    qml/controls/DeviceRow.qml
     qml/controls/FanIcon.qml
     qml/controls/FooterBar.qml
     qml/controls/Glyph.qml
@@ -64,7 +65,13 @@ set(qml_files
     qml/pages/ProcessPage.qml
     qml/pages/SettingsPage.qml
     qml/pages/StartPage.qml
+    qml/pages/StoragePage.qml
     qml/pages/UpdatePage.qml
+    qml/settings/BluetoothSettings.qml
+    qml/settings/InputSettings.qml
+    qml/settings/ProgramSettings.qml
+    qml/settings/ScreenSettings.qml
+    qml/settings/SoundSettings.qml
 )
 set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/Scenes.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
@@ -77,6 +84,7 @@ endif()
 # Everything but main, so that the tests can use it.
 qt_add_library(deckcore STATIC
     src/launcher.cpp src/launcher.h
+    src/mimeapps.cpp src/mimeapps.h
 )
 target_link_libraries(deckcore PUBLIC Qt6::Core)
 target_include_directories(deckcore PUBLIC src)
@@ -94,6 +102,7 @@ qt_add_qml_module(deckshell
     SOURCES
         src/audio.cpp src/audio.h
         src/backlight.cpp src/backlight.h
+        src/bluetooth.cpp src/bluetooth.h
         src/chat.cpp src/chat.h
         src/daemon.cpp src/daemon.h
         src/desk.cpp src/desk.h
@@ -103,14 +112,18 @@ qt_add_qml_module(deckshell
         src/lineshape.cpp src/lineshape.h
         src/meter.cpp src/meter.h
         src/navigator.cpp src/navigator.h
+        src/layouts.cpp src/layouts.h
+        src/mixer.cpp src/mixer.h
         src/network.cpp src/network.h
         src/pictures.cpp src/pictures.h
         src/player.cpp src/player.h
         src/prefs.cpp src/prefs.h
         src/processes.cpp src/processes.h
         src/programs.cpp src/programs.h
+        src/sections.h
         src/session.cpp src/session.h
         src/shell.cpp src/shell.h
+        src/storage.cpp src/storage.h
 )
 target_include_directories(deckshell PUBLIC src)
 target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")

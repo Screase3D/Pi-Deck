@@ -8,11 +8,13 @@
 mod agent;
 mod handle;
 mod helper;
+mod input;
 mod keyboard;
 mod keys;
 mod levels;
 mod link;
 mod notices;
+mod outputs;
 mod paint;
 mod power;
 mod screen;
@@ -56,10 +58,18 @@ fn main() -> ExitCode {
     }
 }
 
+/// Where our rules for the compositor lie.
+fn config_dir() -> PathBuf {
+    std::env::var_os("PIDECK_SESSION_CONFIG").map_or_else(|| PathBuf::from(CONFIG), PathBuf::from)
+}
+
 /// Replaces itself with the compositor.
 fn start() -> Result<()> {
-    let config = std::env::var_os("PIDECK_SESSION_CONFIG")
-        .map_or_else(|| PathBuf::from(CONFIG), PathBuf::from);
+    let input = input::stored();
+    let config = input::prepare(&config_dir(), &input).unwrap_or_else(|e| {
+        eprintln!("pideck-session: only the usual settings: {e:#}");
+        config_dir()
+    });
     let this = std::env::current_exe().context("own path")?;
     let mut labwc = Command::new("labwc");
     labwc
@@ -73,7 +83,7 @@ fn start() -> Result<()> {
         // Firefox and Electron still have to be asked.
         .env("MOZ_ENABLE_WAYLAND", "1")
         .env("ELECTRON_OZONE_PLATFORM_HINT", "auto");
-    for (key, value) in keyboard::settings() {
+    for (key, value) in input.keyboard() {
         labwc.env(key, value);
     }
     // Programs of KDE look like they do on the desktop.
@@ -105,11 +115,20 @@ fn inside() -> Result<()> {
         .map(|text| text.split_whitespace().map(str::to_owned).collect())
         .unwrap_or_default();
     let mut brief = 0;
+    let mut first = true;
     let result = loop {
         let begun = Instant::now();
         let end = Command::new("pideck-shell")
             .args(&extra)
-            .env("PIDECK_SESSION", "1")
+            // Programs that start with the session are only started once.
+            .env(
+                "PIDECK_SESSION",
+                if std::mem::take(&mut first) {
+                    "first"
+                } else {
+                    "again"
+                },
+            )
             .env("QT_QPA_PLATFORM", "wayland")
             // The theme of KDE is only for its own programs.
             .env_remove("QT_QPA_PLATFORMTHEME")

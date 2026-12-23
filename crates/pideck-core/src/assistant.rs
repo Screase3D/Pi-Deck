@@ -21,6 +21,18 @@ pub enum Level {
     Auto,
 }
 
+/// What only costs space.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Rubbish {
+    /// Installed packages that are still lying around as files.
+    Downloads,
+    /// Packages that came with others and are not needed any more.
+    Orphans,
+    /// Old messages of the system.
+    Log,
+}
+
 /// Everything that can be asked for, by the assistant and as a remedy of the
 /// health check.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -51,6 +63,10 @@ pub enum Request {
     },
     /// Installs all updates of the system. Cannot be taken back.
     Upgrade,
+    /// Makes room. Cannot be taken back.
+    Clean {
+        what: Rubbish,
+    },
 }
 
 impl Request {
@@ -74,7 +90,7 @@ impl Request {
             Self::Install { id } | Self::Remove { id } => catalog::find(id)
                 .map(|_| ())
                 .ok_or_else(|| Error::NotFound(format!("not in the catalogue: {id}"))),
-            Self::Undo { .. } | Self::Upgrade => Ok(()),
+            Self::Undo { .. } | Self::Upgrade | Self::Clean { .. } => Ok(()),
             Self::Restart { unit } => {
                 let plain = !unit.starts_with('-')
                     && unit.len() < 256

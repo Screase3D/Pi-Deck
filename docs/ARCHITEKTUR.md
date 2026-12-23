@@ -29,7 +29,7 @@ D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 |---|---|---|
 | `Sensors` | `Snapshot`, `History`, `Machine` | |
 | `Settings` | `Get`, `Set`, `Host`, `Timezones` | `Changed` |
-| `Apps` | `List`, `Preview`, `Install`, `Remove`, `PreviewUpgrade`, `Upgrade` | `StatusChanged` |
+| `Apps` | `List`, `Preview`, `Install`, `Remove`, `PreviewUpgrade`, `Upgrade`, `Leftovers` | `StatusChanged` |
 | `Assistant` | `Status`, `Check`, `Propose`, `Decide`, `CarryOut` | `Changed` |
 | `Journal` | `List`, `Undo` | |
 | `Boot` | `Status`, `TryOut`, `Keep`, `Cancel`, `Search`, `Test` | |
@@ -158,6 +158,15 @@ Alles, was über Programmen liegt, zeichnet der Helfer selbst (`paint.rs`, Layer
 - **Messwerte:** Solange sie eingeschaltet sind, fragt die Oberfläche den Dienst auch im Hintergrund.
 - **Nachtlicht:** ändert die Farbkurven des Bildschirms (`wlr-gamma-control`). Beim Ende des Helfers gelten wieder die normalen Farben.
 - **Bildschirmfotos:** `grim`, abgelegt unter Bilder, Bildschirmfotos.
+
+## Geräte
+
+- **Bluetooth:** Die Oberfläche spricht selbst mit BlueZ und meldet sich als Agent an, damit sie Kopplungsnummern zeigen kann. In der eigenen Sitzung ist sie der Standard-Agent. Unbekannte Geräte, die von sich aus koppeln wollen, lehnt sie ab, außer der Nutzer bestätigt die Nummer.
+- **Ton:** gelesen aus `pw-dump`, geändert mit `wpctl`. Abgefragt wird nur, solange die Seite offen ist.
+- **Bildschirme:** Der Helfer ändert sie über `wlr-output-management` und merkt sich die Wahl je Anschluss in `~/.config/pideck/screens.json`. Der letzte Bildschirm lässt sich nicht ausschalten. Eine Änderung gilt erst nach der Bestätigung dauerhaft.
+- **Tastatur und Maus:** `pideck-session` legt beim Start eine Kopie von `rc.xml` mit den Werten aus `~/.config/pideck/input.json` an und lässt labwc sie bei Änderungen neu lesen.
+- **Standardprogramme:** stehen in `~/.config/mimeapps.list`, gelten also auch auf dem Desktop.
+- **Aufräumen:** Installationsdateien, ungenutzte Pakete und alte Systemmeldungen löscht `pideckd` (`Clean`). Einen Rückweg gibt es nicht, deshalb fragt die Oberfläche vorher. Entfernte Pakete stehen mit Version im Verlauf. Papierkorb und Vorschaubilder gehören dem Nutzer und werden ohne Root gelöscht.
 
 ## Overlay
 

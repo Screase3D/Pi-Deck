@@ -1,4 +1,5 @@
 #include "launcher.h"
+#include "mimeapps.h"
 
 #include <QDir>
 #include <QFile>
@@ -47,6 +48,32 @@ private Q_SLOTS:
         QFETCH(QString, exec);
         QFETCH(QStringList, words);
         QCOMPARE(launcher::splitExec(exec, u"My Name"_s, u"/x.desktop"_s), words);
+    }
+
+    void putsFilesIntoCommands()
+    {
+        const QStringList files{u"/a b"_s, u"/c"_s};
+        const auto split = [&files](const QString &exec) { return launcher::splitExec(exec, {}, {}, files); };
+        QCOMPARE(split(u"vlc %U --play"_s), (QStringList{u"vlc"_s, u"/a b"_s, u"/c"_s, u"--play"_s}));
+        QCOMPARE(split(u"mpv --file=%f"_s), (QStringList{u"mpv"_s, u"--file=/a b"_s}));
+        QCOMPARE(split(u"nano"_s), (QStringList{u"nano"_s, u"/a b"_s, u"/c"_s}));
+    }
+
+    void keepsDefaultPrograms()
+    {
+        const auto file = write(u"config/mimeapps.list"_s,
+                                "[Added Associations]\ntext/plain=a.desktop;\n\n[Default Applications]\n"
+                                "text/plain=kate.desktop;vim.desktop\nimage/png=gwenview.desktop\n");
+        QCOMPARE(mimeapps::chosen(u"text/plain"_s, {file}), (QStringList{u"kate"_s, u"vim"_s}));
+        const auto text = mimeapps::with(u"[Added Associations]\ntext/plain=a.desktop;\n\n[Default Applications]\n"
+                                         "text/plain=kate.desktop\nimage/png=gwenview.desktop\n"_s,
+                                         {u"text/plain"_s, u"text/css"_s}, u"code"_s);
+        QCOMPARE(text, u"[Added Associations]\ntext/plain=a.desktop;\n\n[Default Applications]\ntext/plain=code.desktop\n"
+                       "text/css=code.desktop\nimage/png=gwenview.desktop\n"_s);
+        QCOMPARE(mimeapps::with({}, {u"a/b"_s}, u"x"_s), u"[Default Applications]\na/b=x.desktop\n"_s);
+        const auto files = mimeapps::files({u"/c"_s}, {u"/d"_s}, {u"KDE"_s});
+        QCOMPARE(files.first(), u"/c/kde-mimeapps.list"_s);
+        QCOMPARE(files.last(), u"/d/applications/mimeapps.list"_s);
     }
 
     void readsTranslatedEntries()

@@ -24,9 +24,6 @@ namespace {
 
 const auto nm = u"org.freedesktop.NetworkManager"_s;
 const auto nmPath = u"/org/freedesktop/NetworkManager"_s;
-const auto bluez = u"org.bluez"_s;
-const auto adapterPath = u"/org/bluez/hci0"_s;
-const auto adapter = u"org.bluez.Adapter1"_s;
 const auto properties = u"org.freedesktop.DBus.Properties"_s;
 constexpr int timeout = 5000;
 const auto settingsPath = u"/org/freedesktop/NetworkManager/Settings"_s;
@@ -90,7 +87,7 @@ Network::Network(QObject *parent)
         m_strength = 72;
         m_band = 5;
         m_address = u"192.0.2.10"_s;
-        m_wifiPresent = m_wifiOn = m_bluetoothPresent = true;
+        m_wifiPresent = m_wifiOn = true;
         const auto one = [this](const QString &name, int strength, qreal band, bool secured, bool known) {
             m_networks << QVariantMap{{u"name"_s, name}, {u"strength"_s, strength}, {u"band"_s, band},
                                       {u"secured"_s, secured}, {u"known"_s, known}, {u"active"_s, name == m_name},
@@ -110,7 +107,6 @@ Network::Network(QObject *parent)
     m_soon.setInterval(300);
     connect(&m_soon, &QTimer::timeout, this, &Network::refresh);
     m_bus.connect(nm, nmPath, properties, u"PropertiesChanged"_s, this, SLOT(onPropertiesChanged()));
-    m_bus.connect(bluez, adapterPath, properties, u"PropertiesChanged"_s, this, SLOT(onPropertiesChanged()));
     // The strength is not worth a signal each time.
     m_regular.setInterval(15'000);
     connect(&m_regular, &QTimer::timeout, this, &Network::refresh);
@@ -171,11 +167,6 @@ void Network::refresh()
                     }
                 });
     });
-    readAll(bluez, adapterPath, adapter, [this](const QVariantMap &state) {
-        m_bluetoothPresent = !state.isEmpty();
-        m_bluetoothOn = state.value(u"Powered"_s).toBool();
-        Q_EMIT changed();
-    });
 }
 
 void Network::readAccessPoint(const QString &device)
@@ -217,13 +208,6 @@ void Network::setWifiOn(bool on)
     }
     Q_EMIT changed();
     write(nm, nmPath, nm, u"WirelessEnabled"_s, on);
-}
-
-void Network::setBluetoothOn(bool on)
-{
-    m_bluetoothOn = on;
-    Q_EMIT changed();
-    write(bluez, adapterPath, adapter, u"Powered"_s, on);
 }
 
 void Network::ask(const QString &object, const QString &interface, const QString &method, const QVariantList &arguments,

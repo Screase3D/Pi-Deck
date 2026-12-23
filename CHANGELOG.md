@@ -2,6 +2,20 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.7.0
+
+Geräte und Einstellungen, für die man bisher den Desktop brauchte.
+
+- Bluetooth: Controller, Kopfhörer und Tastaturen koppeln, verbinden und vergessen, mit Akkustand
+- Ton: Ausgang und Mikrofon wählen, Lautstärke je Gerät und je Programm
+- Anzeige: Programme kleiner oder größer darstellen, Bild drehen, Auflösung, zweiter Bildschirm. Was nicht passt, geht nach 15 Sekunden von selbst zurück
+- Tastatur und Maus: Belegung, Wiederholung, Zeigertempo, Scrollrichtung, Linkshänder
+- Standardprogramme für Webseiten, Text, Bilder, Videos, Musik und PDF
+- Programme, die mit Pi-Deck zusammen starten
+- Neue Seite Speicher: Laufwerke, die größten Ordner und Aufräumen
+- Einstellungen haben einen eigenen Platz oben rechts
+- `pideckctl system clean` zeigt und löscht, was nur Platz kostet
+
 ## 0.6.0
 
 Alles, was sonst der Desktop über Programmen zeigt.

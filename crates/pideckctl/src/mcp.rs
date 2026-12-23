@@ -148,6 +148,7 @@ impl Server<'_> {
                     .collect::<Vec<_>>()
             )),
             "system_settings" => pretty(&self.client.host_details()?),
+            "list_leftovers" => pretty(&self.client.leftovers()?),
             "list_updates" => {
                 let plan = self.client.preview_upgrade()?;
                 pretty(&json!({"update": plan.upgrade, "new": plan.install, "download_bytes": plan.download}))
@@ -249,6 +250,10 @@ impl Server<'_> {
             },
             "set_system" => set(system(args)?),
             "update_system" => Request::Upgrade,
+            "make_room" => Request::Clean {
+                what: serde_json::from_value(need("what")?.into())
+                    .context("what is downloads, orphans or log")?,
+            },
             "undo_change" => Request::Undo {
                 entry: number(args, "change")?.context("change is missing")? as i64,
             },
@@ -491,6 +496,13 @@ fn tools() -> Vec<Value> {
             json!([]),
         ),
         look(
+            "list_leftovers",
+            "What only costs space",
+            "Bytes of installation files, unused packages and old system messages that make_room could delete.",
+            json!({}),
+            json!([]),
+        ),
+        look(
             "list_updates",
             "Updates of the system",
             "Asks the sources of the system for updates, takes up to a minute.",
@@ -604,6 +616,13 @@ fn tools() -> Vec<Value> {
             "Installs all updates of the operating system. This cannot be taken back, so say what list_updates has found.",
             json!({}),
             vec![],
+        ),
+        change(
+            "make_room",
+            "Make room on the disk",
+            "Deletes installation files, packages nobody needs any more or old messages of the system. This cannot be taken back, so say what list_leftovers has found.",
+            json!({"what": {"type": "string", "enum": ["downloads", "orphans", "log"]}}),
+            vec!["what"],
         ),
         change(
             "undo_change",

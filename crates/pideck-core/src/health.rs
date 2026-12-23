@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::alert::{Alert, AlertKind};
-use crate::assistant::Request;
+use crate::assistant::{Request, Rubbish};
 use crate::boot::BootConfig;
 use crate::services::{ServiceState, SystemFacts};
 use crate::store::Config;
@@ -176,16 +176,21 @@ fn storage(s: &Situation, found: &mut Vec<Finding>) {
     if let Some(disk) = s.snapshot.disk.filter(|d| d.total_gb > 0.0) {
         let share = disk.free_gb / disk.total_gb;
         if share < 0.1 {
-            found.push(finding(
-                "disk-full",
-                if share < 0.03 {
-                    Severity::Problem
-                } else {
-                    Severity::Warning
-                },
-                json!({"free": disk.free_gb.round()}),
-                format!("Only {:.0} GB are free.", disk.free_gb),
-            ));
+            found.push(
+                finding(
+                    "disk-full",
+                    if share < 0.03 {
+                        Severity::Problem
+                    } else {
+                        Severity::Warning
+                    },
+                    json!({"free": disk.free_gb.round()}),
+                    format!("Only {:.0} GB are free.", disk.free_gb),
+                )
+                .remedy(Some(Request::Clean {
+                    what: Rubbish::Downloads,
+                })),
+            );
         }
     }
     let troubled = |words: &[&str]| {

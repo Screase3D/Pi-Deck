@@ -45,6 +45,21 @@ class Prefs : public QObject
     Q_PROPERTY(QString edgeWay MEMBER m_edgeWay NOTIFY changed)
     /// What the power button does: `ask`, `off` or `screen`.
     Q_PROPERTY(QString powerButton MEMBER m_powerButton NOTIFY changed)
+    /// Keyboard and pointer in the own session. An empty layout is the one of
+    /// the system.
+    Q_PROPERTY(QString keyLayout MEMBER m_keyLayout NOTIFY changed)
+    Q_PROPERTY(QString keyVariant MEMBER m_keyVariant NOTIFY changed)
+    /// Characters per second and milliseconds before the first one.
+    Q_PROPERTY(int keyRate MEMBER m_keyRate NOTIFY changed)
+    Q_PROPERTY(int keyDelay MEMBER m_keyDelay NOTIFY changed)
+    /// -1 to 1.
+    Q_PROPERTY(qreal pointerSpeed MEMBER m_pointerSpeed NOTIFY changed)
+    Q_PROPERTY(bool pointerSteady MEMBER m_pointerSteady NOTIFY changed)
+    Q_PROPERTY(bool leftHanded MEMBER m_leftHanded NOTIFY changed)
+    Q_PROPERTY(bool scrollNatural MEMBER m_scrollNatural NOTIFY changed)
+    Q_PROPERTY(qreal scrollSpeed MEMBER m_scrollSpeed NOTIFY changed)
+    /// Programs that start together with Pi-Deck.
+    Q_PROPERTY(QStringList companions MEMBER m_companions NOTIFY changed)
     /// Messages of programs only go to the list.
     Q_PROPERTY(bool quiet MEMBER m_quiet NOTIFY changed)
     /// Readings on top of other programs.
@@ -120,6 +135,16 @@ private:
     int m_edgeLength = 150;
     QString m_edgeWay = QStringLiteral("tap");
     QString m_powerButton = QStringLiteral("ask");
+    QString m_keyLayout;
+    QString m_keyVariant;
+    int m_keyRate = 25;
+    int m_keyDelay = 450;
+    qreal m_pointerSpeed = 0;
+    bool m_pointerSteady = false;
+    bool m_leftHanded = false;
+    bool m_scrollNatural = false;
+    qreal m_scrollSpeed = 1;
+    QStringList m_companions;
     bool m_quiet = false;
     bool m_overlay = false;
     QStringList m_overlayItems{QStringLiteral("clock"), QStringLiteral("temperature"), QStringLiteral("cpu"),

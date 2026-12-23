@@ -18,6 +18,11 @@ struct Program
     /// What its windows call themselves, if that differs from the id.
     QString windowClass;
     QStringList command;
+    /// The desktop file and the line in it that starts the program.
+    QString file;
+    QString exec;
+    /// Kinds of files it opens.
+    QStringList types;
     QString directory;
     bool terminal = false;
     bool game = false;
@@ -40,8 +45,9 @@ struct Place
 std::optional<Program> read(const QString &file, const Place &place);
 
 /// Splits an `Exec` line the way the desktop entry specification asks for.
-/// Field codes for files are dropped. Empty if the line is broken.
-QStringList splitExec(const QString &exec, const QString &name, const QString &file);
+/// Field codes for files become `targets`, which are put at the end if there is
+/// none. Empty if the line is broken.
+QStringList splitExec(const QString &exec, const QString &name, const QString &file, const QStringList &targets = {});
 
 /// Path of an icon by its name.
 QString findIcon(const QString &name, const QStringList &dataDirs);
