@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::boot::BootConfig;
+use crate::catalog::AppState;
 use crate::update::Channel;
 use crate::{Error, FanCurve, Profile, Result};
 
@@ -28,6 +29,8 @@ pub enum Setting {
     UpdateChannel(Channel),
     /// Clock, voltage and other settings in `config.txt`.
     Boot(BootConfig),
+    /// A program of the catalogue.
+    App(AppState),
     /// Installed version of Pi-Deck itself.
     Version(String),
 }
@@ -40,6 +43,7 @@ impl Setting {
             Self::BaseWatts(_) => "base-watts",
             Self::UpdateChannel(_) => "update-channel",
             Self::Boot(_) => "boot",
+            Self::App(_) => "app",
             Self::Version(_) => "version",
         }
     }

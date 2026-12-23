@@ -147,6 +147,45 @@ private Q_SLOTS:
         QVERIFY(!page()->property("different").toBool());
     }
 
+    void programsComeAndGo()
+    {
+        const auto installed = [](const QString &id) {
+            const auto apps = Daemon::instance()->apps();
+            return std::any_of(apps.cbegin(), apps.cend(), [&id](const QVariant &app) {
+                return app.toMap().value(u"id"_s) == id && app.toMap().value(u"installed"_s).toBool();
+            });
+        };
+        const auto phase = [] { return Daemon::instance()->appStatus().value(u"phase"_s).toString(); };
+        auto *box = item("confirm");
+
+        open("catalog");
+        QTRY_VERIFY(!Daemon::instance()->apps().isEmpty());
+        QVERIFY(!installed(u"ppsspp"_s));
+        const QPoint first{140, 190};
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, first);
+        QTRY_VERIFY(box->property("shown").toBool());
+        // Installing does no harm, Enter is enough.
+        key(Qt::Key_Return);
+        QTRY_COMPARE(phase(), u"installing"_s);
+        // One job at a time, and it goes on behind other pages.
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, {400, 190});
+        QTest::qWait(200);
+        QVERIFY(!box->property("shown").toBool());
+        open("monitor");
+        QVERIFY(!m_window->property("jobNote").toString().isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(installed(u"ppsspp"_s), 10000);
+        QVERIFY(m_window->property("jobNote").toString().isEmpty());
+
+        // Removing starts at "Cancel".
+        open("catalog");
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, first);
+        QTRY_VERIFY(box->property("shown").toBool());
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QTest::qWait(200);
+        QCOMPARE(phase(), u"idle"_s);
+    }
+
     void quickMenuKeepsTheKeysToItself()
     {
         open("apps");

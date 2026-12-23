@@ -6,6 +6,7 @@ use std::path::Path;
 
 use crate::board::{Board, ClockControl, FanDevice, Sensors, SlowReading};
 use crate::boot::BootConfig;
+use crate::catalog::AppState;
 use crate::curve::FanController;
 use crate::journal::{Entry, Journal, Status};
 use crate::setting::Source;
@@ -103,6 +104,11 @@ impl Engine {
                     self.journal
                         .finish(entry.id, Status::Failed, Some(&message))?;
                 }
+                continue;
+            }
+            if matches!(entry.after, Setting::App(_)) {
+                // apt finishes or repairs itself, the list shows what is there.
+                self.journal.finish(entry.id, Status::Interrupted, None)?;
                 continue;
             }
             tracing::warn!("rolling back interrupted change {}", entry.id);
@@ -300,6 +306,10 @@ impl Engine {
             Setting::BaseWatts(_) => Setting::BaseWatts(self.config.base_watts),
             Setting::UpdateChannel(_) => Setting::UpdateChannel(self.config.update_channel),
             Setting::Boot(_) => Setting::Boot(self.trials.saved()),
+            Setting::App(app) => Setting::App(AppState {
+                installed: !app.installed,
+                ..app.clone()
+            }),
             Setting::Version(_) => Setting::Version(VERSION.into()),
         }
     }
@@ -312,7 +322,7 @@ impl Engine {
             Setting::BaseWatts(w) => self.config.base_watts = *w,
             Setting::UpdateChannel(c) => self.config.update_channel = *c,
             // Lives in config.txt, not in the settings of the daemon.
-            Setting::Boot(_) | Setting::Version(_) => {}
+            Setting::Boot(_) | Setting::App(_) | Setting::Version(_) => {}
         }
     }
 
@@ -332,6 +342,7 @@ impl Engine {
             }
             Setting::BaseWatts(_) | Setting::UpdateChannel(_) => Ok(()),
             Setting::Boot(config) => self.trials.commit(*config),
+            Setting::App(_) => Err(Error::invalid("programs are installed as a job")),
             Setting::Version(_) => Err(Error::invalid("versions change through an update")),
         }
     }
@@ -373,8 +384,8 @@ impl Engine {
         undo_of: Option<i64>,
     ) -> Result<Option<i64>> {
         setting.validate()?;
-        if matches!(setting, Setting::Version(_)) {
-            return Err(Error::invalid("versions change through an update"));
+        if matches!(setting, Setting::Version(_) | Setting::App(_)) {
+            return Err(Error::invalid("this needs a job of its own"));
         }
         let setting = match setting {
             Setting::Boot(config) => Setting::Boot(config.normalized()),
@@ -447,6 +458,41 @@ impl Engine {
         let entry = self.undoable(id)?;
         self.change_as(entry.before, source, uid, Some(id))?
             .ok_or_else(|| Error::Failed("nothing to undo".into()))
+    }
+
+    /// Writes down that an app is about to come or go.
+    pub fn begin_app(
+        &mut self,
+        app: AppState,
+        source: Source,
+        uid: Option<u32>,
+        undo_of: Option<i64>,
+    ) -> Result<i64> {
+        let after = Setting::App(app);
+        let before = self.current(&after);
+        self.journal.begin(source, uid, &before, &after, undo_of)
+    }
+
+    pub fn finish_app(&mut self, entry: i64, fault: Option<&str>) -> Result<()> {
+        let status = if fault.is_some() {
+            Status::Failed
+        } else {
+            Status::Applied
+        };
+        self.journal.finish(entry, status, fault)
+    }
+
+    /// Packages that came with an app when Pi-Deck installed it.
+    pub fn packages_of(&self, id: &str) -> Option<Vec<String>> {
+        self.journal
+            .list(500)
+            .ok()?
+            .into_iter()
+            .filter(|e| e.status == Status::Applied)
+            .find_map(|e| match e.after {
+                Setting::App(app) if app.id == id && app.installed => Some(app.packages),
+                _ => None,
+            })
     }
 
     /// Announces the installation of another version. The next start of the

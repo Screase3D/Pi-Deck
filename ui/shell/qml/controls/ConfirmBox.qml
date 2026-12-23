@@ -1,7 +1,8 @@
 import QtQuick
 import PiDeck
 
-// Asks before something that cannot be taken back.
+// Asks before something happens. The keyboard starts at "Cancel", unless
+// the action does no harm.
 Item {
     id: box
 
@@ -11,14 +12,14 @@ Item {
     property var callback: null
     signal closed
 
-    function ask(title: string, text: string, action: string, callback: var): void {
+    function ask(title: string, text: string, action: string, callback: var, harmless = false): void {
         box.title = title;
         box.text = text;
         box.action = action;
         box.callback = callback;
         shown = true;
         opacity = 1;
-        cancel.forceActiveFocus();
+        (harmless ? confirm : cancel).forceActiveFocus();
     }
     function close(): void {
         shown = false;
@@ -65,6 +66,7 @@ Item {
                     onClicked: box.close()
                 }
                 DeckButton {
+                    id: confirm
                     height: 52
                     text: box.action
                     primary: true

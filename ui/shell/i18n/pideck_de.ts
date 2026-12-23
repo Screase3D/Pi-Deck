@@ -19,12 +19,113 @@
         </translation>
     </message>
     <message>
-        <source>Installed programs</source>
-        <translation>Installierte Programme</translation>
+        <source>No programs found. Under &quot;Discover&quot; there is something to install.</source>
+        <translation>Keine Programme gefunden. Unter „Entdecken“ gibt es etwas zu installieren.</translation>
+    </message>
+</context>
+<context>
+    <name>CatalogCard</name>
+    <message>
+        <source>Installed</source>
+        <translation>Installiert</translation>
     </message>
     <message>
-        <source>No programs found.</source>
-        <translation>Keine Programme gefunden.</translation>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>From the maker</source>
+        <translation>Vom Hersteller</translation>
+    </message>
+</context>
+<context>
+    <name>CatalogPage</name>
+    <message>
+        <source>Install or remove</source>
+        <translation>Installieren oder entfernen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Remove %1?</source>
+        <translation>%1 entfernen?</translation>
+    </message>
+    <message>
+        <source>Your saves and settings stay in your home folder.</source>
+        <translation>Deine Spielstände und Einstellungen bleiben im persönlichen Ordner.</translation>
+    </message>
+    <message>
+        <source>Packages that only %1 needed go too. Your own files stay.</source>
+        <translation>Pakete, die nur %1 brauchte, gehen mit. Deine Dateien bleiben.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n package(s)</source>
+        <translation>
+            <numerusform>%n Paket</numerusform>
+            <numerusform>%n Pakete</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 to download</source>
+        <translation>%1 zu laden</translation>
+    </message>
+    <message>
+        <source>The history takes it back completely.</source>
+        <translation>Über den Verlauf lässt es sich restlos zurücknehmen.</translation>
+    </message>
+    <message>
+        <source>Comes from Flathub. The first program from there also brings a runtime of several hundred megabytes.</source>
+        <translation>Kommt von Flathub. Das erste Programm von dort bringt auch eine Laufzeitumgebung mit mehreren Hundert Megabyte mit.</translation>
+    </message>
+    <message>
+        <source>Comes straight from the maker, who also adds a source for updates.</source>
+        <translation>Kommt direkt vom Hersteller, der auch eine Quelle für Updates einrichtet.</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>%1 installieren?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <translation>Internet</translation>
+    </message>
+    <message>
+        <source>Media</source>
+        <translation>Medien</translation>
+    </message>
+    <message>
+        <source>Tools</source>
+        <translation>Werkzeuge</translation>
+    </message>
+    <message>
+        <source>Desktops</source>
+        <translation>Desktops</translation>
+    </message>
+    <message>
+        <source>A new desktop can be chosen on the login screen.</source>
+        <translation>Einen neuen Desktop wählst du auf dem Anmeldebildschirm aus.</translation>
+    </message>
+    <message>
+        <source>The system service does not answer.</source>
+        <translation>Der Systemdienst antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>%1 does not fit, it would remove: %2</source>
+        <translation>%1 passt nicht dazu, es würde entfernen: %2</translation>
     </message>
 </context>
 <context>
@@ -478,6 +579,18 @@
         <source>Clock</source>
         <translation>Takt</translation>
     </message>
+    <message>
+        <source>Program</source>
+        <translation>Programm</translation>
+    </message>
+    <message>
+        <source>installed</source>
+        <translation>installiert</translation>
+    </message>
+    <message>
+        <source>not installed</source>
+        <translation>nicht installiert</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -668,6 +781,30 @@
     <message>
         <source>Kept for every start from now on</source>
         <translation>Gilt ab jetzt bei jedem Start</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Installiert</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Entdecken</translation>
+    </message>
+    <message>
+        <source>Installing %1</source>
+        <translation>%1 wird installiert</translation>
+    </message>
+    <message>
+        <source>Removing %1</source>
+        <translation>%1 wird entfernt</translation>
+    </message>
+    <message>
+        <source>%1 is installed</source>
+        <translation>%1 ist installiert</translation>
+    </message>
+    <message>
+        <source>%1 is removed</source>
+        <translation>%1 ist entfernt</translation>
     </message>
 </context>
 <context>

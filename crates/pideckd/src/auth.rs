@@ -14,6 +14,8 @@ pub enum Action {
     Tune,
     /// Starting the deck with a clock or voltage beyond the regular one.
     Boot,
+    /// Installing and removing programs of the catalogue.
+    Apps,
     /// Installing another version of Pi-Deck.
     Update,
 }
@@ -23,6 +25,7 @@ impl Action {
         match self {
             Self::Tune => "io.github.screase3d.pideck.tune",
             Self::Boot => "io.github.screase3d.pideck.boot",
+            Self::Apps => "io.github.screase3d.pideck.apps",
             Self::Update => "io.github.screase3d.pideck.update",
         }
     }

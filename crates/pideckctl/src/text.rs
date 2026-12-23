@@ -66,6 +66,15 @@ pub fn describe(setting: &Setting) -> String {
             say("Updates: auch Vorabversionen", "Updates: also previews").into()
         }
         Setting::Boot(config) => boot(config),
+        Setting::App(app) => format!(
+            "{} {}",
+            pideck_core::catalog::find(&app.id).map_or(app.id.as_str(), |a| a.name),
+            if app.installed {
+                say("installiert", "installed")
+            } else {
+                say("entfernt", "removed")
+            }
+        ),
         Setting::Version(v) => format!("Pi-Deck {v}"),
     }
 }

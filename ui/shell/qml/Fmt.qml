@@ -121,6 +121,7 @@ QtObject {
         case "base-watts": return qsTr("Estimate for display, USB and SSD");
         case "update-channel": return qsTr("Updates");
         case "boot": return qsTr("Clock");
+        case "app": return qsTr("Program");
         case "version": return qsTr("Pi-Deck");
         }
         return key;
@@ -137,6 +138,7 @@ QtObject {
         case "base-watts": return watts(value);
         case "update-channel": return value === "beta" ? qsTr("previews too") : qsTr("finished versions");
         case "boot": return boot(value);
+        case "app": return value.installed ? qsTr("installed") : qsTr("not installed");
         case "version": return value;
         }
         return JSON.stringify(value);
@@ -152,6 +154,10 @@ QtObject {
     }
 
     // What a failed request means for the user.
+    function appName(id: string): string {
+        return Daemon.apps.find(a => a.id === id)?.name ?? id;
+    }
+
     function failure(kind: string, message: string): string {
         switch (kind) {
         case "NotAuthorized":

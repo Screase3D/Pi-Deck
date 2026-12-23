@@ -4,7 +4,7 @@
 
 Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Handheld macht: Spiele, Tuning, Dateien, Systempflege und ein KI-Assistent, bedienbar mit Finger, Tastatur oder Controller.
 
-> **Stand: im Aufbau.** Systemdienst und Oberfläche mit Lüfterkurve, Strommonitor, Verlauf und Updates sind da und werden gerade auf dem Gerät getestet. Die Bilder unten zeigen den Entwurf.
+> **Stand: im Aufbau.** Systemdienst und Oberfläche mit Lüfterkurve, Übertakten, Strommonitor, Programmkatalog, Verlauf und Updates sind gebaut, aber noch nicht auf dem Gerät getestet. Die Bilder unten zeigen den Entwurf.
 
 ![Startseite](docs/design/bildschirme/01-start.png)
 
@@ -21,6 +21,7 @@ Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Han
 - **Werkzeuge:** Datei-Explorer mit NAS, Terminal, Empfang vom Handy
 - **System:** Monitor, Sicherung, Updates, andere Desktops installieren
 - **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe
+- **Entdecken:** Emulatoren, Browser, Werkzeuge und andere Desktops mit einem Fingertipp
 - **Verlauf:** jede Änderung am System lässt sich zurücknehmen
 
 ## Installieren

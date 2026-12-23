@@ -11,6 +11,23 @@
 
 using namespace Qt::StringLiterals;
 
+namespace {
+
+/// Flatpak only adds its directories to the environment at the next login.
+QStringList dataDirs()
+{
+    auto dirs = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation);
+    const auto home = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    for (const auto &dir : {home + u"/flatpak/exports/share"_s, u"/var/lib/flatpak/exports/share"_s}) {
+        if (!dirs.contains(dir)) {
+            dirs << dir;
+        }
+    }
+    return dirs;
+}
+
+} // namespace
+
 Programs *Programs::create(QQmlEngine *, QJSEngine *)
 {
     static auto *programs = new Programs(QCoreApplication::instance());
@@ -26,9 +43,14 @@ Programs::Programs(QObject *parent)
     m_delay.setInterval(2000);
     connect(&m_delay, &QTimer::timeout, this, &Programs::scan);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_delay, qOverload<>(&QTimer::start));
-    const auto dirs = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation);
-    for (const auto &dir : dirs) {
-        if (const auto path = dir + u"/applications"_s; QDir(path).exists()) {
+    refresh();
+}
+
+void Programs::refresh()
+{
+    const auto known = m_watcher.directories();
+    for (const auto &dir : dataDirs()) {
+        if (const auto path = dir + u"/applications"_s; !known.contains(path) && QDir(path).exists()) {
             m_watcher.addPath(path);
         }
     }
@@ -39,7 +61,7 @@ void Programs::scan()
 {
     QThreadPool::globalInstance()->start([this] {
         const auto found = launcher::scan({
-            .dataDirs = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation),
+            .dataDirs = dataDirs(),
             .language = QLocale().name(),
             .desktops = qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(u':', Qt::SkipEmptyParts),
         });

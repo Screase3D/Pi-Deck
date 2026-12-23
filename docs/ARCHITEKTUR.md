@@ -79,6 +79,24 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 - **Privates Repo:** Solange es privat ist, braucht der Dienst einen Token mit Lesezugriff in `/etc/pideck/credentials/github-token`. Öffentlich geht es ohne.
 - **Offen:** Die Prüfsumme schützt vor Übertragungsfehlern, aber nicht vor einem übernommenen GitHub-Konto. Vor der Veröffentlichung kommt eine Signatur mit eigenem Schlüssel dazu.
 
+### Programme
+
+Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`). Über D-Bus kommt nur die Kennung eines Eintrags, nie ein Paketname, eine Adresse oder ein Befehl.
+
+| Quelle | Wofür | Warum |
+|---|---|---|
+| Debian Trixie | alles, was dort liegt | Regel, Updates kommen mit dem System |
+| Flathub | PPSSPP, RetroArch, Moonlight | PPSSPP und Moonlight fehlen in Trixie, RetroArch ist dort älter |
+| Hersteller | Google Chrome für ARM64 | gibt es nur dort, das Paket richtet seine Updatequelle selbst ein |
+
+- **Vorher fragen:** `apt-get --simulate` und `--print-uris` liefern Zahl und Größe der Pakete. Würde eine Installation etwas entfernen, lehnt der Dienst sie ab.
+- **Ausführen:** eigene Einheit `pideck-packages` über `systemd-run`, weil `pideckd` selbst nicht ins System schreiben darf. Immer nur ein Auftrag, mit festen Argumentlisten und ohne Shell.
+- **Zurücknehmen:** Das Journal merkt sich, welche Pakete mit einem Programm neu kamen. Beim Entfernen gehen genau diese mit, sofern sie nach Auskunft von apt niemand sonst braucht. Bei Flatpak bleiben Spielstände und die Laufzeitumgebung.
+- **Abbruch:** Nach einem Stromausfall steht der Eintrag als unterbrochen im Verlauf. Repariert wird nichts von selbst, die Liste zeigt immer, was wirklich installiert ist.
+- **Herkunft prüfen:** apt und Flatpak prüfen Signaturen. Chrome kommt über HTTPS direkt von Google, und das Paket muss den erwarteten Namen tragen.
+
+Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und haben keinen Rückweg, den der Dienst garantieren könnte.
+
 ### Strom
 
 `vcgencmd pmic_read_adc` liefert die Eingangsspannung und die Werte der einzelnen Schienen, `get_throttled` die Ereignisse. Display, USB und Wandlerverluste misst der Pi nicht. Dieser Anteil wird über einen einstellbaren Grundwert geschätzt und in der Oberfläche so benannt. Das PD-Modul meldet keinen Akkustand, die Restlaufzeit ergibt sich aus Kapazität und Verbrauch.

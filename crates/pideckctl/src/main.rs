@@ -60,6 +60,11 @@ enum Command {
         #[command(subcommand)]
         action: Option<ClockAction>,
     },
+    /// Install and remove programs of the catalogue
+    App {
+        #[command(subcommand)]
+        action: Option<AppAction>,
+    },
     /// Set the estimated draw of display, USB and SSD in watts
     BaseWatts { watts: f32 },
     /// List what was changed
@@ -161,6 +166,18 @@ enum ClockAction {
 }
 
 #[derive(Subcommand)]
+enum AppAction {
+    /// Show the catalogue
+    List,
+    Install {
+        id: String,
+    },
+    Remove {
+        id: String,
+    },
+}
+
+#[derive(Subcommand)]
 enum UpdateAction {
     /// Ask GitHub for a newer version
     Check,
@@ -220,6 +237,7 @@ fn run(args: Args) -> Result<()> {
             change(&client, &Setting::Profile(profile))?;
         }
         Command::Fan { action } => fan(&client, action)?,
+        Command::App { action } => app(&client, action)?,
         Command::Clock { action } => clock(&client, action)?,
         Command::BaseWatts { watts } => change(&client, &Setting::BaseWatts(watts))?,
         Command::Journal { limit } => journal(&client, limit)?,
@@ -231,6 +249,47 @@ fn run(args: Args) -> Result<()> {
         Command::Doctor => unreachable!("handled above"),
     }
     Ok(())
+}
+
+fn app(client: &Client, action: Option<AppAction>) -> Result<()> {
+    let (id, install) = match action {
+        None | Some(AppAction::List) => {
+            for app in client.apps()? {
+                println!(
+                    "{} {:<13} {:<15} {}",
+                    if app.installed { "✓" } else { " " },
+                    app.id,
+                    app.name,
+                    if say("de", "en") == "de" {
+                        app.de
+                    } else {
+                        app.en
+                    },
+                );
+            }
+            return Ok(());
+        }
+        Some(AppAction::Install { id }) => (id, true),
+        Some(AppAction::Remove { id }) => (id, false),
+    };
+    client.change_app(&id, install)?;
+    loop {
+        std::thread::sleep(Duration::from_millis(400));
+        let status = client.app_status()?;
+        if status.phase == "idle" {
+            println!();
+            if let Some(fault) = status.fault {
+                bail!("{fault}");
+            }
+            println!("{}", say("Fertig", "Done"));
+            return Ok(());
+        }
+        let progress = status
+            .progress
+            .map_or_else(|| "…".into(), |p| format!("{p} %"));
+        print!("\r{id}: {progress:<8}");
+        std::io::stdout().flush()?;
+    }
 }
 
 fn restart_note() -> &'static str {
