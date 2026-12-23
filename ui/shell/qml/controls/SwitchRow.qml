@@ -15,7 +15,7 @@ Rectangle {
     color: Theme.raised
     border.color: Theme.line
     opacity: enabled ? 1 : 0.45
-    scale: tap.pressed ? 0.985 : 1
+    scale: tap.down ? 0.985 : 1
     Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
     activeFocusOnTab: true
 
@@ -74,9 +74,9 @@ Rectangle {
             Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutBack } }
         }
     }
-    TapHandler {
+    Tap {
         id: tap
-        onTapped: {
+        onHit: {
             row.forceActiveFocus();
             row.toggled();
         }

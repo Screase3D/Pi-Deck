@@ -36,7 +36,7 @@ Row {
                 Behavior on color { ColorAnimation { duration: Theme.normal } }
                 font.pixelSize: 22
             }
-            TapHandler { margin: 10; onTapped: pivot.opened(entry.modelData.id) }
+            Tap { margin: 10; onHit: pivot.opened(entry.modelData.id) }
         }
     }
 }

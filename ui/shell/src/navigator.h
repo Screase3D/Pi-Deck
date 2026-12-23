@@ -17,6 +17,8 @@ class Navigator : public QObject
     QML_SINGLETON
     /// The last input came from the keyboard, so the focus has to be visible.
     Q_PROPERTY(bool keyboard READ keyboard NOTIFY keyboardChanged)
+    /// What the user can reach: a dialog while there is one, otherwise all.
+    Q_PROPERTY(QQuickItem *scope MEMBER m_scope NOTIFY scopeChanged)
     /// Lists scroll to the focused item instead of jumping there.
     Q_PROPERTY(bool smooth MEMBER m_smooth NOTIFY smoothChanged)
 
@@ -34,11 +36,14 @@ public:
     Q_INVOKABLE bool enter(QQuickItem *scope);
     /// The closest list or scroll area around an item.
     Q_INVOKABLE QQuickItem *scrollArea(const QQuickItem *item) const;
+    /// Whether an item is not covered by a dialog.
+    Q_INVOKABLE bool reaches(const QQuickItem *item) const;
     Q_INVOKABLE bool contains(const QQuickItem *scope, const QQuickItem *item) const;
 
 Q_SIGNALS:
     void keyboardChanged();
     void smoothChanged();
+    void scopeChanged();
     void tabPressed(bool back);
 
 protected:
@@ -53,6 +58,7 @@ private:
     void scroll(QQuickItem *area, const char *axis, qreal start, qreal end, qreal size);
 
     QPointer<QQuickWindow> m_window;
+    QQuickItem *m_scope = nullptr;
     bool m_keyboard = false;
     bool m_smooth = true;
 };

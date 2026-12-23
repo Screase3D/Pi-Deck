@@ -93,6 +93,7 @@ QVariantHash Prefs::values() const
         {u"edge-swipe"_s, m_edgeSwipe},
         {u"dim-after"_s, m_dimAfter},
         {u"warn-outside"_s, m_warnOutside},
+        {u"assistant-model"_s, m_assistantModel},
         {autostartKey, m_autostart},
         {u"setup-done"_s, m_setupDone},
         {u"power-bank"_s, m_powerBank},
@@ -112,6 +113,7 @@ void Prefs::take(const QVariantHash &values)
     m_edgeSwipe = values[u"edge-swipe"_s].toBool();
     m_dimAfter = values[u"dim-after"_s].toInt();
     m_warnOutside = values[u"warn-outside"_s].toBool();
+    m_assistantModel = values[u"assistant-model"_s].toString();
     m_autostart = values[autostartKey].toBool();
     m_setupDone = values[u"setup-done"_s].toBool();
     m_powerBank = values[u"power-bank"_s].toInt();

@@ -32,6 +32,8 @@ class Prefs : public QObject
     Q_PROPERTY(bool edgeSwipe MEMBER m_edgeSwipe NOTIFY changed)
     /// Minutes without input until the screen gets dark, 0 for never.
     Q_PROPERTY(int dimAfter MEMBER m_dimAfter NOTIFY changed)
+    /// Alias of the model the assistant uses, empty for the usual one.
+    Q_PROPERTY(QString assistantModel MEMBER m_assistantModel NOTIFY changed)
     /// Warnings also show up over other programs.
     Q_PROPERTY(bool warnOutside MEMBER m_warnOutside NOTIFY changed)
     /// Open Pi-Deck after logging in.
@@ -68,6 +70,7 @@ private:
     bool m_edgeSwipe = true;
     int m_dimAfter = 5;
     bool m_warnOutside = true;
+    QString m_assistantModel;
     bool m_autostart = false;
     bool m_setupDone = false;
     int m_powerBank = 20'000;

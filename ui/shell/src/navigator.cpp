@@ -128,6 +128,11 @@ bool Navigator::contains(const QQuickItem *scope, const QQuickItem *item) const
     return scope && item && scope->isAncestorOf(item);
 }
 
+bool Navigator::reaches(const QQuickItem *item) const
+{
+    return !m_scope || contains(m_scope, item);
+}
+
 void Navigator::focus(QQuickItem *item)
 {
     item->forceActiveFocus(Qt::TabFocusReason);

@@ -20,6 +20,7 @@ Item {
         { id: "look", label: qsTr("Look"), content: look },
         { id: "control", label: qsTr("Controls"), content: control },
         { id: "warnings", label: qsTr("Warnings"), content: warnings },
+        { id: "assistant", label: qsTr("Assistant"), content: assistant },
         { id: "system", label: qsTr("System"), content: system },
         { id: "about", label: qsTr("About"), content: about }
     ]
@@ -225,6 +226,75 @@ Item {
                     visible: Daemon.alerts.length === 0
                     text: qsTr("None so far.")
                     color: Theme.quiet
+                }
+            }
+        }
+    }
+    Component {
+        id: assistant
+        Column {
+            spacing: 8
+            ChoiceRow {
+                width: parent.width
+                enabled: Daemon.connected
+                label: qsTr("The AI may")
+                options: [
+                    { value: "off", label: qsTr("Nothing") },
+                    { value: "read", label: qsTr("Only look") },
+                    { value: "ask", label: qsTr("Ask") },
+                    { value: "auto", label: qsTr("Fix small things") }
+                ]
+                current: Daemon.assistant.level
+                onPicked: value => Daemon.change("assistant", value)
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Model")
+                detail: qsTr("Smaller ones answer faster and use less of your plan")
+                options: [
+                    { value: "", label: qsTr("Automatic") },
+                    { value: "haiku", label: "Haiku" },
+                    { value: "sonnet", label: "Sonnet" },
+                    { value: "opus", label: "Opus" }
+                ]
+                current: Prefs.assistantModel
+                onPicked: value => Prefs.assistantModel = value
+            }
+            Panel {
+                width: parent.width
+                height: 212
+                Column {
+                    x: 16; y: 12
+                    width: parent.width - 32
+                    spacing: 4
+                    Heading { text: qsTr("Help from the phone") }
+                    DeckText {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.2
+                        color: Theme.quiet
+                        font.pixelSize: 15
+                        text: qsTr("Starts Claude Code in a terminal on this deck. The session then appears in the Claude app on your phone and in the browser. It can use the tools of the deck, and other commands only if you allow them there. It ends when you close the terminal.")
+                    }
+                }
+                Row {
+                    anchors { left: parent.left; bottom: parent.bottom; margins: 16 }
+                    spacing: 8
+                    DeckButton {
+                        primary: true
+                        height: 52
+                        enabled: Chat.state === "ready"
+                        text: qsTr("Start the session")
+                        onClicked: Chat.openRemote()
+                    }
+                    DeckText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Chat.state !== "ready"
+                        text: Chat.state === "missing" ? qsTr("Claude Code is not installed yet.") : qsTr("You are not signed in to Claude Code yet.")
+                        color: Theme.quiet
+                        font.pixelSize: 15
+                    }
                 }
             }
         }

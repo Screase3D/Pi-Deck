@@ -16,7 +16,7 @@ Rectangle {
     border.color: Theme.line
     border.width: on ? 0 : 1
     opacity: enabled ? 1 : 0.45
-    scale: tap.pressed ? 0.96 : 1
+    scale: tap.down ? 0.96 : 1
     activeFocusOnTab: true
 
     Behavior on color { ColorAnimation { duration: Theme.normal } }
@@ -50,9 +50,9 @@ Rectangle {
             font.pixelSize: 13
         }
     }
-    TapHandler {
+    Tap {
         id: tap
-        onTapped: {
+        onHit: {
             tile.forceActiveFocus();
             tile.toggled();
         }

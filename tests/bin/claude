@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Stands in for Claude Code in the tests of the interface.
+
+Speaks the same language on standard output, but instead of a model it follows
+a fixed plan: look at the deck, suggest a cooler fan curve, wait for the
+answer. It really uses the MCP server it is told about.
+"""
+
+import json
+import subprocess
+import sys
+import time
+
+args = sys.argv[1:]
+if args[:2] == ["auth", "status"]:
+    sys.exit(0)
+
+
+def value(flag):
+    return args[args.index(flag) + 1]
+
+
+def out(**event):
+    print(json.dumps({"session_id": "test-session", **event}), flush=True)
+
+
+def stream(**event):
+    out(type="stream_event", event=event)
+
+
+def say(text):
+    stream(type="content_block_start", content_block={"type": "text", "text": ""})
+    for word in text.split(" "):
+        stream(type="content_block_delta", delta={"type": "text_delta", "text": word + " "})
+        time.sleep(0.02)
+
+
+def fail(text):
+    out(type="result", subtype="success", is_error=True, result=text)
+    sys.exit(1)
+
+
+question = sys.stdin.read().strip()
+# The limits of the real program are part of the test.
+if value("--tools") != "" or value("--permission-mode") != "dontAsk" or "--strict-mcp-config" not in args:
+    fail("the limits are missing")
+if question == "again" and value("--resume") != "test-session":
+    fail("the conversation is not continued")
+
+server = json.loads(value("--mcp-config"))["mcpServers"]["pideck"]
+mcp = subprocess.Popen([server["command"], *server["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+last = 0
+
+
+def ask(method, **params):
+    global last
+    last += 1
+    print(json.dumps({"jsonrpc": "2.0", "id": last, "method": method, "params": params}), file=mcp.stdin, flush=True)
+    return json.loads(mcp.stdout.readline())["result"]
+
+
+def use(tool, **arguments):
+    stream(type="content_block_start", content_block={"type": "tool_use", "name": f"mcp__pideck__{tool}"})
+    time.sleep(0.3)
+    return ask("tools/call", name=tool, arguments=arguments)["content"][0]["text"]
+
+
+ask("initialize", protocolVersion="2025-06-18", capabilities={})
+if question == "again":
+    say("Alles **gut**. ![x](https://example.org/x.png) <b>Ende</b>")
+else:
+    found = json.loads(use("check_health"))["findings"]
+    say(f"Ich habe {len(found)} Punkte gefunden. Der Lüfter könnte früher anfangen:\n\n- ab 60 °C mit 70 %\n- ab 75 °C voll\n\nIch schlage die kühle Kurve vor.")
+    use("set_fan", mode="cool", reason="In Spielen wird das Deck über 75 °C warm. Der Lüfter fängt dann früher an.")
+    answer = ""
+    while "waits for the user" in answer or not answer:
+        answer = use("wait_for_decision", suggestion=1)
+    say("Erledigt, im Verlauf kannst du es zurücknehmen." if "Done" in answer else "Gut, dann bleibt es so.")
+out(type="result", subtype="success", is_error=False, result="ok")

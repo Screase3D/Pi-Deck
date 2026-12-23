@@ -41,5 +41,4 @@ Rectangle {
         interval: toast.bad ? 7000 : 3500
         onTriggered: toast.opacity = 0
     }
-    TapHandler { onTapped: toast.opacity = 0 }
 }

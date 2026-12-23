@@ -52,7 +52,7 @@ Rectangle {
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
-            TapHandler { onTapped: footer.menuRequested() }
+            Tap { onHit: footer.menuRequested() }
         }
     }
 }
