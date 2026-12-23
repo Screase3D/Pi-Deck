@@ -15,7 +15,7 @@
 |---|---|---|
 | `crates/pideck-core` | Datentypen, Regeln, Simulation | keine |
 | `crates/pideckd` | Systemdienst, einzige Stelle mit Root | Root, mit systemd eingegrenzt |
-| `crates/pideckctl` | Kommandozeile für alles, was der Dienst kann | Benutzer |
+| `crates/pideckctl` | Kommandozeile für alles, was der Dienst kann, und `doctor` für die Vorprüfung | Benutzer |
 | `crates/pideck-mcp` | MCP-Server (stdio) für den KI-Assistenten | Benutzer |
 | `ui/shell` | Oberfläche, als eigene Sitzung oder als Fenster | Benutzer |
 | `ui/overlay` | Schnellmenü, Leistungsanzeige und Touch-Tasten über dem Spiel | Benutzer, Zugriff auf `uinput` |
@@ -23,13 +23,26 @@
 
 ## Systemdienst
 
-D-Bus-Name `io.github.screase3d.PiDeck1`, je Bereich ein Interface: `Sensors`, `Fan`, `Profiles`, `Boot`, `Tuner`, `Packages`, `Storage`, `Journal`.
+D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 
-Lesen darf jeder angemeldete Benutzer. Ändern braucht eine polkit-Aktion je Bereich, die am Gerät ohne Passwort erlaubt ist. Eingriffe mit Risiko (Boot, Pakete entfernen) fragen immer nach.
+| Interface | Methoden | Signale |
+|---|---|---|
+| `Sensors` | `Snapshot`, `History`, `Machine` | |
+| `Settings` | `Get`, `Set` | `Changed` |
+| `Journal` | `List`, `Undo` | |
+| `Updates` | `Status`, `Check`, `Install` | `StatusChanged` |
+
+Strukturierte Daten gehen als JSON über den Bus. So benutzen Oberfläche, Kommandozeile und später der MCP-Server dasselbe Format, und die Kodierung ist in `pideck-core` mit Tests festgehalten. Weitere Bereiche (Boot, Tuner, Pakete, NAS) kommen mit ihren Meilensteinen dazu.
+
+Jede Änderung ist „diese Einstellung bekommt diesen Wert“ (`Setting`). Damit hat jede einen Rückweg: den vorigen Wert.
+
+Lesen darf jeder angemeldete Benutzer. Ändern braucht eine polkit-Aktion, die am Gerät ohne Passwort erlaubt ist, über SSH ein Administrator-Passwort oder `sudo`. Eingriffe mit Risiko (Boot, Pakete entfernen) fragen immer nach.
 
 ### Journal
 
 Jede Änderung wird vor der Ausführung gespeichert: Zeit, Auslöser (Oberfläche, CLI, KI), Operation, alter Wert, neuer Wert, Neustart nötig, Rückweg. Ablage in SQLite unter `/var/lib/pideck/`, geänderte Dateien zusätzlich als Kopie. „Zurücknehmen“ ist selbst eine Änderung und steht ebenfalls im Journal.
+
+Startet der Dienst und findet einen Eintrag, der nie fertig wurde, war der Strom weg oder der Dienst ist abgestürzt. Dann stellt er den alten Wert wieder her.
 
 ### Bootconfig und Auto-Tuner
 
@@ -42,7 +55,22 @@ Jede Änderung wird vor der Ausführung gespeichert: Zeit, Auslöser (Oberfläch
 
 ### Lüfter
 
-Kurve mit Hysterese im Dienst, Ausgabe über das PWM-Gerät des Kernels. Zusätzlich trägt Pi-Deck die Kurve vereinfacht auf vier Stufen in die Firmware ein, damit der Lüfter auch ohne Dienst passend läuft.
+Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung des Kernels läuft weiter und greift ein, wenn die Temperatur eine seiner Stufen überschreitet. Der Dienst vergleicht deshalb jede Sekunde und korrigiert.
+
+- Ab 80 °C läuft der Lüfter immer voll, unabhängig von der Kurve. Ebenso, wenn der Temperatursensor ausfällt.
+- Beim Beenden bekommt der Kernel den Lüfter zurück. Nach einem Absturz erledigt das `ExecStopPost`, bei einem Hänger beendet der systemd-Watchdog den Dienst.
+- Später trägt Pi-Deck die Kurve zusätzlich vereinfacht auf vier Stufen in die Firmware ein (Meilenstein 3), damit der Lüfter auch ohne Dienst passend läuft.
+
+### Updates
+
+- Quelle sind die Releases dieses Repos. Die Adresse steht fest im Programm, weil das Paket als Root installiert wird.
+- Ein Release entsteht automatisch, sobald auf `main` eine neue Versionsnummer in `Cargo.toml` steht. Der Text kommt aus `CHANGELOG.md`.
+- Geladen wird nur, was zu Architektur und Versionsnummer passt. Vor der Installation prüft der Dienst die SHA-256-Summe und ob das Paket wirklich `pideck` in der erwarteten Version ist.
+- `apt` läuft in einer eigenen Unit (`pideck-update`), weil das Paket den Dienst selbst austauscht. Ob es geklappt hat, stellt der neue Dienst beim Start fest.
+- Zurücknehmen im Verlauf installiert die vorige Version.
+- Der Dienst sieht einmal am Tag nach, installiert aber nie von selbst.
+- **Privates Repo:** Solange es privat ist, braucht der Dienst einen Token mit Lesezugriff in `/etc/pideck/credentials/github-token`. Öffentlich geht es ohne.
+- **Offen:** Die Prüfsumme schützt vor Übertragungsfehlern, aber nicht vor einem übernommenen GitHub-Konto. Vor der Veröffentlichung kommt eine Signatur mit eigenem Schlüssel dazu.
 
 ### Strom
 

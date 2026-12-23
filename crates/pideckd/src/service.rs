@@ -1,0 +1,250 @@
+//! D-Bus interfaces. Structured data travels as JSON, so that the interface,
+//! the command line and later the MCP server share one format.
+
+use pideck_core::setting::Source;
+use pideck_core::{Error, FanCurve, Setting};
+use serde_json::json;
+use zbus::message::Header;
+use zbus::object_server::SignalEmitter;
+use zbus::{Connection, interface};
+
+use crate::Shared;
+use crate::auth::{Action, Guard};
+use crate::updater::Updater;
+
+#[derive(Debug, zbus::DBusError)]
+#[zbus(prefix = "io.github.screase3d.PiDeck1.Error")]
+pub enum ApiError {
+    #[zbus(error)]
+    ZBus(zbus::Error),
+    InvalidValue(String),
+    NotAuthorized(String),
+    NotFound(String),
+    Unsupported(String),
+    Busy(String),
+    Failed(String),
+}
+
+impl From<Error> for ApiError {
+    fn from(error: Error) -> Self {
+        let message = error.to_string();
+        match error {
+            Error::Invalid(_) => Self::InvalidValue(message),
+            Error::NotFound(_) => Self::NotFound(message),
+            Error::Unsupported(_) => Self::Unsupported(message),
+            _ => Self::Failed(message),
+        }
+    }
+}
+
+impl From<zbus::fdo::Error> for ApiError {
+    fn from(error: zbus::fdo::Error) -> Self {
+        Self::ZBus(error.into())
+    }
+}
+
+fn to_json(value: &impl serde::Serialize) -> Result<String, ApiError> {
+    serde_json::to_string(value).map_err(|e| ApiError::Failed(e.to_string()))
+}
+
+// ---------------------------------------------------------------- readings
+
+pub struct SensorsApi {
+    engine: Shared,
+}
+
+impl SensorsApi {
+    pub fn new(engine: Shared) -> Self {
+        Self { engine }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.Sensors")]
+impl SensorsApi {
+    /// Latest readings, see `pideck_core::Snapshot`.
+    async fn snapshot(&self) -> Result<String, ApiError> {
+        self.engine.with(|e| to_json(e.snapshot())).await
+    }
+
+    /// The last ten minutes with at most `points` entries.
+    async fn history(&self, points: u32) -> Result<String, ApiError> {
+        self.engine
+            .with(move |e| to_json(&e.history(points as usize)))
+            .await
+    }
+
+    /// Facts about the machine, see `pideck_core::snapshot::Machine`.
+    async fn machine(&self) -> Result<String, ApiError> {
+        self.engine.with(|e| to_json(e.machine())).await
+    }
+}
+
+// ---------------------------------------------------------------- settings
+
+pub struct SettingsApi {
+    engine: Shared,
+    guard: Guard,
+}
+
+impl SettingsApi {
+    pub fn new(engine: Shared, guard: Guard) -> Self {
+        Self { engine, guard }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.Settings")]
+impl SettingsApi {
+    /// All settings plus the fan curve in use and the presets.
+    async fn get(&self) -> Result<String, ApiError> {
+        self.engine
+            .with(|e| {
+                to_json(&json!({
+                    "config": e.config(),
+                    "active_curve": e.active_curve(),
+                    "presets": {
+                        "quiet": FanCurve::quiet(),
+                        "normal": FanCurve::normal(),
+                        "cool": FanCurve::cool(),
+                    },
+                }))
+            })
+            .await
+    }
+
+    /// Changes one setting. `setting` is a JSON object with `key` and `value`,
+    /// `source` one of `ui`, `cli` and `ai`. Returns the journal entry or 0 if
+    /// nothing had to change.
+    async fn set(
+        &self,
+        setting: String,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> Result<i64, ApiError> {
+        let setting: Setting =
+            serde_json::from_str(&setting).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        let action = match setting {
+            Setting::UpdateChannel(_) | Setting::Version(_) => Action::Update,
+            _ => Action::Tune,
+        };
+        let uid = self.guard.check(connection, &header, action).await?;
+        let key = setting.key();
+        let source = Source::parse(&source);
+        let id = self
+            .engine
+            .with(move |e| e.change(setting, source, uid))
+            .await?;
+        if id.is_some() {
+            Self::changed(&emitter, key).await?;
+        }
+        Ok(id.unwrap_or(0))
+    }
+
+    #[zbus(signal)]
+    async fn changed(emitter: &SignalEmitter<'_>, key: &str) -> zbus::Result<()>;
+}
+
+// ----------------------------------------------------------------- journal
+
+pub struct JournalApi {
+    engine: Shared,
+    updater: Updater,
+    guard: Guard,
+}
+
+impl JournalApi {
+    pub fn new(engine: Shared, updater: Updater, guard: Guard) -> Self {
+        Self {
+            engine,
+            updater,
+            guard,
+        }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.Journal")]
+impl JournalApi {
+    /// Newest entries first, see `pideck_core::journal::Entry`.
+    async fn list(&self, limit: u32) -> Result<String, ApiError> {
+        self.engine
+            .with(move |e| e.entries(limit).map_err(ApiError::from))
+            .await
+            .and_then(|entries| to_json(&entries))
+    }
+
+    /// Brings back the value from before an entry. Returns the new entry.
+    async fn undo(
+        &self,
+        id: i64,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> Result<i64, ApiError> {
+        let entry = self.engine.with(move |e| e.undoable(id)).await?;
+        let source = Source::parse(&source);
+        if let Setting::Version(previous) = entry.before {
+            let uid = self
+                .guard
+                .check(connection, &header, Action::Update)
+                .await?;
+            return self
+                .updater
+                .install_version(previous, source, uid, Some(id))
+                .await;
+        }
+        let uid = self.guard.check(connection, &header, Action::Tune).await?;
+        let undo = self.engine.with(move |e| e.undo(id, source, uid)).await?;
+        let settings = SignalEmitter::new(connection, emitter.path().to_owned())?;
+        SettingsApi::changed(&settings, entry.after.key()).await?;
+        Ok(undo)
+    }
+}
+
+// ----------------------------------------------------------------- updates
+
+pub struct UpdatesApi {
+    updater: Updater,
+    guard: Guard,
+}
+
+impl UpdatesApi {
+    pub fn new(updater: Updater, guard: Guard) -> Self {
+        Self { updater, guard }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.Updates")]
+impl UpdatesApi {
+    /// See `updater::Status`.
+    async fn status(&self) -> Result<String, ApiError> {
+        to_json(&self.updater.status().await)
+    }
+
+    /// Asks GitHub for a newer release.
+    async fn check(&self) -> Result<String, ApiError> {
+        self.updater.check().await?;
+        to_json(&self.updater.status().await)
+    }
+
+    /// Downloads, verifies and installs the offered release. Returns the
+    /// journal entry once the installation has started.
+    async fn install(
+        &self,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<i64, ApiError> {
+        let uid = self
+            .guard
+            .check(connection, &header, Action::Update)
+            .await?;
+        self.updater
+            .install_offered(Source::parse(&source), uid)
+            .await
+    }
+
+    #[zbus(signal)]
+    pub async fn status_changed(emitter: &SignalEmitter<'_>, status: &str) -> zbus::Result<()>;
+}

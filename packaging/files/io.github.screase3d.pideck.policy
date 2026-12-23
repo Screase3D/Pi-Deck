@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Pi-Deck</vendor>
+  <vendor_url>https://github.com/Screase3D/Pi-Deck</vendor_url>
+
+  <action id="io.github.screase3d.pideck.tune">
+    <description>Change profile, fan and other settings of Pi-Deck</description>
+    <description xml:lang="de">Profil, Lüfter und andere Einstellungen von Pi-Deck ändern</description>
+    <message>Authentication is required to change the settings of Pi-Deck</message>
+    <message xml:lang="de">Zum Ändern der Einstellungen von Pi-Deck ist eine Anmeldung nötig</message>
+    <defaults>
+      <allow_any>auth_admin_keep</allow_any>
+      <allow_inactive>auth_admin_keep</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.screase3d.pideck.update">
+    <description>Install another version of Pi-Deck</description>
+    <description xml:lang="de">Eine andere Version von Pi-Deck installieren</description>
+    <message>Authentication is required to install another version of Pi-Deck</message>
+    <message xml:lang="de">Zum Installieren einer anderen Version von Pi-Deck ist eine Anmeldung nötig</message>
+    <defaults>
+      <allow_any>auth_admin_keep</allow_any>
+      <allow_inactive>auth_admin_keep</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

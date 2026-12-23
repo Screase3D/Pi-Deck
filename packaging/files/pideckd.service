@@ -1,0 +1,42 @@
+[Unit]
+Description=Pi-Deck system daemon
+Documentation=https://github.com/Screase3D/Pi-Deck
+After=dbus.socket polkit.service
+Wants=dbus.socket
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/pideckd
+# Runs after a crash as well, so the fan never stays at its last speed.
+ExecStopPost=/usr/bin/pideckd --release-fan
+Restart=always
+RestartSec=2
+WatchdogSec=30
+
+StateDirectory=pideck
+CacheDirectory=pideck
+UMask=0077
+
+# The daemon needs root for sysfs and the firmware mailbox, but nothing else.
+# Packages are installed in a unit of their own, see pideck-update.
+DevicePolicy=closed
+DeviceAllow=/dev/vcio rw
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

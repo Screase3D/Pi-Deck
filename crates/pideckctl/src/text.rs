@@ -1,0 +1,84 @@
+//! Wording in German and English.
+
+use std::sync::OnceLock;
+
+use pideck_core::update::Channel;
+use pideck_core::{FanSetting, Profile, Setting, now_ms};
+
+fn german() -> bool {
+    static GERMAN: OnceLock<bool> = OnceLock::new();
+    *GERMAN.get_or_init(|| {
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .filter_map(|name| std::env::var(name).ok())
+            .find(|value| !value.is_empty())
+            .is_some_and(|value| value.starts_with("de"))
+    })
+}
+
+pub fn say(de: &'static str, en: &'static str) -> &'static str {
+    if german() { de } else { en }
+}
+
+pub fn decimal(value: f32, digits: usize) -> String {
+    let text = format!("{value:.digits$}");
+    if german() {
+        text.replace('.', ",")
+    } else {
+        text
+    }
+}
+
+pub fn profile(profile: Profile) -> &'static str {
+    match profile {
+        Profile::Quiet => say("Leise", "Quiet"),
+        Profile::Balanced => "Balance",
+        Profile::Turbo => "Turbo",
+    }
+}
+
+pub fn fan(setting: &FanSetting) -> &'static str {
+    match setting {
+        FanSetting::FollowProfile => say("Kurve folgt dem Profil", "Curve follows the profile"),
+        FanSetting::Custom { .. } => say("Eigene Kurve", "Custom curve"),
+        FanSetting::Firmware => say(
+            "Der Kernel regelt den Lüfter",
+            "The kernel controls the fan",
+        ),
+    }
+}
+
+pub fn describe(setting: &Setting) -> String {
+    match setting {
+        Setting::Profile(p) => format!("{} {}", say("Profil", "Profile"), profile(*p)),
+        Setting::Fan(f) => format!("{}: {}", say("Lüfter", "Fan"), fan(f)),
+        Setting::BaseWatts(w) => format!(
+            "{} {} W",
+            say("Schätzung Display und USB", "Estimate for display and USB"),
+            decimal(*w, 1)
+        ),
+        Setting::UpdateChannel(Channel::Stable) => {
+            say("Updates: fertige Versionen", "Updates: finished versions").into()
+        }
+        Setting::UpdateChannel(Channel::Beta) => {
+            say("Updates: auch Vorabversionen", "Updates: also previews").into()
+        }
+        Setting::Version(v) => format!("Pi-Deck {v}"),
+    }
+}
+
+/// Rough age of a point in time.
+pub fn age(time: u64) -> String {
+    let seconds = now_ms().saturating_sub(time) / 1000;
+    let (count, de, en) = match seconds {
+        0..60 => return say("gerade eben", "just now").into(),
+        60..3600 => (seconds / 60, "Min.", "min"),
+        3600..86400 => (seconds / 3600, "Std.", "h"),
+        _ => (seconds / 86400, "Tg.", "d"),
+    };
+    if german() {
+        format!("vor {count} {de}")
+    } else {
+        format!("{count} {en} ago")
+    }
+}
