@@ -1,0 +1,50 @@
+// Finds and reads the programs installed on the system. No user interface
+// here, so that it can run in the background and be tested on its own.
+#pragma once
+
+#include <QList>
+#include <QString>
+#include <QStringList>
+#include <optional>
+
+struct Program
+{
+    /// Name of the desktop file without its ending.
+    QString id;
+    QString name;
+    QString comment;
+    /// Path of the picture, empty if none was found.
+    QString icon;
+    QStringList command;
+    QString directory;
+    bool terminal = false;
+    bool game = false;
+};
+
+namespace launcher {
+
+struct Place
+{
+    /// Directories with `applications` and `icons`, most important first.
+    QStringList dataDirs;
+    /// Such as `de_DE`.
+    QString language;
+    /// Names of the running desktop, some programs only fit to one.
+    QStringList desktops;
+};
+
+/// Reads one desktop file. Nothing if it is hidden, broken or its program is
+/// not installed.
+std::optional<Program> read(const QString &file, const Place &place);
+
+/// Splits an `Exec` line the way the desktop entry specification asks for.
+/// Field codes for files are dropped. Empty if the line is broken.
+QStringList splitExec(const QString &exec, const QString &name, const QString &file);
+
+/// Path of an icon by its name.
+QString findIcon(const QString &name, const QStringList &dataDirs);
+
+/// All programs, those that matter most on a handheld first.
+QList<Program> scan(const Place &place);
+
+} // namespace launcher

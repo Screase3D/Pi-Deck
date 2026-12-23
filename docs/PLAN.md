@@ -28,6 +28,8 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 ## Meilenstein 2: Oberfläche
 
 - [ ] Theme aus `tokens.json`, Navigation mit Finger, Tastatur und Controller
+- [ ] Installierte Programme starten
+- [ ] Schnellmenü mit Profil, Kühlung, Desktop, Neustart und Ausschalten
 - [ ] Start, Monitor, Strom, Lüfter, Verlauf, Updates, Ersteinrichtung mit echten Werten
 - [ ] Eigene Sitzung neben KDE und Fenstermodus
 - [ ] Deutsch und Englisch

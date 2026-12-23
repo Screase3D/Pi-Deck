@@ -10,11 +10,15 @@ Entwurf der Oberfläche für 7 Zoll, 1024 × 600. Mischung aus dem Aufbau von St
 
 - **Zahlen und Spiele sind Beispiele.** Texte, Aufbau und Bedienung gelten.
 - Motiv sind die beiden Striche aus dem Logo. Sie tauchen in jeder Anzeige auf, die einen Füllstand zeigt (um 20° geneigte Balken).
-- Touch-Flächen mindestens 48 px hoch. Alles muss auch nur mit Tastatur bedienbar sein, der Fokus ist immer sichtbar.
+- Touch-Flächen mindestens 48 px hoch. Alles muss auch nur mit Tastatur bedienbar sein. Der Fokus ist sichtbar, sobald eine Taste gedrückt wurde, und verschwindet beim Tippen auf den Bildschirm.
 - Die Fußzeile zeigt die Tasten, die auf dem Bildschirm wirklich funktionieren.
 - Farbe trägt nie allein eine Bedeutung, es steht immer Text oder Form dabei.
 - Kein Logo und keine Bildelemente von Valve, Raspberry Pi oder Anthropic verwenden.
 - JetBrains Mono und Inter stehen unter der OFL. Schriftdateien samt Lizenztext mitliefern.
+
+## Stand der Umsetzung
+
+Die Oberfläche zeigt nur Reiter, hinter denen schon etwas funktioniert: Start, Tuning (Lüfter, Strom), Programme und System (Monitor, Verlauf, Updates). Bis es die Spielebibliothek gibt, zeigt der Start die installierten Programme. Updates haben im Unterschied zum Entwurf eine eigene Seite.
 
 ## Bereiche
 

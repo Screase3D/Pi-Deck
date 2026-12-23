@@ -1,0 +1,267 @@
+#include "daemon.h"
+
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QDBusPendingCallWatcher>
+#include <QDBusServiceWatcher>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QQmlEngine>
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+const auto service = u"io.github.screase3d.PiDeck1"_s;
+const auto objectPath = u"/io/github/screase3d/PiDeck1"_s;
+// Reading is quick, but the first call may have to start the daemon.
+constexpr int readTimeout = 10'000;
+// The user may have to type a password.
+constexpr int changeTimeout = 120'000;
+// A package is downloaded before the call returns.
+constexpr int installTimeout = 30 * 60'000;
+constexpr int journalEntries = 100;
+
+bool sessionBus = false;
+
+QJsonDocument parse(const QVariantList &answer)
+{
+    return QJsonDocument::fromJson(answer.value(0).toString().toUtf8());
+}
+
+} // namespace
+
+void Daemon::useSessionBus()
+{
+    sessionBus = true;
+}
+
+Daemon *Daemon::instance()
+{
+    static auto *daemon = new Daemon(sessionBus ? QDBusConnection::sessionBus() : QDBusConnection::systemBus());
+    return daemon;
+}
+
+Daemon *Daemon::create(QQmlEngine *, QJSEngine *)
+{
+    QJSEngine::setObjectOwnership(instance(), QJSEngine::CppOwnership);
+    return instance();
+}
+
+Daemon::Daemon(const QDBusConnection &bus)
+    : m_bus(bus)
+{
+    auto *watcher = new QDBusServiceWatcher(service, m_bus, QDBusServiceWatcher::WatchForOwnerChange, this);
+    connect(watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this] { setConnected(false); });
+    connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &Daemon::loadAll);
+
+    m_bus.connect(service, objectPath, service + u".Settings"_s, u"Changed"_s, this, SLOT(onSettingChanged(QString)));
+    m_bus.connect(service, objectPath, service + u".Updates"_s, u"StatusChanged"_s, this,
+                  SLOT(onUpdateStatus(QString)));
+
+    m_timer.setInterval(1000);
+    connect(&m_timer, &QTimer::timeout, this, &Daemon::poll);
+    m_timer.start();
+    loadAll();
+}
+
+void Daemon::setHistoryPoints(int points)
+{
+    if (points == m_historyPoints) {
+        return;
+    }
+    m_historyPoints = points;
+    Q_EMIT historyPointsChanged();
+    loadHistory();
+}
+
+void Daemon::setPaused(bool paused)
+{
+    if (paused == m_paused) {
+        return;
+    }
+    m_paused = paused;
+    Q_EMIT pausedChanged();
+    if (paused) {
+        m_timer.stop();
+    } else {
+        m_timer.start();
+        poll();
+    }
+}
+
+void Daemon::call(const char *interface, const char *method, const QVariantList &arguments, int timeoutMs,
+                  Handler handler, ErrorHandler onError)
+{
+    auto message = QDBusMessage::createMethodCall(service, objectPath, service + u'.' + QLatin1StringView(interface),
+                                                  QLatin1StringView(method));
+    message.setArguments(arguments);
+    message.setInteractiveAuthorizationAllowed(true);
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, timeoutMs), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, watcher, handler = std::move(handler), onError = std::move(onError)] {
+                watcher->deleteLater();
+                const auto reply = watcher->reply();
+                if (reply.type() != QDBusMessage::ErrorMessage) {
+                    setConnected(true);
+                    handler(reply.arguments());
+                    return;
+                }
+                const QDBusError error(reply);
+                // Errors of the daemon itself carry its own prefix.
+                if (!error.name().startsWith(service)) {
+                    setConnected(false);
+                }
+                if (onError) {
+                    onError(error);
+                }
+            });
+}
+
+void Daemon::act(const QString &action, const char *interface, const char *method, const QVariantList &arguments,
+                 int timeoutMs)
+{
+    call(
+        interface, method, arguments, timeoutMs,
+        [this, action](const QVariantList &answer) {
+            loadJournal();
+            Q_EMIT done(action, answer.value(0).toLongLong());
+        },
+        [this, action](const QDBusError &error) {
+            loadJournal();
+            Q_EMIT failed(action, error.name().section(u'.', -1), error.message());
+        });
+}
+
+void Daemon::change(const QString &key, const QVariant &value)
+{
+    QVariant plain = value;
+    if (plain.metaType() == QMetaType::fromType<QJSValue>()) {
+        plain = plain.value<QJSValue>().toVariant();
+    }
+    const QJsonObject setting{{u"key"_s, key}, {u"value"_s, QJsonValue::fromVariant(plain)}};
+    const auto text = QString::fromUtf8(QJsonDocument(setting).toJson(QJsonDocument::Compact));
+    act(u"change"_s, "Settings", "Set", {text, u"ui"_s}, changeTimeout);
+}
+
+void Daemon::undo(qint64 entry)
+{
+    // Taking back an update downloads the previous version.
+    act(u"undo"_s, "Journal", "Undo", {entry, u"ui"_s}, installTimeout);
+}
+
+void Daemon::checkForUpdate()
+{
+    act(u"check"_s, "Updates", "Check", {}, changeTimeout);
+}
+
+void Daemon::installUpdate()
+{
+    act(u"install"_s, "Updates", "Install", {u"ui"_s}, installTimeout);
+}
+
+void Daemon::retry()
+{
+    loadAll();
+}
+
+void Daemon::setConnected(bool connected)
+{
+    if (connected == m_connected && m_asked) {
+        return;
+    }
+    const bool back = connected && !m_connected && m_asked;
+    m_connected = connected;
+    m_asked = true;
+    Q_EMIT connectedChanged();
+    if (!connected) {
+        // Old readings must not look like current ones.
+        m_snapshot.clear();
+        m_history.clear();
+        Q_EMIT snapshotChanged();
+        Q_EMIT historyChanged();
+    }
+    if (back) {
+        loadAll();
+    }
+}
+
+void Daemon::poll()
+{
+    // A slow answer must not lead to a queue of calls.
+    if (m_waiting) {
+        return;
+    }
+    m_waiting = true;
+    call(
+        "Sensors", "Snapshot", {}, readTimeout,
+        [this](const QVariantList &answer) {
+            m_waiting = false;
+            m_snapshot = parse(answer).object().toVariantMap();
+            Q_EMIT snapshotChanged();
+        },
+        [this](const QDBusError &) { m_waiting = false; });
+    loadHistory();
+}
+
+void Daemon::loadHistory()
+{
+    if (m_historyPoints <= 0) {
+        return;
+    }
+    call("Sensors", "History", {QVariant::fromValue(quint32(m_historyPoints))}, readTimeout,
+         [this](const QVariantList &answer) {
+             m_history = parse(answer).array().toVariantList();
+             Q_EMIT historyChanged();
+         });
+}
+
+void Daemon::loadAll()
+{
+    poll();
+    call("Sensors", "Machine", {}, readTimeout, [this](const QVariantList &answer) {
+        m_machine = parse(answer).object().toVariantMap();
+        Q_EMIT machineChanged();
+    });
+    loadSettings();
+    loadJournal();
+    loadUpdate();
+}
+
+void Daemon::loadSettings()
+{
+    call("Settings", "Get", {}, readTimeout, [this](const QVariantList &answer) {
+        m_settings = parse(answer).object().toVariantMap();
+        Q_EMIT settingsChanged();
+    });
+}
+
+void Daemon::loadJournal()
+{
+    call("Journal", "List", {QVariant::fromValue(quint32(journalEntries))}, readTimeout,
+         [this](const QVariantList &answer) {
+             m_journal = parse(answer).array().toVariantList();
+             Q_EMIT journalChanged();
+         });
+}
+
+void Daemon::loadUpdate()
+{
+    call("Updates", "Status", {}, readTimeout,
+         [this](const QVariantList &answer) { onUpdateStatus(answer.value(0).toString()); });
+}
+
+void Daemon::onSettingChanged(const QString &)
+{
+    loadSettings();
+    loadJournal();
+    poll();
+}
+
+void Daemon::onUpdateStatus(const QString &status)
+{
+    m_update = QJsonDocument::fromJson(status.toUtf8()).object().toVariantMap();
+    Q_EMIT updateChanged();
+}

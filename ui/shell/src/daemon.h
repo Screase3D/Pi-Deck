@@ -1,0 +1,113 @@
+// Connection to pideckd. Every call is asynchronous, the interface never waits.
+#pragma once
+
+#include <QDBusConnection>
+#include <QDBusError>
+#include <QObject>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+#include <QtQml/qqmlregistration.h>
+#include <functional>
+
+class QJSEngine;
+class QQmlEngine;
+
+class Daemon : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+
+    Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
+    /// False until the first answer or failure, so that nothing flashes at start.
+    Q_PROPERTY(bool asked READ asked NOTIFY connectedChanged)
+    Q_PROPERTY(QVariantMap snapshot READ snapshot NOTIFY snapshotChanged)
+    Q_PROPERTY(QVariantMap machine READ machine NOTIFY machineChanged)
+    Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
+    Q_PROPERTY(QVariantMap update READ update NOTIFY updateChanged)
+    Q_PROPERTY(QVariantList journal READ journal NOTIFY journalChanged)
+    Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
+    /// Points wanted in `history`. Zero saves the call.
+    Q_PROPERTY(int historyPoints READ historyPoints WRITE setHistoryPoints NOTIFY historyPointsChanged)
+    /// No polling while another program is in front.
+    Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
+
+public:
+    /// Has to be set before the first use.
+    static void useSessionBus();
+    static Daemon *instance();
+    static Daemon *create(QQmlEngine *, QJSEngine *);
+
+    bool connected() const { return m_connected; }
+    bool asked() const { return m_asked; }
+    QVariantMap snapshot() const { return m_snapshot; }
+    QVariantMap machine() const { return m_machine; }
+    QVariantMap settings() const { return m_settings; }
+    QVariantMap update() const { return m_update; }
+    QVariantList journal() const { return m_journal; }
+    QVariantList history() const { return m_history; }
+    int historyPoints() const { return m_historyPoints; }
+    bool paused() const { return m_paused; }
+    void setHistoryPoints(int points);
+    void setPaused(bool paused);
+
+    /// Changes one setting, see `pideck_core::Setting`.
+    Q_INVOKABLE void change(const QString &key, const QVariant &value);
+    Q_INVOKABLE void undo(qint64 entry);
+    Q_INVOKABLE void checkForUpdate();
+    Q_INVOKABLE void installUpdate();
+    Q_INVOKABLE void retry();
+
+Q_SIGNALS:
+    void connectedChanged();
+    void snapshotChanged();
+    void machineChanged();
+    void settingsChanged();
+    void updateChanged();
+    void journalChanged();
+    void historyChanged();
+    void historyPointsChanged();
+    void pausedChanged();
+    /// `action` is `change`, `undo`, `check` or `install`. `entry` is 0 if
+    /// nothing had to change.
+    void done(const QString &action, qint64 entry);
+    /// `kind` is the last part of the D-Bus error name.
+    void failed(const QString &action, const QString &kind, const QString &message);
+
+private:
+    explicit Daemon(const QDBusConnection &bus);
+
+    using Handler = std::function<void(const QVariantList &)>;
+    using ErrorHandler = std::function<void(const QDBusError &)>;
+    void call(const char *interface, const char *method, const QVariantList &arguments, int timeoutMs,
+              Handler handler, ErrorHandler onError = {});
+    void act(const QString &action, const char *interface, const char *method, const QVariantList &arguments,
+             int timeoutMs);
+    void setConnected(bool connected);
+    void poll();
+    void loadHistory();
+    void loadAll();
+    void loadSettings();
+    void loadJournal();
+    void loadUpdate();
+
+private Q_SLOTS:
+    void onSettingChanged(const QString &key);
+    void onUpdateStatus(const QString &status);
+
+private:
+    QDBusConnection m_bus;
+    QTimer m_timer;
+    bool m_connected = false;
+    bool m_asked = false;
+    bool m_waiting = false;
+    bool m_paused = false;
+    int m_historyPoints = 0;
+    QVariantMap m_snapshot;
+    QVariantMap m_machine;
+    QVariantMap m_settings;
+    QVariantMap m_update;
+    QVariantList m_journal;
+    QVariantList m_history;
+};

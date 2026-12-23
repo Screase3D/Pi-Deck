@@ -76,6 +76,19 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 
 `vcgencmd pmic_read_adc` liefert die Eingangsspannung und die Werte der einzelnen Schienen, `get_throttled` die Ereignisse. Display, USB und Wandlerverluste misst der Pi nicht. Dieser Anteil wird über einen einstellbaren Grundwert geschätzt und in der Oberfläche so benannt. Das PD-Modul meldet keinen Akkustand, die Restlaufzeit ergibt sich aus Kapazität und Verbrauch.
 
+## Oberfläche
+
+`pideck-shell` ist ein normales Programm ohne besondere Rechte. Alles am System läuft über `pideckd`.
+
+- Der C++-Teil unter `ui/shell/src` ist klein: Verbindung zum Dienst (`Daemon`), installierte Programme (`Programs`, `launcher`), Einstellungen der Oberfläche (`Prefs`), Abmelden und Ausschalten über logind (`Session`), Fokus mit den Pfeiltasten (`Navigator`) und zwei gezeichnete Elemente (`LineShape`, `Meter`). Alles Sichtbare ist QML.
+- `Theme.qml` enthält als einzige Datei Farben und Maße, `Fmt.qml` macht aus Werten Text.
+- Alle Aufrufe an den Dienst sind asynchron. Dateien liest und schreibt ein eigener Thread. Einzige Ausnahme sind die Einstellungen der Oberfläche, die einmal vor dem ersten Bild geladen werden.
+- Gezeichnet wird für 1024 × 600, größere Bildschirme vergrößern das Ganze.
+- Liegt ein anderes Programm davor, fragt die Oberfläche keine Messwerte ab.
+- Antwortet der Dienst nicht, verschwinden die Messwerte. Alte Zahlen sehen nie aus wie aktuelle.
+- Nach einem Update läuft das Fenster noch mit der alten Version und bietet den Neustart an.
+- `tests/interface.sh` öffnet jede Seite mit simuliertem Pi, speichert Bilder und schlägt bei jeder QML-Warnung fehl.
+
 ## Sitzung und Overlay
 
 Im Handheld-Modus startet eine eigene Wayland-Sitzung mit der Shell im Vollbild. KDE bleibt daneben installiert. Das Overlay liegt per Layer-Shell über dem Spiel und erzeugt über `uinput` ein virtuelles Gamepad. So gilt ein Touch-Layout für PPSSPP, RetroArch und Moonlight gleichermaßen.

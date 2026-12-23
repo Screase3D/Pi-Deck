@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Pi-Deck
+Comment=Tuning, power monitor and programs for the handheld
+Comment[de]=Tuning, Leistungsmonitor und Programme für den Handheld
+Exec=pideck-shell
+Icon=io.github.screase3d.PiDeck
+Terminal=false
+Categories=System;Settings;
+Keywords=fan;clock;power;temperature;Lüfter;Takt;Strom;Temperatur;
+StartupNotify=true
+SingleMainWindow=true
