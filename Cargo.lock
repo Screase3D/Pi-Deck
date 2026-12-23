@@ -742,8 +742,9 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "pideck-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
+ "regex-lite",
  "rusqlite",
  "rustix",
  "semver",
@@ -757,7 +758,7 @@ dependencies = [
 
 [[package]]
 name = "pideckctl"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -770,7 +771,7 @@ dependencies = [
 
 [[package]]
 name = "pideckd"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -852,6 +853,12 @@ dependencies = [
  "memchr",
  "regex-syntax",
 ]
+
+[[package]]
+name = "regex-lite"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
 
 [[package]]
 name = "regex-syntax"

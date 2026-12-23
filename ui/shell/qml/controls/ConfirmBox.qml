@@ -33,7 +33,7 @@ Item {
     property bool shown: false
 
     Rectangle { anchors.fill: parent; color: Theme.ground; opacity: 0.8 }
-    MouseArea { anchors.fill: parent; onClicked: box.close() }
+    MouseArea { anchors.fill: parent; enabled: box.shown; onClicked: box.close() }
 
     Panel {
         anchors.centerIn: parent
@@ -46,7 +46,7 @@ Item {
             x: 24; y: 24
             width: parent.width - 48
             spacing: 12
-            Heading { width: parent.width; text: box.title; font.pixelSize: 22 }
+            Heading { width: parent.width; text: box.title; font.pixelSize: 22; wrapMode: Text.Wrap; maximumLineCount: 3 }
             DeckText {
                 width: parent.width
                 text: box.text

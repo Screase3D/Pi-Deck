@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::assistant::Level;
 use crate::update::Channel;
 use crate::{Error, FanSetting, Profile, Result};
 
@@ -18,6 +19,9 @@ pub struct Config {
     pub update_channel: Channel,
     /// Look for updates once a day.
     pub update_check: bool,
+    /// What the assistant may do, and the user who said so.
+    pub assistant: Level,
+    pub assistant_user: Option<u32>,
     /// Degrees from which on the deck warns, 0 for never.
     pub warn_temp: u8,
 }
@@ -31,6 +35,8 @@ impl Default for Config {
             base_watts: 4.0,
             update_channel: Channel::Stable,
             update_check: true,
+            assistant: Level::default(),
+            assistant_user: None,
             warn_temp: 80,
         }
     }

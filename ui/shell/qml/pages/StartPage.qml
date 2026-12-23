@@ -188,7 +188,7 @@ Item {
                 color: Theme.errorText
                 font.weight: Font.DemiBold
                 wrapMode: Text.Wrap
-                TapHandler { onTapped: page.openRequested("power") }
+                Tap { onHit: page.openRequested("power") }
             }
             Item {
                 width: parent.width

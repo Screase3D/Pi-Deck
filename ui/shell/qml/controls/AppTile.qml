@@ -61,8 +61,8 @@ Rectangle {
         font.pixelSize: 15
         font.weight: Font.DemiBold
     }
-    TapHandler {
-        onTapped: {
+    Tap {
+        onHit: {
             tile.forceActiveFocus();
             tile.activated();
         }

@@ -125,6 +125,8 @@ QtObject {
         case "app": return qsTr("Program");
         case "update-check": return qsTr("Daily look for updates");
         case "warn-temp": return qsTr("Heat warning");
+        case "assistant": return qsTr("Assistant");
+        case "service": return qsTr("Service");
         case "version": return qsTr("Pi-Deck");
         }
         return key;
@@ -144,6 +146,8 @@ QtObject {
         case "update-check": return value ? qsTr("On") : qsTr("Off");
         case "warn-temp": return value ? temperature(value) : qsTr("Off");
         case "app": return value.installed ? qsTr("installed") : qsTr("not installed");
+        case "assistant": return level(value);
+        case "service": return (value.enabled ? qsTr("%1 starts by itself") : qsTr("%1 no longer starts by itself")).arg(unitName(value.unit));
         case "version": return value;
         }
         return JSON.stringify(value);
@@ -158,7 +162,6 @@ QtObject {
         return qsTr("system");
     }
 
-    // What a failed request means for the user.
     function alert(kind: string, temperature: var): string {
         const heat = temperature === undefined || temperature === null ? "" : ", " + root.temperature(temperature);
         switch (kind) {
@@ -171,6 +174,61 @@ QtObject {
 
     function appName(id: string): string {
         return Daemon.apps.find(a => a.id === id)?.name ?? id;
+    }
+
+    function unitName(unit: var): string { return String(unit).replace(/\.service$/, ""); }
+
+    // What the assistant asks for, or what helps against a trouble.
+    function request(request: var): string {
+        switch (request.do) {
+        case "set":
+            if (request.setting.key === "service")
+                return settingValue(request.setting);
+            return settingName(request.setting.key) + ": " + settingValue(request.setting);
+        case "try-boot": return qsTr("Trial start with %1").arg(boot(request.config));
+        case "install": return qsTr("Install %1").arg(appName(request.id));
+        case "remove": return qsTr("Remove %1").arg(appName(request.id));
+        case "undo": return qsTr("Take back change %1").arg(request.entry);
+        case "restart": return qsTr("Start %1 again").arg(unitName(request.unit));
+        case "stress-test": return qsTr("Stress test for %1 min").arg(Math.round(request.seconds / 60));
+        }
+        return JSON.stringify(request);
+    }
+
+    // Title and explanation of a trouble the health check has found.
+    function finding(finding: var): var {
+        const a = finding.args ?? {};
+        switch (finding.kind) {
+        case "under-voltage": return { title: a.now ? qsTr("The voltage is too low") : qsTr("The voltage was too low"),
+            detail: qsTr("Try a shorter cable or a stronger supply for the PD module.") };
+        case "usb-current": return { title: qsTr("A USB device draws too much current"), detail: qsTr("Unplug one after the other to find it.") };
+        case "heat": return { title: a.slowed ? qsTr("Too hot, the Pi slowed down") : qsTr("The deck gets hot"),
+            detail: qsTr("%1 in the last day.").arg(temperature(a.temp)) + " " + (a.cool ? qsTr("The fan already does what it can.") : qsTr("A cooler fan curve helps.")) };
+        case "no-fan": return { title: qsTr("No fan found"), detail: qsTr("Is it plugged into the fan connector of the Pi?") };
+        case "fan-stuck": return { title: qsTr("The fan does not turn"), detail: qsTr("It should run at %1.").arg(percent(a.percent)) };
+        case "disk-full": return { title: qsTr("The storage is nearly full"), detail: qsTr("%1 left.").arg(unit(a.free, 0, "GB")) };
+        case "ssd-errors": return { title: qsTr("The SSD reports errors"),
+            detail: a.gen3 ? qsTr("Often PCIe Gen 3 is too fast for the cable.") : qsTr("Check the flat cable and back up your data.") };
+        case "card-errors": return { title: qsTr("The SD card reports errors"), detail: qsTr("Back up your data soon.") };
+        case "ssd-hot": return { title: qsTr("The SSD gets hot"), detail: temperature(a.temp) };
+        case "ssd-slow": return { title: qsTr("The SSD could be faster"), detail: qsTr("PCIe Gen 3 doubles the speed, but is not guaranteed on the Pi 5.") };
+        case "unit-failed": return { title: qsTr("%1 has failed").arg(unitName(a.unit)), detail: a.description ?? "" };
+        case "memory-full": return { title: qsTr("The memory is nearly full"), detail: qsTr("Processes shows what needs the most.") };
+        case "out-of-memory": return { title: qsTr("The memory was full"), detail: qsTr("The system had to end %1.").arg(a.name) };
+        case "slow-start": return { title: qsTr("The start takes longer than needed"), detail: qsTr("%1 costs %2 s and is not needed.").arg(unitName(a.unit)).arg(a.seconds) };
+        case "time-unsynced": return { title: qsTr("The time is not set"), detail: qsTr("It comes from the internet. Is the deck online?") };
+        }
+        return { title: finding.text, detail: "" };
+    }
+
+    function level(name: var): string {
+        switch (name) {
+        case "off": return qsTr("Off");
+        case "read": return qsTr("Only look");
+        case "ask": return qsTr("Ask first");
+        case "auto": return qsTr("Fix small things");
+        }
+        return none;
     }
 
     function failure(kind: string, message: string): string {

@@ -24,6 +24,10 @@ for name in Alpha Beta Gamma Delta; do
 done
 export XDG_DATA_HOME=$programs XDG_DATA_DIRS=$programs
 
+# A stand-in for Claude Code, it uses the tools of `pideckctl mcp`.
+PATH=$(realpath "$(dirname "$0")")/bin:$daemon_dir:$PATH
+export PATH
+
 "$daemon_dir/pideckd" --simulate --state-dir "$state" --cache-dir "$state/cache" &
 daemon=$!
 trap 'kill "$daemon"' EXIT

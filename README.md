@@ -20,7 +20,7 @@ Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Han
 - **Spiele:** Bibliothek, Emulatoren, PC-Streaming, Schnellmenü, eigene Touch-Layouts
 - **Werkzeuge:** Datei-Explorer mit NAS, Terminal, Empfang vom Handy
 - **System:** Monitor, Sicherung, Updates, andere Desktops installieren
-- **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe
+- **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe, auch [vom Handy aus](docs/KI.md)
 - **Entdecken:** Emulatoren, Browser, Werkzeuge und andere Desktops mit einem Fingertipp
 - **Verlauf:** jede Änderung am System lässt sich zurücknehmen
 

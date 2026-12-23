@@ -17,7 +17,8 @@ Window {
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
-        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] }
+        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] },
+        { id: "assistant", label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] }
     ]
     // Installing goes on while the user is on other pages.
     readonly property string jobNote: {
@@ -29,6 +30,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
+        check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     property string route: pages[Prefs.startPage] ? Prefs.startPage : "start"
@@ -100,6 +102,11 @@ Window {
         target: Theme
         property: "motion"
         value: Prefs.motion
+    }
+    Binding {
+        target: Navigator
+        property: "scope"
+        value: stage.scope
     }
     Binding {
         target: Navigator
@@ -187,7 +194,10 @@ Window {
         PageHost {
             id: host
             objectName: "host"
-            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: footer.top }
+            // Notices at the bottom make the page shorter, nothing hides below.
+            readonly property real covered: footer.y - Math.min(trial.wanted ? trial.y : footer.y, proposal.wanted ? proposal.y : footer.y, lost.visible ? lost.y : footer.y)
+            clip: covered > 0
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: footer.top; bottomMargin: covered }
             headerHeight: header.height
             sources: window.pages
             order: window.areas.reduce((ids, a) => ids.concat(a.pages.map(p => p.id)), [])
@@ -240,13 +250,21 @@ Window {
         }
 
         TrialBanner {
+            id: trial
             anchors { left: parent.left; right: parent.right; bottom: footer.top }
             shown: window.route !== "clock" && !setup.active && Daemon.connected
             onOpenRequested: window.open("clock")
         }
 
+        ProposalBanner {
+            id: proposal
+            anchors { left: parent.left; right: parent.right; bottom: trial.wanted ? trial.top : footer.top }
+            shown: !setup.active && Daemon.connected
+        }
+
         // The service is gone. Old readings must not look like current ones.
         Rectangle {
+            id: lost
             visible: Daemon.asked && !Daemon.connected && !setup.active
             anchors { left: parent.left; right: parent.right; bottom: footer.top }
             height: 64
@@ -358,7 +376,9 @@ Window {
     Connections {
         target: Daemon
         function onDone(action: string, entry: real): void {
-            if (action === "undo" && entry > 0)
+            if (action === "remedy")
+                toast.show(qsTr("Done"), false);
+            else if (action === "undo" && entry > 0)
                 toast.show(qsTr("Taken back"), false);
             else if (action === "keep")
                 toast.show(qsTr("Kept for every start from now on"), false);
@@ -377,10 +397,15 @@ Window {
             else if (Prefs.warnOutside)
                 Session.notify("Pi-Deck", text);
         }
+        function onProposed(proposal: var): void {
+            if (!window.active && !Session.simulated)
+                Session.notify(qsTr("The assistant has a suggestion"), Fmt.request(proposal.request));
+        }
         function onAppFinished(id: string, installed: bool, fault: string): void {
             const name = Fmt.appName(id);
             toast.show(fault ? name + ": " + fault : installed ? qsTr("%1 is installed").arg(name) : qsTr("%1 is removed").arg(name), fault !== "");
             Programs.refresh();
+            Chat.refresh();
         }
     }
     // A page that was empty gets something to choose.
@@ -393,6 +418,10 @@ Window {
         function onListChanged(): void { Qt.callLater(window.settleFocus); }
         function onStarted(name: string): void { toast.show(qsTr("%1 is starting …").arg(name), false); }
         function onFailed(name: string): void { toast.show(qsTr("%1 could not be started").arg(name), true); }
+    }
+    Connections {
+        target: Chat
+        function onFailed(message: string): void { toast.show(message, true); }
     }
     Connections {
         target: Session

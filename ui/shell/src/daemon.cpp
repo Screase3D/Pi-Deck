@@ -66,6 +66,8 @@ Daemon::Daemon(const QDBusConnection &bus)
 
     m_bus.connect(service, objectPath, service + u".Sensors"_s, u"Alert"_s, this, SLOT(onAlert(QString)));
 
+    m_bus.connect(service, objectPath, service + u".Assistant"_s, u"Changed"_s, this, SLOT(onAssistantChanged()));
+
     m_timer.setInterval(1000);
     connect(&m_timer, &QTimer::timeout, this, &Daemon::poll);
     m_timer.start();
@@ -323,6 +325,7 @@ void Daemon::loadAll()
     loadBoot();
     loadApps();
     loadAlerts();
+    loadAssistant();
 }
 
 void Daemon::loadSettings()
@@ -352,7 +355,63 @@ void Daemon::onSettingChanged(const QString &)
 {
     loadSettings();
     loadJournal();
+    loadBoot();
     poll();
+}
+
+void Daemon::loadAssistant()
+{
+    call("Assistant", "Status", {}, readTimeout, [this](const QVariantList &answer) {
+        m_assistant = parse(answer).object().toVariantMap();
+        Q_EMIT assistantChanged();
+        const auto proposals = m_assistant.value(u"proposals"_s).toList();
+        // The daemon counts from the beginning after a restart.
+        if (proposals.isEmpty()) {
+            m_lastProposal = 0;
+        }
+        for (const auto &one : proposals) {
+            const auto proposal = one.toMap();
+            const int id = proposal.value(u"id"_s).toInt();
+            if (id > m_lastProposal && proposal.value(u"state"_s) == u"waiting"_s) {
+                Q_EMIT proposed(proposal);
+            }
+            m_lastProposal = std::max(m_lastProposal, id);
+        }
+    });
+}
+
+void Daemon::onAssistantChanged()
+{
+    loadAssistant();
+}
+
+void Daemon::checkHealth()
+{
+    if (m_checking) {
+        return;
+    }
+    m_checking = true;
+    Q_EMIT checkingChanged();
+    const auto over = [this] {
+        m_checking = false;
+        Q_EMIT checkingChanged();
+    };
+    call(
+        "Assistant", "Check", {}, changeTimeout, [over](const QVariantList &) { over(); },
+        [this, over](const QDBusError &error) {
+            over();
+            Q_EMIT failed(u"check-health"_s, error.name().section(u'.', -1), error.message());
+        });
+}
+
+void Daemon::decide(int proposal, bool accept)
+{
+    act(accept ? u"decide"_s : u"refuse"_s, "Assistant", "Decide", {uint(proposal), accept}, changeTimeout);
+}
+
+void Daemon::carryOut(const QVariant &request)
+{
+    act(u"remedy"_s, "Assistant", "CarryOut", {json(request), u"ui"_s}, changeTimeout);
 }
 
 void Daemon::loadAlerts()

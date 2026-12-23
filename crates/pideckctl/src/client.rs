@@ -2,14 +2,16 @@
 
 use anyhow::{Context, Result, anyhow};
 use pideck_core::alert::Alert;
+use pideck_core::assistant::{Level, Proposal, Request};
 use pideck_core::boot::BootConfig;
 use pideck_core::journal::Entry;
+use pideck_core::snapshot::Machine;
 use pideck_core::trial::BootStatus;
 use pideck_core::tuner::Limits;
 use pideck_core::update::Candidate;
 use pideck_core::{BUS_NAME, OBJECT_PATH, Setting, Snapshot};
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use zbus::blocking::Connection;
 use zbus::zvariant::DynamicType;
 
@@ -27,6 +29,28 @@ pub struct UpdateStatus {
 #[derive(Deserialize)]
 pub struct Fault {
     pub message: String,
+}
+
+/// See `AssistantApi::status` of the daemon.
+#[derive(Deserialize)]
+pub struct AssistantStatus {
+    pub level: Level,
+    pub proposals: Vec<Proposal>,
+}
+
+/// See `hands::Report` of the daemon.
+#[derive(Deserialize, Serialize)]
+pub struct Report {
+    pub startup_s: Option<f32>,
+    pub findings: Vec<Finding>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct Finding {
+    pub kind: String,
+    pub severity: String,
+    pub text: String,
+    pub remedy: Option<Request>,
 }
 
 /// See `packages::Listed` of the daemon.
@@ -164,6 +188,32 @@ impl Client {
         self.call("Apps", method, &(id, "cli"))
     }
 
+    pub fn machine(&self) -> Result<Machine> {
+        self.json("Sensors", "Machine", &())
+    }
+
+    pub fn assistant(&self) -> Result<AssistantStatus> {
+        self.json("Assistant", "Status", &())
+    }
+
+    pub fn check(&self) -> Result<Report> {
+        self.json("Assistant", "Check", &())
+    }
+
+    pub fn propose(&self, request: &Request, reason: &str) -> Result<Proposal> {
+        let request = serde_json::to_string(request)?;
+        self.json("Assistant", "Propose", &(request.as_str(), reason))
+    }
+
+    pub fn decide(&self, id: u32, accept: bool) -> Result<Proposal> {
+        self.json("Assistant", "Decide", &(id, accept))
+    }
+
+    pub fn carry_out(&self, request: &Request) -> Result<i64> {
+        let request = serde_json::to_string(request)?;
+        self.call("Assistant", "CarryOut", &(request.as_str(), "cli"))
+    }
+
     pub fn update_status(&self) -> Result<UpdateStatus> {
         self.json("Updates", "Status", &())
     }
@@ -191,7 +241,7 @@ fn explain(error: zbus::Error) -> anyhow::Error {
             )
         );
     }
-    if name.ends_with(".NotAuthorized") {
+    if name.ends_with(".NotAuthorized") && message.starts_with("not allowed:") {
         return anyhow!(
             "{}",
             say(

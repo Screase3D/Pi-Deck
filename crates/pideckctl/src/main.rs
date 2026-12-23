@@ -1,7 +1,10 @@
 //! Command line for everything the Pi-Deck daemon can do.
 
+mod assistant;
 mod client;
 mod doctor;
+mod mcp;
+mod probe;
 mod text;
 
 use std::io::Write;
@@ -9,6 +12,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
+use pideck_core::assistant::Level;
 use pideck_core::boot::BootConfig;
 use pideck_core::journal::Status;
 use pideck_core::snapshot::Snapshot;
@@ -60,6 +64,19 @@ enum Command {
         #[command(subcommand)]
         action: Option<ClockAction>,
     },
+    /// Look for the usual troubles
+    Check {
+        /// Carry out what the entry with this number suggests
+        #[arg(long, value_name = "NUMBER")]
+        fix: Option<usize>,
+    },
+    /// The assistant: its level, its suggestions, its connection
+    Ai {
+        #[command(subcommand)]
+        action: Option<AiAction>,
+    },
+    /// Offer the tools of the deck to an assistant, on standard input and output
+    Mcp,
     /// Show past warnings or set the temperature for new ones
     Warn {
         /// 60 to 85 °C, or `off`
@@ -171,6 +188,34 @@ enum ClockAction {
 }
 
 #[derive(Subcommand)]
+enum AiAction {
+    /// Show the level and the suggestions
+    Show,
+    /// Choose what the assistant may do
+    Level { level: LevelName },
+    /// Allow a suggestion
+    Allow { id: u32 },
+    /// Refuse a suggestion
+    Refuse { id: u32 },
+    /// Tell Claude Code about the tools of the deck
+    Connect,
+    /// Start Claude Code here and steer it from the phone or a browser
+    Remote,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum LevelName {
+    /// No access
+    Off,
+    /// Looks and explains
+    Read,
+    /// Suggests changes, you decide
+    Ask,
+    /// Carries out what can be taken back
+    Auto,
+}
+
+#[derive(Subcommand)]
 enum AppAction {
     /// Show the catalogue
     List,
@@ -226,6 +271,16 @@ fn run(args: Args) -> Result<()> {
         doctor::run();
         return Ok(());
     }
+    // Need no daemon.
+    match args.command {
+        Command::Ai {
+            action: Some(AiAction::Connect),
+        } => return assistant::connect(),
+        Command::Ai {
+            action: Some(AiAction::Remote),
+        } => return assistant::remote(),
+        _ => {}
+    }
     let client = Client::connect(args.simulate)?;
     match args.command {
         Command::Status { json: true, .. } => println!("{}", client.snapshot_json()?),
@@ -243,6 +298,23 @@ fn run(args: Args) -> Result<()> {
         }
         Command::Fan { action } => fan(&client, action)?,
         Command::Warn { limit } => warn(&client, limit)?,
+        Command::Check { fix } => check(&client, fix)?,
+        Command::Mcp => mcp::serve(&client, args.simulate)?,
+        Command::Ai { action } => match action {
+            None | Some(AiAction::Show) => assistant::show(&client)?,
+            Some(AiAction::Level { level }) => {
+                let level = match level {
+                    LevelName::Off => Level::Off,
+                    LevelName::Read => Level::Read,
+                    LevelName::Ask => Level::Ask,
+                    LevelName::Auto => Level::Auto,
+                };
+                assistant::set_level(&client, level)?;
+            }
+            Some(AiAction::Allow { id }) => assistant::decide(&client, id, true)?,
+            Some(AiAction::Refuse { id }) => assistant::decide(&client, id, false)?,
+            Some(AiAction::Connect | AiAction::Remote) => {}
+        },
         Command::App { action } => app(&client, action)?,
         Command::Clock { action } => clock(&client, action)?,
         Command::BaseWatts { watts } => change(&client, &Setting::BaseWatts(watts))?,
@@ -253,6 +325,37 @@ fn run(args: Args) -> Result<()> {
         },
         Command::Update { action } => updates(&client, action)?,
         Command::Doctor => unreachable!("handled above"),
+    }
+    Ok(())
+}
+
+fn check(client: &Client, fix: Option<usize>) -> Result<()> {
+    let report = client.check()?;
+    if let Some(number) = fix {
+        let remedy = number
+            .checked_sub(1)
+            .and_then(|i| report.findings.get(i))
+            .and_then(|f| f.remedy.as_ref())
+            .context(say(
+                "dafür gibt es keinen Vorschlag",
+                "there is no suggestion for that",
+            ))?;
+        println!("{}", assistant::request(remedy));
+        client.carry_out(remedy)?;
+        return Ok(());
+    }
+    if report.findings.is_empty() {
+        println!("{}", say("Nichts gefunden", "Nothing found"));
+    }
+    for (i, finding) in report.findings.iter().enumerate() {
+        println!("{:>3}  {}", i + 1, finding.text);
+        if let Some(remedy) = &finding.remedy {
+            println!(
+                "     {} (pideckctl check --fix {})",
+                assistant::request(remedy),
+                i + 1
+            );
+        }
     }
     Ok(())
 }

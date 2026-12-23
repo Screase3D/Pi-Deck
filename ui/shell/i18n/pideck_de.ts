@@ -129,6 +129,243 @@
     </message>
 </context>
 <context>
+    <name>Chat</name>
+    <message>
+        <source>Stopped.</source>
+        <translation>Abgebrochen.</translation>
+    </message>
+    <message>
+        <source>Claude Code gave no answer.</source>
+        <translation>Claude Code hat nicht geantwortet.</translation>
+    </message>
+    <message>
+        <source>No terminal was found.</source>
+        <translation>Kein Terminal gefunden.</translation>
+    </message>
+</context>
+<context>
+    <name>ChatPage</name>
+    <message>
+        <source>Send</source>
+        <translation>Senden</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Readings and logs go to Claude</source>
+        <translation>Messwerte und Protokolle gehen an Claude</translation>
+    </message>
+    <message>
+        <source>thinking …</source>
+        <translation>denkt nach …</translation>
+    </message>
+    <message>
+        <source>checks the deck …</source>
+        <translation>prüft das Deck …</translation>
+    </message>
+    <message>
+        <source>reads the logs …</source>
+        <translation>liest die Protokolle …</translation>
+    </message>
+    <message>
+        <source>looks at the processes …</source>
+        <translation>sieht sich die Prozesse an …</translation>
+    </message>
+    <message>
+        <source>looks at the network …</source>
+        <translation>sieht sich das Netzwerk an …</translation>
+    </message>
+    <message>
+        <source>waits for your answer …</source>
+        <translation>wartet auf deine Antwort …</translation>
+    </message>
+    <message>
+        <source>looks at the deck …</source>
+        <translation>sieht sich das Deck an …</translation>
+    </message>
+    <message>
+        <source>The assistant is switched off</source>
+        <translation>Der Assistent ist ausgeschaltet</translation>
+    </message>
+    <message>
+        <source>Claude can help on this deck</source>
+        <translation>Claude kann auf diesem Deck helfen</translation>
+    </message>
+    <message>
+        <source>Nearly there: sign in</source>
+        <translation>Fast fertig: anmelden</translation>
+    </message>
+    <message>
+        <source>Looking …</source>
+        <translation>Ich sehe nach …</translation>
+    </message>
+    <message>
+        <source>Under &quot;Findings&quot; you choose what it may do.</source>
+        <translation>Unter „Befunde“ legst du fest, was er darf.</translation>
+    </message>
+    <message>
+        <source>Claude Code comes from Anthropic and needs an account with Claude. It gets no shell here, only the tools of the deck, and asks before every change.</source>
+        <translation>Claude Code kommt von Anthropic und braucht ein Konto bei Claude. Es bekommt hier keine Shell, nur die Werkzeuge des Decks, und ändert nichts ohne deine Freigabe.</translation>
+    </message>
+    <message>
+        <source>Claude Code opens in a terminal and shows how to sign in with your account. Pi-Deck never sees your password.</source>
+        <translation>Claude Code öffnet sich in einem Terminal und zeigt, wie du dich mit deinem Konto anmeldest. Pi-Deck sieht dein Passwort nie.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <source>Install Claude Code</source>
+        <translation>Claude Code installieren</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Anmelden</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>Noch einmal nachsehen</translation>
+    </message>
+    <message>
+        <source>What can I do for the deck?</source>
+        <translation>Was kann ich für das Deck tun?</translation>
+    </message>
+    <message>
+        <source>Check the deck and explain what you find</source>
+        <translation>Prüfe das Deck und erkläre, was du findest</translation>
+    </message>
+    <message>
+        <source>My game stutters, what can I do?</source>
+        <translation>Mein Spiel ruckelt, was hilft?</translation>
+    </message>
+    <message>
+        <source>How does the deck start faster?</source>
+        <translation>Wie startet das Deck schneller?</translation>
+    </message>
+    <message>
+        <source>How do I play longer with the power bank?</source>
+        <translation>Wie spiele ich länger mit der Powerbank?</translation>
+    </message>
+    <message>
+        <source>New conversation</source>
+        <translation>Neues Gespräch</translation>
+    </message>
+    <message>
+        <source>Your question</source>
+        <translation>Deine Frage</translation>
+    </message>
+    <message>
+        <source>Ask something about the deck</source>
+        <translation>Frag etwas zum Deck</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+</context>
+<context>
+    <name>CheckPage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Checked at %1</source>
+        <translation>Geprüft um %1</translation>
+    </message>
+    <message>
+        <source>Restart with %1?</source>
+        <translation>Mit %1 neu starten?</translation>
+    </message>
+    <message>
+        <source>The new values only count for one start. Afterwards you decide whether they stay.</source>
+        <translation>Die neuen Werte gelten nur für einen Start. Danach entscheidest du, ob sie bleiben.</translation>
+    </message>
+    <message>
+        <source>Trial start</source>
+        <translation>Probestart</translation>
+    </message>
+    <message>
+        <source>The history takes it back.</source>
+        <translation>Im Verlauf kannst du es zurücknehmen.</translation>
+    </message>
+    <message>
+        <source>Fix it</source>
+        <translation>Beheben</translation>
+    </message>
+    <message>
+        <source>Looking …</source>
+        <translation>Ich sehe nach …</translation>
+    </message>
+    <message>
+        <source>Everything is fine</source>
+        <translation>Alles in Ordnung</translation>
+    </message>
+    <message>
+        <source>One thing found</source>
+        <translation>1 Punkt gefunden</translation>
+    </message>
+    <message>
+        <source>%1 things found</source>
+        <translation>%1 Punkte gefunden</translation>
+    </message>
+    <message>
+        <source>Try it</source>
+        <translation>Ausprobieren</translation>
+    </message>
+    <message>
+        <source>The deck was ready %1 s after switching on.</source>
+        <translation>Das Deck war %1 s nach dem Einschalten bereit.</translation>
+    </message>
+    <message>
+        <source>Nothing to fix.</source>
+        <translation>Nichts zu beheben.</translation>
+    </message>
+    <message>
+        <source>The AI may</source>
+        <translation>Die KI darf</translation>
+    </message>
+    <message>
+        <source>Only look and explain</source>
+        <translation>Nur lesen und erklären</translation>
+    </message>
+    <message>
+        <source>Ask before changes</source>
+        <translation>Vor Änderungen fragen</translation>
+    </message>
+    <message>
+        <source>Fix small things itself</source>
+        <translation>Kleines selbst beheben</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Nichts</translation>
+    </message>
+    <message>
+        <source>Small means: can be taken back, needs no restart, never raises the clock.</source>
+        <translation>Klein heißt: umkehrbar, ohne Neustart und ohne Übertakten.</translation>
+    </message>
+    <message>
+        <source>The check itself runs on the deck, without any AI.</source>
+        <translation>Die Prüfung selbst läuft auf dem Deck, ganz ohne KI.</translation>
+    </message>
+    <message>
+        <source>Check everything</source>
+        <translation>Alles prüfen</translation>
+    </message>
+</context>
+<context>
     <name>ClockPage</name>
     <message>
         <source>Choose</source>
@@ -619,6 +856,186 @@
         <source>The Pi slows down</source>
         <translation>Der Pi bremst sich</translation>
     </message>
+    <message>
+        <source>Assistant</source>
+        <translation>Assistent</translation>
+    </message>
+    <message>
+        <source>Service</source>
+        <translation>Dienst</translation>
+    </message>
+    <message>
+        <source>%1 starts by itself</source>
+        <translation>%1 startet mit</translation>
+    </message>
+    <message>
+        <source>%1 no longer starts by itself</source>
+        <translation>%1 startet nicht mehr mit</translation>
+    </message>
+    <message>
+        <source>Trial start with %1</source>
+        <translation>Probestart mit %1</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>%1 installieren</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+    <message>
+        <source>Take back change %1</source>
+        <translation>Änderung %1 zurücknehmen</translation>
+    </message>
+    <message>
+        <source>Start %1 again</source>
+        <translation>%1 neu starten</translation>
+    </message>
+    <message>
+        <source>Stress test for %1 min</source>
+        <translation>Stresstest für %1 Min.</translation>
+    </message>
+    <message>
+        <source>The voltage was too low</source>
+        <translation>Die Spannung war zu niedrig</translation>
+    </message>
+    <message>
+        <source>Try a shorter cable or a stronger supply for the PD module.</source>
+        <translation>Ein kürzeres Kabel oder ein stärkeres Netzteil am PD-Modul hilft.</translation>
+    </message>
+    <message>
+        <source>A USB device draws too much current</source>
+        <translation>Ein USB-Gerät zieht zu viel Strom</translation>
+    </message>
+    <message>
+        <source>Unplug one after the other to find it.</source>
+        <translation>Zieh eins nach dem anderen ab, um es zu finden.</translation>
+    </message>
+    <message>
+        <source>Too hot, the Pi slowed down</source>
+        <translation>Zu heiß, der Pi hat gebremst</translation>
+    </message>
+    <message>
+        <source>The deck gets hot</source>
+        <translation>Das Deck wird heiß</translation>
+    </message>
+    <message>
+        <source>%1 in the last day.</source>
+        <translation>%1 am letzten Tag.</translation>
+    </message>
+    <message>
+        <source>The fan already does what it can.</source>
+        <translation>Der Lüfter tut schon, was er kann.</translation>
+    </message>
+    <message>
+        <source>A cooler fan curve helps.</source>
+        <translation>Eine kühlere Lüfterkurve hilft.</translation>
+    </message>
+    <message>
+        <source>No fan found</source>
+        <translation>Kein Lüfter gefunden</translation>
+    </message>
+    <message>
+        <source>Is it plugged into the fan connector of the Pi?</source>
+        <translation>Steckt er am Lüfteranschluss des Pi?</translation>
+    </message>
+    <message>
+        <source>The fan does not turn</source>
+        <translation>Der Lüfter dreht sich nicht</translation>
+    </message>
+    <message>
+        <source>It should run at %1.</source>
+        <translation>Er sollte mit %1 laufen.</translation>
+    </message>
+    <message>
+        <source>The storage is nearly full</source>
+        <translation>Der Speicher ist fast voll</translation>
+    </message>
+    <message>
+        <source>%1 left.</source>
+        <translation>%1 übrig.</translation>
+    </message>
+    <message>
+        <source>The SSD reports errors</source>
+        <translation>Die SSD meldet Fehler</translation>
+    </message>
+    <message>
+        <source>Often PCIe Gen 3 is too fast for the cable.</source>
+        <translation>Oft ist PCIe Gen 3 zu schnell für das Kabel.</translation>
+    </message>
+    <message>
+        <source>Check the flat cable and back up your data.</source>
+        <translation>Prüfe das Flachbandkabel und sichere deine Daten.</translation>
+    </message>
+    <message>
+        <source>The SD card reports errors</source>
+        <translation>Die SD-Karte meldet Fehler</translation>
+    </message>
+    <message>
+        <source>Back up your data soon.</source>
+        <translation>Sichere bald deine Daten.</translation>
+    </message>
+    <message>
+        <source>The SSD gets hot</source>
+        <translation>Die SSD wird heiß</translation>
+    </message>
+    <message>
+        <source>The SSD could be faster</source>
+        <translation>Die SSD könnte schneller sein</translation>
+    </message>
+    <message>
+        <source>PCIe Gen 3 doubles the speed, but is not guaranteed on the Pi 5.</source>
+        <translation>PCIe Gen 3 ist doppelt so schnell, am Pi 5 aber nicht garantiert.</translation>
+    </message>
+    <message>
+        <source>%1 has failed</source>
+        <translation>%1 ist ausgefallen</translation>
+    </message>
+    <message>
+        <source>The memory is nearly full</source>
+        <translation>Der Arbeitsspeicher ist fast voll</translation>
+    </message>
+    <message>
+        <source>Processes shows what needs the most.</source>
+        <translation>Unter Prozesse siehst du, was am meisten braucht.</translation>
+    </message>
+    <message>
+        <source>The memory was full</source>
+        <translation>Der Arbeitsspeicher war voll</translation>
+    </message>
+    <message>
+        <source>The system had to end %1.</source>
+        <translation>Das System musste %1 beenden.</translation>
+    </message>
+    <message>
+        <source>The start takes longer than needed</source>
+        <translation>Der Start dauert länger als nötig</translation>
+    </message>
+    <message>
+        <source>%1 costs %2 s and is not needed.</source>
+        <translation>%1 kostet %2 s und wird nicht gebraucht.</translation>
+    </message>
+    <message>
+        <source>The time is not set</source>
+        <translation>Die Uhrzeit ist nicht gestellt</translation>
+    </message>
+    <message>
+        <source>It comes from the internet. Is the deck online?</source>
+        <translation>Sie kommt aus dem Internet. Ist das Deck online?</translation>
+    </message>
+    <message>
+        <source>Only look</source>
+        <translation>Nur lesen</translation>
+    </message>
+    <message>
+        <source>Ask first</source>
+        <translation>Vorher fragen</translation>
+    </message>
+    <message>
+        <source>Fix small things</source>
+        <translation>Kleines selbst beheben</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -833,6 +1250,26 @@
     <message>
         <source>%1 is removed</source>
         <translation>%1 ist entfernt</translation>
+    </message>
+    <message>
+        <source>Assistant</source>
+        <translation>Assistent</translation>
+    </message>
+    <message>
+        <source>Findings</source>
+        <translation>Befunde</translation>
+    </message>
+    <message>
+        <source>Conversation</source>
+        <translation>Gespräch</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <source>The assistant has a suggestion</source>
+        <translation>Der Assistent hat einen Vorschlag</translation>
     </message>
 </context>
 <context>
@@ -1050,6 +1487,25 @@
     <message>
         <source>Anything it has not saved is lost.</source>
         <translation>Was dort nicht gespeichert ist, geht verloren.</translation>
+    </message>
+</context>
+<context>
+    <name>ProposalBanner</name>
+    <message>
+        <source>Assistant: %1</source>
+        <translation>Assistent: %1</translation>
+    </message>
+    <message>
+        <source>Suggested by the assistant</source>
+        <translation>Vorschlag des Assistenten</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Ablehnen</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Erlauben</translation>
     </message>
 </context>
 <context>
@@ -1403,6 +1859,62 @@
     <message>
         <source>Source code</source>
         <translation>Quelltext</translation>
+    </message>
+    <message>
+        <source>Assistant</source>
+        <translation>Assistent</translation>
+    </message>
+    <message>
+        <source>The AI may</source>
+        <translation>Die KI darf</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Nichts</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <translation>Fragen</translation>
+    </message>
+    <message>
+        <source>Fix small things</source>
+        <translation>Kleines selbst beheben</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modell</translation>
+    </message>
+    <message>
+        <source>Smaller ones answer faster and use less of your plan</source>
+        <translation>Kleinere antworten schneller und verbrauchen weniger vom Kontingent</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>Help from the phone</source>
+        <translation>Hilfe vom Handy aus</translation>
+    </message>
+    <message>
+        <source>Starts Claude Code in a terminal on this deck. The session then appears in the Claude app on your phone and in the browser. It can use the tools of the deck, and other commands only if you allow them there. It ends when you close the terminal.</source>
+        <translation>Startet Claude Code in einem Terminal auf diesem Deck. Die Sitzung erscheint dann in der Claude-App auf deinem Handy und im Browser. Sie kann die Werkzeuge des Decks nutzen, andere Befehle nur, wenn du sie dort erlaubst. Sie endet, wenn du das Terminal schließt.</translation>
+    </message>
+    <message>
+        <source>Start the session</source>
+        <translation>Sitzung starten</translation>
+    </message>
+    <message>
+        <source>Claude Code is not installed yet.</source>
+        <translation>Claude Code ist noch nicht installiert.</translation>
+    </message>
+    <message>
+        <source>You are not signed in to Claude Code yet.</source>
+        <translation>Du bist noch nicht bei Claude Code angemeldet.</translation>
+    </message>
+    <message>
+        <source>Only look</source>
+        <translation>Nur lesen</translation>
     </message>
 </context>
 <context>

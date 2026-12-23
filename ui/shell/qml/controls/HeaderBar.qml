@@ -57,7 +57,7 @@ Rectangle {
                     font.weight: Font.Medium
                     font.pixelSize: 15
                 }
-                TapHandler { onTapped: header.opened(tab.modelData.id) }
+                Tap { onHit: header.opened(tab.modelData.id) }
             }
         }
     }

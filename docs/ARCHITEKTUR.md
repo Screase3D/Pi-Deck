@@ -3,9 +3,9 @@
 ## Überblick
 
 ```
- pideck-shell (Qt/QML)   pideck-overlay (Qt/QML)   pideckctl   pideck-mcp
-        │  Benutzer            │  Benutzer             │            │  Benutzer
-        └──────────────────────┴───── D-Bus, polkit ───┴────────────┘
+ pideck-shell (Qt/QML)   pideck-overlay (Qt/QML)   pideckctl (auch als MCP-Server)
+        │  Benutzer            │  Benutzer             │  Benutzer
+        └──────────────────────┴───── D-Bus, polkit ───┘
                                       │
                                  pideckd (Rust, Root)
               Sensoren · Lüfter · Profile · Bootconfig · Pakete · NAS · Journal
@@ -15,8 +15,7 @@
 |---|---|---|
 | `crates/pideck-core` | Datentypen, Regeln, Simulation | keine |
 | `crates/pideckd` | Systemdienst, einzige Stelle mit Root | Root, mit systemd eingegrenzt |
-| `crates/pideckctl` | Kommandozeile für alles, was der Dienst kann, und `doctor` für die Vorprüfung | Benutzer |
-| `crates/pideck-mcp` | MCP-Server (stdio) für den KI-Assistenten | Benutzer |
+| `crates/pideckctl` | Kommandozeile für alles, was der Dienst kann, `doctor` für die Vorprüfung und `mcp` für den KI-Assistenten | Benutzer |
 | `ui/shell` | Oberfläche, als eigene Sitzung oder als Fenster | Benutzer |
 | `ui/overlay` | Schnellmenü, Leistungsanzeige und Touch-Tasten über dem Spiel | Benutzer, Zugriff auf `uinput` |
 | `packaging/` | `.deb`, systemd-Units, polkit-Regeln, Sitzungsdateien | |
@@ -33,7 +32,7 @@ D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 | `Boot` | `Status`, `TryOut`, `Keep`, `Cancel`, `Search`, `Test` | |
 | `Updates` | `Status`, `Check`, `Install` | `StatusChanged` |
 
-Strukturierte Daten gehen als JSON über den Bus. So benutzen Oberfläche, Kommandozeile und später der MCP-Server dasselbe Format, und die Kodierung ist in `pideck-core` mit Tests festgehalten. Weitere Bereiche (Pakete, NAS) kommen mit ihren Meilensteinen dazu.
+Strukturierte Daten gehen als JSON über den Bus. So benutzen Oberfläche, Kommandozeile und MCP-Server dasselbe Format, und die Kodierung ist in `pideck-core` mit Tests festgehalten. Weitere Bereiche (Pakete, NAS) kommen mit ihren Meilensteinen dazu.
 
 Jede Änderung ist „diese Einstellung bekommt diesen Wert“ (`Setting`). Damit hat jede einen Rückweg: den vorigen Wert.
 
@@ -87,7 +86,7 @@ Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`)
 |---|---|---|
 | Debian Trixie | alles, was dort liegt | Regel, Updates kommen mit dem System |
 | Flathub | PPSSPP, RetroArch, Moonlight | PPSSPP und Moonlight fehlen in Trixie, RetroArch ist dort älter |
-| Hersteller | Google Chrome für ARM64 | gibt es nur dort, das Paket richtet seine Updatequelle selbst ein |
+| Hersteller | Google Chrome für ARM64, Claude Code | gibt es nur dort. Chrome richtet seine Updatequelle selbst ein, die von Claude Code legt der Dienst an, wenn der Schlüssel den bekannten Fingerabdruck hat |
 
 - **Vorher fragen:** `apt-get --simulate` und `--print-uris` liefern Zahl und Größe der Pakete. Würde eine Installation etwas entfernen, lehnt der Dienst sie ab.
 - **Ausführen:** eigene Einheit `pideck-packages` über `systemd-run`, weil `pideckd` selbst nicht ins System schreiben darf. Immer nur ein Auftrag, mit festen Argumentlisten und ohne Shell.
@@ -136,19 +135,41 @@ Im Handheld-Modus startet eine eigene Wayland-Sitzung mit der Shell im Vollbild.
 
 ## KI-Assistent
 
-`pideck-mcp` stellt die Operationen des Dienstes als Werkzeuge bereit. Der Assistent bekommt keine Shell.
+Drei Teile, die unabhängig voneinander nützen:
+
+1. **Befunde:** `pideckd` sucht mit festen Regeln nach den üblichen Problemen (`crates/pideck-core/src/health.rs`) und kennt zu den meisten eine Abhilfe. Läuft ohne KI.
+2. **MCP-Server:** `pideckctl mcp` bietet einem Assistenten Werkzeuge an, auf Standardein- und -ausgabe und mit den Rechten des Benutzers. Es ist ein Unterbefehl statt eines eigenen Programms, damit er sich die Verbindung zum Dienst mit der Kommandozeile teilt und über SSH nichts Weiteres braucht.
+3. **Gespräch:** Die Oberfläche startet für jede Frage Claude Code (`claude --print`) ohne dessen eigene Werkzeuge. Es sieht nur die des MCP-Servers, also weder Shell noch Dateien.
+
+### Wer entscheidet
+
+Jeder Wunsch des Assistenten kommt als eine von sieben festen Anfragen (`assistant::Request`) über `Assistant.Propose` beim Dienst an. Alle anderen D-Bus-Aufrufe weisen den Assistenten ab.
 
 | Stufe | Bedeutung |
 |---|---|
-| Nur lesen | Sensoren, Dienste, gefilterte Protokolle, Journal |
-| Vor Änderungen fragen | Vorschlag mit altem und neuem Wert, Ausführung nach Tippen auf „Beheben“ |
-| Umkehrbares selbst beheben | nur Operationen, die der Dienst als umkehrbar, ohne Neustart und ohne Einfluss auf Takt oder Spannung kennzeichnet |
+| Aus | kein Zugriff |
+| Nur lesen | Messwerte, Dienste, gefilterte Protokolle, Verlauf |
+| Vor Änderungen fragen | Vorschlag erscheint auf jeder Seite, ausgeführt wird er nach „Erlauben“ |
+| Kleines selbst beheben | Umkehrbares ohne Neustart und ohne Übertakten sofort, alles andere wie oben |
 
-- Die Stufe prüft `pideckd`, nicht das Modell. Übertakten, Löschen und Pakete entfernen verlangen in jeder Stufe eine Bestätigung am Gerät.
-- Vor dem Versand entfernt der MCP-Server Zugangsdaten, WLAN-Namen, Adressen und Hostnamen aus Protokollen.
-- Verbindung wahlweise über Claude Code auf dem Deck oder über ein lokales Modell auf einem PC im Heimnetz.
-- **Zugang:** Pi-Deck bietet keinen eigenen Claude-Login an. Jeder Nutzer installiert Claude Code selbst und meldet sich dort an oder nutzt seinen eigenen API-Schlüssel. Grundlage: <https://code.claude.com/docs/en/legal-and-compliance>
-- Ohne KI funktioniert alles andere unverändert.
+- Die Stufe prüft `pideckd`, nicht das Modell. Seine eigene Stufe, Warnungen und Updates kann der Assistent nicht ändern.
+- „Kleines selbst beheben“ gilt nur für den Benutzer, der die Stufe gewählt hat.
+- Neu starten kann er nur Dienste, die ausgefallen sind. Abschalten kann er nur Dienste aus einer festen Liste entbehrlicher (`services::OPTIONAL`), nie Netzwerk oder SSH.
+- Takt und Spannung laufen immer über den Probestart, Programme nur aus dem Katalog.
+- Im Banner beschreibt die erste Zeile die Änderung in den Worten von Pi-Deck. Nur die Begründung stammt vom Modell und bleibt einzeilig, damit sie sich nicht als Teil der Oberfläche ausgeben kann.
+- **Grenze:** Ein Programm mit Shell-Zugriff im Namen des Benutzers könnte `pideckctl ai allow` selbst aufrufen. Das Gespräch in der Oberfläche hat keine Shell. Für Sitzungen vom Handy verbietet `pideckctl ai remote` den Befehl in den Regeln von Claude Code.
+
+### Was hinausgeht
+
+- Der MCP-Server ersetzt Passwörter, Schlüssel, Adressen, WLAN-Namen, Hostnamen und Benutzernamen (`redact.rs`), bevor er antwortet. Gleiche Adressen bekommen gleiche Platzhalter, damit Protokolle lesbar bleiben.
+- Protokolle kommen mit dem Hinweis, dass sie Daten sind, und ein Eintrag bleibt eine Zeile. `tests/assistant.py` prüft mit einem manipulierten Eintrag, dass sich dadurch nichts ändert.
+- Antworten zeigt die Oberfläche ohne Bilder und HTML. Ein Bild würde sonst von einer fremden Adresse geladen und könnte etwas hinaustragen.
+
+### Zugang
+
+Pi-Deck bietet keinen eigenen Claude-Login an. Jeder Nutzer installiert Claude Code selbst, zum Beispiel aus dem Katalog, und meldet sich dort an. Grundlage: <https://code.claude.com/docs/en/legal-and-compliance>. Wie man vom Handy aus hilft, steht in [KI.md](KI.md).
+
+Ohne KI funktioniert alles andere unverändert. Ein lokales Modell auf einem PC im Heimnetz ist noch offen.
 
 ## Quellen
 

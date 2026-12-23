@@ -22,7 +22,7 @@ Rectangle {
     border.width: filled ? 0 : 1
     opacity: enabled ? 1 : 0.45
     activeFocusOnTab: true
-    scale: tap.pressed ? 0.96 : 1
+    scale: tap.down ? 0.96 : 1
 
     Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
     Behavior on color { ColorAnimation { duration: Theme.quick } }
@@ -52,9 +52,9 @@ Rectangle {
         font.weight: button.primary ? Font.Bold : Font.DemiBold
         font.pixelSize: button.fontSize
     }
-    TapHandler {
+    Tap {
         id: tap
-        onTapped: {
+        onHit: {
             button.forceActiveFocus();
             button.clicked();
         }

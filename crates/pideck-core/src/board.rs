@@ -1,9 +1,12 @@
 //! The seam between the rules and the hardware. `pi` implements it for a
 //! Raspberry Pi 5, `sim` for every other machine and for tests.
 
+use std::sync::Arc;
+
 use crate::Result;
 use crate::boot::BootConfig;
 use crate::profile::ClockRange;
+use crate::services::Services;
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
 
 /// Raw readings of one moment.
@@ -98,5 +101,7 @@ pub struct Board {
     pub clock: Box<dyn ClockControl>,
     pub boot: Box<dyn BootDevice>,
     pub stress: Box<dyn StressRunner>,
+    /// Shared, because collecting the facts takes too long for the engine.
+    pub services: Arc<dyn Services>,
     pub simulated: bool,
 }

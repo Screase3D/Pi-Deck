@@ -27,6 +27,10 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
     Q_PROPERTY(QVariantMap update READ update NOTIFY updateChanged)
     Q_PROPERTY(QVariantList journal READ journal NOTIFY journalChanged)
+    /// `level`, `proposals` and `report`, see `AssistantApi::status`.
+    Q_PROPERTY(QVariantMap assistant READ assistant NOTIFY assistantChanged)
+    /// The health check is running.
+    Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged)
     /// Earlier warnings with `time`, `kind` and `temp_c`, newest first.
     Q_PROPERTY(QVariantList alerts READ alerts NOTIFY alertsChanged)
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
@@ -59,6 +63,8 @@ public:
     QVariantMap update() const { return m_update; }
     QVariantList journal() const { return m_journal; }
     QVariantList history() const { return m_history; }
+    QVariantMap assistant() const { return m_assistant; }
+    bool checking() const { return m_checking; }
     QVariantList alerts() const { return m_alerts; }
     QVariantList apps() const { return m_apps; }
     QVariantMap appStatus() const { return m_appStatus; }
@@ -81,6 +87,12 @@ public:
     Q_INVOKABLE void previewApp(const QString &id);
     Q_INVOKABLE void installApp(const QString &id);
     Q_INVOKABLE void removeApp(const QString &id);
+    /// Looks for troubles, the result is in `assistant`.
+    Q_INVOKABLE void checkHealth();
+    /// Answers a suggestion of the assistant.
+    Q_INVOKABLE void decide(int proposal, bool accept);
+    /// Carries out the remedy of a finding.
+    Q_INVOKABLE void carryOut(const QVariant &request);
     /// Restarts the deck once with new settings.
     Q_INVOKABLE void tryBoot(const QVariant &config);
     Q_INVOKABLE void keepBoot();
@@ -97,6 +109,10 @@ Q_SIGNALS:
     void updateChanged();
     void journalChanged();
     void historyChanged();
+    void assistantChanged();
+    void checkingChanged();
+    /// A new suggestion waits.
+    void proposed(const QVariantMap &proposal);
     void alertsChanged();
     /// Also comes while another program is in front.
     void alerted(const QString &kind, const QVariant &temperature);
@@ -110,7 +126,8 @@ Q_SIGNALS:
     void historyPointsChanged();
     void pausedChanged();
     /// `action` names the call: `change`, `undo`, `check`, `install`, `try`,
-    /// `keep`, `cancel`, `search`, `test`, `app-install` or `app-remove`. `entry` is 0 if nothing had to
+    /// `keep`, `cancel`, `search`, `test`, `app-install`, `app-remove`,
+    /// `decide`, `refuse` or `remedy`. `entry` is 0 if nothing had to
     /// change.
     void done(const QString &action, qint64 entry);
     /// `kind` is the last part of the D-Bus error name.
@@ -132,6 +149,7 @@ private:
     void loadBoot();
     void loadApps();
     void loadAlerts();
+    void loadAssistant();
     void loadAll();
     void loadSettings();
     void loadJournal();
@@ -142,6 +160,7 @@ private Q_SLOTS:
     void onUpdateStatus(const QString &status);
     void onAppStatus(const QString &status);
     void onAlert(const QString &alert);
+    void onAssistantChanged();
 
 private:
     QDBusConnection m_bus;
@@ -155,6 +174,9 @@ private:
     QVariantMap m_boot;
     QVariantList m_apps;
     QVariantList m_alerts;
+    QVariantMap m_assistant;
+    int m_lastProposal = 0;
+    bool m_checking = false;
     QVariantMap m_appStatus;
     QVariantMap m_bootLimits;
     int m_historyPoints = 0;

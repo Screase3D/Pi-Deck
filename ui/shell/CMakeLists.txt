@@ -7,6 +7,7 @@ set(qml_files
     qml/Setup.qml
     qml/QuickMenu.qml
     qml/controls/AppTile.qml
+    qml/controls/Bubble.qml
     qml/controls/CatalogCard.qml
     qml/controls/ChoiceRow.qml
     qml/controls/ClockBar.qml
@@ -21,6 +22,7 @@ set(qml_files
     qml/controls/HistoryGraph.qml
     qml/controls/KeyHint.qml
     qml/controls/Panel.qml
+    qml/controls/ProposalBanner.qml
     qml/controls/Pivot.qml
     qml/controls/ProfilePicker.qml
     qml/controls/QuickTile.qml
@@ -30,11 +32,14 @@ set(qml_files
     qml/controls/SliderRow.qml
     qml/controls/Stepper.qml
     qml/controls/SwitchRow.qml
+    qml/controls/Tap.qml
     qml/controls/Toast.qml
     qml/controls/TrialBanner.qml
     qml/controls/ValueRow.qml
     qml/pages/AppsPage.qml
     qml/pages/CatalogPage.qml
+    qml/pages/ChatPage.qml
+    qml/pages/CheckPage.qml
     qml/pages/ClockPage.qml
     qml/pages/FanPage.qml
     qml/pages/HistoryPage.qml
@@ -73,6 +78,7 @@ qt_add_qml_module(deckshell
     SOURCES
         src/audio.cpp src/audio.h
         src/backlight.cpp src/backlight.h
+        src/chat.cpp src/chat.h
         src/daemon.cpp src/daemon.h
         src/framemeter.cpp src/framemeter.h
         src/idle.cpp src/idle.h

@@ -1,5 +1,6 @@
 // Operates the real interface with keys and the mouse. The daemon has to run
 // as a simulation on the session bus, see tests/interface.sh.
+#include "chat.h"
 #include "daemon.h"
 #include "idle.h"
 #include "session.h"
@@ -203,6 +204,30 @@ private Q_SLOTS:
         QTRY_COMPARE(focus(), before);
     }
 
+    void whatIsCoveredCannotBeTouched()
+    {
+        open("clock");
+        const auto arm = [this] { return page()->property("arm").toInt(); };
+        const int before = arm();
+        const QPoint plus{958, 164};
+        auto *menu = item("quickMenu");
+        QMetaObject::invokeMethod(menu, "open");
+        QTRY_COMPARE(menu->property("progress").toReal(), 1.0);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, plus);
+        QTest::qWait(100);
+        QCOMPARE(arm(), before);
+        QMetaObject::invokeMethod(menu, "close");
+        QTRY_COMPARE(menu->property("progress").toReal(), 0.0);
+
+        auto *box = item("confirm");
+        QMetaObject::invokeMethod(box, "ask", Q_ARG(QString, u"?"_s), Q_ARG(QString, u"?"_s), Q_ARG(QString, u"!"_s),
+                                  Q_ARG(QVariant, QVariant()), Q_ARG(QVariant, true));
+        QTRY_COMPARE(box->property("opacity").toReal(), 1.0);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, plus);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QCOMPARE(arm(), before);
+    }
+
     void quickMenuFollowsTheFinger()
     {
         auto *menu = item("quickMenu");
@@ -216,6 +241,67 @@ private Q_SLOTS:
         // Everything beside the sheet closes it.
         QTest::mouseClick(m_window, Qt::LeftButton, {}, {200, 300});
         QTRY_COMPARE(menu->property("progress").toReal(), 0.0);
+    }
+
+    void findingsCanBeFixed()
+    {
+        auto *daemon = Daemon::instance();
+        const auto found = [daemon](const QString &kind) {
+            const auto findings = daemon->assistant().value(u"report"_s).toMap().value(u"findings"_s).toList();
+            return std::any_of(findings.cbegin(), findings.cend(),
+                               [&kind](const QVariant &f) { return f.toMap().value(u"kind"_s) == kind; });
+        };
+        open("check");
+        QTRY_VERIFY(found(u"unit-failed"_s));
+        // The button of the first finding.
+        QTRY_VERIFY(!daemon->checking());
+        QTest::qWait(100);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, {600, 215});
+        QTRY_VERIFY(item("confirm")->property("shown").toBool());
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!found(u"unit-failed"_s));
+    }
+
+    void theAssistantAsksBeforeItChanges()
+    {
+        auto *chat = Chat::create(nullptr, nullptr);
+        QTRY_COMPARE(chat->state(), u"ready"_s);
+        const auto fan = [] { return config().value(u"fan"_s).toMap().value(u"mode"_s).toString(); };
+        const auto last = [chat] { return chat->messages().constLast().toMap(); };
+        QCOMPARE(fan(), u"follow-profile"_s);
+        open("chat");
+        // Letters are letters here, M does not open the menu.
+        QTRY_VERIFY(focusOnPage());
+        for (const auto letter : {Qt::Key_H, Qt::Key_M}) {
+            QTest::keyClick(m_window, letter);
+        }
+        QVERIFY(!item("quickMenu")->property("shown").toBool());
+        QCOMPARE(focus()->property("text").toString(), u"hm"_s);
+        key(Qt::Key_Return);
+        QVERIFY(chat->busy());
+        QCOMPARE(focus()->property("text").toString(), QString());
+
+        // The suggestion shows up on every page.
+        const auto waiting = [] {
+            const auto all = Daemon::instance()->assistant().value(u"proposals"_s).toList();
+            return !all.isEmpty() && all.constLast().toMap().value(u"state"_s) == u"waiting"_s;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(waiting(), 15000);
+        open("monitor");
+        QCOMPARE(fan(), u"follow-profile"_s);
+        // Back where the button to stop would be below.
+        open("chat");
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, {940, 517});
+        QTRY_COMPARE(fan(), u"custom"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(!chat->busy(), 15000);
+        QCOMPARE(last().value(u"who"_s).toString(), u"assistant"_s);
+        QVERIFY(last().value(u"text"_s).toString().contains(u"Erledigt"_s));
+
+        // The conversation goes on, and answers bring no pictures or HTML.
+        chat->send(u"again"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(!chat->busy(), 15000);
+        const auto text = last().value(u"text"_s).toString();
+        QVERIFY2(text.contains(u"**gut**"_s) && !text.contains(u"!["_s) && !text.contains(u"<b>"_s), qPrintable(text));
     }
 
     void theTouchThatWakesDoesNothingElse()

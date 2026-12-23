@@ -11,6 +11,7 @@ use crate::board::{
 use crate::boot::{self, BootConfig, STOCK_ARM_MHZ};
 use crate::power::PmicReading;
 use crate::profile::ClockRange;
+use crate::services::{FailedUnit, Services, StartTime, SystemFacts};
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
 
 const MIN_KHZ: u32 = 1_500_000;
@@ -48,6 +49,9 @@ pub struct SimState {
     pub stress: Option<(u64, u32)>,
     /// Ticks since the last start.
     pub since_boot: u64,
+    pub failed_unit: bool,
+    /// The start waits for the network.
+    pub waits_for_network: bool,
 }
 
 /// Handle to look into the simulation and to change it.
@@ -78,6 +82,8 @@ pub fn board() -> (Board, SimHandle) {
         silicon_mhz: 2800,
         stress: None,
         since_boot: 3 * 3600,
+        failed_unit: true,
+        waits_for_network: true,
     })));
     (state.board(), state)
 }
@@ -91,6 +97,7 @@ impl SimHandle {
             clock: Box::new(self.clone()),
             boot: Box::new(self.clone()),
             stress: Box::new(self.clone()),
+            services: Arc::new(self.clone()),
             simulated: true,
         }
     }
@@ -361,5 +368,49 @@ impl StressRunner for SimHandle {
 
     fn stop(&mut self) {
         self.lock().stress = None;
+    }
+}
+
+const SIM_WAITING: &str = "NetworkManager-wait-online.service";
+
+impl Services for SimHandle {
+    fn facts(&self) -> SystemFacts {
+        SystemFacts {
+            failed: self.failed(),
+            optional: vec![StartTime {
+                unit: SIM_WAITING.into(),
+                seconds: 22.0,
+                enabled: self.lock().waits_for_network,
+            }],
+            startup_s: Some(41.0),
+            kernel: Vec::new(),
+            clock_synced: Some(true),
+        }
+    }
+
+    fn failed(&self) -> Vec<FailedUnit> {
+        let failed = self.lock().failed_unit.then(|| FailedUnit {
+            name: "nas-mount.service".into(),
+            description: "Mount the NAS".into(),
+        });
+        failed.into_iter().collect()
+    }
+
+    fn enabled(&self, unit: &str) -> Option<bool> {
+        (unit == SIM_WAITING).then(|| self.lock().waits_for_network)
+    }
+
+    fn set_enabled(&self, _unit: &str, enabled: bool) -> Result<()> {
+        let mut s = self.lock();
+        s.check()?;
+        s.waits_for_network = enabled;
+        Ok(())
+    }
+
+    fn restart(&self, _unit: &str) -> Result<()> {
+        let mut s = self.lock();
+        s.check()?;
+        s.failed_unit = false;
+        Ok(())
     }
 }

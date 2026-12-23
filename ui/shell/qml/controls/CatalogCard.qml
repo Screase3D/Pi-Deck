@@ -13,7 +13,7 @@ Rectangle {
     radius: Theme.radius
     color: Theme.surface
     border.color: working ? Theme.accent : Theme.line
-    scale: tap.pressed ? 0.98 : 1
+    scale: tap.down ? 0.98 : 1
     activeFocusOnTab: true
     Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
     Behavior on border.color { ColorAnimation { duration: Theme.normal } }
@@ -90,9 +90,9 @@ Rectangle {
             }
         }
     }
-    TapHandler {
+    Tap {
         id: tap
-        onTapped: {
+        onHit: {
             card.forceActiveFocus();
             card.activated();
         }

@@ -65,8 +65,10 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 ## Meilenstein 6: KI-Assistent
 
+- [ ] Befunde mit Abhilfe, auch ohne KI
 - [ ] MCP-Server mit Lese-Werkzeugen und Filter für private Daten
-- [ ] Vorschläge mit Freigabe, danach die Stufe „Umkehrbares selbst beheben“
+- [ ] Vorschläge mit Freigabe, danach die Stufe „Kleines selbst beheben“
+- [ ] Hilfe vom Handy aus über eine Sitzung von Claude Code
 - [ ] Anbindung an Claude Code und an ein lokales Modell
 - [ ] Test mit manipulierten Protokolleinträgen: Der Assistent löst dadurch keine Änderung aus
 

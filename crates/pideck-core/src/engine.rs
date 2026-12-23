@@ -3,13 +3,16 @@
 
 use std::collections::VecDeque;
 use std::path::Path;
+use std::sync::Arc;
 
 use crate::alert::{Alert, Alerts};
 use crate::board::{Board, ClockControl, FanDevice, Sensors, SlowReading};
 use crate::boot::BootConfig;
 use crate::catalog::AppState;
 use crate::curve::FanController;
+use crate::health::{self, Finding, Situation};
 use crate::journal::{Entry, Journal, Status};
+use crate::services::{ServiceState, Services, SystemFacts};
 use crate::setting::Source;
 use crate::snapshot::{Cpu, Fan, HistoryPoint, Machine, Power, SCHEMA};
 use crate::store::{Config, Store};
@@ -43,6 +46,7 @@ pub struct Engine {
     config: Config,
     journal: Journal,
     alerts: Alerts,
+    services: Arc<dyn Services>,
     controller: FanController,
     history: VecDeque<HistoryPoint>,
     snapshot: Snapshot,
@@ -79,6 +83,7 @@ impl Engine {
             config,
             journal,
             alerts: Alerts::open(directory),
+            services: board.services,
             controller: FanController::default(),
             history: VecDeque::with_capacity(HISTORY_LENGTH),
             snapshot: Snapshot::default(),
@@ -117,8 +122,14 @@ impl Engine {
             tracing::warn!("rolling back interrupted change {}", entry.id);
             self.remember(&entry.before);
             self.store.save(&self.config)?;
-            if let Setting::Boot(before) = entry.before {
-                self.trials.commit(before)?;
+            match entry.before {
+                Setting::Boot(before) => self.trials.commit(before)?,
+                Setting::Service(before) => {
+                    if let Err(e) = self.services.set_enabled(&before.unit, before.enabled) {
+                        tracing::warn!("{} not restored: {e}", before.unit);
+                    }
+                }
+                _ => {}
             }
             self.journal.finish(entry.id, Status::Interrupted, None)?;
         }
@@ -237,6 +248,21 @@ impl Engine {
         self.alerts.take()
     }
 
+    pub fn services(&self) -> Arc<dyn Services> {
+        self.services.clone()
+    }
+
+    /// Compares readings, settings and facts with what a healthy deck shows.
+    pub fn check_health(&self, facts: &SystemFacts) -> Vec<Finding> {
+        health::check(&Situation {
+            snapshot: &self.snapshot,
+            config: &self.config,
+            boot: self.trials.saved(),
+            alerts: &self.alerts(),
+            facts,
+        })
+    }
+
     /// Earlier alerts, oldest first.
     pub fn alerts(&self) -> Vec<Alert> {
         self.alerts.past().copied().collect()
@@ -329,6 +355,14 @@ impl Engine {
             Setting::UpdateChannel(_) => Setting::UpdateChannel(self.config.update_channel),
             Setting::UpdateCheck(_) => Setting::UpdateCheck(self.config.update_check),
             Setting::WarnTemp(_) => Setting::WarnTemp(self.config.warn_temp),
+            Setting::Assistant(_) => Setting::Assistant(self.config.assistant),
+            Setting::Service(wanted) => Setting::Service(ServiceState {
+                unit: wanted.unit.clone(),
+                enabled: self
+                    .services
+                    .enabled(&wanted.unit)
+                    .unwrap_or(!wanted.enabled),
+            }),
             Setting::Boot(_) => Setting::Boot(self.trials.saved()),
             Setting::App(app) => Setting::App(AppState {
                 installed: !app.installed,
@@ -347,8 +381,9 @@ impl Engine {
             Setting::UpdateChannel(c) => self.config.update_channel = *c,
             Setting::UpdateCheck(on) => self.config.update_check = *on,
             Setting::WarnTemp(limit) => self.config.warn_temp = *limit,
-            // Lives in config.txt, not in the settings of the daemon.
-            Setting::Boot(_) | Setting::App(_) | Setting::Version(_) => {}
+            Setting::Assistant(level) => self.config.assistant = *level,
+            // Kept elsewhere, not in the settings of the daemon.
+            Setting::Service(_) | Setting::Boot(_) | Setting::App(_) | Setting::Version(_) => {}
         }
     }
 
@@ -369,7 +404,9 @@ impl Engine {
             Setting::BaseWatts(_)
             | Setting::UpdateChannel(_)
             | Setting::UpdateCheck(_)
+            | Setting::Assistant(_)
             | Setting::WarnTemp(_) => Ok(()),
+            Setting::Service(service) => self.services.set_enabled(&service.unit, service.enabled),
             Setting::Boot(config) => self.trials.commit(*config),
             Setting::App(_) => Err(Error::invalid("programs are installed as a job")),
             Setting::Version(_) => Err(Error::invalid("versions change through an update")),
@@ -434,6 +471,10 @@ impl Engine {
             .begin(source, uid, &before, &setting, undo_of)?;
         let result = {
             self.remember(&setting);
+            if let Setting::Assistant(_) = setting {
+                // Only this user's assistant may act by itself.
+                self.config.assistant_user = uid;
+            }
             self.store
                 .save(&self.config)
                 .and_then(|()| self.apply(&setting))

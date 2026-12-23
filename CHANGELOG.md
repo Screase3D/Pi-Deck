@@ -2,6 +2,18 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.4.0
+
+Ein Assistent, der das Deck kennt, und viel mehr Einstellungen.
+
+- Befunde: findet Unterspannung, Hitze, SSD-Fehler, ausgefallene Dienste und einen langsamen Start, meist mit „Beheben“ daneben. Ganz ohne KI
+- Gespräch mit Claude: sieht Messwerte und Protokolle, erklärt und schlägt vor. Du entscheidest über jede Änderung und kannst sie zurücknehmen
+- Hilfe vom Handy aus über eine Sitzung von Claude Code auf dem Deck
+- Warnungen bei Hitze und Unterspannung, auch über einem Spiel
+- Einstellungen in Gruppen, neu: Sprache, Wert neben der Uhr, erste Seite, Bildschirm abdunkeln, Mauszeiger ausblenden, Hitzewarnung, Suche nach Updates
+- Claude Code im Katalog
+- Behoben: Knöpfe unter einem Dialog oder dem Schnellmenü reagierten auf Berührungen
+
 ## 0.3.0
 
 Flüssiger, schneller zu erreichen und mit Übertakten.
