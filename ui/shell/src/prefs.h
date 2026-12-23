@@ -58,6 +58,11 @@ class Prefs : public QObject
     Q_PROPERTY(bool leftHanded MEMBER m_leftHanded NOTIFY changed)
     Q_PROPERTY(bool scrollNatural MEMBER m_scrollNatural NOTIFY changed)
     Q_PROPERTY(qreal scrollSpeed MEMBER m_scrollSpeed NOTIFY changed)
+    /// Mounts sticks and cards that are plugged in.
+    Q_PROPERTY(bool mountDrives MEMBER m_mountDrives NOTIFY changed)
+    /// What both sides of the file manager show.
+    Q_PROPERTY(QString paneLeft MEMBER m_paneLeft NOTIFY changed)
+    Q_PROPERTY(QString paneRight MEMBER m_paneRight NOTIFY changed)
     /// Programs that start together with Pi-Deck.
     Q_PROPERTY(QStringList companions MEMBER m_companions NOTIFY changed)
     /// Messages of programs only go to the list.
@@ -145,6 +150,9 @@ private:
     bool m_scrollNatural = false;
     qreal m_scrollSpeed = 1;
     QStringList m_companions;
+    bool m_mountDrives = true;
+    QString m_paneLeft;
+    QString m_paneRight;
     bool m_quiet = false;
     bool m_overlay = false;
     QStringList m_overlayItems{QStringLiteral("clock"), QStringLiteral("temperature"), QStringLiteral("cpu"),

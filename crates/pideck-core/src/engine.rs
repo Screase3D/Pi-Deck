@@ -15,6 +15,7 @@ use crate::host::Host;
 use crate::journal::{Entry, Journal, Status};
 use crate::services::{ServiceState, Services, SystemFacts};
 use crate::setting::Source;
+use crate::share::{Share, ShareState};
 use crate::snapshot::{Cpu, Fan, HistoryPoint, Machine, Power, SCHEMA};
 use crate::store::{Config, Store};
 use crate::trial::{BootStatus, Restart, Trials, Vital};
@@ -381,6 +382,10 @@ impl Engine {
             Setting::Session(_) => Setting::Session(self.host.state().session.unwrap_or_default()),
             Setting::Boot(_) => Setting::Boot(self.trials.saved()),
             Setting::Packages(_) => setting.clone(),
+            Setting::Share(share) => Setting::Share(ShareState {
+                connected: !share.connected,
+                ..share.clone()
+            }),
             Setting::App(app) => Setting::App(AppState {
                 installed: !app.installed,
                 ..app.clone()
@@ -408,6 +413,7 @@ impl Engine {
             | Setting::Boot(_)
             | Setting::App(_)
             | Setting::Packages(_)
+            | Setting::Share(_)
             | Setting::Version(_) => {}
         }
     }
@@ -437,8 +443,8 @@ impl Engine {
             Setting::Ssh(on) => self.host.set_ssh(*on),
             Setting::Session(id) => self.host.set_session(id),
             Setting::Boot(config) => self.trials.commit(*config),
-            Setting::App(_) | Setting::Packages(_) => {
-                Err(Error::invalid("programs are installed as a job"))
+            Setting::App(_) | Setting::Packages(_) | Setting::Share(_) => {
+                Err(Error::invalid("this needs a job of its own"))
             }
             Setting::Version(_) => Err(Error::invalid("versions change through an update")),
         }
@@ -483,7 +489,7 @@ impl Engine {
         setting.validate()?;
         if matches!(
             setting,
-            Setting::Version(_) | Setting::App(_) | Setting::Packages(_)
+            Setting::Version(_) | Setting::App(_) | Setting::Packages(_) | Setting::Share(_)
         ) {
             return Err(Error::invalid("this needs a job of its own"));
         }
@@ -555,6 +561,11 @@ impl Engine {
                 "updates of the system cannot be taken back".into(),
             ));
         }
+        if matches!(&entry.after, Setting::Share(share) if !share.connected) {
+            return Err(Error::Unsupported(
+                "the password is gone, please add the folder again".into(),
+            ));
+        }
         if entry.undone_by.is_some() {
             return Err(Error::invalid(format!("entry {id} is already undone")));
         }
@@ -592,6 +603,28 @@ impl Engine {
     ) -> Result<i64> {
         let (before, after) = (Setting::Packages(before), Setting::Packages(after));
         self.journal.begin(source, uid, &before, &after, None)
+    }
+
+    /// Writes down that a shared folder is about to come or go.
+    pub fn begin_share(
+        &mut self,
+        share: ShareState,
+        source: Source,
+        uid: Option<u32>,
+        undo_of: Option<i64>,
+    ) -> Result<i64> {
+        let after = Setting::Share(share);
+        let before = self.current(&after);
+        self.journal.begin(source, uid, &before, &after, undo_of)
+    }
+
+    /// Remembers a shared folder for the next start, or forgets it.
+    pub fn keep_share(&mut self, share: Share, wanted: bool) -> Result<()> {
+        self.config.shares.retain(|s| s.id != share.id);
+        if wanted {
+            self.config.shares.push(share);
+        }
+        self.store.save(&self.config)
     }
 
     pub fn finish_app(&mut self, entry: i64, fault: Option<&str>) -> Result<()> {

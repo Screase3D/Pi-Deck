@@ -28,6 +28,14 @@ Column {
             }
         }
     }
+    SwitchRow {
+        width: parent.width
+        visible: Desk.alone
+        label: qsTr("Open sticks and cards by themselves")
+        detail: qsTr("As soon as they are plugged in")
+        on: Prefs.mountDrives
+        onToggled: Prefs.mountDrives = !on
+    }
     Heading { visible: Desk.alone; text: qsTr("Start together with Pi-Deck"); height: 30 }
     Repeater {
         model: Desk.alone ? Prefs.companions : []

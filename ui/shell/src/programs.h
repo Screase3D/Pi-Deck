@@ -35,6 +35,7 @@ public:
     Q_INVOKABLE void choose(const QString &kind, const QString &id);
     /// Opens a file or an address, with the usual program if none is given.
     Q_INVOKABLE void open(const QString &target, const QString &id = {});
+    Q_INVOKABLE void openTerminal(const QString &directory);
     /// Which programs can open a file, the answer is `suited`.
     Q_INVOKABLE void askSuitable(const QString &path);
     /// Looks again, also in directories that did not exist before.

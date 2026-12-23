@@ -257,6 +257,13 @@ void Programs::choose(const QString &kind, const QString &id)
     });
 }
 
+void Programs::openTerminal(const QString &directory)
+{
+    if (!QProcess::startDetached(u"x-terminal-emulator"_s, {}, directory)) {
+        Q_EMIT failed(u"x-terminal-emulator"_s);
+    }
+}
+
 void Programs::askSuitable(const QString &path)
 {
     QThreadPool::globalInstance()->start([this, path, programs = m_programs] {

@@ -69,6 +69,11 @@ enum Command {
         #[command(subcommand)]
         action: Option<SystemAction>,
     },
+    /// Shared folders of a NAS
+    Share {
+        #[command(subcommand)]
+        action: Option<ShareAction>,
+    },
     /// Look for the usual troubles
     Check {
         /// Carry out what the entry with this number suggests
@@ -213,6 +218,24 @@ enum SystemAction {
     },
 }
 
+#[derive(Subcommand)]
+enum ShareAction {
+    /// Show them
+    List,
+    /// Add one, the password is read from the input
+    Add {
+        /// Name or address of the NAS
+        host: String,
+        /// What the folder is called there
+        folder: String,
+        /// Without it the folder has to be open to everybody
+        #[arg(long)]
+        user: Option<String>,
+    },
+    /// Remove one and forget its password
+    Remove { id: String },
+}
+
 #[derive(Clone, Copy, ValueEnum)]
 enum Clean {
     /// Installation files of packages
@@ -341,6 +364,7 @@ fn run(args: Args) -> Result<()> {
         Command::Fan { action } => fan(&client, action)?,
         Command::Warn { limit } => warn(&client, limit)?,
         Command::System { action } => system(&client, action)?,
+        Command::Share { action } => share(&client, action)?,
         Command::Check { fix } => check(&client, fix)?,
         Command::Mcp => mcp::serve(&client, args.simulate)?,
         Command::Ai { action } => match action {
@@ -420,6 +444,81 @@ fn warn(client: &Client, limit: Option<String>) -> Result<()> {
     );
     for alert in client.alerts()?.iter().rev() {
         println!("{:<14} {}", text::age(alert.time), text::alert(alert));
+    }
+    Ok(())
+}
+
+/// Reads one line without showing it.
+fn password(prompt: &str) -> Result<String> {
+    use std::io::IsTerminal;
+    let terminal = std::io::stdin().is_terminal();
+    let show = |shown: bool| {
+        if terminal {
+            let _ = std::process::Command::new("stty")
+                .arg(if shown { "echo" } else { "-echo" })
+                .status();
+        }
+    };
+    if terminal {
+        print!("{prompt}: ");
+        std::io::stdout().flush()?;
+    }
+    show(false);
+    let mut line = String::new();
+    let read = std::io::stdin().read_line(&mut line);
+    show(true);
+    if terminal {
+        println!();
+    }
+    read?;
+    Ok(line.trim_end_matches(['\r', '\n']).to_owned())
+}
+
+fn share(client: &Client, action: Option<ShareAction>) -> Result<()> {
+    match action {
+        None | Some(ShareAction::List) => {
+            for one in client.shares()?.as_array().into_iter().flatten() {
+                let text = |key: &str| one[key].as_str().unwrap_or_default().to_owned();
+                println!(
+                    "{:<14} //{}/{}  {}",
+                    text("id"),
+                    text("host"),
+                    text("name"),
+                    text("path")
+                );
+            }
+        }
+        Some(ShareAction::Add { host, folder, user }) => {
+            let secret = match &user {
+                Some(user) => password(&format!("{} {user}", say("Passwort von", "Password of")))?,
+                None => String::new(),
+            };
+            let id = client
+                .add_share(&host, &folder, user.as_deref().unwrap_or_default(), &secret)
+                .map_err(|e| match e.root_cause().to_string() {
+                    text if text.ends_with("password") => {
+                        anyhow::anyhow!(say(
+                            "Name oder Passwort stimmt nicht",
+                            "wrong user or password"
+                        ))
+                    }
+                    text if text.ends_with("missing") => {
+                        anyhow::anyhow!(say(
+                            "Diesen Ordner gibt es dort nicht",
+                            "there is no such folder"
+                        ))
+                    }
+                    text if text.ends_with("unreachable") => {
+                        anyhow::anyhow!(say("Nicht erreichbar", "cannot be reached"))
+                    }
+                    _ => e,
+                })?;
+            println!("{}: {id}", say("Verbunden", "Connected"));
+        }
+        Some(ShareAction::Remove { id }) => {
+            client.remove_share(&id)?;
+            println!("{}", say("Entfernt", "Removed"));
+        }
     }
     Ok(())
 }

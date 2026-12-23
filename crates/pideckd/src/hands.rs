@@ -15,6 +15,7 @@ use crate::Shared;
 use crate::auth::Action;
 use crate::packages::Packages;
 use crate::service::{ApiError, AssistantApi, SettingsApi};
+use crate::shares::Shares;
 use crate::updater::Updater;
 
 /// Result of the last health check.
@@ -30,6 +31,7 @@ struct Inner {
     engine: Shared,
     updater: Updater,
     packages: Packages,
+    shares: Shares,
     proposals: Mutex<Proposals>,
     report: Mutex<Report>,
 }
@@ -49,17 +51,19 @@ pub fn action_for(setting: &Setting) -> Action {
         | Setting::Timezone(_)
         | Setting::Ssh(_)
         | Setting::Session(_)
+        | Setting::Share(_)
         | Setting::Service(_) => Action::System,
         _ => Action::Tune,
     }
 }
 
 impl Hands {
-    pub fn new(engine: Shared, updater: Updater, packages: Packages) -> Self {
+    pub fn new(engine: Shared, updater: Updater, packages: Packages, shares: Shares) -> Self {
         Self(Arc::new(Inner {
             engine,
             updater,
             packages,
+            shares,
             proposals: Mutex::default(),
             report: Mutex::default(),
         }))
@@ -175,6 +179,14 @@ impl Hands {
             let packages = &self.0.packages;
             return packages
                 .change(&app.id, app.installed, source, uid, Some(id))
+                .await
+                .map(Some);
+        }
+        if let Setting::Share(share) = &entry.before {
+            return self
+                .0
+                .shares
+                .remove(connection, &share.id, source, uid, Some(id))
                 .await
                 .map(Some);
         }

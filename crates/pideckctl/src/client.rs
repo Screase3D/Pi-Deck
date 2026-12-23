@@ -211,6 +211,22 @@ impl Client {
         self.json("Apps", "PreviewUpgrade", &())
     }
 
+    /// See `shares::Listed` of the daemon.
+    pub fn shares(&self) -> Result<serde_json::Value> {
+        self.json("Shares", "List", &())
+    }
+
+    pub fn add_share(&self, host: &str, name: &str, user: &str, password: &str) -> Result<String> {
+        let wish = serde_json::json!({
+            "host": host, "name": name, "user": user, "password": password,
+        });
+        self.call("Shares", "Add", &(wish.to_string(), "cli"))
+    }
+
+    pub fn remove_share(&self, id: &str) -> Result<i64> {
+        self.call("Shares", "Remove", &(id, "cli"))
+    }
+
     /// Bytes that could be freed, see `packages::Leftovers` of the daemon.
     pub fn leftovers(&self) -> Result<serde_json::Value> {
         self.json("Apps", "Leftovers", &())

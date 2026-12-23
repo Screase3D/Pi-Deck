@@ -12,6 +12,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -103,7 +104,16 @@ private Q_SLOTS:
             if (route() != "monitor"_L1 && route() != "history"_L1) {
                 QTRY_VERIFY2(focusOnPage(), qPrintable(route()));
             }
-            key(Qt::Key_Tab);
+            if (route() == "files"_L1) {
+                // Leads to the other side there.
+                auto *before = focus();
+                key(Qt::Key_Tab);
+                QTRY_VERIFY(focus() != before && focusOnPage());
+                QCOMPARE(route(), u"files"_s);
+                QMetaObject::invokeMethod(m_window, "step", Q_ARG(int, 1));
+            } else {
+                key(Qt::Key_Tab);
+            }
             QTest::qWait(350);
         }
         QCOMPARE(route(), u"start"_s);
@@ -113,6 +123,80 @@ private Q_SLOTS:
         QVERIFY(route() != "start"_L1);
         key(Qt::Key_Escape);
         QCOMPARE(route(), u"start"_s);
+    }
+
+    void filesGoFromOneSideToTheOther()
+    {
+        QTemporaryDir dir;
+        const auto write = [&dir](const QString &name) {
+            QFile file(dir.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("text");
+        };
+        QDir(dir.path()).mkpath(u"a/inner"_s);
+        QDir(dir.path()).mkpath(u"b"_s);
+        write(u"a/one.txt"_s);
+        write(u"a/two.txt"_s);
+        open("files");
+        auto *left = below(page(), "leftPane");
+        auto *right = below(page(), "rightPane");
+        QVERIFY(left && right);
+        QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, dir.filePath(u"b"_s)), Q_ARG(QVariant, QString()));
+        QMetaObject::invokeMethod(left, "enter", Q_ARG(QString, dir.filePath(u"a"_s)), Q_ARG(QVariant, u"one.txt"_s));
+        const auto count = [](QQuickItem *pane) { return pane->property("folder").value<QObject *>()->property("count").toInt(); };
+        QTRY_COMPARE(count(left), 3);
+        left->property("entry").value<QQuickItem *>()->forceActiveFocus();
+        key(Qt::Key_Down);
+        key(Qt::Key_Up);
+        QTRY_COMPARE(focus()->property("name").toString(), u"one.txt"_s);
+        // The row with the focus, or what was chosen.
+        key(Qt::Key_F5);
+        QTRY_COMPARE(count(right), 1);
+        key(Qt::Key_Space);
+        key(Qt::Key_Down);
+        key(Qt::Key_Space);
+        key(Qt::Key_F6);
+        auto *menu = item("menuBox");
+        QTRY_VERIFY(menu->property("shown").toBool());
+        // Keeps both of them.
+        key(Qt::Key_Return);
+        QTRY_COMPARE(count(left), 1);
+        QTRY_COMPARE(count(right), 3);
+        QVERIFY(QFile::exists(dir.filePath(u"b/one (2).txt"_s)));
+
+        key(Qt::Key_Tab);
+        QTRY_VERIFY(right->isAncestorOf(focus()));
+        key(Qt::Key_F2);
+        QTRY_VERIFY(item("input")->property("shown").toBool());
+        type("new.txt");
+        key(Qt::Key_Return);
+        QTRY_VERIFY(QFile::exists(dir.filePath(u"b/new.txt"_s)));
+        // Up again, and the focus is where it came from.
+        key(Qt::Key_Backspace);
+        QTRY_COMPARE(right->property("path").toString(), dir.path());
+        QTRY_COMPARE(focus()->property("name").toString(), u"b"_s);
+        QMetaObject::invokeMethod(left, "enter", Q_ARG(QString, QDir::homePath()), Q_ARG(QVariant, QString()));
+        QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, QDir::homePath()), Q_ARG(QVariant, QString()));
+    }
+
+    void aSharedFolderIsConnected()
+    {
+        open("files");
+        QMetaObject::invokeMethod(page(), "askForShare", Q_ARG(QVariant, QVariantMap()), Q_ARG(QString, QString()));
+        auto *form = item("form");
+        QTRY_VERIFY(form->property("shown").toBool());
+        type("missing");
+        key(Qt::Key_Return);
+        type("Games");
+        key(Qt::Key_Return, 3);
+        // Comes back with what was typed in and says what is wrong.
+        QTRY_VERIFY(!form->property("problem").toString().isEmpty());
+        QVERIFY(form->property("shown").toBool());
+        type("nas");
+        key(Qt::Key_Return, 4);
+        QTRY_VERIFY(page()->property("here").value<QQuickItem *>()->property("path").toString().endsWith("/games"_L1));
+        QTRY_VERIFY(page()->property("folder").value<QObject *>()->property("count").toInt() > 0);
+        QVERIFY(!form->property("shown").toBool());
     }
 
     void pagesRememberTheFocus()
@@ -213,8 +297,12 @@ private Q_SLOTS:
 
     void areasOpenWhereTheUserLeftThem()
     {
-        const QPoint start{180, 30};
-        const QPoint system{428, 30};
+        const auto middle = [this](const char *name) {
+            auto *tab = below(m_window->contentItem(), name);
+            return tab->mapToScene(QPointF(tab->width() / 2, tab->height() / 2)).toPoint();
+        };
+        const QPoint start = middle("tab-start");
+        const QPoint system = middle("tab-system");
         open("history");
         QTest::mouseClick(m_window, Qt::LeftButton, {}, start);
         QTRY_COMPARE(route(), u"start"_s);

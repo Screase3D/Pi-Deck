@@ -85,6 +85,13 @@ expect "412 MB" ctl system clean
 expect "Done" ctl system clean downloads
 expect "Done" ctl system clean orphans
 expect "unused packages removed" ctl journal
+expect "cannot be reached" ctl share add missing.example Games
+expect "Connected: spiele" ctl share add nas.example Spiele --user deck <<< secret
+expect "//nas.example/Spiele" ctl share
+expect "already there" ctl share add nas.example Spiele
+expect "shared folder //nas.example/Spiele connected" ctl journal
+expect "Undone" ctl undo "$(ctl journal | grep -m1 "shared folder" | awk '{print $1}')"
+expect "disconnected" ctl journal
 expect "PSP emulator" ctl app
 expect "Done" ctl app install ppsspp
 expect "PPSSPP installed" ctl journal

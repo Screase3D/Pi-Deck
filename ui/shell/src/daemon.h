@@ -41,6 +41,8 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantMap host READ host NOTIFY hostChanged)
     /// Bytes that could be freed: `downloads`, `orphans`, `log`, and `names` of
     /// the packages. Empty until `askLeftovers` is answered.
+    /// Shared folders of a NAS, see `shares::Listed` of the daemon.
+    Q_PROPERTY(QVariantList shares READ shares NOTIFY sharesChanged)
     Q_PROPERTY(QVariantMap leftovers READ leftovers NOTIFY leftoversChanged)
     /// The running job with `phase`, `app`, `progress` and `fault`.
     Q_PROPERTY(QVariantMap appStatus READ appStatus NOTIFY appStatusChanged)
@@ -73,6 +75,7 @@ public:
     QVariantList alerts() const { return m_alerts; }
     QVariantList apps() const { return m_apps; }
     QVariantMap host() const { return m_host; }
+    QVariantList shares() const { return m_shares; }
     QVariantMap leftovers() const { return m_leftovers; }
     QVariantMap appStatus() const { return m_appStatus; }
     QVariantMap boot() const { return m_boot; }
@@ -99,6 +102,10 @@ public:
     Q_INVOKABLE void askTimezones();
     Q_INVOKABLE void loadHost();
     Q_INVOKABLE void askLeftovers();
+    /// `host`, `name`, `user` and `password`. Answers with `shareAdded` or
+    /// `shareFailed`.
+    Q_INVOKABLE void addShare(const QVariantMap &wish);
+    Q_INVOKABLE void removeShare(const QString &id);
     Q_INVOKABLE void installApp(const QString &id);
     Q_INVOKABLE void removeApp(const QString &id);
     /// Looks for troubles, the result is in `assistant`.
@@ -114,6 +121,9 @@ public:
     Q_INVOKABLE void cancelBoot();
     Q_INVOKABLE void searchClock(int mhz, int millivolts);
     Q_INVOKABLE void stressTest(int seconds);
+
+public Q_SLOTS:
+    void loadShares();
 
 Q_SIGNALS:
     void connectedChanged();
@@ -135,6 +145,10 @@ Q_SIGNALS:
     /// The updates of the system are through, `fault` is empty if they worked.
     void upgradeFinished(const QString &fault);
     void leftoversChanged();
+    void sharesChanged();
+    void shareAdded(const QString &id);
+    /// `reason` is `password`, `missing`, `unreachable` or a message.
+    void shareFailed(const QString &reason);
     /// Something was deleted, or not.
     void cleaned(const QString &fault);
     void timezonesFound(const QStringList &zones);
@@ -201,6 +215,7 @@ private:
     bool m_checking = false;
     QVariantMap m_host;
     QVariantMap m_leftovers;
+    QVariantList m_shares;
     QVariantMap m_appStatus;
     QVariantMap m_bootLimits;
     int m_historyPoints = 0;

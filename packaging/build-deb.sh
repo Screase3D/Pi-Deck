@@ -64,6 +64,7 @@ depends="libc6 (>= 2.39), libgcc-s1, libstdc++6, dbus, polkitd, systemd"
 # is part of the library, in Debian the library alone draws no icons.
 depends+=", libqt6core6t64 (>= 6.4), libqt6dbus6 | libqt6dbus6t64, libqt6gui6 | libqt6gui6t64"
 depends+=", libqt6qml6, libqt6quick6, qml6-module-qtquick, qml6-module-qtquick-window"
+depends+=", qml6-module-qtqml-workerscript"
 depends+=", qt6-svg-plugins | libqt6svg6 (<< 6.5), qt6-wayland"
 # The ground of the session without a desktop.
 depends+=", labwc, xwayland, dbus-user-session, grim"

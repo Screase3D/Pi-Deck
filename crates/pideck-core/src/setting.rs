@@ -7,6 +7,7 @@ use crate::assistant::Level;
 use crate::boot::BootConfig;
 use crate::catalog::{AppState, Versions};
 use crate::services::{self, ServiceState};
+use crate::share::ShareState;
 use crate::update::Channel;
 use crate::{Error, FanCurve, Profile, Result, host};
 
@@ -47,6 +48,8 @@ pub enum Setting {
     Boot(BootConfig),
     /// A program of the catalogue.
     App(AppState),
+    /// A shared folder of another computer.
+    Share(ShareState),
     /// Packages of the system that got a new version. Cannot be taken back.
     Packages(Versions),
     /// Installed version of Pi-Deck itself.
@@ -70,6 +73,7 @@ impl Setting {
             Self::Session(_) => "session",
             Self::Boot(_) => "boot",
             Self::App(_) => "app",
+            Self::Share(_) => "share",
             Self::Packages(_) => "packages",
             Self::Version(_) => "version",
         }

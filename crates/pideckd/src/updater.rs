@@ -530,6 +530,7 @@ fn run_apt(package: &Path, simulated: bool) -> Result<(), Fault> {
         ));
     }
     let output = Command::new("systemd-run")
+        .env_remove("NOTIFY_SOCKET")
         .args([
             "--unit=pideck-update",
             "--description=Pi-Deck update",

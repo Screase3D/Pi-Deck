@@ -19,8 +19,6 @@
 class QJSEngine;
 class QQmlEngine;
 
-using ManagedObjects = QMap<QDBusObjectPath, Sections>;
-Q_DECLARE_METATYPE(ManagedObjects)
 
 class Bluetooth : public QObject
 {

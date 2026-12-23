@@ -66,6 +66,7 @@ Daemon::Daemon(const QDBusConnection &bus)
 
     m_bus.connect(service, objectPath, service + u".Sensors"_s, u"Alert"_s, this, SLOT(onAlert(QString)));
 
+    m_bus.connect(service, objectPath, service + u".Shares"_s, u"Changed"_s, this, SLOT(loadShares()));
     m_bus.connect(service, objectPath, service + u".Assistant"_s, u"Changed"_s, this, SLOT(onAssistantChanged()));
 
     m_timer.setInterval(1000);
@@ -202,6 +203,40 @@ void Daemon::askLeftovers()
         m_leftovers = parse(answer).object().toVariantMap();
         Q_EMIT leftoversChanged();
     });
+}
+
+void Daemon::loadShares()
+{
+    call("Shares", "List", {}, readTimeout, [this](const QVariantList &answer) {
+        m_shares = parse(answer).array().toVariantList();
+        Q_EMIT sharesChanged();
+    });
+}
+
+void Daemon::addShare(const QVariantMap &wish)
+{
+    const auto text = QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(wish)).toJson(QJsonDocument::Compact));
+    call(
+        "Shares", "Add", {text, u"ui"_s}, changeTimeout,
+        [this](const QVariantList &answer) {
+            loadShares();
+            loadJournal();
+            Q_EMIT shareAdded(answer.value(0).toString());
+        },
+        [this](const QDBusError &error) { Q_EMIT shareFailed(error.message()); });
+}
+
+void Daemon::removeShare(const QString &id)
+{
+    call(
+        "Shares", "Remove", {id, u"ui"_s}, changeTimeout,
+        [this](const QVariantList &) {
+            loadShares();
+            loadJournal();
+        },
+        [this](const QDBusError &error) {
+            Q_EMIT failed(u"change"_s, error.name().section(u'.', -1), error.message());
+        });
 }
 
 void Daemon::loadHost()
@@ -364,6 +399,7 @@ void Daemon::loadAll()
     loadAlerts();
     loadAssistant();
     loadHost();
+    loadShares();
 }
 
 void Daemon::loadSettings()

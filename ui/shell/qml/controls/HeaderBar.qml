@@ -38,6 +38,7 @@ Rectangle {
                 id: tab
                 required property var modelData
                 readonly property bool active: modelData.id === header.current
+                objectName: "tab-" + modelData.id
                 width: label.implicitWidth + 28
                 height: nav.height
                 activeFocusOnTab: true

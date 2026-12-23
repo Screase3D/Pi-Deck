@@ -683,6 +683,13 @@
     </message>
 </context>
 <context>
+    <name>Drives</name>
+    <message>
+        <source>There is no such stick in the simulation.</source>
+        <translation>In der Simulation gibt es keinen Stick.</translation>
+    </message>
+</context>
+<context>
     <name>FanPage</name>
     <message>
         <source>Arrows</source>
@@ -779,6 +786,368 @@
     <message>
         <source>Hysteresis</source>
         <translation>Hysterese</translation>
+    </message>
+</context>
+<context>
+    <name>FilePane</name>
+    <message>
+        <source>One folder up</source>
+        <translation>Einen Ordner höher</translation>
+    </message>
+    <message>
+        <source>Places, now %1</source>
+        <translation>Orte, jetzt %1</translation>
+    </message>
+    <message>
+        <source>%1 free</source>
+        <translation>%1 frei</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>Diesen Ordner gibt es nicht mehr.</translation>
+    </message>
+    <message>
+        <source>This folder belongs to somebody else.</source>
+        <translation>Dieser Ordner gehört jemand anderem.</translation>
+    </message>
+    <message>
+        <source>No answer yet. Is the other computer on and the network there?</source>
+        <translation>Noch keine Antwort. Ist der andere Rechner an und das Netz da?</translation>
+    </message>
+    <message>
+        <source>Reading …</source>
+        <translation>Wird gelesen …</translation>
+    </message>
+    <message>
+        <source>The trash is empty.</source>
+        <translation>Der Papierkorb ist leer.</translation>
+    </message>
+    <message>
+        <source>Nothing in here.</source>
+        <translation>Hier ist nichts.</translation>
+    </message>
+</context>
+<context>
+    <name>FilesPage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Other side</source>
+        <translation>Andere Seite</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <translation>Verschieben</translation>
+    </message>
+    <message>
+        <source>Trash</source>
+        <translation>Papierkorb</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Höher</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Persönlicher Ordner</translation>
+    </message>
+    <message>
+        <source>Whole system</source>
+        <translation>Ganzes System</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <translation>Schreibtisch</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Dokumente</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musik</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Videos</translation>
+    </message>
+    <message>
+        <source>Plugged in</source>
+        <translation>Eingesteckt</translation>
+    </message>
+    <message>
+        <source>Eject %1</source>
+        <translation>%1 auswerfen</translation>
+    </message>
+    <message>
+        <source>In the network</source>
+        <translation>Im Netzwerk</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+    <message>
+        <source>Connect a NAS</source>
+        <translation>NAS verbinden</translation>
+    </message>
+    <message>
+        <source>Places</source>
+        <translation>Orte</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>The deck connects by itself when you look into the folder. Only the system keeps the password.</source>
+        <translation>Das Deck verbindet sich von selbst, sobald du in den Ordner schaust. Das Passwort kennt nur das System.</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Rechner</translation>
+    </message>
+    <message>
+        <source>Name or address, such as 192.168.1.20</source>
+        <translation>Name oder Adresse, zum Beispiel 192.168.1.20</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Ordner</translation>
+    </message>
+    <message>
+        <source>What the shared folder is called</source>
+        <translation>Name der Freigabe</translation>
+    </message>
+    <message>
+        <source>User</source>
+        <translation>Benutzer</translation>
+    </message>
+    <message>
+        <source>Empty if open to everybody</source>
+        <translation>Leer, wenn offen für alle</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Passwort</translation>
+    </message>
+    <message>
+        <source>The user or the password is wrong.</source>
+        <translation>Benutzer oder Passwort stimmt nicht.</translation>
+    </message>
+    <message>
+        <source>This computer has no such shared folder.</source>
+        <translation>Diese Freigabe gibt es dort nicht.</translation>
+    </message>
+    <message>
+        <source>This computer does not answer.</source>
+        <translation>Dieser Rechner antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>Remove %1?</source>
+        <translation>%1 entfernen?</translation>
+    </message>
+    <message>
+        <source>The files stay on %1. The deck forgets the password.</source>
+        <translation>Die Dateien bleiben auf %1. Das Deck vergisst das Passwort.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Nothing can be written on the other side.</source>
+        <translation>Auf der anderen Seite darf nichts geschrieben werden.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n thing(s) for good?</source>
+        <translation>
+            <numerusform>%n Eintrag endgültig löschen?</numerusform>
+            <numerusform>%n Einträge endgültig löschen?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is no way back.</source>
+        <translation>Das lässt sich nicht zurücknehmen.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Umbenennen</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation>Neuer Ordner</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Anlegen</translation>
+    </message>
+    <message>
+        <source>Order</source>
+        <translation>Sortierung</translation>
+    </message>
+    <message>
+        <source>By name</source>
+        <translation>Nach Name</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>Neueste zuerst</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>Größte zuerst</translation>
+    </message>
+    <message>
+        <source>Open with …</source>
+        <translation>Öffnen mit …</translation>
+    </message>
+    <message>
+        <source>Unpack here</source>
+        <translation>Hier entpacken</translation>
+    </message>
+    <message>
+        <source>Pack into a zip file</source>
+        <translation>Als Zip-Datei packen</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>Endgültig löschen</translation>
+    </message>
+    <message>
+        <source>Terminal in this folder</source>
+        <translation>Terminal in diesem Ordner</translation>
+    </message>
+    <message>
+        <source>Same folder on the other side</source>
+        <translation>Gleicher Ordner auf der anderen Seite</translation>
+    </message>
+    <message>
+        <source>Choose nothing</source>
+        <translation>Nichts auswählen</translation>
+    </message>
+    <message>
+        <source>Choose everything</source>
+        <translation>Alles auswählen</translation>
+    </message>
+    <message>
+        <source>Hide hidden files</source>
+        <translation>Versteckte Dateien ausblenden</translation>
+    </message>
+    <message>
+        <source>Show hidden files</source>
+        <translation>Versteckte Dateien zeigen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n chosen</source>
+        <translation>
+            <numerusform>%n ausgewählt</numerusform>
+            <numerusform>%n ausgewählt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Other programs</source>
+        <translation>Andere Programme</translation>
+    </message>
+    <message>
+        <source>%1 is already there.</source>
+        <translation>%1 ist schon da.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %n more are already there.</source>
+        <translation>
+            <numerusform>%1 und %n weiterer Eintrag sind schon da.</numerusform>
+            <numerusform>%1 und %n weitere Einträge sind schon da.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What shall happen?</source>
+        <translation>Was soll passieren?</translation>
+    </message>
+    <message>
+        <source>Keep both</source>
+        <translation>Beide behalten</translation>
+    </message>
+    <message>
+        <source>The new one gets a number</source>
+        <translation>Der neue Eintrag bekommt eine Nummer</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>The old one is gone then</source>
+        <translation>Der alte ist dann weg</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>Auslassen</translation>
+    </message>
+    <message>
+        <source>Only what is missing is copied</source>
+        <translation>Nur was fehlt, wird kopiert</translation>
+    </message>
+    <message>
+        <source>Connecting …</source>
+        <translation>Verbindet …</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n entries</source>
+        <translation>
+            <numerusform>%n Eintrag</numerusform>
+            <numerusform>%n Einträge</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mehr</translation>
+    </message>
+    <message>
+        <source>Copy to the left</source>
+        <translation>Nach links kopieren</translation>
+    </message>
+    <message>
+        <source>Copy to the right</source>
+        <translation>Nach rechts kopieren</translation>
+    </message>
+    <message>
+        <source>Put back</source>
+        <translation>Zurücklegen</translation>
     </message>
 </context>
 <context>
@@ -1218,12 +1587,82 @@
         <source>Delete installation files</source>
         <translation>Installationsdateien löschen</translation>
     </message>
+    <message>
+        <source>Shared folder</source>
+        <translation>Freigabe</translation>
+    </message>
+    <message>
+        <source>connected</source>
+        <translation>verbunden</translation>
+    </message>
+    <message>
+        <source>removed</source>
+        <translation>entfernt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n thing(s)</source>
+        <translation>
+            <numerusform>%n Eintrag</numerusform>
+            <numerusform>%n Einträge</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copying %1</source>
+        <translation>%1 wird kopiert</translation>
+    </message>
+    <message>
+        <source>Moving %1</source>
+        <translation>%1 wird verschoben</translation>
+    </message>
+    <message>
+        <source>Throwing away %1</source>
+        <translation>%1 kommt in den Papierkorb</translation>
+    </message>
+    <message>
+        <source>Deleting %1</source>
+        <translation>%1 wird gelöscht</translation>
+    </message>
+    <message>
+        <source>Putting back %1</source>
+        <translation>%1 wird zurückgelegt</translation>
+    </message>
+    <message>
+        <source>Unpacking %1</source>
+        <translation>%1 wird entpackt</translation>
+    </message>
+    <message>
+        <source>Packing %1</source>
+        <translation>%1 wird gepackt</translation>
+    </message>
+    <message>
+        <source>%1 s left</source>
+        <translation>noch %1 s</translation>
+    </message>
+    <message>
+        <source>%1 min left</source>
+        <translation>noch %1 min</translation>
+    </message>
+    <message>
+        <source>%1 h left</source>
+        <translation>noch %1 h</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
     <message>
         <source>Quick menu</source>
         <translation>Schnellmenü</translation>
+    </message>
+</context>
+<context>
+    <name>FormBox</name>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 <context>
@@ -1665,6 +2104,36 @@
     <message>
         <source>%1 did not agree</source>
         <translation>%1 hat abgelehnt</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>%1 is there, see Files</source>
+        <translation>%1 ist da, siehe Dateien</translation>
+    </message>
+    <message>
+        <source>%1 can be pulled out now</source>
+        <translation>%1 kann jetzt abgezogen werden</translation>
+    </message>
+    <message>
+        <source>Done: %1</source>
+        <translation>Fertig: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n thing(s)</source>
+        <translation>
+            <numerusform>%n Eintrag</numerusform>
+            <numerusform>%n Einträge</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>MenuBox</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 <context>
@@ -2147,6 +2616,14 @@
     <message>
         <source>Add a program</source>
         <translation>Programm hinzufügen</translation>
+    </message>
+    <message>
+        <source>Open sticks and cards by themselves</source>
+        <translation>Sticks und Karten von selbst öffnen</translation>
+    </message>
+    <message>
+        <source>As soon as they are plugged in</source>
+        <translation>Sobald sie eingesteckt werden</translation>
     </message>
 </context>
 <context>
@@ -3507,6 +3984,33 @@
     <message>
         <source>Amber</source>
         <translation>Bernstein</translation>
+    </message>
+</context>
+<context>
+    <name>Transfers</name>
+    <message>
+        <source>There is not enough space.</source>
+        <translation>Der Platz reicht nicht.</translation>
+    </message>
+    <message>
+        <source>%1 is not installed.</source>
+        <translation>%1 ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The archive could not be read.</source>
+        <translation>Das Archiv ließ sich nicht lesen.</translation>
+    </message>
+    <message>
+        <source>This name is not possible.</source>
+        <translation>Dieser Name geht nicht.</translation>
+    </message>
+    <message>
+        <source>Something with this name is already there.</source>
+        <translation>Diesen Namen gibt es schon.</translation>
+    </message>
+    <message>
+        <source>The folder could not be created here.</source>
+        <translation>Hier lässt sich kein Ordner anlegen.</translation>
     </message>
 </context>
 <context>

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::assistant::Level;
+use crate::share::Share;
 use crate::update::Channel;
 use crate::{Error, FanSetting, Profile, Result};
 
@@ -24,6 +25,8 @@ pub struct Config {
     pub assistant_user: Option<u32>,
     /// Degrees from which on the deck warns, 0 for never.
     pub warn_temp: u8,
+    /// Shared folders of other computers.
+    pub shares: Vec<Share>,
 }
 
 impl Default for Config {
@@ -38,6 +41,7 @@ impl Default for Config {
             assistant: Level::default(),
             assistant_user: None,
             warn_temp: 80,
+            shares: Vec::new(),
         }
     }
 }

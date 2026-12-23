@@ -671,6 +671,8 @@ fn packages_for(app: &App, installed: bool, recorded: Vec<String>) -> Outcome<Ve
 /// Runs a command in a unit of its own and passes on its progress.
 fn run(command: &[&str], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
     let mut child = Command::new("systemd-run")
+        // Only the daemon itself reports to systemd.
+        .env_remove("NOTIFY_SOCKET")
         .args(["--quiet", "--wait", "--pipe", "--collect"])
         .arg(format!("--unit={UNIT}"))
         .args([

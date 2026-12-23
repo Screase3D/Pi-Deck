@@ -28,7 +28,7 @@ QtObject {
 
     // The way disks are sold, in thousands.
     function bytes(size: var): string {
-        return size >= 1e9 ? unit(size / 1e9, size < 1e10 ? 1 : 0, "GB") : size >= 1e6 ? unit(size / 1e6, 0, "MB") : unit(size / 1e3, 0, "kB");
+        return size >= 1e9 ? unit(size / 1e9, size < 1e10 ? 1 : 0, "GB") : size >= 1e6 ? unit(size / 1e6, 0, "MB") : size >= 1000 ? unit(size / 1e3, 0, "kB") : unit(size, 0, "B");
     }
     function gigabytes(megabytes: var): string {
         return megabytes === undefined || megabytes === null ? none : unit(megabytes / 1024, 1, "GB");
@@ -137,6 +137,7 @@ QtObject {
         case "ssh": return qsTr("Access over SSH");
         case "session": return qsTr("After switching on");
         case "packages": return qsTr("Updates of the system");
+        case "share": return qsTr("Shared folder");
         }
         return key;
     }
@@ -162,6 +163,7 @@ QtObject {
         case "timezone": return zone(value);
         case "ssh": return value ? qsTr("On") : qsTr("Off");
         case "session": return session(value);
+        case "share": return value.name + " (" + value.host + "), " + (value.connected ? qsTr("connected") : qsTr("removed"));
         case "packages": {
             const count = Object.keys(value).length;
             return count ? qsTr("%n package(s)", "", count) : qsTr("unused ones removed");
@@ -200,6 +202,19 @@ QtObject {
     }
 
     function unitName(unit: var): string { return String(unit).replace(/\.service$/, ""); }
+
+    // What happens with files right now.
+    function transfer(job: var): string {
+        if (!job.kind)
+            return "";
+        const what = job.count > 1 ? qsTr("%n thing(s)", "", job.count) : job.name ?? "";
+        const words = { copy: qsTr("Copying %1"), move: qsTr("Moving %1"), trash: qsTr("Throwing away %1"), remove: qsTr("Deleting %1"), restore: qsTr("Putting back %1"), unpack: qsTr("Unpacking %1"), pack: qsTr("Packing %1") };
+        const text = (words[job.kind] ?? "").arg(what);
+        return job.speed > 0 ? text + " · " + bytes(job.speed) + "/s · " + remaining(job.rest) : text;
+    }
+    function remaining(seconds: real): string {
+        return seconds < 90 ? qsTr("%1 s left").arg(Math.max(1, Math.round(seconds))) : seconds < 5400 ? qsTr("%1 min left").arg(Math.round(seconds / 60)) : qsTr("%1 h left").arg(Math.round(seconds / 3600));
+    }
 
     // What the assistant asks for, or what helps against a trouble.
     function request(request: var): string {

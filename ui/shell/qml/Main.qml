@@ -15,8 +15,9 @@ Window {
 
     readonly property var areas: [
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
-        { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
+        { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }] },
+        { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
         { id: "assistant", label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
         { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }] }
@@ -35,7 +36,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
-        check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
+        files: "pages/FilesPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
@@ -125,7 +126,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: powerMenu.shown ? powerMenu : cover.shown ? cover : password.shown ? password : input.shown ? input : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+    readonly property Item dialog: powerMenu.shown ? powerMenu : cover.shown ? cover : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
 
     function openSettings(group: string): void {
         open("settings");
@@ -308,6 +309,10 @@ Window {
             }
             function onNoticeRequested(text: string): void { toast.show(text, true); }
             function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
+            function onFormRequested(question: var, callback: var): void { form.ask(question, callback); }
+            function onMenuRequested(title: string, text: string, entries: var, callback: var, refused: var): void {
+                menuBox.ask(title, text, entries, callback, refused);
+            }
             function onPickRequested(title: string, entries: var, current: string, callback: var): void {
                 picker.ask(title, entries, current, callback);
             }
@@ -414,6 +419,18 @@ Window {
         ConfirmBox {
             id: confirm
             objectName: "confirm"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        MenuBox {
+            id: menuBox
+            objectName: "menuBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        FormBox {
+            id: form
+            objectName: "form"
             anchors.fill: parent
             onClosed: window.refocus()
         }
@@ -527,7 +544,7 @@ Window {
         target: Navigator
         function onTabPressed(back: bool): void {
             if (!setup.active && !quickMenu.shown && !window.dialog)
-                window.step(back ? -1 : 1);
+                host.page?.tab ? host.page.tab(back) : window.step(back ? -1 : 1);
             else
                 Navigator.move(stage.scope, back ? Qt.Key_Up : Qt.Key_Down);
         }
@@ -695,6 +712,30 @@ Window {
     Connections {
         target: Pictures
         function onFailed(): void { toast.show(qsTr("The picture could not be read"), true); }
+    }
+    Connections {
+        target: Drives
+        function onMounted(id: string, name: string, path: string, asked: bool): void {
+            if (!asked)
+                toast.show(qsTr("%1 is there, see Files").arg(name), false);
+        }
+        function onEjected(name: string): void { toast.show(qsTr("%1 can be pulled out now").arg(name), false); }
+        function onFailed(name: string, error: string): void { toast.show(name + ": " + error, true); }
+    }
+    Binding { target: Drives; property: "eager"; value: Desk.alone && Prefs.mountDrives }
+    Connections {
+        target: Transfers
+        function onFinished(job: var): void {
+            const slow = job.kind === "copy" || job.kind === "move" || job.kind === "unpack" || job.kind === "pack";
+            const text = job.state === "failed" ? (job.file ? job.file + ": " : "") + job.error : job.state === "done" && slow ? qsTr("Done: %1").arg(job.count > 1 ? qsTr("%n thing(s)", "", job.count) : job.name) : "";
+            if (!text)
+                return;
+            if (window.active || Session.simulated)
+                toast.show(text, job.state === "failed");
+            else
+                Session.notify(qsTr("Files"), text, job.state === "failed");
+        }
+        function onFailed(file: string, error: string): void { toast.show(file + ": " + error, true); }
     }
     Connections {
         target: Session
