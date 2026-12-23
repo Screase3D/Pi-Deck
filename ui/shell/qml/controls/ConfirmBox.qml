@@ -10,19 +10,38 @@ Item {
     property string text
     property string action
     property var callback: null
+    // Called when the box closes without a yes.
+    property var refused: null
+    // The time that is left, 0 without a limit.
+    property int seconds: 0
     signal closed
 
     function ask(title: string, text: string, action: string, callback: var, harmless = false): void {
+        insist(title, text, action, callback, harmless, null, 0);
+    }
+    // Also tells when the answer was no, or nothing came in time.
+    function insist(title: string, text: string, action: string, callback: var, harmless: bool, refused: var, seconds: int): void {
+        // The last question is over.
+        settle();
         box.title = title;
         box.text = text;
         box.action = action;
         box.callback = callback;
+        box.refused = refused;
+        box.seconds = seconds;
         shown = true;
         opacity = 1;
         (harmless ? confirm : cancel).forceActiveFocus();
     }
+    function settle(): void {
+        const run = refused;
+        refused = null;
+        if (run)
+            run();
+    }
     function close(): void {
         shown = false;
+        settle();
         opacity = 0;
         closed();
     }
@@ -31,6 +50,13 @@ Item {
     opacity: 0
     Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
     property bool shown: false
+
+    Timer {
+        running: box.shown && box.seconds > 0
+        interval: 1000
+        repeat: true
+        onTriggered: if (--box.seconds === 0) box.close()
+    }
 
     Rectangle { anchors.fill: parent; color: Theme.ground; opacity: 0.8 }
     MouseArea { anchors.fill: parent; enabled: box.shown; onClicked: box.close() }
@@ -62,7 +88,7 @@ Item {
                 DeckButton {
                     id: cancel
                     height: 52
-                    text: qsTr("Cancel")
+                    text: box.seconds > 0 ? qsTr("Cancel (%1)").arg(box.seconds) : qsTr("Cancel")
                     onClicked: box.close()
                 }
                 DeckButton {
@@ -72,6 +98,7 @@ Item {
                     primary: true
                     onClicked: {
                         const run = box.callback;
+                        box.refused = null;
                         box.close();
                         run();
                     }

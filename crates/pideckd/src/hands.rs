@@ -70,7 +70,10 @@ impl Hands {
         Ok(match request {
             Request::Set { setting } => action_for(setting),
             Request::TryBoot { .. } => Action::Boot,
-            Request::Install { .. } | Request::Remove { .. } | Request::Upgrade => Action::Apps,
+            Request::Install { .. }
+            | Request::Remove { .. }
+            | Request::Upgrade
+            | Request::Clean { .. } => Action::Apps,
             Request::Restart { .. } | Request::StressTest { .. } => Action::Tune,
             Request::Undo { entry } => {
                 let entry = *entry;
@@ -131,6 +134,9 @@ impl Hands {
                 Some(self.0.packages.upgrade(source, uid).await?),
                 "packages",
             ),
+            Request::Clean { what } => {
+                (self.0.packages.clean(what, source, uid).await?, "packages")
+            }
             Request::Restart { unit } => {
                 let services = engine.with(|e| e.services()).await;
                 let outcome = tokio::task::spawn_blocking(move || {

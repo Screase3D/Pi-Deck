@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use pideck_core::assistant::{Level, Proposal, ProposalState, Request};
+use pideck_core::assistant::{Level, Proposal, ProposalState, Request, Rubbish};
 use pideck_core::{Setting, catalog};
 
 use crate::client::Client;
@@ -46,6 +46,15 @@ pub fn request(request: &Request) -> String {
         }
         Request::Restart { unit } => format!("{} {unit}", say("Neu starten:", "Start again:")),
         Request::Upgrade => say("System aktualisieren", "Update the system").into(),
+        Request::Clean { what } => match what {
+            Rubbish::Downloads => say(
+                "Heruntergeladene Pakete löschen",
+                "Delete downloaded packages",
+            ),
+            Rubbish::Orphans => say("Ungenutzte Pakete entfernen", "Remove unused packages"),
+            Rubbish::Log => say("Alte Systemmeldungen löschen", "Delete old system messages"),
+        }
+        .into(),
         Request::StressTest { seconds } => {
             format!(
                 "{} {} min",

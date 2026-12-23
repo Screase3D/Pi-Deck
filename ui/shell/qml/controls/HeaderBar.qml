@@ -4,8 +4,9 @@ import PiDeck
 Rectangle {
     id: header
 
-    // List of `id` and `label`.
+    // List of `id` and `label`. Those with an `icon` are at the right.
     property var tabs: []
+    readonly property var named: tabs.filter(t => !t.icon)
     property string current
     property bool overPicture: false
     signal opened(string id)
@@ -32,7 +33,7 @@ Rectangle {
         anchors { left: brand.right; leftMargin: 18; top: parent.top; bottom: parent.bottom }
         Repeater {
             id: tabItems
-            model: header.tabs
+            model: header.named
             Item {
                 id: tab
                 required property var modelData
@@ -65,9 +66,10 @@ Rectangle {
     // One mark that slides from tab to tab.
     Rectangle {
         readonly property Item tab: {
-            header.tabs;
-            return tabItems.count > 0 ? tabItems.itemAt(Math.max(0, header.tabs.findIndex(t => t.id === header.current))) : null;
+            const at = header.named.findIndex(t => t.id === header.current);
+            return at >= 0 && tabItems.count > at ? tabItems.itemAt(at) : null;
         }
+        visible: !!tab
         x: nav.x + (tab?.x ?? 0)
         anchors.bottom: parent.bottom
         width: tab?.width ?? 0
@@ -82,10 +84,11 @@ Rectangle {
         DeckButton {
             anchors.verticalCenter: parent.verticalCenter
             height: 40
-            padding: 14
-            fontSize: 14
+            width: 40
+            padding: 0
+            icon: "download"
             visible: !!Daemon.update.offered && Daemon.update.phase === "idle"
-            text: qsTr("Update %1").arg(Daemon.update.offered?.version ?? "")
+            Accessible.name: qsTr("Update %1").arg(Daemon.update.offered?.version ?? "")
             onClicked: header.updateRequested()
         }
         // Messages nobody has seen yet.
@@ -128,6 +131,26 @@ Rectangle {
                 repeat: true
                 triggeredOnStart: true
                 onTriggered: time.text = Qt.formatTime(new Date(), "hh:mm")
+            }
+        }
+        Repeater {
+            model: header.tabs.filter(t => t.icon)
+            Item {
+                id: sign
+                required property var modelData
+                readonly property bool active: modelData.id === header.current
+                readonly property int focusMargin: -2
+                readonly property int radius: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: 40; height: 40
+                activeFocusOnTab: true
+                Accessible.role: Accessible.PageTab
+                Accessible.name: modelData.label
+                Accessible.selected: active
+                Keys.onReturnPressed: header.opened(modelData.id)
+                Keys.onEnterPressed: header.opened(modelData.id)
+                Glyph { anchors.centerIn: parent; name: sign.modelData.icon; tone: sign.active ? Theme.accent : Theme.quiet; size: 22 }
+                Tap { onHit: header.opened(sign.modelData.id) }
             }
         }
     }

@@ -1,10 +1,11 @@
-// State of the network from NetworkManager and the switch of Bluetooth.
+// State of the network from NetworkManager.
 #pragma once
+
+#include "sections.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QHash>
-#include <QMap>
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
@@ -14,10 +15,6 @@
 
 class QJSEngine;
 class QQmlEngine;
-
-/// How NetworkManager describes a connection.
-using Sections = QMap<QString, QVariantMap>;
-Q_DECLARE_METATYPE(Sections)
 
 class Network : public QObject
 {
@@ -45,8 +42,6 @@ class Network : public QObject
     /// The password of the current network lies in the wallet of the desktop.
     /// Without the desktop nobody could hand it out.
     Q_PROPERTY(bool keyWithDesktop READ keyWithDesktop NOTIFY networksChanged)
-    Q_PROPERTY(bool bluetoothPresent READ bluetoothPresent NOTIFY changed)
-    Q_PROPERTY(bool bluetoothOn READ bluetoothOn WRITE setBluetoothOn NOTIFY changed)
 
 public:
     static Network *create(QQmlEngine *, QJSEngine *);
@@ -57,10 +52,7 @@ public:
     QString address() const { return m_address; }
     bool wifiPresent() const { return m_wifiPresent; }
     bool wifiOn() const { return m_wifiOn; }
-    bool bluetoothPresent() const { return m_bluetoothPresent; }
-    bool bluetoothOn() const { return m_bluetoothOn; }
     void setWifiOn(bool on);
-    void setBluetoothOn(bool on);
     Q_INVOKABLE void refresh();
     QVariantList networks() const { return m_networks; }
     bool scanning() const { return m_scanning; }
@@ -137,6 +129,4 @@ private:
     qreal m_band = 0;
     bool m_wifiPresent = false;
     bool m_wifiOn = false;
-    bool m_bluetoothPresent = false;
-    bool m_bluetoothOn = false;
 };

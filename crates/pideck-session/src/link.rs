@@ -5,6 +5,9 @@ use std::io::Write;
 
 use serde::{Deserialize, Serialize};
 
+use crate::input::Input;
+use crate::outputs::{Output, Wish};
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Window {
     pub id: u32,
@@ -44,6 +47,10 @@ pub enum News {
         text: String,
         critical: bool,
     },
+    /// All screens that are plugged in.
+    Outputs(Vec<Output>),
+    /// The last change of a screen did not work.
+    Refused,
     /// Whether the keyboard on the screen is there.
     Keyboard(bool),
     /// The screen was switched off or on again.
@@ -167,6 +174,16 @@ pub enum Order {
     },
     /// The keyboard on the screen.
     Keyboard(bool),
+    /// Changes a screen, for good only with `keep`.
+    Arrange {
+        name: String,
+        #[serde(default)]
+        keep: bool,
+        #[serde(flatten)]
+        wish: Wish,
+    },
+    /// Keyboard and pointer.
+    Input(Input),
     /// Warmer colours, in Kelvin. Nothing for the usual ones.
     Warmth(Option<u32>),
     /// The user sees the messages in the interface now.
@@ -219,6 +236,8 @@ mod tests {
             r#"{"warmth":null}"#,
             r#"{"warmth":3400}"#,
             r#"{"keyboard":true}"#,
+            r#"{"input":{"layout":"de","speed":0.2}}"#,
+            r#"{"arrange":{"name":"HDMI-A-1","keep":true,"on":true,"scale":0.8,"turn":180}}"#,
         ] {
             assert!(serde_json::from_str::<Order>(text).is_ok(), "{text}");
         }

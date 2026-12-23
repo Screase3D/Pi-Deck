@@ -26,6 +26,10 @@ QtObject {
         return mhz === undefined || mhz === null ? none : unit(mhz / 1000, 1, "GHz");
     }
 
+    // The way disks are sold, in thousands.
+    function bytes(size: var): string {
+        return size >= 1e9 ? unit(size / 1e9, size < 1e10 ? 1 : 0, "GB") : size >= 1e6 ? unit(size / 1e6, 0, "MB") : unit(size / 1e3, 0, "kB");
+    }
     function gigabytes(megabytes: var): string {
         return megabytes === undefined || megabytes === null ? none : unit(megabytes / 1024, 1, "GB");
     }
@@ -158,7 +162,10 @@ QtObject {
         case "timezone": return zone(value);
         case "ssh": return value ? qsTr("On") : qsTr("Off");
         case "session": return session(value);
-        case "packages": return qsTr("%n package(s)", "", Object.keys(value).length);
+        case "packages": {
+            const count = Object.keys(value).length;
+            return count ? qsTr("%n package(s)", "", count) : qsTr("unused ones removed");
+        }
         }
         return JSON.stringify(value);
     }
@@ -207,6 +214,7 @@ QtObject {
         case "undo": return qsTr("Take back change %1").arg(request.entry);
         case "restart": return qsTr("Start %1 again").arg(unitName(request.unit));
         case "upgrade": return qsTr("Update the system");
+        case "clean": return request.what === "orphans" ? qsTr("Remove unused packages") : request.what === "log" ? qsTr("Delete old system messages") : qsTr("Delete installation files");
         case "stress-test": return qsTr("Stress test for %1 min").arg(Math.round(request.seconds / 60));
         }
         return JSON.stringify(request);

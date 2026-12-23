@@ -111,8 +111,10 @@ qsizetype rank(const Program &program)
 
 } // namespace
 
-QStringList launcher::splitExec(const QString &exec, const QString &name, const QString &file)
+QStringList launcher::splitExec(const QString &exec, const QString &name, const QString &file,
+                                const QStringList &targets)
 {
+    bool given = targets.isEmpty();
     const QString line = unescape(exec);
     QStringList words;
     QString word;
@@ -149,8 +151,15 @@ QStringList launcher::splitExec(const QString &exec, const QString &name, const 
             } else if (code == u'k') {
                 word += file;
                 started = true;
+            } else if ((code == u'f' || code == u'u') && !targets.isEmpty()) {
+                word += targets.first();
+                started = given = true;
+            } else if ((code == u'F' || code == u'U') && !targets.isEmpty()) {
+                // Only allowed as a word of its own.
+                words << targets;
+                given = true;
             }
-            // The others stand for files, addresses and icons.
+            // The others stand for icons.
         } else {
             word += c;
             started = true;
@@ -162,7 +171,7 @@ QStringList launcher::splitExec(const QString &exec, const QString &name, const 
     if (started) {
         words << word;
     }
-    return words;
+    return given || words.isEmpty() ? words : words + targets;
 }
 
 QString launcher::findIcon(const QString &name, const QStringList &dataDirs)
@@ -215,7 +224,10 @@ std::optional<Program> launcher::read(const QString &file, const Place &place)
     program.id = QFileInfo(file).completeBaseName();
     program.name = localized(entry, u"Name"_s, place.language);
     program.comment = localized(entry, u"Comment"_s, place.language);
-    program.command = splitExec(entry.value(u"Exec"_s), program.name, file);
+    program.file = file;
+    program.exec = entry.value(u"Exec"_s);
+    program.command = splitExec(program.exec, program.name, file);
+    program.types = entry.value(u"MimeType"_s).split(u';', Qt::SkipEmptyParts);
     program.directory = entry.value(u"Path"_s);
     program.terminal = isTrue(entry, u"Terminal"_s);
     program.windowClass = entry.value(u"StartupWMClass"_s);

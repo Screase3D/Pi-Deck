@@ -17,3 +17,11 @@ target_link_libraries(network-test PRIVATE deckshell Qt6::Test)
 # Needs the simulated daemon and tests/bin, see tests/interface.sh.
 qt_add_executable(desk-test desk_test.cpp)
 target_link_libraries(desk-test PRIVATE deckshell Qt6::Test)
+
+qt_add_executable(devices-test devices_test.cpp)
+target_link_libraries(devices-test PRIVATE deckshell Qt6::Test)
+add_test(NAME devices COMMAND devices-test)
+
+# Needs a stand-in for BlueZ, see tests/bluetooth.py.
+qt_add_executable(bluetooth-test bluetooth_test.cpp)
+target_link_libraries(bluetooth-test PRIVATE deckshell Qt6::Test)

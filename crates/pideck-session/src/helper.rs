@@ -10,6 +10,7 @@ use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use wayland_client::backend::WaylandError;
 
 use crate::agent::{self, Desk};
+use crate::input;
 use crate::levels::{Level, Values};
 use crate::link::{News, Order, tell};
 use crate::paint::parse_tone;
@@ -158,6 +159,12 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
             }
         }
         Order::Keyboard(wanted) => state.show_keys(wanted),
+        Order::Arrange { name, keep, wish } => state.arrange(&name, &wish, keep),
+        Order::Input(input) => match input::change(&input) {
+            Ok(false) => {}
+            Ok(true) => state.new_layout(),
+            Err(e) => eprintln!("keyboard and pointer stay as they are: {e:#}"),
+        },
         Order::Warmth(kelvin) => state.set_warmth(kelvin),
         Order::Hush => state.hush(),
         Order::Shot(path) => take_picture(state, path),

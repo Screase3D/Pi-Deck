@@ -236,9 +236,11 @@ Item {
                     width: tiles.third
                     icon: "bluetooth"
                     label: qsTr("Bluetooth")
-                    enabled: Network.bluetoothPresent
-                    on: Network.bluetoothOn
-                    onToggled: Network.bluetoothOn = !Network.bluetoothOn
+                    enabled: Bluetooth.present
+                    stateText: Bluetooth.devices.find(d => d.connected)?.name ?? ""
+                    on: Bluetooth.on
+                    onToggled: Bluetooth.on = !Bluetooth.on
+                    onHeld: { menu.leave(); menu.settingsRequested("bluetooth"); }
                 }
                 QuickTile {
                     width: tiles.third
@@ -247,6 +249,7 @@ Item {
                     enabled: Audio.available
                     on: Audio.muted
                     onToggled: Audio.muted = !Audio.muted
+                    onHeld: { menu.leave(); menu.settingsRequested("sound"); }
                 }
                 QuickTile {
                     width: tiles.third

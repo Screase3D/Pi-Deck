@@ -389,6 +389,11 @@ impl AppsApi {
         to_json(&self.packages.preview_upgrade().await?)
     }
 
+    /// What could be deleted, see `packages::Leftovers`.
+    async fn leftovers(&self) -> Result<String, ApiError> {
+        to_json(&self.packages.leftovers().await?)
+    }
+
     /// Installs all updates of the system. Cannot be taken back.
     async fn upgrade(
         &self,

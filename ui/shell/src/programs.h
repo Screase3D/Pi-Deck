@@ -19,6 +19,9 @@ class Programs : public QObject
     QML_SINGLETON
     /// Maps with `id`, `name`, `comment`, `icon` and `game`.
     Q_PROPERTY(QVariantList list READ list NOTIFY listChanged)
+    /// What opens web pages, pictures and so on. Maps with `kind`, `chosen` (an
+    /// id) and `options` (ids).
+    Q_PROPERTY(QVariantList openers READ openers NOTIFY openersChanged)
 
 public:
     static Programs *create(QQmlEngine *, QJSEngine *);
@@ -27,11 +30,23 @@ public:
     /// was started, `app` how the window calls itself.
     Q_INVOKABLE QVariantMap of(const QString &program, const QString &app) const;
     Q_INVOKABLE void start(const QString &id);
+    QVariantList openers() const { return m_openers; }
+    /// This program opens everything of a kind it knows from now on.
+    Q_INVOKABLE void choose(const QString &kind, const QString &id);
+    /// Opens a file or an address, with the usual program if none is given.
+    Q_INVOKABLE void open(const QString &target, const QString &id = {});
+    /// Which programs can open a file, the answer is `suited`.
+    Q_INVOKABLE void askSuitable(const QString &path);
     /// Looks again, also in directories that did not exist before.
     Q_INVOKABLE void refresh();
 
 Q_SIGNALS:
     void listChanged();
+    void openersChanged();
+    /// Nothing is there that could open it.
+    void unknown(const QString &path);
+    /// Ids, the usual program first.
+    void suited(const QString &path, const QStringList &ids);
     void started(const QString &id, const QString &name);
     void failed(const QString &name);
 
@@ -39,9 +54,13 @@ private:
     explicit Programs(QObject *parent);
     void scan();
     void show(const QList<Program> &programs);
+    void readOpeners();
+    void run(const Program &program, const QStringList &targets);
+    const Program *find(const QString &id) const;
 
     QList<Program> m_programs;
     QVariantList m_list;
+    QVariantList m_openers;
     QFileSystemWatcher m_watcher;
     QTimer m_delay;
 };

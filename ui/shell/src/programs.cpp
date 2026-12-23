@@ -1,10 +1,15 @@
 #include "programs.h"
 
+#include "mimeapps.h"
+
 #include <QCoreApplication>
 #include <QDir>
+#include <QHash>
 #include <QLocale>
+#include <QMimeDatabase>
 #include <QProcess>
 #include <QQmlEngine>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QThreadPool>
 #include <QUrl>
@@ -24,6 +29,75 @@ QStringList dataDirs()
         }
     }
     return dirs;
+}
+
+struct Kind
+{
+    QString name;
+    /// The first one decides which programs are on offer.
+    QStringList types;
+};
+
+QList<Kind> kinds()
+{
+    return {
+        {u"web"_s, {u"x-scheme-handler/https"_s, u"x-scheme-handler/http"_s, u"text/html"_s, u"application/xhtml+xml"_s}},
+        {u"folder"_s, {u"inode/directory"_s}},
+        {u"text"_s,
+         {u"text/plain"_s, u"text/markdown"_s, u"application/json"_s, u"application/xml"_s, u"text/x-python"_s,
+          u"text/x-python3"_s, u"application/x-shellscript"_s, u"text/x-csrc"_s, u"text/x-c++src"_s, u"text/x-chdr"_s,
+          u"text/css"_s, u"application/javascript"_s, u"text/javascript"_s, u"text/rust"_s, u"application/toml"_s,
+          u"application/yaml"_s, u"text/x-log"_s}},
+        {u"picture"_s,
+         {u"image/png"_s, u"image/jpeg"_s, u"image/webp"_s, u"image/gif"_s, u"image/bmp"_s, u"image/svg+xml"_s,
+          u"image/tiff"_s}},
+        {u"video"_s,
+         {u"video/mp4"_s, u"video/x-matroska"_s, u"video/webm"_s, u"video/quicktime"_s, u"video/x-msvideo"_s,
+          u"video/mpeg"_s}},
+        {u"music"_s, {u"audio/mpeg"_s, u"audio/flac"_s, u"audio/ogg"_s, u"audio/x-wav"_s, u"audio/mp4"_s, u"audio/x-vorbis+ogg"_s}},
+        {u"pdf"_s, {u"application/pdf"_s}},
+    };
+}
+
+QStringList whereToLook()
+{
+    return mimeapps::files(QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation), dataDirs(),
+                           qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(u':', Qt::SkipEmptyParts));
+}
+
+QStringList capable(const QList<Program> &programs, const QString &type)
+{
+    QStringList ids;
+    for (const auto &program : programs) {
+        if (program.types.contains(type)) {
+            ids << program.id;
+        }
+    }
+    return ids;
+}
+
+/// Installed programs for the first of these types that has some, those the
+/// user has chosen before the others.
+QStringList able(const QList<Program> &programs, const QStringList &types)
+{
+    QStringList ids;
+    for (const auto &type : types) {
+        ids << mimeapps::chosen(type, whereToLook()) << capable(programs, type);
+    }
+    ids.removeDuplicates();
+    ids.removeIf([&programs](const QString &id) {
+        return std::none_of(programs.cbegin(), programs.cend(), [&id](const Program &p) { return p.id == id; });
+    });
+    return ids;
+}
+
+QStringList suitable(const QList<Program> &programs, const QString &path)
+{
+    const auto type = QMimeDatabase().mimeTypeForFile(path);
+    auto types = QStringList{type.name()} + type.aliases() + type.allAncestors();
+    // Everything is made of bytes, that does not help.
+    types.removeAll(u"application/octet-stream"_s);
+    return able(programs, types);
 }
 
 } // namespace
@@ -84,6 +158,7 @@ void Programs::show(const QList<Program> &programs)
         };
     }
     Q_EMIT listChanged();
+    readOpeners();
 }
 
 QVariantMap Programs::of(const QString &program, const QString &app) const
@@ -92,23 +167,122 @@ QVariantMap Programs::of(const QString &program, const QString &app) const
     return at < 0 ? QVariantMap() : m_list.at(at).toMap();
 }
 
-void Programs::start(const QString &id)
+const Program *Programs::find(const QString &id) const
 {
     const auto found =
         std::find_if(m_programs.cbegin(), m_programs.cend(), [&id](const Program &p) { return p.id == id; });
-    if (found == m_programs.cend()) {
-        return;
+    return found == m_programs.cend() ? nullptr : &*found;
+}
+
+void Programs::start(const QString &id)
+{
+    if (const auto *program = find(id)) {
+        run(*program, {});
     }
-    auto arguments = found->command;
-    if (found->terminal) {
+}
+
+void Programs::run(const Program &program, const QStringList &targets)
+{
+    auto arguments =
+        targets.isEmpty() ? program.command : launcher::splitExec(program.exec, program.name, program.file, targets);
+    if (program.terminal) {
         arguments.prepend(u"-e"_s);
         arguments.prepend(u"x-terminal-emulator"_s);
     }
-    const auto program = arguments.takeFirst();
-    const auto directory = found->directory.isEmpty() ? QDir::homePath() : found->directory;
-    if (QProcess::startDetached(program, arguments, directory)) {
-        Q_EMIT started(found->id, found->name);
+    const auto command = arguments.takeFirst();
+    const auto directory = program.directory.isEmpty() ? QDir::homePath() : program.directory;
+    if (QProcess::startDetached(command, arguments, directory)) {
+        Q_EMIT started(program.id, program.name);
     } else {
-        Q_EMIT failed(found->name);
+        Q_EMIT failed(program.name);
     }
+}
+
+// ------------------------------------------------------------- openers
+
+void Programs::readOpeners()
+{
+    // A few small files, but reading is reading.
+    QThreadPool::globalInstance()->start([this] {
+        const auto where = whereToLook();
+        QHash<QString, QStringList> chosen;
+        for (const auto &kind : kinds()) {
+            chosen.insert(kind.name, mimeapps::chosen(kind.types.first(), where));
+        }
+        QMetaObject::invokeMethod(this, [this, chosen] {
+            QVariantList openers;
+            for (const auto &kind : kinds()) {
+                const auto options = capable(m_programs, kind.types.first());
+                const auto usual = chosen.value(kind.name);
+                const auto now = std::find_if(usual.cbegin(), usual.cend(),
+                                              [&options](const QString &id) { return options.contains(id); });
+                openers << QVariantMap{{u"kind"_s, kind.name},
+                                       {u"options"_s, options},
+                                       {u"chosen"_s, now != usual.cend() ? *now : options.value(0)}};
+            }
+            if (openers != m_openers) {
+                m_openers = openers;
+                Q_EMIT openersChanged();
+            }
+        });
+    });
+}
+
+void Programs::choose(const QString &kind, const QString &id)
+{
+    const auto *program = find(id);
+    const auto all = kinds();
+    const auto it = std::find_if(all.cbegin(), all.cend(), [&kind](const Kind &k) { return k.name == kind; });
+    if (!program || it == all.cend()) {
+        return;
+    }
+    QStringList types;
+    for (const auto &type : it->types) {
+        if (program->types.contains(type)) {
+            types << type;
+        }
+    }
+    QThreadPool::globalInstance()->start([this, types, id] {
+        const auto name = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/mimeapps.list"_s;
+        QString text;
+        if (QFile old(name); old.open(QIODevice::ReadOnly)) {
+            text = QString::fromUtf8(old.readAll());
+        }
+        QSaveFile file(name);
+        if (file.open(QIODevice::WriteOnly)) {
+            file.write(mimeapps::with(text, types, id).toUtf8());
+            file.commit();
+        }
+        QMetaObject::invokeMethod(this, &Programs::readOpeners);
+    });
+}
+
+void Programs::askSuitable(const QString &path)
+{
+    QThreadPool::globalInstance()->start([this, path, programs = m_programs] {
+        const auto ids = suitable(programs, path);
+        QMetaObject::invokeMethod(this, [this, path, ids] { Q_EMIT suited(path, ids); });
+    });
+}
+
+void Programs::open(const QString &target, const QString &id)
+{
+    if (!id.isEmpty()) {
+        if (const auto *program = find(id)) {
+            run(*program, {target});
+        }
+        return;
+    }
+    const bool address = target.contains("://"_L1);
+    QThreadPool::globalInstance()->start([this, target, address, programs = m_programs] {
+        const auto best = address ? able(programs, {u"x-scheme-handler/"_s + target.section(u':', 0, 0)})
+                                  : suitable(programs, target);
+        QMetaObject::invokeMethod(this, [this, target, best] {
+            if (const auto *program = find(best.value(0))) {
+                run(*program, {target});
+            } else {
+                Q_EMIT unknown(target);
+            }
+        });
+    });
 }

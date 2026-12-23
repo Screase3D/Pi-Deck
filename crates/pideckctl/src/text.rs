@@ -116,6 +116,9 @@ pub fn describe(setting: &Setting) -> String {
                 say("entfernt", "removed")
             }
         ),
+        Setting::Packages(list) if list.is_empty() => {
+            say("Ungenutzte Pakete entfernt", "unused packages removed").into()
+        }
         Setting::Packages(list) => format!(
             "{} {}",
             list.len(),

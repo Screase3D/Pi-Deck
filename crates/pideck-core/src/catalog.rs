@@ -409,6 +409,36 @@ pub fn installed_packages(status: &str) -> HashSet<String> {
     found
 }
 
+fn paragraphs<'a>(
+    status: &'a str,
+    names: &'a [String],
+) -> impl Iterator<Item = (&'a String, &'a str)> {
+    status.split("\n\n").filter_map(|part| {
+        let name = field(part, "Package")?;
+        Some((names.iter().find(|n| *n == name)?, part))
+    })
+}
+
+fn field<'a>(paragraph: &'a str, key: &str) -> Option<&'a str> {
+    paragraph
+        .lines()
+        .find_map(|l| l.strip_prefix(key)?.strip_prefix(": "))
+}
+
+/// Versions of installed packages from the status file of dpkg.
+pub fn versions(status: &str, names: &[String]) -> Versions {
+    paragraphs(status, names)
+        .filter_map(|(name, part)| Some((name.clone(), field(part, "Version")?.to_owned())))
+        .collect()
+}
+
+/// Space these packages take, from the status file of dpkg.
+pub fn installed_kilobytes(status: &str, names: &[String]) -> u64 {
+    paragraphs(status, names)
+        .filter_map(|(_, part)| field(part, "Installed-Size")?.parse::<u64>().ok())
+        .sum()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -493,6 +523,15 @@ mod tests {
         assert_eq!(progress("pmstatus:dpkg-exec:0.0:Running dpkg"), Some(50));
         assert_eq!(progress("Setting up foo (1.0) ..."), None);
         assert_eq!(progress("pmerror:foo:12.0:broken"), None);
+    }
+
+    #[test]
+    fn knows_versions_and_sizes() {
+        let status = "Package: a\nStatus: install ok installed\nInstalled-Size: 12\nVersion: 1.2-3\n\nPackage: b\nInstalled-Size: 30\nVersion: 2\n";
+        let names = ["a".to_owned()];
+        assert_eq!(versions(status, &names)["a"], "1.2-3");
+        assert_eq!(installed_kilobytes(status, &names), 12);
+        assert_eq!(installed_kilobytes(status, &["a".into(), "b".into()]), 42);
     }
 
     #[test]

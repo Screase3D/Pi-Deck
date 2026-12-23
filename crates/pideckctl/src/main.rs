@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
-use pideck_core::assistant::Level;
+use pideck_core::assistant::{Level, Request, Rubbish};
 use pideck_core::boot::BootConfig;
 use pideck_core::journal::Status;
 use pideck_core::snapshot::Snapshot;
@@ -204,11 +204,23 @@ enum SystemAction {
     Ssh { state: Switch },
     /// What the login screen starts, `pideck` for the deck without a desktop
     Session { id: String },
+    /// Show what only costs space, or delete it
+    Clean { what: Option<Clean> },
     /// Show updates of the system, or install them
     Upgrade {
         #[arg(long)]
         yes: bool,
     },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Clean {
+    /// Installation files of packages
+    Downloads,
+    /// Packages nobody needs any more
+    Orphans,
+    /// Old messages of the system
+    Log,
 }
 
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
@@ -434,6 +446,40 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
         Some(SystemAction::Timezone { zone }) => change(client, &Setting::Timezone(zone)),
         Some(SystemAction::Ssh { state }) => change(client, &Setting::Ssh(state == Switch::On)),
         Some(SystemAction::Session { id }) => change(client, &Setting::Session(id)),
+        Some(SystemAction::Clean { what: Some(what) }) => {
+            let what = match what {
+                Clean::Downloads => Rubbish::Downloads,
+                Clean::Orphans => Rubbish::Orphans,
+                Clean::Log => Rubbish::Log,
+            };
+            client.carry_out(&Request::Clean { what })?;
+            follow_job(client, "apt")
+        }
+        Some(SystemAction::Clean { what: None }) => {
+            let found = client.leftovers()?;
+            let size = |key: &str| found[key].as_u64().unwrap_or_default() / 1_000_000;
+            for (key, name) in [
+                (
+                    "downloads",
+                    say("Installationsdateien", "installation files"),
+                ),
+                ("orphans", say("ungenutzte Pakete", "unused packages")),
+                ("log", say("alte Systemmeldungen", "old system messages")),
+            ] {
+                println!("{key:<10} {:>6} MB  {name}", size(key));
+            }
+            for name in found["names"].as_array().into_iter().flatten() {
+                println!("           {}", name.as_str().unwrap_or_default());
+            }
+            println!(
+                "{}",
+                say(
+                    "Löschen zum Beispiel mit: pideckctl system clean downloads. Zurücknehmen geht nicht.",
+                    "Delete it for example with: pideckctl system clean downloads. There is no way back."
+                )
+            );
+            Ok(())
+        }
         Some(SystemAction::Upgrade { yes }) => {
             if yes {
                 client.upgrade()?;

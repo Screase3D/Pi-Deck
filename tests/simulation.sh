@@ -81,6 +81,10 @@ expect "2 packages, 34 MB" ctl system upgrade
 expect "Done" ctl system upgrade --yes
 expect "1 system packages updated" ctl journal
 expect "cannot be taken back" ctl undo "$(ctl journal | grep -m1 "system packages" | awk '{print $1}')"
+expect "412 MB" ctl system clean
+expect "Done" ctl system clean downloads
+expect "Done" ctl system clean orphans
+expect "unused packages removed" ctl journal
 expect "PSP emulator" ctl app
 expect "Done" ctl app install ppsspp
 expect "PPSSPP installed" ctl journal

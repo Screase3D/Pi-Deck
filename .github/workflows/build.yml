@@ -61,6 +61,8 @@ jobs:
         run: dbus-run-session -- tests/interface.sh target/debug build/ui/shell pictures
       - name: Join a Wi-Fi network
         run: dbus-run-session -- tests/network.py build/ui/tests/network-test
+      - name: Connect Bluetooth devices
+        run: dbus-run-session -- tests/bluetooth.py build/ui/tests/bluetooth-test
       - name: Run the session without a desktop
         env:
           LANG: de_DE.UTF-8

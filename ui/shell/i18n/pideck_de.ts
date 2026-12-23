@@ -42,6 +42,85 @@
     </message>
 </context>
 <context>
+    <name>BluetoothSettings</name>
+    <message>
+        <source>Connecting …</source>
+        <translation>Verbindet …</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Verbunden</translation>
+    </message>
+    <message>
+        <source>Known</source>
+        <translation>Bekannt</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Neu</translation>
+    </message>
+    <message>
+        <source>Battery %1</source>
+        <translation>Akku %1</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Trennen</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Forget %1</source>
+        <translation>%1 vergessen</translation>
+    </message>
+    <message>
+        <source>Forget %1?</source>
+        <translation>%1 vergessen?</translation>
+    </message>
+    <message>
+        <source>To use it again it has to be connected like a new one.</source>
+        <translation>Danach muss es wie ein neues Gerät verbunden werden.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Vergessen</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Controllers, headphones, keyboards</source>
+        <translation>Controller, Kopfhörer, Tastaturen</translation>
+    </message>
+    <message>
+        <source>No Bluetooth adapter found</source>
+        <translation>Kein Bluetooth-Adapter gefunden</translation>
+    </message>
+    <message>
+        <source>Your devices</source>
+        <translation>Deine Geräte</translation>
+    </message>
+    <message>
+        <source>In reach</source>
+        <translation>In Reichweite</translation>
+    </message>
+    <message>
+        <source>Searching …</source>
+        <translation>Sucht …</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Put the device into pairing mode. On an Xbox controller hold the small button at the top, on a PlayStation controller hold Share and PS together until the light flashes.</source>
+        <translation>Bring das Gerät in den Kopplungsmodus. Beim Xbox-Controller die kleine Taste oben halten, beim PlayStation-Controller Share und PS zusammen, bis das Licht blinkt.</translation>
+    </message>
+</context>
+<context>
     <name>CatalogCard</name>
     <message>
         <source>Installed</source>
@@ -576,12 +655,31 @@
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Abbrechen (%1)</translation>
+    </message>
 </context>
 <context>
     <name>Desk</name>
     <message>
         <source>Screenshots</source>
         <translation>Bildschirmfotos</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceRow</name>
+    <message>
+        <source>In use</source>
+        <translation>In Benutzung</translation>
+    </message>
+    <message>
+        <source>Use this</source>
+        <translation>Benutzen</translation>
+    </message>
+    <message>
+        <source>Mute %1</source>
+        <translation>%1 stumm schalten</translation>
     </message>
 </context>
 <context>
@@ -1104,6 +1202,22 @@
         <source>Update the system</source>
         <translation>System aktualisieren</translation>
     </message>
+    <message>
+        <source>unused ones removed</source>
+        <translation>ungenutzte entfernt</translation>
+    </message>
+    <message>
+        <source>Remove unused packages</source>
+        <translation>Ungenutzte Pakete entfernen</translation>
+    </message>
+    <message>
+        <source>Delete old system messages</source>
+        <translation>Alte Systemmeldungen löschen</translation>
+    </message>
+    <message>
+        <source>Delete installation files</source>
+        <translation>Installationsdateien löschen</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -1214,6 +1328,101 @@
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>InputSettings</name>
+    <message>
+        <source>Keyboard</source>
+        <translation>Tastatur</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Belegung</translation>
+    </message>
+    <message>
+        <source>Also for the keyboard on the screen</source>
+        <translation>Gilt auch für die Bildschirmtastatur</translation>
+    </message>
+    <message>
+        <source>Like the system</source>
+        <translation>Wie das System</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Usual</source>
+        <translation>Übliche</translation>
+    </message>
+    <message>
+        <source>Held keys repeat</source>
+        <translation>Gehaltene Tasten wiederholen</translation>
+    </message>
+    <message>
+        <source>Slowly</source>
+        <translation>Langsam</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Fast</source>
+        <translation>Schnell</translation>
+    </message>
+    <message>
+        <source>Very fast</source>
+        <translation>Sehr schnell</translation>
+    </message>
+    <message>
+        <source>Pause before that</source>
+        <translation>Pause davor</translation>
+    </message>
+    <message>
+        <source>Short</source>
+        <translation>Kurz</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>Lang</translation>
+    </message>
+    <message>
+        <source>Try it here</source>
+        <translation>Hier ausprobieren</translation>
+    </message>
+    <message>
+        <source>Mouse and touchpad</source>
+        <translation>Maus und Touchpad</translation>
+    </message>
+    <message>
+        <source>Pointer</source>
+        <translation>Zeiger</translation>
+    </message>
+    <message>
+        <source>Scrolling</source>
+        <translation>Scrollen</translation>
+    </message>
+    <message>
+        <source>Same speed all the time</source>
+        <translation>Immer gleich schnell</translation>
+    </message>
+    <message>
+        <source>The pointer moves exactly like the hand, better for games</source>
+        <translation>Der Zeiger folgt genau der Hand, besser für Spiele</translation>
+    </message>
+    <message>
+        <source>The page follows the fingers</source>
+        <translation>Die Seite folgt den Fingern</translation>
+    </message>
+    <message>
+        <source>Scrolling like on a phone</source>
+        <translation>Scrollen wie auf dem Handy</translation>
+    </message>
+    <message>
+        <source>Swap left and right</source>
+        <translation>Links und rechts tauschen</translation>
     </message>
 </context>
 <context>
@@ -1416,6 +1625,46 @@
     <message>
         <source>Set it up</source>
         <translation>Einrichten</translation>
+    </message>
+    <message>
+        <source>Storage</source>
+        <translation>Speicher</translation>
+    </message>
+    <message>
+        <source>Making room …</source>
+        <translation>Platz wird geschaffen …</translation>
+    </message>
+    <message>
+        <source>There is more room now</source>
+        <translation>Jetzt ist mehr Platz</translation>
+    </message>
+    <message>
+        <source>The screen does not allow that</source>
+        <translation>Das macht der Bildschirm nicht mit</translation>
+    </message>
+    <message>
+        <source>There is no program for %1</source>
+        <translation>Für %1 gibt es kein Programm</translation>
+    </message>
+    <message>
+        <source>Is it %1?</source>
+        <translation>Ist es %1?</translation>
+    </message>
+    <message>
+        <source>%1 should show the same number.</source>
+        <translation>%1 sollte dieselbe Nummer zeigen.</translation>
+    </message>
+    <message>
+        <source>Yes, connect</source>
+        <translation>Ja, verbinden</translation>
+    </message>
+    <message>
+        <source>Type this number on %1 and press Enter there.</source>
+        <translation>Tippe diese Nummer auf %1 und drücke dort Enter.</translation>
+    </message>
+    <message>
+        <source>%1 did not agree</source>
+        <translation>%1 hat abgelehnt</translation>
     </message>
 </context>
 <context>
@@ -1850,6 +2099,57 @@
     </message>
 </context>
 <context>
+    <name>ProgramSettings</name>
+    <message>
+        <source>Web pages</source>
+        <translation>Webseiten</translation>
+    </message>
+    <message>
+        <source>Folders</source>
+        <translation>Ordner</translation>
+    </message>
+    <message>
+        <source>Text and code</source>
+        <translation>Text und Code</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Videos</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musik</translation>
+    </message>
+    <message>
+        <source>PDF</source>
+        <translation>PDF</translation>
+    </message>
+    <message>
+        <source>What opens what</source>
+        <translation>Was womit geöffnet wird</translation>
+    </message>
+    <message>
+        <source>no program for it</source>
+        <translation>kein Programm dafür</translation>
+    </message>
+    <message>
+        <source>Start together with Pi-Deck</source>
+        <translation>Mit Pi-Deck zusammen starten</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Add a program</source>
+        <translation>Programm hinzufügen</translation>
+    </message>
+</context>
+<context>
     <name>ProposalBanner</name>
     <message>
         <source>Assistant: %1</source>
@@ -2000,6 +2300,29 @@
     <message>
         <source>Circuit board</source>
         <translation>Platine</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenSettings</name>
+    <message>
+        <source>In use</source>
+        <translation>Benutzen</translation>
+    </message>
+    <message>
+        <source>Size of programs</source>
+        <translation>Größe der Programme</translation>
+    </message>
+    <message>
+        <source>Smaller means more room, Pi-Deck itself stays the same</source>
+        <translation>Kleiner heißt mehr Platz, Pi-Deck selbst bleibt gleich</translation>
+    </message>
+    <message>
+        <source>Turned by</source>
+        <translation>Gedreht um</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
     </message>
 </context>
 <context>
@@ -2747,6 +3070,34 @@
         <source>Readings</source>
         <translation>Messwerte</translation>
     </message>
+    <message>
+        <source>Sound</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Keyboard and mouse</source>
+        <translation>Tastatur und Maus</translation>
+    </message>
+    <message>
+        <source>Is it fine like this?</source>
+        <translation>Passt es so?</translation>
+    </message>
+    <message>
+        <source>Otherwise everything goes back to how it was.</source>
+        <translation>Sonst wird alles wieder wie vorher.</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -2923,6 +3274,25 @@
     </message>
 </context>
 <context>
+    <name>SoundSettings</name>
+    <message>
+        <source>Sound goes to</source>
+        <translation>Ton geht an</translation>
+    </message>
+    <message>
+        <source>Sound comes from</source>
+        <translation>Ton kommt von</translation>
+    </message>
+    <message>
+        <source>Programs</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>No sound device was found.</source>
+        <translation>Es wurde kein Tongerät gefunden.</translation>
+    </message>
+</context>
+<context>
     <name>StartPage</name>
     <message>
         <source>Voltage too low, the deck slows down</source>
@@ -2990,6 +3360,116 @@
     <message>
         <source>%1: more</source>
         <translation>%1: mehr</translation>
+    </message>
+</context>
+<context>
+    <name>StoragePage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Counting …</source>
+        <translation>Wird gezählt …</translation>
+    </message>
+    <message>
+        <source>This deck</source>
+        <translation>Dieses Deck</translation>
+    </message>
+    <message>
+        <source>%1 of %2 free</source>
+        <translation>%1 von %2 frei</translation>
+    </message>
+    <message>
+        <source>Largest in your folder</source>
+        <translation>Das Größte in deinem Ordner</translation>
+    </message>
+    <message>
+        <source>Make room</source>
+        <translation>Platz schaffen</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Trash</source>
+        <translation>Papierkorb</translation>
+    </message>
+    <message>
+        <source>Empty the trash?</source>
+        <translation>Papierkorb leeren?</translation>
+    </message>
+    <message>
+        <source>%1 are deleted for good.</source>
+        <translation>%1 werden endgültig gelöscht.</translation>
+    </message>
+    <message>
+        <source>Installation files</source>
+        <translation>Installationsdateien</translation>
+    </message>
+    <message>
+        <source>Already installed, only for repairs</source>
+        <translation>Längst installiert</translation>
+    </message>
+    <message>
+        <source>Delete the installation files?</source>
+        <translation>Installationsdateien löschen?</translation>
+    </message>
+    <message>
+        <source>%1 become free. The programs stay installed.</source>
+        <translation>%1 werden frei. Die Programme bleiben installiert.</translation>
+    </message>
+    <message>
+        <source>Unused packages</source>
+        <translation>Ungenutzte Pakete</translation>
+    </message>
+    <message>
+        <source>Came with others, nobody needs them now</source>
+        <translation>Braucht kein Programm mehr</translation>
+    </message>
+    <message numerus="yes">
+        <source>Remove %n package(s)?</source>
+        <translation>
+            <numerusform>%n Paket entfernen?</numerusform>
+            <numerusform>%n Pakete entfernen?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Old system messages</source>
+        <translation>Alte Systemmeldungen</translation>
+    </message>
+    <message>
+        <source>The latest 64 MB stay</source>
+        <translation>Die neuesten 64 MB bleiben</translation>
+    </message>
+    <message>
+        <source>Delete old system messages?</source>
+        <translation>Alte Systemmeldungen löschen?</translation>
+    </message>
+    <message>
+        <source>%1 become free. Older troubles can no longer be looked up.</source>
+        <translation>%1 werden frei. Ältere Probleme lassen sich dann nicht mehr nachlesen.</translation>
+    </message>
+    <message>
+        <source>Previews of pictures</source>
+        <translation>Vorschaubilder</translation>
+    </message>
+    <message>
+        <source>They come back when they are needed</source>
+        <translation>Kommen bei Bedarf wieder</translation>
+    </message>
+    <message>
+        <source>Making room …</source>
+        <translation>Platz wird geschaffen …</translation>
     </message>
 </context>
 <context>

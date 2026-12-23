@@ -6,7 +6,7 @@ use std::time::Instant;
 use wayland_protocols_misc::zwp_virtual_keyboard_v1::client::zwp_virtual_keyboard_v1::ZwpVirtualKeyboardV1;
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::Anchor;
 
-use crate::keyboard;
+use crate::input;
 use crate::link::{News, tell};
 use crate::paint::{Canvas, Face, GROUND, LINE, QUIET, RAISED, SURFACE, TEXT, Tone, width};
 use crate::screen::{Place, Role, State, memory};
@@ -284,7 +284,7 @@ impl State {
                 eprintln!("the compositor allows no keyboard on the screen");
                 return;
             };
-            let settings = keyboard::settings();
+            let settings = input::stored().keyboard();
             let first = |name: &str| {
                 let value = settings.iter().find(|(k, _)| *k == name);
                 let list = value.map_or("", |(_, v)| v.as_str());
@@ -321,6 +321,14 @@ impl State {
             self.take_away(Role::Keys);
         }
         tell(&News::Keyboard(wanted));
+    }
+
+    /// The user has chosen another layout.
+    pub fn new_layout(&mut self) {
+        if self.keys.shown() {
+            self.show_keys(false);
+            self.show_keys(true);
+        }
     }
 
     pub fn draw_keys(&mut self) {

@@ -17,12 +17,15 @@ Window {
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
-        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] },
-        { id: "assistant", label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] }
+        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
+        { id: "assistant", label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
+        { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }] }
     ]
     // Installing goes on while the user is on other pages.
     readonly property string jobNote: {
         const job = Daemon.appStatus;
+        if (job.phase === "cleaning")
+            return qsTr("Making room …");
         if (job.phase === "upgrading")
             return qsTr("Updating the system") + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …");
         if (job.phase !== "installing" && job.phase !== "removing")
@@ -33,7 +36,7 @@ Window {
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
         check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
-        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
+        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
     function openWindow(program: string): var {
@@ -45,6 +48,21 @@ Window {
         Prefs.used(id);
         if (!Desk.resume(id))
             Programs.start(id);
+    }
+    // Programs the user always wants, once when the session begins.
+    property bool companionsDue: Session.firstStart
+    property bool bringing: false
+    function startCompanions(): void {
+        if (!companionsDue || Programs.list.length === 0)
+            return;
+        companionsDue = false;
+        if (Prefs.companions.length === 0)
+            return;
+        Desk.stayInFront(20);
+        bringing = true;
+        for (const id of Prefs.companions)
+            Programs.start(id);
+        bringing = false;
     }
     function power(id: string): void {
         switch (id) {
@@ -131,7 +149,8 @@ Window {
 
     // For the test that looks at every page.
     function screenshotPages(): var {
-        return Object.keys(pages).concat(["quickmenu", "setup"]);
+        const groups = ["display", "sound", "bluetooth", "input", "programs", "edge", "deck"].map(g => "settings-" + g);
+        return Object.keys(pages).concat(groups, ["quickmenu", "setup"]);
     }
     function showForScreenshot(name: string): void {
         if (name === "quickmenu")
@@ -139,7 +158,9 @@ Window {
         else
             quickMenu.close();
         setup.active = name === "setup";
-        if (pages[name])
+        if (name.startsWith("settings-"))
+            openSettings(name.slice(9));
+        else if (pages[name])
             open(name);
     }
 
@@ -281,6 +302,9 @@ Window {
             }
             function onOfferRequested(title: string, text: string, action: string, callback: var): void {
                 confirm.ask(title, text, action, callback, true);
+            }
+            function onTrialRequested(title: string, text: string, action: string, callback: var, refused: var): void {
+                confirm.insist(title, text, action, callback, false, refused, 15);
             }
             function onNoticeRequested(text: string): void { toast.show(text, true); }
             function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
@@ -538,6 +562,7 @@ Window {
             if (!window.active && !Session.simulated)
                 Session.notify(qsTr("The assistant has a suggestion"), Fmt.request(proposal.request));
         }
+        function onCleaned(fault: string): void { toast.show(fault || qsTr("There is more room now"), fault !== ""); }
         function onUpgradeFinished(fault: string): void {
             toast.show(fault || qsTr("The system is up to date"), fault !== "");
             Programs.refresh();
@@ -570,6 +595,7 @@ Window {
             else
                 quickMenu.open();
         }
+        function onArrangeFailed(): void { toast.show(qsTr("The screen does not allow that"), true); }
         function onHandleTouched(): void {
             if (window.dialog || setup.active)
                 return;
@@ -607,8 +633,14 @@ Window {
     }
     Connections {
         target: Programs
-        function onListChanged(): void { Qt.callLater(window.settleFocus); }
+        function onListChanged(): void {
+            Qt.callLater(window.settleFocus);
+            window.startCompanions();
+        }
+        function onUnknown(path: string): void { toast.show(qsTr("There is no program for %1").arg(path.split("/").pop()), true); }
         function onStarted(id: string, name: string): void {
+            if (window.bringing)
+                return;
             if (Desk.alone) {
                 Desk.expect(id);
                 cover.show(Programs.of(id, ""));
@@ -629,6 +661,36 @@ Window {
             if (reason !== "password")
                 toast.show(reason === "unreachable" ? qsTr("%1 cannot be reached").arg(name) : reason, true);
         }
+    }
+    // A device wants to be sure that it talks to the right one.
+    Connections {
+        target: Bluetooth
+        property bool asking: false
+        function onQuestionChanged(): void {
+            const question = Bluetooth.question;
+            if (question.code === undefined) {
+                if (asking && confirm.shown)
+                    confirm.close();
+                asking = false;
+                return;
+            }
+            asking = true;
+            const refused = () => { if (asking) { asking = false; Bluetooth.answer(false); } };
+            if (question.confirm)
+                confirm.insist(qsTr("Is it %1?").arg(question.code), qsTr("%1 should show the same number.").arg(question.name), qsTr("Yes, connect"), () => { asking = false; Bluetooth.answer(true); }, true, refused, 0);
+            else
+                confirm.insist(question.code, qsTr("Type this number on %1 and press Enter there.").arg(question.name), qsTr("Done"), () => { asking = false; }, true, refused, 0);
+        }
+        function onConnected(name: string): void { toast.show(qsTr("Connected with %1").arg(name), false); }
+        function onFailed(name: string, reason: string): void {
+            toast.show(reason === "refused" ? qsTr("%1 did not agree").arg(name) : qsTr("%1 cannot be reached").arg(name), true);
+        }
+    }
+    Binding {
+        target: Desk
+        property: "input"
+        value: ({ layout: Prefs.keyLayout, variant: Prefs.keyVariant, repeatRate: Prefs.keyRate, repeatDelay: Prefs.keyDelay, speed: Prefs.pointerSpeed,
+            steady: Prefs.pointerSteady, natural: Prefs.scrollNatural, scroll: Prefs.scrollSpeed, leftHanded: Prefs.leftHanded })
     }
     Connections {
         target: Pictures

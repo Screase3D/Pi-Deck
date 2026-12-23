@@ -41,6 +41,11 @@ class Desk : public QObject
     Q_PROPERTY(int warmth READ warmth WRITE setWarmth NOTIFY warmthChanged)
     /// The keyboard on the screen.
     Q_PROPERTY(bool keyboard READ keyboard WRITE setKeyboard NOTIFY keyboardChanged)
+    /// All screens. Maps with `name`, `title`, `on`, `scale`, `turn`, `mode` and
+    /// `modes`, see crates/pideck-session/src/outputs.rs.
+    Q_PROPERTY(QVariantList outputs READ outputs NOTIFY outputsChanged)
+    /// Keyboard and pointer, see `Input` in crates/pideck-session/src/input.rs.
+    Q_PROPERTY(QVariantMap input READ input WRITE setInput NOTIFY inputChanged)
     /// Messages of programs, the newest first. Maps with `id`, `app`,
     /// `program`, `title`, `text`, `critical` and `time`.
     Q_PROPERTY(QVariantList notices READ notices NOTIFY noticesChanged)
@@ -66,6 +71,9 @@ public:
     void setWarmth(int kelvin);
     bool keyboard() const { return m_keyboard; }
     void setKeyboard(bool shown);
+    QVariantList outputs() const { return m_outputs; }
+    QVariantMap input() const { return m_input; }
+    void setInput(const QVariantMap &input);
     QVariantList notices() const { return m_notices; }
     int unread() const { return m_unread; }
 
@@ -83,6 +91,11 @@ public:
     Q_INVOKABLE void showLevel(const QString &icon, qreal value, const QString &text);
     /// Saves a picture of the screen, the answer is `pictureTaken`.
     Q_INVOKABLE void takePicture();
+    /// Changes a screen with `on`, `scale`, `turn` and `mode`. Without `keep`
+    /// only until it changes again.
+    Q_INVOKABLE void arrange(const QString &name, const QVariantMap &wish, bool keep);
+    /// Programs that open a window in the next seconds stay behind Pi-Deck.
+    Q_INVOKABLE void stayInFront(int seconds);
     Q_INVOKABLE void readNotices();
     Q_INVOKABLE void dropNotice(int id);
     Q_INVOKABLE void clearNotices();
@@ -115,6 +128,10 @@ Q_SIGNALS:
     void warmthChanged();
     void keyboardChanged();
     void noticesChanged();
+    void outputsChanged();
+    void inputChanged();
+    /// A screen could not be changed.
+    void arrangeFailed();
     void pictureTaken(const QString &path, bool saved);
     void asleepChanged(bool asleep);
     /// The handle was touched, the interface comes to the front.
@@ -150,6 +167,9 @@ private:
     QVariantMap m_values;
     int m_warmth = 0;
     bool m_keyboard = false;
+    QVariantList m_outputs;
+    QVariantMap m_input;
+    QTimer m_holding;
     QVariantList m_notices;
     int m_unread = 0;
 };

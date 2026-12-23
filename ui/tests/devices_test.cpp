@@ -1,0 +1,90 @@
+// What other tools and files say about devices.
+#include "layouts.h"
+#include "mixer.h"
+#include "storage.h"
+
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace Qt::StringLiterals;
+
+class DevicesTest : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void readsWhatTheSoundServerSays()
+    {
+        // Shortened from pw-dump of PipeWire 1.0.
+        const QByteArray dump = R"json([
+            {"id": 30, "type": "PipeWire:Interface:Metadata", "props": {"metadata.name": "default"}, "metadata": [
+                {"subject": 0, "key": "default.audio.sink", "type": "Spa:String:JSON", "value": {"name": "two"}},
+                {"subject": 0, "key": "default.audio.source", "type": "Spa:String:JSON", "value": {"name": "mic"}}]},
+            {"id": 32, "info": {"props": {"media.class": "Audio/Sink", "node.name": "alsa_output.platform-107c701400.hdmi.hdmi-stereo",
+                "node.description": "Built-in Audio Digital Stereo (HDMI)"},
+                "params": {"Props": [{"volume": 1.0, "mute": false, "channelVolumes": [1.0, 0.5]}, {"params": []}]}}},
+            {"id": 34, "info": {"props": {"media.class": "Audio/Sink", "node.name": "two", "node.nick": "Stick"},
+                "params": {"Props": [{"volume": 1.0, "mute": true, "channelVolumes": [0.064, 0.064]}]}}},
+            {"id": 35, "info": {"props": {"media.class": "Stream/Output/Audio", "node.name": "pw-cat", "application.name": "Player"},
+                "params": {"Props": [{"channelVolumes": []}]}}},
+            {"id": 36, "info": {"props": {"media.class": "Audio/Source", "node.name": "mic", "device.form-factor": "headset"},
+                "params": {}}},
+            {"id": 37, "info": {"props": {"media.class": "Video/Source", "node.name": "camera"}}},
+            {"id": 38, "info": null}
+        ])json";
+        const auto devices = Mixer::parse(dump);
+        QCOMPARE(devices.outputs.size(), 2);
+        const auto first = devices.outputs.first().toMap();
+        QCOMPARE(first.value(u"id"_s).toInt(), 32);
+        QCOMPARE(first.value(u"kind"_s), u"display"_s);
+        QCOMPARE(first.value(u"volume"_s).toReal(), 1.0);
+        QVERIFY(!first.value(u"chosen"_s).toBool());
+        const auto second = devices.outputs.last().toMap();
+        QCOMPARE(second.value(u"name"_s), u"Stick"_s);
+        QCOMPARE(second.value(u"volume"_s).toReal(), 0.4);
+        QVERIFY(second.value(u"muted"_s).toBool() && second.value(u"chosen"_s).toBool());
+        QCOMPARE(devices.programs.size(), 1);
+        QCOMPARE(devices.programs.first().toMap().value(u"name"_s), u"Player"_s);
+        QCOMPARE(devices.programs.first().toMap().value(u"volume"_s).toReal(), 1.0);
+        QCOMPARE(devices.inputs.size(), 1);
+        QCOMPARE(devices.inputs.first().toMap().value(u"kind"_s), u"headphones"_s);
+        QVERIFY(devices.inputs.first().toMap().value(u"chosen"_s).toBool());
+        QVERIFY(Mixer::parse("nonsense").outputs.isEmpty());
+    }
+
+    void readsKeyboardLayouts()
+    {
+        const auto all = Layouts::parse(u"! model\n  pc105  Generic\n\n! layout\n  us              English (US)\n"
+                                        "  de              German\n  custom  A user-defined custom Layout\n\n! variant\n"
+                                        "  nodeadkeys      de: German (no dead keys)\n  intl  us: English (US, intl.)\n"
+                                        "! option\n  grp  Switching\n"_s);
+        QCOMPARE(all.size(), 2);
+        for (const auto &one : all) {
+            const auto layout = one.toMap();
+            const auto variants = layout.value(u"variants"_s).toList();
+            QCOMPARE(variants.size(), 1);
+            QCOMPARE(variants.first().toMap().value(u"id"_s), layout.value(u"id"_s) == u"de"_s ? u"nodeadkeys"_s : u"intl"_s);
+        }
+    }
+
+    void countsWhatIsOnTheDisk()
+    {
+        QTemporaryDir dir;
+        QDir(dir.path()).mkpath(u"a/b"_s);
+        for (const auto &name : {u"one"_s, u"a/two"_s, u"a/b/three"_s}) {
+            QFile file(dir.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(QByteArray(100'000, 'x'));
+        }
+        // Would never end if links were followed.
+        QVERIFY(QFile::link(dir.path(), dir.filePath(u"a/loop"_s)));
+        const auto size = Storage::sizeOf(dir.path());
+        QVERIFY2(size >= 300'000 && size < 400'000, qPrintable(QString::number(size)));
+        QCOMPARE(Storage::sizeOf(dir.filePath(u"missing"_s)), 0);
+    }
+};
+
+QTEST_GUILESS_MAIN(DevicesTest)
+#include "devices_test.moc"

@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use pideck_core::OBJECT_PATH;
+use pideck_core::assistant::Rubbish;
 use pideck_core::catalog::{self, App, AppState, Origin, Plan};
 use pideck_core::setting::Source;
 use serde::Serialize;
@@ -20,6 +21,9 @@ use crate::service::{ApiError, AppsApi};
 /// The daemon itself may not write to the system, so apt runs in a unit of
 /// its own.
 const UNIT: &str = "pideck-packages";
+const DPKG_STATUS: &str = "/var/lib/dpkg/status";
+/// Messages of the system that stay, enough to find out about a trouble.
+const LOG_KEPT: u64 = 64 * 1024 * 1024;
 /// Older package lists are refreshed first.
 const LISTS_AGE: Duration = Duration::from_secs(24 * 3600);
 
@@ -32,6 +36,7 @@ pub enum Phase {
     Removing,
     /// Updates of the system.
     Upgrading,
+    Cleaning,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -63,6 +68,16 @@ pub struct Preview {
     download: u64,
     /// The numbers of Flatpak are only known while it downloads.
     exact: bool,
+}
+
+/// What only costs space, in bytes.
+#[derive(Debug, Default, Serialize)]
+pub struct Leftovers {
+    downloads: u64,
+    log: u64,
+    orphans: u64,
+    /// Which packages nobody needs any more.
+    names: Vec<String>,
 }
 
 struct Inner {
@@ -123,7 +138,7 @@ impl Packages {
     pub async fn list(&self) -> Vec<Listed> {
         let this = self.clone();
         blocking(move || {
-            let packages = std::fs::read_to_string("/var/lib/dpkg/status")
+            let packages = std::fs::read_to_string(DPKG_STATUS)
                 .map(|text| catalog::installed_packages(&text))
                 .unwrap_or_default();
             Ok(catalog::APPS
@@ -246,6 +261,99 @@ impl Packages {
                     .await
                 });
                 Ok(entry)
+            }
+            Err(message) => Err(self.give_up(message).await),
+        }
+    }
+
+    pub async fn leftovers(&self) -> Result<Leftovers, ApiError> {
+        if self.0.simulated.is_some() {
+            return Ok(Leftovers {
+                downloads: 412_000_000,
+                log: 96_000_000,
+                orphans: 38_000_000,
+                names: vec!["libexample4".into(), "python3-example".into()],
+            });
+        }
+        blocking(|| {
+            let going = simulate(&[], "autoremove", &[])?.remove;
+            Ok(Leftovers {
+                downloads: size_of(Path::new("/var/cache/apt/archives")),
+                log: size_of(Path::new("/var/log/journal")).saturating_sub(LOG_KEPT),
+                orphans: installed_size(&going),
+                names: going,
+            })
+        })
+        .await
+        .map_err(ApiError::Failed)
+    }
+
+    /// Returns a journal entry if packages of the system go.
+    pub async fn clean(
+        &self,
+        what: Rubbish,
+        source: Source,
+        uid: Option<u32>,
+    ) -> Result<Option<i64>, ApiError> {
+        self.claim(Phase::Cleaning, None)?;
+        self.set(|_| {}).await;
+        if what == Rubbish::Orphans {
+            let begun = async {
+                let before = if self.0.simulated.is_some() {
+                    catalog::Versions::from([("libexample4".into(), "1.0".into())])
+                } else {
+                    blocking(|| {
+                        let going = simulate(&[], "autoremove", &[])?.remove;
+                        let status =
+                            std::fs::read_to_string(DPKG_STATUS).map_err(|e| e.to_string())?;
+                        Ok(catalog::versions(&status, &going))
+                    })
+                    .await?
+                };
+                if before.is_empty() {
+                    return Err("nothing to remove".to_owned());
+                }
+                let engine = &self.0.engine;
+                let after = catalog::Versions::new();
+                engine
+                    .with(move |e| e.begin_upgrade(before, after, source, uid))
+                    .await
+                    .map_err(|e| e.to_string())
+            };
+            return match begun.await {
+                Ok(entry) => {
+                    let this = self.clone();
+                    self.follow(entry, "leftovers", async move {
+                        this.with_reports(None, |report| {
+                            let mut command = APT.to_vec();
+                            command.extend(["Dpkg::Options::=--force-confold", "autoremove"]);
+                            run(&command, report)
+                        })
+                        .await
+                    });
+                    Ok(Some(entry))
+                }
+                Err(message) => Err(self.give_up(message).await),
+            };
+        }
+        let outcome = if self.0.simulated.is_some() {
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            Ok(())
+        } else {
+            tracing::info!("making room: {what:?}");
+            blocking(move || match what {
+                Rubbish::Log => {
+                    let keep = format!("--vacuum-size={LOG_KEPT}");
+                    run(&["journalctl", "--quiet", "--rotate", &keep], &|_| {})
+                }
+                _ => run(&["apt-get", "clean"], &|_| {}),
+            })
+            .await
+        };
+        match outcome {
+            Ok(()) => {
+                self.set(|s| s.phase = Phase::Idle).await;
+                Ok(None)
             }
             Err(message) => Err(self.give_up(message).await),
         }
@@ -418,6 +526,26 @@ impl Packages {
         let _ = reporter.await;
         result
     }
+}
+
+/// Space a directory takes, without following links.
+fn size_of(dir: &Path) -> u64 {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .map(|entry| match entry.metadata() {
+            Ok(m) if m.is_dir() => size_of(&entry.path()),
+            Ok(m) => m.len(),
+            Err(_) => 0,
+        })
+        .sum()
+}
+
+fn installed_size(packages: &[String]) -> u64 {
+    let text = std::fs::read_to_string(DPKG_STATUS).unwrap_or_default();
+    catalog::installed_kilobytes(&text, packages) * 1024
 }
 
 /// Never removes anything.

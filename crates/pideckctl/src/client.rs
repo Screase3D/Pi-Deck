@@ -211,6 +211,11 @@ impl Client {
         self.json("Apps", "PreviewUpgrade", &())
     }
 
+    /// Bytes that could be freed, see `packages::Leftovers` of the daemon.
+    pub fn leftovers(&self) -> Result<serde_json::Value> {
+        self.json("Apps", "Leftovers", &())
+    }
+
     pub fn upgrade(&self) -> Result<i64> {
         self.call("Apps", "Upgrade", &("cli",))
     }
