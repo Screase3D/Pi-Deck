@@ -49,10 +49,10 @@ QtObject {
         }
         return [578, 566];
     }
-    function usual(console: string): var {
-        const wanted = kinds[console] ?? all.filter(k => k !== "pair");
+    function usual(system: string): var {
+        const wanted = kinds[system] ?? all.filter(k => k !== "pair");
         return {
-            opacity: 0.7, shapes: console === "psp" || console === "psx",
+            opacity: 0.7, shapes: system === "psp" || system === "psx",
             parts: wanted.map(k => { const at = spot(k, wanted); return { kind: k, x: at[0], y: at[1], size: 1, repeat: false }; })
         };
     }

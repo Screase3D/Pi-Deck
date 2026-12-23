@@ -18,9 +18,9 @@ Item {
     // An id of a console, a path of a game, or empty for everything else.
     property string target: Games.running.path ?? Games.consoles[0]?.id ?? "psp"
     readonly property var game: Games.list.find(g => g.path === target)
-    readonly property string console: game ? game.console : target
+    readonly property string system: game ? game.console : target
     readonly property string targetName: game ? game.title : Games.consoles.find(c => c.id === target)?.name ?? (target === "" ? qsTr("Everything else") : target.toUpperCase())
-    property var layout: PadLayouts.usual(console)
+    property var layout: PadLayouts.usual(system)
     property bool dirty: false
     property int chosen: 0
     readonly property var part: layout.parts[chosen] ?? null
@@ -148,7 +148,7 @@ Item {
     Row {
         anchors { left: screen.left; right: screen.right; top: screen.bottom; topMargin: 8 }
         spacing: 8
-        DeckButton { height: 48; text: qsTr("Usual"); onClicked: page.take(PadLayouts.usual(page.console)) }
+        DeckButton { height: 48; text: qsTr("Usual"); onClicked: page.take(PadLayouts.usual(page.system)) }
         DeckButton { height: 48; text: qsTr("Mirrored"); onClicked: page.take(PadLayouts.mirrored(page.layout)) }
         DeckButton { height: 48; text: qsTr("Larger"); onClicked: page.take(PadLayouts.sized(page.layout, 1.15)) }
         DeckButton { height: 48; text: qsTr("Smaller"); onClicked: page.take(PadLayouts.sized(page.layout, 0.87)) }

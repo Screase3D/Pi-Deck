@@ -11,6 +11,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -78,6 +79,9 @@ private Q_SLOTS:
         QTRY_VERIFY(Daemon::instance()->connected());
         QTRY_VERIFY(!config().isEmpty());
     }
+
+    /// A page with a mistake is not good enough, even if it works.
+    void init() { QTest::failOnWarning(QRegularExpression(u"qrc:/qt/qml/PiDeck"_s)); }
 
     void setupEndsWithEnter()
     {
