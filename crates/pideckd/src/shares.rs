@@ -260,6 +260,8 @@ fn reachable(host: &str) -> Outcome<()> {
 /// Fixed commands outside of the daemon, which may not mount anything itself.
 fn run(command: &[&str]) -> Outcome<()> {
     let output = Command::new("systemd-run")
+        // Only the daemon itself reports to systemd.
+        .env_remove("NOTIFY_SOCKET")
         .args(["--quiet", "--wait", "--pipe", "--collect"])
         .args([
             "--property=RuntimeMaxSec=40",
