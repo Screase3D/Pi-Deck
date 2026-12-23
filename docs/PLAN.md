@@ -1,5 +1,7 @@
 # Projektplan
 
+> Ein Haken heißt: auf dem Deck bestätigt. Was gebaut, aber noch nicht dort getestet ist, steht im jeweiligen Pull Request.
+
 Reihenfolge nach Risiko: Erst klären, was die Hardware wirklich kann, dann den Dienst mit sicherem Rückweg, dann alles, was darauf aufbaut.
 
 ## Meilenstein 0: Machbarkeit auf dem Deck
@@ -13,17 +15,20 @@ Reihenfolge nach Risiko: Erst klären, was die Hardware wirklich kann, dann den 
 
 ## Meilenstein 1: Systemdienst
 
+Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
+
 - [ ] Rust-Workspace, CI mit Tests, Linter und `.deb` für arm64
 - [ ] Sensoren: Takt, Temperatur, Lüfter, Spannung, Leistung, Drosselung, RAM, SSD
 - [ ] Lüfterkurve mit Hysterese, bei beendetem Dienst übernimmt die Firmware
 - [ ] Profile Leise, Balance, Turbo ohne Neustart
 - [ ] Journal mit Zurücknehmen, übersteht einen Stromausfall mitten in der Änderung
 - [ ] `pideckctl` kann alles davon, `--simulate` läuft ohne Pi
+- [ ] Updates aus GitHub-Releases: prüfen, laden, Prüfsumme, installieren, zur vorigen Version zurück
 
 ## Meilenstein 2: Oberfläche
 
 - [ ] Theme aus `tokens.json`, Navigation mit Finger, Tastatur und Controller
-- [ ] Start, Monitor, Strom, Lüfter, Verlauf, Ersteinrichtung mit echten Werten
+- [ ] Start, Monitor, Strom, Lüfter, Verlauf, Updates, Ersteinrichtung mit echten Werten
 - [ ] Eigene Sitzung neben KDE und Fenstermodus
 - [ ] Deutsch und Englisch
 - [ ] Ziel im Leerlauf auf dem Deck: unter 2 % CPU und unter 200 MB RAM
@@ -68,6 +73,7 @@ Reihenfolge nach Risiko: Erst klären, was die Hardware wirklich kann, dann den 
 ## Noch zu entscheiden
 
 - Lizenz, spätestens vor der Veröffentlichung
+- Signierte Pakete, spätestens vor der Veröffentlichung (siehe Architektur, Updates)
 - Compositor (Meilenstein 0)
 - Suspend-to-RAM, sobald es die Vorschau verlässt
 

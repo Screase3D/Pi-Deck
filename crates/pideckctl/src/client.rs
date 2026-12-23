@@ -1,0 +1,137 @@
+//! Calls to the daemon.
+
+use anyhow::{Context, Result, anyhow};
+use pideck_core::journal::Entry;
+use pideck_core::update::Candidate;
+use pideck_core::{BUS_NAME, OBJECT_PATH, Setting, Snapshot};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use zbus::blocking::Connection;
+use zbus::zvariant::DynamicType;
+
+use crate::Settings;
+use crate::text::say;
+
+#[derive(Deserialize)]
+pub struct UpdateStatus {
+    pub installed: String,
+    pub offered: Option<Candidate>,
+    pub checked: Option<u64>,
+    pub fault: Option<Fault>,
+}
+
+#[derive(Deserialize)]
+pub struct Fault {
+    pub message: String,
+}
+
+pub struct Client {
+    connection: Connection,
+}
+
+impl Client {
+    pub fn connect(simulate: bool) -> Result<Self> {
+        let connection = if simulate {
+            Connection::session()
+        } else {
+            Connection::system()
+        }
+        .context(say("kein Zugang zum D-Bus", "cannot reach D-Bus"))?;
+        Ok(Self { connection })
+    }
+
+    fn call<A, R>(&self, interface: &str, method: &str, args: &A) -> Result<R>
+    where
+        A: serde::Serialize + DynamicType,
+        R: DeserializeOwned + zbus::zvariant::Type,
+    {
+        let interface = format!("{BUS_NAME}.{interface}");
+        let reply = self
+            .connection
+            .call_method(
+                Some(BUS_NAME),
+                OBJECT_PATH,
+                Some(interface.as_str()),
+                method,
+                args,
+            )
+            .map_err(explain)?;
+        Ok(reply.body().deserialize()?)
+    }
+
+    fn json<A, R>(&self, interface: &str, method: &str, args: &A) -> Result<R>
+    where
+        A: serde::Serialize + DynamicType,
+        R: DeserializeOwned,
+    {
+        let text: String = self.call(interface, method, args)?;
+        serde_json::from_str(&text).context(say(
+            "Dienst und Kommandozeile passen nicht zusammen",
+            "daemon and command line do not match",
+        ))
+    }
+
+    pub fn snapshot_json(&self) -> Result<String> {
+        self.call("Sensors", "Snapshot", &())
+    }
+
+    pub fn snapshot(&self) -> Result<Snapshot> {
+        self.json("Sensors", "Snapshot", &())
+    }
+
+    pub fn settings(&self) -> Result<Settings> {
+        self.json("Settings", "Get", &())
+    }
+
+    /// Returns the journal entry or 0 if nothing had to change.
+    pub fn set(&self, setting: &Setting) -> Result<i64> {
+        let text = serde_json::to_string(setting)?;
+        self.call("Settings", "Set", &(text.as_str(), "cli"))
+    }
+
+    pub fn journal(&self, limit: u32) -> Result<Vec<Entry>> {
+        self.json("Journal", "List", &(limit,))
+    }
+
+    pub fn undo(&self, id: i64) -> Result<i64> {
+        self.call("Journal", "Undo", &(id, "cli"))
+    }
+
+    pub fn update_status(&self) -> Result<UpdateStatus> {
+        self.json("Updates", "Status", &())
+    }
+
+    pub fn update_check(&self) -> Result<UpdateStatus> {
+        self.json("Updates", "Check", &())
+    }
+
+    pub fn update_install(&self) -> Result<i64> {
+        self.call("Updates", "Install", &("cli",))
+    }
+}
+
+fn explain(error: zbus::Error) -> anyhow::Error {
+    let zbus::Error::MethodError(name, message, _) = &error else {
+        return error.into();
+    };
+    let message = message.as_deref().unwrap_or_default();
+    if name.ends_with(".ServiceUnknown") || name.ends_with(".NameHasNoOwner") {
+        return anyhow!(
+            "{} systemctl status pideckd",
+            say(
+                "der Dienst läuft nicht, siehe",
+                "the daemon is not running, see"
+            )
+        );
+    }
+    if name.ends_with(".NotAuthorized") {
+        return anyhow!(
+            "{}",
+            say(
+                "nicht erlaubt, über SSH bitte mit sudo versuchen",
+                "not allowed, over SSH please try sudo"
+            )
+        );
+    }
+    anyhow!("{message}")
+}

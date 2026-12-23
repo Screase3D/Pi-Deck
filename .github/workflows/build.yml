@@ -1,0 +1,102 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git gcc libc6-dev cargo rustfmt rust-clippy dbus dbus-daemon
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ hashFiles('Cargo.lock') }}
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Try the daemon in the simulation
+        run: |
+          cargo build --workspace --locked
+          dbus-run-session -- tests/simulation.sh target/debug
+
+  package:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git gcc libc6-dev cargo dpkg-dev xz-utils
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: package-${{ hashFiles('Cargo.lock') }}
+      - name: Build
+        run: |
+          packaging/build-deb.sh
+          cd dist && sha256sum *.deb > SHA256SUMS && cat SHA256SUMS
+      - name: Install and start
+        run: |
+          apt-get install -y ./dist/*.deb
+          pideckctl --version
+          pideckctl doctor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pideck-arm64
+          path: dist/
+          if-no-files-found: error
+
+  # A new version number in Cargo.toml on main becomes a release.
+  release:
+    needs: package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pideck-arm64
+          path: dist
+      - name: Publish
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already published"
+            exit 0
+          fi
+          packaging/release-notes.sh "$version" > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section $version"; exit 1; }
+          preview=
+          case $version in *-*) preview=--prerelease ;; esac
+          gh release create "v$version" dist/*.deb dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --title "Pi-Deck $version" --notes-file notes.md $preview

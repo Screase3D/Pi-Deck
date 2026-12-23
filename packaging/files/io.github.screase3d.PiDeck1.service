@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=io.github.screase3d.PiDeck1
+Exec=/bin/false
+User=root
+SystemdService=pideckd.service

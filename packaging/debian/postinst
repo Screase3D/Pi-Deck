@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ]; then
+    # Holds the token for a private repository and later the logins of a NAS.
+    install -d -m 0700 -o root -g root /etc/pideck/credentials
+
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        # Picks up the bus policy before the daemon asks for its name.
+        systemctl reload dbus.service || true
+    fi
+    if [ -x /usr/bin/deb-systemd-helper ]; then
+        deb-systemd-helper unmask pideckd.service >/dev/null || true
+        if deb-systemd-helper --quiet was-enabled pideckd.service; then
+            deb-systemd-helper enable pideckd.service >/dev/null || true
+        else
+            deb-systemd-helper update-state pideckd.service >/dev/null || true
+        fi
+    fi
+    if [ -d /run/systemd/system ]; then
+        deb-systemd-invoke restart pideckd.service >/dev/null || true
+    fi
+fi

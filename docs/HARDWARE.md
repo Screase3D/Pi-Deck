@@ -16,7 +16,7 @@ Andere Pi-5-Geräte sollen ebenfalls laufen. Fehlende Teile blendet die Ersteinr
 
 ## Zuerst auf dem Deck prüfen
 
-Diese Befehle lesen nur. Ergebnisse hier eintragen.
+`pideckctl doctor` sammelt die meisten Antworten auf einmal und gibt sie als Tabelle aus. Es liest nur und lässt Namen und Adressen weg. Die einzelnen Befehle dahinter:
 
 | Frage | Befehl | Ergebnis |
 |---|---|---|
@@ -28,12 +28,13 @@ Diese Befehle lesen nur. Ergebnisse hier eintragen.
 | Eingangsspannung | `vcgencmd pmic_read_adc EXT5V_V` | offen |
 | Drosselung bisher | `vcgencmd get_throttled` | offen |
 | Lüfter im Kernel | `grep . /sys/class/hwmon/hwmon*/name` | offen |
-| Welcher Lüfter hängt am FAN-Anschluss? | nachsehen; laut Bauanleitung V3 der hintere 4010. Nur dieser Anschluss ist regelbar. | offen |
+| Welcher Lüfter hängt am FAN-Anschluss? | nachsehen | der hintere 4010, drei Adern: 5 V, Masse, PWM |
 | Touch-Gerät | `libinput list-devices` (als Root) | offen |
 | SSD und PCIe | `lspci -vv` (als Root), `LnkSta` | offen |
 
 ## Bekannte Stolperstellen
 
+- **Lüfter ohne Tachosignal:** Der 4010 hat keine vierte Ader. Der Pi kann ihn regeln, aber nicht messen, ob er sich dreht. Drehzahlen zeigt Pi-Deck deshalb nicht an, und ein blockierter Lüfter fällt nur an der Temperatur auf. Außerdem laufen kleine Lüfter bei wenig PWM oft nicht an, darum gibt der Dienst aus dem Stillstand kurz mehr.
 - **5 A:** Ohne erkannte 5-A-Quelle sind die USB-Ports zusammen auf 600 mA begrenzt. Bei Versorgung über Adapterplatine oder GPIO geht die Aushandlung verloren. Dann hilft `PSU_MAX_CURRENT=5000` im Bootloader, aber nur, wenn Modul und Netzteil 5 A wirklich liefern.
 - **Suspend-to-RAM** ist eine Vorschau (Dezember 2026). Nötig sind Raspberry Pi OS 64 Bit, der Vorab-Kernel und ein komplett neu geschriebener Bootloader. Wecken geht über Power-Taster und Uhr, nicht über USB, also nicht über die Rii.
 - **Seitengröße:** Manche Emulatoren brauchen den 4K-Kernel (`kernel8.img`), Suspend setzt den Standardkernel voraus. Beides zusammen ist vorerst nicht eingeplant.

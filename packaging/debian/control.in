@@ -1,0 +1,13 @@
+Package: pideck
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Screase3D <noreply@github.com>
+Installed-Size: @SIZE@
+Depends: @DEPENDS@
+Recommends: raspi-utils
+Section: utils
+Priority: optional
+Homepage: https://github.com/Screase3D/Pi-Deck
+Description: Tuning and system care for a Raspberry Pi 5 handheld
+ Fan curve, performance profiles, power monitor and a journal that can take
+ back every change. Made for a cyberdeck with a 7 inch touch screen.

@@ -1,0 +1,128 @@
+//! Everything a user can change. A change is always "this setting gets this
+//! value", so taking it back means applying the previous value.
+
+use serde::{Deserialize, Serialize};
+
+use crate::update::Channel;
+use crate::{Error, FanCurve, Profile, Result};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "mode", rename_all = "kebab-case")]
+pub enum FanSetting {
+    /// The curve belongs to the active profile.
+    FollowProfile,
+    /// The user drew a curve.
+    Custom { curve: FanCurve },
+    /// The kernel controls the fan, Pi-Deck keeps its hands off.
+    Firmware,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "key", content = "value", rename_all = "kebab-case")]
+pub enum Setting {
+    Profile(Profile),
+    Fan(FanSetting),
+    /// Estimated draw of display, USB and SSD in watts. The Pi cannot measure it.
+    BaseWatts(f32),
+    UpdateChannel(Channel),
+    /// Installed version of Pi-Deck itself.
+    Version(String),
+}
+
+impl Setting {
+    pub fn key(&self) -> &'static str {
+        match self {
+            Self::Profile(_) => "profile",
+            Self::Fan(_) => "fan",
+            Self::BaseWatts(_) => "base-watts",
+            Self::UpdateChannel(_) => "update-channel",
+            Self::Version(_) => "version",
+        }
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        match self {
+            Self::Fan(FanSetting::Custom { curve }) => curve.validate(),
+            Self::BaseWatts(w) if !(0.0..=30.0).contains(w) => {
+                Err(Error::invalid("the estimate must be 0 to 30 W"))
+            }
+            Self::Version(v) => semver::Version::parse(v)
+                .map(|_| ())
+                .map_err(|_| Error::invalid(format!("not a version: {v}"))),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// Who asked for a change. Only used to label the journal, never for rights.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    Ui,
+    Cli,
+    Ai,
+    System,
+}
+
+impl Source {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Ui => "ui",
+            Self::Cli => "cli",
+            Self::Ai => "ai",
+            Self::System => "system",
+        }
+    }
+
+    /// Unknown callers are labelled as command line.
+    pub fn parse(name: &str) -> Self {
+        match name {
+            "ui" => Self::Ui,
+            "ai" => Self::Ai,
+            "system" => Self::System,
+            _ => Self::Cli,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_have_a_stable_encoding() {
+        // The journal keeps these strings for years, so they must not change.
+        let cases = [
+            (
+                Setting::Profile(Profile::Quiet),
+                r#"{"key":"profile","value":"quiet"}"#,
+            ),
+            (
+                Setting::Fan(FanSetting::FollowProfile),
+                r#"{"key":"fan","value":{"mode":"follow-profile"}}"#,
+            ),
+            (
+                Setting::Fan(FanSetting::Custom {
+                    curve: FanCurve::new(&[(40, 10), (80, 100)], 5),
+                }),
+                r#"{"key":"fan","value":{"mode":"custom","curve":{"points":[{"temp":40,"speed":10},{"temp":80,"speed":100}],"hysteresis":5}}}"#,
+            ),
+            (
+                Setting::Version("0.1.0".into()),
+                r#"{"key":"version","value":"0.1.0"}"#,
+            ),
+        ];
+        for (setting, text) in cases {
+            assert_eq!(serde_json::to_string(&setting).unwrap(), text);
+            assert_eq!(serde_json::from_str::<Setting>(text).unwrap(), setting);
+        }
+    }
+
+    #[test]
+    fn checks_values() {
+        assert!(Setting::BaseWatts(-1.0).validate().is_err());
+        assert!(Setting::BaseWatts(f32::NAN).validate().is_err());
+        assert!(Setting::BaseWatts(2.5).validate().is_ok());
+        assert!(Setting::Version("1; rm".into()).validate().is_err());
+    }
+}

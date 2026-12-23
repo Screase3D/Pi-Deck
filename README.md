@@ -4,7 +4,7 @@
 
 Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Handheld macht: Spiele, Tuning, Dateien, Systempflege und ein KI-Assistent, bedienbar mit Finger, Tastatur oder Controller.
 
-> **Stand: Planung.** Es gibt den Entwurf und den Bauplan, aber noch keine Software zum Installieren.
+> **Stand: im Aufbau.** Der Systemdienst mit Lüfterkurve, Profilen, Verlauf und Updates ist da und wird gerade auf dem Gerät getestet. Die Bilder unten zeigen den Entwurf.
 
 ![Startseite](docs/design/bildschirme/01-start.png)
 
@@ -22,6 +22,31 @@ Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Han
 - **System:** Monitor, Sicherung, Updates, andere Desktops installieren
 - **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe
 - **Verlauf:** jede Änderung am System lässt sich zurücknehmen
+
+## Installieren
+
+Voraussetzung ist ein Raspberry Pi 5 mit Debian 13 oder Raspberry Pi OS „Trixie“, 64 Bit. Das Paket liegt bei den [Releases](https://github.com/Screase3D/Pi-Deck/releases).
+
+```bash
+sudo apt install ./pideck_*_arm64.deb
+pideckctl status
+```
+
+Danach holt `pideckctl update install` neue Versionen. Solange das Repo privat ist, braucht der Dienst dafür einen Token mit Lesezugriff:
+
+```bash
+gh auth token | sudo install -m 600 /dev/stdin /etc/pideck/credentials/github-token
+```
+
+Entfernen mit `sudo apt purge pideck`. Danach regelt wieder der Kernel den Lüfter, und der Takt steht nach dem nächsten Neustart auf dem Standard.
+
+## Ausprobieren ohne Pi
+
+```bash
+cargo build --workspace
+target/debug/pideckd --simulate &
+target/debug/pideckctl --simulate status --watch
+```
 
 ## Unterlagen
 
