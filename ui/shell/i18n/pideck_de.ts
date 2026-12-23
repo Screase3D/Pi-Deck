@@ -539,6 +539,14 @@
         <source>Open programs are closed.</source>
         <translation>Offene Programme werden beendet.</translation>
     </message>
+    <message>
+        <source>now, then the regular clock again</source>
+        <translation>jetzt, danach wieder der Standardtakt</translation>
+    </message>
+    <message>
+        <source>now, %1 after the trial start</source>
+        <translation>jetzt, nach dem Probestart %1</translation>
+    </message>
 </context>
 <context>
     <name>ConfirmBox</name>

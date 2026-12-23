@@ -1,6 +1,7 @@
 //! Installs and removes the programs of the catalogue, one at a time.
 
 use std::io::{BufRead, BufReader};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -624,20 +625,36 @@ fn check_key(key: &Path, fingerprint: &str, report: &dyn Fn(Option<u8>)) -> Outc
         refresh_lists(report);
         apt("install", &["gpg"], report)?;
     }
-    let output = Command::new("gpg")
-        .args(["--batch", "--with-colons", "--show-keys", "--"])
-        .arg(key)
-        .env("GNUPGHOME", key.with_extension("gnupg"))
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| format!("gpg: {e}"))?;
-    if output.status.success()
-        && only_fingerprint(&String::from_utf8_lossy(&output.stdout)) == Some(fingerprint)
-    {
-        Ok(())
-    } else {
-        Err("the signing key is not the expected one".into())
+    match key_fingerprint(key)?.as_deref() {
+        Some(found) if found == fingerprint => Ok(()),
+        Some(found) => Err(format!("the signing key is not the expected one: {found}")),
+        None => Err("the download is not a single signing key".into()),
     }
+}
+
+/// Lets gpg read a key without touching anybody's keyring.
+fn key_fingerprint(key: &Path) -> Outcome<Option<String>> {
+    // gpg refuses to work without this directory, although it stays empty.
+    let home = key.with_extension("gnupg");
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&home)
+        .map_err(|e| format!("{}: {e}", home.display()))?;
+    let output = Command::new("gpg")
+        .args(["--batch", "--no-autostart", "--with-colons", "--show-keys"])
+        .arg(key)
+        .env("GNUPGHOME", &home)
+        .env("LC_ALL", "C")
+        .stdin(Stdio::null())
+        .output();
+    let _ = std::fs::remove_dir_all(&home);
+    let output = output.map_err(|e| format!("gpg: {e}"))?;
+    if !output.status.success() {
+        let text = String::from_utf8_lossy(&output.stderr);
+        return Err(text.lines().last().unwrap_or("gpg failed").to_owned());
+    }
+    Ok(only_fingerprint(&String::from_utf8_lossy(&output.stdout)).map(str::to_owned))
 }
 
 /// The fingerprint of the main key, if there is exactly one.
@@ -711,7 +728,41 @@ fn check_name(file: &Path, package: &str) -> Outcome<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::only_fingerprint;
+    use super::{key_fingerprint, only_fingerprint};
+
+    /// Made for this test.
+    const KEY: &str = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\
+        \n\
+        mQENBGsr3MQBCADnbBtpIWvzdDW7wxziqHxVvrY4XDZ4tPtji1QACqu3E8JatpZo\n\
+        7h7lEKLhtnjvIRxEWA5iINSw6gKRot8iZyRzM5n7wgJDSla7AbJrepCuQWYSqiSU\n\
+        P0na6hJtl7FOADGU+c/ek7M5ndT4KTgcOFFc8Gvf5irxKCa+TSdvIH4qWb6w83ua\n\
+        gjoFk243EWDbRIsznLcr2oitxyD9Ei3WNbU3gbntap23RGOwsgrz3Sa1+/jHtKm1\n\
+        SGYtyC+C1PxWGgPE0BiD3ZKVP0OhPIBu927mNYPOWWVrKYuxVXKI8n2Jl6s0xYyL\n\
+        reKK12amwO8VN4lpnuRbhR8CT7qlIW1ux4uBABEBAAG0FFRlc3QgPHRAZXhhbXBs\n\
+        ZS5vcmc+iQFRBBMBCgA7FiEEhFe2fC9iBMF5lWuO3C6MJs2wmLkFAmsr3MQCGwMF\n\
+        CwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQ3C6MJs2wmLl+9Af/fdIJ1AWn\n\
+        Wk77zEsn4N1DgrriqHeeY/UkMt5YMiOX014GZ4kWHfk8EfBhBfS1kskHO0t4sTpE\n\
+        C9LankGMt1RtGnj2Ofp8B9CNOTBYnV1cHPK17EehHeGpsg1FwsbtZfB8lh1almjR\n\
+        at61EhSwDf80QJE9Ze02hLC9lCR9VNL2eE7Km4yUhQDXSR9sm0QLAbQ2zxx/sToN\n\
+        X+M9QztDangNt/+jKPKgV/ZfdC05mFPA77s15lFUFiCh12Zc+FnpSFloOJBD1V+p\n\
+        cXhwsLlCsl/VazEMWO8PUBya6kBgUCHPX9VsgeEVxphj96q4+H9YKTh7GzM67SNl\n\
+        VBkHezsMu+CxaA==\n\
+        =gmi1\n\
+        -----END PGP PUBLIC KEY BLOCK-----\n";
+
+    #[test]
+    fn asks_gpg_for_the_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("test.asc");
+        std::fs::write(&file, KEY).unwrap();
+        assert_eq!(
+            key_fingerprint(&file).unwrap().as_deref(),
+            Some("8457B67C2F6204C179956B8EDC2E8C26CDB098B9")
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+        std::fs::write(&file, "<html>not found</html>").unwrap();
+        assert!(!matches!(key_fingerprint(&file), Ok(Some(_))));
+    }
 
     #[test]
     fn knows_the_main_key() {
