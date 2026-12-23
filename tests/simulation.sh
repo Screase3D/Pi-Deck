@@ -71,6 +71,8 @@ expect "CPU 2700 MHz" ctl journal
 expect "Takes a restart" ctl clock stock
 expect "After restart Regular settings" ctl clock
 
+expect "Warning from 75 °C" ctl warn 75
+expect "expected: 60 to 85" ctl warn hot
 expect "PSP emulator" ctl app
 expect "Done" ctl app install ppsspp
 expect "PPSSPP installed" ctl journal

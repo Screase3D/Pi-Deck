@@ -27,6 +27,10 @@ pub enum Setting {
     /// Estimated draw of display, USB and SSD in watts. The Pi cannot measure it.
     BaseWatts(f32),
     UpdateChannel(Channel),
+    /// Look for updates once a day.
+    UpdateCheck(bool),
+    /// Degrees from which on the deck warns, 0 for never.
+    WarnTemp(u8),
     /// Clock, voltage and other settings in `config.txt`.
     Boot(BootConfig),
     /// A program of the catalogue.
@@ -42,6 +46,8 @@ impl Setting {
             Self::Fan(_) => "fan",
             Self::BaseWatts(_) => "base-watts",
             Self::UpdateChannel(_) => "update-channel",
+            Self::UpdateCheck(_) => "update-check",
+            Self::WarnTemp(_) => "warn-temp",
             Self::Boot(_) => "boot",
             Self::App(_) => "app",
             Self::Version(_) => "version",
@@ -54,6 +60,9 @@ impl Setting {
             Self::Boot(config) => config.validate(),
             Self::BaseWatts(w) if !(0.0..=30.0).contains(w) => {
                 Err(Error::invalid("the estimate must be 0 to 30 W"))
+            }
+            Self::WarnTemp(t) if *t != 0 && !(60..=85).contains(t) => {
+                Err(Error::invalid("the limit must be 60 to 85 °C, or 0"))
             }
             Self::Version(v) => semver::Version::parse(v)
                 .map(|_| ())
@@ -140,6 +149,8 @@ mod tests {
         assert!(Setting::BaseWatts(-1.0).validate().is_err());
         assert!(Setting::BaseWatts(f32::NAN).validate().is_err());
         assert!(Setting::BaseWatts(2.5).validate().is_ok());
+        assert!(Setting::WarnTemp(90).validate().is_err());
+        assert!(Setting::WarnTemp(0).validate().is_ok());
         assert!(Setting::Version("1; rm".into()).validate().is_err());
     }
 }

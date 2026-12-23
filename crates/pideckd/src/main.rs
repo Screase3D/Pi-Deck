@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use clap::Parser;
+use pideck_core::alert::Alert;
 use pideck_core::engine::Engine;
 use pideck_core::sim::SimHandle;
 use pideck_core::stress::Tally;
@@ -143,6 +144,17 @@ fn stress(duration: Duration) -> Result<()> {
     Ok(())
 }
 
+async fn announce(connection: &zbus::Connection, alert: &Alert) {
+    let send = async {
+        let emitter = zbus::object_server::SignalEmitter::new(connection, OBJECT_PATH)?;
+        let text = serde_json::to_string(alert).unwrap_or_default();
+        SensorsApi::alert(&emitter, &text).await
+    };
+    if let Err(e) = send.await {
+        tracing::warn!("cannot announce an alert: {e}");
+    }
+}
+
 /// Runs until the daemon is told to stop, or until the deck restarts.
 async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     let (default_state, default_cache) = if args.simulate {
@@ -209,9 +221,12 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     let end = loop {
         tokio::select! {
             _ = clock.tick() => {
-                let restart = engine.with(Engine::tick).await;
+                let (restart, alerts) = engine.with(|e| (e.tick(), e.take_alerts())).await;
                 // Only sent after a finished step, so a stuck one gets us restarted.
                 notify::alive();
+                for alert in alerts {
+                    announce(&connection, &alert).await;
+                }
                 if let Some(restart) = restart {
                     if args.simulate {
                         break Some(restart);

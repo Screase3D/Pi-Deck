@@ -34,7 +34,8 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Übergänge laufen auf dem Deck mit 60 Bildern pro Sekunde
 - [ ] Start, Monitor, Strom, Lüfter, Verlauf, Updates, Ersteinrichtung mit echten Werten
 - [ ] Eigene Sitzung neben KDE und Fenstermodus
-- [ ] Deutsch und Englisch
+- [ ] Deutsch und Englisch, umschaltbar in den Einstellungen
+- [ ] Bildschirm dunkelt ab, die weckende Berührung löst nichts aus
 - [ ] Ziel im Leerlauf auf dem Deck: unter 2 % CPU und unter 200 MB RAM
 
 ## Meilenstein 3: Tuning und Pflege
@@ -43,6 +44,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Takt, Spannung und GPU von Hand, PCIe-Generation, Kernelwechsel, alles mit Probestart
 - [ ] Sicherung auf NAS oder USB, Wiederherstellung einmal wirklich durchgespielt
 - [ ] Updates mit Sicherung davor
+- [ ] Warnung bei Hitze und Unterspannung, auch über einem Spiel
 - [ ] Reaktion auf Unterspannung
 
 ## Meilenstein 4: Werkzeuge und Apps

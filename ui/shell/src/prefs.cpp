@@ -7,13 +7,13 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QThreadPool>
-#include <QVariant>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
 const auto desktopFile = u"io.github.screase3d.PiDeck.desktop"_s;
+const auto autostartKey = u"autostart"_s;
 
 QString settingsFile()
 {
@@ -36,9 +36,16 @@ QThreadPool *writer()
     return pool;
 }
 
-void save(const QString &key, const QVariant &value)
+/// The desktop starts what is linked in this directory.
+void linkAutostart(bool wanted)
 {
-    writer()->start([key, value] { QSettings(settingsFile(), QSettings::IniFormat).setValue(key, value); });
+    const auto file = autostartFile();
+    if (!wanted) {
+        QFile::remove(file);
+        return;
+    }
+    QDir().mkpath(QFileInfo(file).path());
+    QFile::link(u"/usr/share/applications/"_s + desktopFile, file);
 }
 
 } // namespace
@@ -50,88 +57,99 @@ Prefs *Prefs::create(QQmlEngine *, QJSEngine *)
     return prefs;
 }
 
+QString Prefs::storedLanguage()
+{
+    return QSettings(settingsFile(), QSettings::IniFormat).value("language"_L1, u"system"_s).toString();
+}
+
 Prefs::Prefs(QObject *parent)
     : QObject(parent)
+    , m_defaults(values())
 {
     // Read once before the first frame, the interface needs the values for it.
     const QSettings settings(settingsFile(), QSettings::IniFormat);
-    m_accent = settings.value("accent"_L1, u"orange"_s).toString();
-    m_setupDone = settings.value("setup-done"_L1, false).toBool();
-    m_powerBank = qBound(5'000, settings.value("power-bank"_L1, 20'000).toInt(), 40'000);
-    m_motion = settings.value("motion"_L1, true).toBool();
-    m_frameRate = settings.value("frame-rate"_L1, false).toBool();
-    m_lastProgram = settings.value("last-program"_L1).toString();
-    m_autostart = QFile::exists(autostartFile());
-}
-
-void Prefs::setAccent(const QString &accent)
-{
-    if (accent != m_accent) {
-        m_accent = accent;
-        save(u"accent"_s, accent);
-        Q_EMIT accentChanged();
+    auto stored = m_defaults;
+    for (auto it = stored.begin(); it != stored.end(); ++it) {
+        it.value() = settings.value(it.key(), it.value());
     }
+    stored[autostartKey] = QFile::exists(autostartFile());
+    take(stored);
+    m_powerBank = qBound(5'000, m_powerBank, 40'000);
+    m_dimAfter = qBound(0, m_dimAfter, 60);
+    m_saved = values();
+    connect(this, &Prefs::changed, this, &Prefs::save);
 }
 
-void Prefs::setSetupDone(bool done)
+QVariantHash Prefs::values() const
 {
-    if (done != m_setupDone) {
-        m_setupDone = done;
-        save(u"setup-done"_s, done);
-        Q_EMIT setupDoneChanged();
+    return {
+        {u"accent"_s, m_accent},
+        {u"language"_s, m_language},
+        {u"motion"_s, m_motion},
+        {u"frame-rate"_s, m_frameRate},
+        {u"headline"_s, m_headline},
+        {u"start-page"_s, m_startPage},
+        {u"hide-pointer"_s, m_hidePointer},
+        {u"edge-swipe"_s, m_edgeSwipe},
+        {u"dim-after"_s, m_dimAfter},
+        {u"warn-outside"_s, m_warnOutside},
+        {autostartKey, m_autostart},
+        {u"setup-done"_s, m_setupDone},
+        {u"power-bank"_s, m_powerBank},
+        {u"last-program"_s, m_lastProgram},
+    };
+}
+
+void Prefs::take(const QVariantHash &values)
+{
+    m_accent = values[u"accent"_s].toString();
+    m_language = values[u"language"_s].toString();
+    m_motion = values[u"motion"_s].toBool();
+    m_frameRate = values[u"frame-rate"_s].toBool();
+    m_headline = values[u"headline"_s].toString();
+    m_startPage = values[u"start-page"_s].toString();
+    m_hidePointer = values[u"hide-pointer"_s].toBool();
+    m_edgeSwipe = values[u"edge-swipe"_s].toBool();
+    m_dimAfter = values[u"dim-after"_s].toInt();
+    m_warnOutside = values[u"warn-outside"_s].toBool();
+    m_autostart = values[autostartKey].toBool();
+    m_setupDone = values[u"setup-done"_s].toBool();
+    m_powerBank = values[u"power-bank"_s].toInt();
+    m_lastProgram = values[u"last-program"_s].toString();
+}
+
+void Prefs::save()
+{
+    const auto now = values();
+    QVariantHash different;
+    for (auto it = now.cbegin(); it != now.cend(); ++it) {
+        if (it.value() != m_saved.value(it.key())) {
+            different.insert(it.key(), it.value());
+        }
     }
-}
-
-void Prefs::setPowerBank(int mAh)
-{
-    if (mAh != m_powerBank) {
-        m_powerBank = mAh;
-        save(u"power-bank"_s, mAh);
-        Q_EMIT powerBankChanged();
-    }
-}
-
-void Prefs::setMotion(bool motion)
-{
-    if (motion != m_motion) {
-        m_motion = motion;
-        save(u"motion"_s, motion);
-        Q_EMIT motionChanged();
-    }
-}
-
-void Prefs::setFrameRate(bool shown)
-{
-    if (shown != m_frameRate) {
-        m_frameRate = shown;
-        save(u"frame-rate"_s, shown);
-        Q_EMIT frameRateChanged();
-    }
-}
-
-void Prefs::setLastProgram(const QString &id)
-{
-    if (id != m_lastProgram) {
-        m_lastProgram = id;
-        save(u"last-program"_s, id);
-        Q_EMIT lastProgramChanged();
-    }
-}
-
-void Prefs::setAutostart(bool autostart)
-{
-    if (autostart == m_autostart) {
+    m_saved = now;
+    if (different.isEmpty()) {
         return;
     }
-    m_autostart = autostart;
-    Q_EMIT autostartChanged();
-    writer()->start([autostart] {
-        const auto file = autostartFile();
-        if (!autostart) {
-            QFile::remove(file);
-            return;
+    writer()->start([different] {
+        QSettings settings(settingsFile(), QSettings::IniFormat);
+        for (auto it = different.cbegin(); it != different.cend(); ++it) {
+            if (it.key() == autostartKey) {
+                linkAutostart(it.value().toBool());
+            } else {
+                settings.setValue(it.key(), it.value());
+            }
         }
-        QDir().mkpath(QFileInfo(file).path());
-        QFile::link(u"/usr/share/applications/"_s + desktopFile, file);
     });
+}
+
+void Prefs::reset()
+{
+    auto wanted = m_defaults;
+    // Not a choice made on the settings page.
+    for (const auto &key : {u"setup-done"_s, u"power-bank"_s, u"last-program"_s}) {
+        wanted[key] = values().value(key);
+    }
+    take(wanted);
+    Q_EMIT changed();
 }

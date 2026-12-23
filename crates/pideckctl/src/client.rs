@@ -1,6 +1,7 @@
 //! Calls to the daemon.
 
 use anyhow::{Context, Result, anyhow};
+use pideck_core::alert::Alert;
 use pideck_core::boot::BootConfig;
 use pideck_core::journal::Entry;
 use pideck_core::trial::BootStatus;
@@ -98,6 +99,10 @@ impl Client {
 
     pub fn snapshot(&self) -> Result<Snapshot> {
         self.json("Sensors", "Snapshot", &())
+    }
+
+    pub fn alerts(&self) -> Result<Vec<Alert>> {
+        self.json("Sensors", "Alerts", &())
     }
 
     pub fn settings(&self) -> Result<Settings> {

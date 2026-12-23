@@ -25,6 +25,8 @@ public:
     qreal level() const { return m_level; }
     void setLevel(qreal level);
     Q_INVOKABLE void refresh();
+    /// Nearly dark, without forgetting the level.
+    Q_INVOKABLE void rest(bool resting);
 
 Q_SIGNALS:
     void changed();
@@ -41,5 +43,6 @@ private:
     QString m_device;
     int m_maximum = 0;
     qreal m_level = 0;
+    bool m_resting = false;
     QTimer m_send;
 };

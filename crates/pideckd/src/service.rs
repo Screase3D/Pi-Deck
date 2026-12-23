@@ -77,6 +77,15 @@ impl SensorsApi {
             .await
     }
 
+    /// Earlier alerts, oldest first, see `pideck_core::alert::Alert`.
+    async fn alerts(&self) -> Result<String, ApiError> {
+        self.engine.with(|e| to_json(&e.alerts())).await
+    }
+
+    /// The deck is too hot or gets too little voltage.
+    #[zbus(signal)]
+    pub async fn alert(emitter: &SignalEmitter<'_>, alert: &str) -> zbus::Result<()>;
+
     /// Facts about the machine, see `pideck_core::snapshot::Machine`.
     async fn machine(&self) -> Result<String, ApiError> {
         self.engine.with(|e| to_json(e.machine())).await
@@ -129,7 +138,9 @@ impl SettingsApi {
         let setting: Setting =
             serde_json::from_str(&setting).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
         let action = match setting {
-            Setting::UpdateChannel(_) | Setting::Version(_) => Action::Update,
+            Setting::UpdateChannel(_) | Setting::UpdateCheck(_) | Setting::Version(_) => {
+                Action::Update
+            }
             _ => Action::Tune,
         };
         let uid = self.guard.check(connection, &header, action).await?;

@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QQmlEngine>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -62,6 +63,8 @@ Daemon::Daemon(const QDBusConnection &bus)
                   SLOT(onUpdateStatus(QString)));
 
     m_bus.connect(service, objectPath, service + u".Apps"_s, u"StatusChanged"_s, this, SLOT(onAppStatus(QString)));
+
+    m_bus.connect(service, objectPath, service + u".Sensors"_s, u"Alert"_s, this, SLOT(onAlert(QString)));
 
     m_timer.setInterval(1000);
     connect(&m_timer, &QTimer::timeout, this, &Daemon::poll);
@@ -319,6 +322,7 @@ void Daemon::loadAll()
     loadUpdate();
     loadBoot();
     loadApps();
+    loadAlerts();
 }
 
 void Daemon::loadSettings()
@@ -349,6 +353,23 @@ void Daemon::onSettingChanged(const QString &)
     loadSettings();
     loadJournal();
     poll();
+}
+
+void Daemon::loadAlerts()
+{
+    call("Sensors", "Alerts", {}, readTimeout, [this](const QVariantList &answer) {
+        m_alerts = parse(answer).array().toVariantList();
+        std::reverse(m_alerts.begin(), m_alerts.end());
+        Q_EMIT alertsChanged();
+    });
+}
+
+void Daemon::onAlert(const QString &alert)
+{
+    const auto found = QJsonDocument::fromJson(alert.toUtf8()).object().toVariantMap();
+    m_alerts.prepend(found);
+    Q_EMIT alertsChanged();
+    Q_EMIT alerted(found.value(u"kind"_s).toString(), found.value(u"temp_c"_s));
 }
 
 void Daemon::loadApps()

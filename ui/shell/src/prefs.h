@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariantHash>
 #include <QtQml/qqmlregistration.h>
 
 class QJSEngine;
@@ -14,54 +15,64 @@ class Prefs : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
-    Q_PROPERTY(QString accent READ accent WRITE setAccent NOTIFY accentChanged)
-    Q_PROPERTY(bool setupDone READ setupDone WRITE setSetupDone NOTIFY setupDoneChanged)
-    /// Capacity printed on the power bank in mAh.
-    Q_PROPERTY(int powerBank READ powerBank WRITE setPowerBank NOTIFY powerBankChanged)
-    /// Open Pi-Deck after logging in.
-    Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
+    Q_PROPERTY(QString accent MEMBER m_accent NOTIFY changed)
+    /// `system`, `de` or `en`. Counts from the next start of the program.
+    Q_PROPERTY(QString language MEMBER m_language NOTIFY changed)
     /// Animations in the interface.
-    Q_PROPERTY(bool motion READ motion WRITE setMotion NOTIFY motionChanged)
+    Q_PROPERTY(bool motion MEMBER m_motion NOTIFY changed)
     /// Frame rate in the corner.
-    Q_PROPERTY(bool frameRate READ frameRate WRITE setFrameRate NOTIFY frameRateChanged)
+    Q_PROPERTY(bool frameRate MEMBER m_frameRate NOTIFY changed)
+    /// Reading next to the clock: `temperature`, `power`, `clock` or `fan`.
+    Q_PROPERTY(QString headline MEMBER m_headline NOTIFY changed)
+    /// Page that opens first.
+    Q_PROPERTY(QString startPage MEMBER m_startPage NOTIFY changed)
+    /// No mouse pointer while it is not moved.
+    Q_PROPERTY(bool hidePointer MEMBER m_hidePointer NOTIFY changed)
+    /// The quick menu can be pulled in from the right edge.
+    Q_PROPERTY(bool edgeSwipe MEMBER m_edgeSwipe NOTIFY changed)
+    /// Minutes without input until the screen gets dark, 0 for never.
+    Q_PROPERTY(int dimAfter MEMBER m_dimAfter NOTIFY changed)
+    /// Warnings also show up over other programs.
+    Q_PROPERTY(bool warnOutside MEMBER m_warnOutside NOTIFY changed)
+    /// Open Pi-Deck after logging in.
+    Q_PROPERTY(bool autostart MEMBER m_autostart NOTIFY changed)
+    Q_PROPERTY(bool setupDone MEMBER m_setupDone NOTIFY changed)
+    /// Capacity printed on the power bank in mAh.
+    Q_PROPERTY(int powerBank MEMBER m_powerBank NOTIFY changed)
     /// Program started last, see `Programs`.
-    Q_PROPERTY(QString lastProgram READ lastProgram WRITE setLastProgram NOTIFY lastProgramChanged)
+    Q_PROPERTY(QString lastProgram MEMBER m_lastProgram NOTIFY changed)
 
 public:
     static Prefs *create(QQmlEngine *, QJSEngine *);
-
-    QString accent() const { return m_accent; }
-    bool setupDone() const { return m_setupDone; }
-    int powerBank() const { return m_powerBank; }
-    bool autostart() const { return m_autostart; }
-    bool motion() const { return m_motion; }
-    bool frameRate() const { return m_frameRate; }
-    QString lastProgram() const { return m_lastProgram; }
-    void setAccent(const QString &accent);
-    void setSetupDone(bool done);
-    void setPowerBank(int mAh);
-    void setAutostart(bool autostart);
-    void setMotion(bool motion);
-    void setFrameRate(bool shown);
-    void setLastProgram(const QString &id);
+    /// Needed before there is an interface.
+    static QString storedLanguage();
+    /// Everything on the settings page as it was in the beginning.
+    Q_INVOKABLE void reset();
 
 Q_SIGNALS:
-    void accentChanged();
-    void setupDoneChanged();
-    void powerBankChanged();
-    void autostartChanged();
-    void motionChanged();
-    void frameRateChanged();
-    void lastProgramChanged();
+    void changed();
 
 private:
     explicit Prefs(QObject *parent);
+    QVariantHash values() const;
+    void take(const QVariantHash &values);
+    void save();
 
-    QString m_accent;
-    bool m_setupDone = false;
-    int m_powerBank = 20'000;
-    bool m_autostart = false;
+    QString m_accent = QStringLiteral("orange");
+    QString m_language = QStringLiteral("system");
     bool m_motion = true;
     bool m_frameRate = false;
+    QString m_headline = QStringLiteral("temperature");
+    QString m_startPage = QStringLiteral("start");
+    bool m_hidePointer = true;
+    bool m_edgeSwipe = true;
+    int m_dimAfter = 5;
+    bool m_warnOutside = true;
+    bool m_autostart = false;
+    bool m_setupDone = false;
+    int m_powerBank = 20'000;
     QString m_lastProgram;
+
+    QVariantHash m_defaults;
+    QVariantHash m_saved;
 };

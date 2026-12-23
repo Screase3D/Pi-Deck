@@ -176,8 +176,11 @@ impl Updater {
         }
         tokio::time::sleep(FIRST_CHECK).await;
         loop {
-            if let Err(e) = self.check().await {
-                tracing::info!("no update check: {e}");
+            let wanted = self.0.engine.with(|e| e.config().update_check).await;
+            if wanted {
+                if let Err(e) = self.check().await {
+                    tracing::info!("no update check: {e}");
+                }
             }
             tokio::time::sleep(CHECK_EVERY).await;
         }

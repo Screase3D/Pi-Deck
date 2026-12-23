@@ -97,6 +97,10 @@ Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`)
 
 Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und haben keinen Rückweg, den der Dienst garantieren könnte.
 
+### Warnungen
+
+Der Dienst warnt, wenn die Temperatur fünf Sekunden über der eingestellten Grenze liegt, wenn die Spannung einbricht und wenn die Firmware drosselt. Kurze Einbrüche zwischen zwei Messungen erkennt er am Gedächtnis der Firmware (`get_throttled`). Das D-Bus-Signal `Sensors.Alert` kommt auch, während ein anderes Programm vorn ist, dann als Benachrichtigung des Desktops. Die letzten 50 Warnungen bleiben in `alerts.json`. Während eines Belastungstests schweigt er.
+
 ### Strom
 
 `vcgencmd pmic_read_adc` liefert die Eingangsspannung und die Werte der einzelnen Schienen, `get_throttled` die Ereignisse. Display, USB und Wandlerverluste misst der Pi nicht. Dieser Anteil wird über einen einstellbaren Grundwert geschätzt und in der Oberfläche so benannt. Das PD-Modul meldet keinen Akkustand, die Restlaufzeit ergibt sich aus Kapazität und Verbrauch.
@@ -105,7 +109,7 @@ Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und hab
 
 `pideck-shell` ist ein normales Programm ohne besondere Rechte. Alles am System läuft über `pideckd`.
 
-- Der C++-Teil unter `ui/shell/src` ist klein: Verbindung zum Dienst (`Daemon`), installierte Programme (`Programs`, `launcher`), Einstellungen der Oberfläche (`Prefs`), Abmelden und Ausschalten über logind (`Session`), Fokus mit den Pfeiltasten (`Navigator`) und zwei gezeichnete Elemente (`LineShape`, `Meter`). Alles Sichtbare ist QML.
+- Der C++-Teil unter `ui/shell/src` ist klein: Verbindung zum Dienst (`Daemon`), installierte Programme (`Programs`, `launcher`), Einstellungen der Oberfläche (`Prefs`), Abmelden und Ausschalten über logind (`Session`), Fokus mit den Pfeiltasten (`Navigator`), Abdunkeln und Mauszeiger (`Idle`) und zwei gezeichnete Elemente (`LineShape`, `Meter`). Alles Sichtbare ist QML.
 - `Theme.qml` enthält als einzige Datei Farben und Maße, `Fmt.qml` macht aus Werten Text.
 - Alle Aufrufe an den Dienst sind asynchron. Dateien liest und schreibt ein eigener Thread. Einzige Ausnahme sind die Einstellungen der Oberfläche, die einmal vor dem ersten Bild geladen werden.
 - Gezeichnet wird für 1024 × 600, größere Bildschirme vergrößern das Ganze.

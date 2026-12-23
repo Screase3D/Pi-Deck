@@ -96,6 +96,25 @@ void Session::restartShell()
     }
 }
 
+void Session::notify(const QString &title, const QString &text)
+{
+    auto message = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s,
+                                                  u"org.freedesktop.Notifications"_s, u"Notify"_s);
+    // Critical ones get through to a program that fills the screen.
+    const QVariantMap hints{{u"urgency"_s, QVariant::fromValue(uchar(2))},
+                            {u"desktop-entry"_s, u"io.github.screase3d.PiDeck"_s}};
+    // A new one replaces the last one.
+    message << u"Pi-Deck"_s << m_notification << u"io.github.screase3d.PiDeck"_s << title << text << QStringList()
+            << hints << 10'000;
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 5000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        if (const QDBusPendingReply<uint> id = *watcher; !id.isError()) {
+            m_notification = id.value();
+        }
+    });
+}
+
 void Session::quit()
 {
     QCoreApplication::quit();

@@ -27,6 +27,8 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
     Q_PROPERTY(QVariantMap update READ update NOTIFY updateChanged)
     Q_PROPERTY(QVariantList journal READ journal NOTIFY journalChanged)
+    /// Earlier warnings with `time`, `kind` and `temp_c`, newest first.
+    Q_PROPERTY(QVariantList alerts READ alerts NOTIFY alertsChanged)
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
     /// The catalogue: maps with `id`, `name`, `group`, `de`, `en`, `origin` and
     /// `installed`.
@@ -57,6 +59,7 @@ public:
     QVariantMap update() const { return m_update; }
     QVariantList journal() const { return m_journal; }
     QVariantList history() const { return m_history; }
+    QVariantList alerts() const { return m_alerts; }
     QVariantList apps() const { return m_apps; }
     QVariantMap appStatus() const { return m_appStatus; }
     QVariantMap boot() const { return m_boot; }
@@ -94,6 +97,9 @@ Q_SIGNALS:
     void updateChanged();
     void journalChanged();
     void historyChanged();
+    void alertsChanged();
+    /// Also comes while another program is in front.
+    void alerted(const QString &kind, const QVariant &temperature);
     void appsChanged();
     void appStatusChanged();
     /// A job is over, `fault` is empty if it went well.
@@ -125,6 +131,7 @@ private:
     void loadHistory();
     void loadBoot();
     void loadApps();
+    void loadAlerts();
     void loadAll();
     void loadSettings();
     void loadJournal();
@@ -134,6 +141,7 @@ private Q_SLOTS:
     void onSettingChanged(const QString &key);
     void onUpdateStatus(const QString &status);
     void onAppStatus(const QString &status);
+    void onAlert(const QString &alert);
 
 private:
     QDBusConnection m_bus;
@@ -146,6 +154,7 @@ private:
     int m_bootDue = 0;
     QVariantMap m_boot;
     QVariantList m_apps;
+    QVariantList m_alerts;
     QVariantMap m_appStatus;
     QVariantMap m_bootLimits;
     int m_historyPoints = 0;

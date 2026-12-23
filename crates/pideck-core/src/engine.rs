@@ -4,6 +4,7 @@
 use std::collections::VecDeque;
 use std::path::Path;
 
+use crate::alert::{Alert, Alerts};
 use crate::board::{Board, ClockControl, FanDevice, Sensors, SlowReading};
 use crate::boot::BootConfig;
 use crate::catalog::AppState;
@@ -41,6 +42,7 @@ pub struct Engine {
     store: Store,
     config: Config,
     journal: Journal,
+    alerts: Alerts,
     controller: FanController,
     history: VecDeque<HistoryPoint>,
     snapshot: Snapshot,
@@ -76,6 +78,7 @@ impl Engine {
             store,
             config,
             journal,
+            alerts: Alerts::open(directory),
             controller: FanController::default(),
             history: VecDeque::with_capacity(HISTORY_LENGTH),
             snapshot: Snapshot::default(),
@@ -217,7 +220,26 @@ impl Engine {
             total_w: self.snapshot.power.total_w,
             input_v: self.snapshot.power.input_v,
         });
+        // A stress test is supposed to get hot.
+        if !self.trials.testing() {
+            self.alerts.tick(
+                self.snapshot.time,
+                self.config.warn_temp,
+                self.snapshot.temp_c,
+                self.snapshot.throttle,
+            );
+        }
         self.attend_trials()
+    }
+
+    /// Alerts since the last call.
+    pub fn take_alerts(&mut self) -> Vec<Alert> {
+        self.alerts.take()
+    }
+
+    /// Earlier alerts, oldest first.
+    pub fn alerts(&self) -> Vec<Alert> {
+        self.alerts.past().copied().collect()
     }
 
     fn attend_trials(&mut self) -> Option<Restart> {
@@ -305,6 +327,8 @@ impl Engine {
             Setting::Fan(_) => Setting::Fan(self.config.fan.clone()),
             Setting::BaseWatts(_) => Setting::BaseWatts(self.config.base_watts),
             Setting::UpdateChannel(_) => Setting::UpdateChannel(self.config.update_channel),
+            Setting::UpdateCheck(_) => Setting::UpdateCheck(self.config.update_check),
+            Setting::WarnTemp(_) => Setting::WarnTemp(self.config.warn_temp),
             Setting::Boot(_) => Setting::Boot(self.trials.saved()),
             Setting::App(app) => Setting::App(AppState {
                 installed: !app.installed,
@@ -321,6 +345,8 @@ impl Engine {
             Setting::Fan(f) => self.config.fan = f.clone(),
             Setting::BaseWatts(w) => self.config.base_watts = *w,
             Setting::UpdateChannel(c) => self.config.update_channel = *c,
+            Setting::UpdateCheck(on) => self.config.update_check = *on,
+            Setting::WarnTemp(limit) => self.config.warn_temp = *limit,
             // Lives in config.txt, not in the settings of the daemon.
             Setting::Boot(_) | Setting::App(_) | Setting::Version(_) => {}
         }
@@ -340,7 +366,10 @@ impl Engine {
                 }
                 Ok(())
             }
-            Setting::BaseWatts(_) | Setting::UpdateChannel(_) => Ok(()),
+            Setting::BaseWatts(_)
+            | Setting::UpdateChannel(_)
+            | Setting::UpdateCheck(_)
+            | Setting::WarnTemp(_) => Ok(()),
             Setting::Boot(config) => self.trials.commit(*config),
             Setting::App(_) => Err(Error::invalid("programs are installed as a job")),
             Setting::Version(_) => Err(Error::invalid("versions change through an update")),

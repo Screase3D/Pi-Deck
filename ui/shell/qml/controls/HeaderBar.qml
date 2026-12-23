@@ -90,7 +90,17 @@ Rectangle {
         SignalIcon { anchors.verticalCenter: parent.verticalCenter }
         DeckText {
             anchors.verticalCenter: parent.verticalCenter
-            text: Daemon.connected ? Fmt.temperature(Daemon.snapshot.temp_c) : qsTr("No service")
+            text: {
+                const now = Daemon.snapshot;
+                if (!Daemon.connected)
+                    return qsTr("No service");
+                switch (Prefs.headline) {
+                case "power": return Fmt.watts(now.power?.total_w);
+                case "clock": return Fmt.clock(now.cpu?.mhz);
+                case "fan": return Fmt.percent(now.fan?.percent);
+                }
+                return Fmt.temperature(now.temp_c);
+            }
             color: Daemon.connected ? Theme.text : Theme.errorText
             font.family: Theme.display
             font.weight: Font.Medium

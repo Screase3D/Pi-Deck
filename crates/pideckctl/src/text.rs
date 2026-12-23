@@ -2,6 +2,7 @@
 
 use std::sync::OnceLock;
 
+use pideck_core::alert::{Alert, AlertKind};
 use pideck_core::boot::BootConfig;
 use pideck_core::stress::Verdict;
 use pideck_core::update::Channel;
@@ -65,6 +66,19 @@ pub fn describe(setting: &Setting) -> String {
         Setting::UpdateChannel(Channel::Beta) => {
             say("Updates: auch Vorabversionen", "Updates: also previews").into()
         }
+        Setting::UpdateCheck(on) => format!(
+            "{} {}",
+            say("Täglich nach Updates sehen:", "Look for updates daily:"),
+            if *on {
+                say("an", "on")
+            } else {
+                say("aus", "off")
+            }
+        ),
+        Setting::WarnTemp(0) => say("Keine Temperaturwarnung", "No temperature warning").into(),
+        Setting::WarnTemp(limit) => {
+            format!("{} {limit} °C", say("Warnung ab", "Warning from"))
+        }
         Setting::Boot(config) => boot(config),
         Setting::App(app) => format!(
             "{} {}",
@@ -113,6 +127,18 @@ pub fn verdict(verdict: Verdict) -> &'static str {
         Verdict::TooHot => say("zu heiß, gedrosselt", "too hot, slowed down"),
         Verdict::LowVoltage => say("Unterspannung", "voltage too low"),
         Verdict::Cancelled => say("abgebrochen", "stopped"),
+    }
+}
+
+pub fn alert(alert: &Alert) -> String {
+    let what = match alert.kind {
+        AlertKind::Hot => say("Zu heiß", "Too hot"),
+        AlertKind::UnderVoltage => say("Unterspannung", "Voltage too low"),
+        AlertKind::Throttled => say("Gedrosselt", "Slowed down"),
+    };
+    match alert.temp_c {
+        Some(temp) => format!("{what}, {} °C", decimal(temp, 0)),
+        None => what.into(),
     }
 }
 

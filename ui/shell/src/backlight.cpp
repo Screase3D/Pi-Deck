@@ -103,7 +103,7 @@ void Backlight::askKernel()
 
 void Backlight::take(int value, int maximum)
 {
-    if (maximum <= 0 || m_send.isActive()) {
+    if (maximum <= 0 || m_resting || m_send.isActive()) {
         return;
     }
     m_maximum = maximum;
@@ -121,9 +121,20 @@ void Backlight::setLevel(qreal level)
     }
 }
 
+void Backlight::rest(bool resting)
+{
+    if (resting != m_resting && available()) {
+        m_resting = resting;
+        if (!Session::isSimulated()) {
+            m_send.start();
+        }
+    }
+}
+
 void Backlight::send()
 {
-    const int value = qMax(1, qRound(m_level * m_maximum));
+    const qreal level = m_resting ? qMin(m_level, 0.05) : m_level;
+    const int value = qMax(1, qRound(level * m_maximum));
     if (m_way == Way::Plasma) {
         auto message = plasma(u"setBrightnessSilent"_s);
         message << value;

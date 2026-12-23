@@ -1,6 +1,7 @@
 //! Everything Pi-Deck knows that does not depend on D-Bus: data types, rules,
 //! access to the hardware and its simulation.
 
+pub mod alert;
 pub mod board;
 pub mod boot;
 pub mod catalog;

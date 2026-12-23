@@ -1,6 +1,7 @@
 #include "shell.h"
 
 #include "navigator.h"
+#include "prefs.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -17,6 +18,11 @@ extern void qml_register_types_PiDeck();
 
 void shell::translate()
 {
+    if (const auto language = Prefs::storedLanguage(); language == "de"_L1) {
+        QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
+    } else if (language == "en"_L1) {
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
+    }
     if (QLocale().language() != QLocale::German) {
         return;
     }
