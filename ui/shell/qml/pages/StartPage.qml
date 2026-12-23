@@ -4,6 +4,8 @@ import PiDeck
 Item {
     id: page
 
+    // Set by the host while this page is the open one.
+    property bool shown: false
     signal openRequested(string id)
     property string chosen: Prefs.lastProgram
     readonly property var programs: Programs.list.slice(0, 14)
@@ -27,6 +29,9 @@ Item {
     ]
     readonly property string note: snapshot.simulated ? qsTr("Simulated readings") : ""
 
+    onShownChanged: if (shown && Theme.motion) swell.restart()
+    onChosenChanged: if (shown && Theme.motion && !swell.running) swell.start()
+
     function start(): void {
         if (!program)
             return;
@@ -34,13 +39,60 @@ Item {
         Programs.start(program.id);
     }
 
-    Image {
+    Item {
         id: hero
         width: parent.width
         height: 410
-        source: "qrc:/images/hero.jpg"
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
+        clip: true
+
+        // Drawn for 1024 wide, wider windows enlarge the whole picture.
+        Item {
+            id: scene
+            width: 1024
+            height: 410
+            scale: parent.width / width
+            transformOrigin: Item.TopLeft
+            Image { width: 1024; height: 410; source: "qrc:/images/hero.jpg"; asynchronous: true }
+            Image {
+                id: boat
+                x: 464; y: 60.7
+                width: 189.3; height: 204
+                source: "qrc:/images/boat.png"
+                asynchronous: true
+                smooth: true
+                transformOrigin: Item.Bottom
+            }
+            Image {
+                id: waves
+                x: -40; y: 277.3
+                width: 1104; height: 132.7
+                source: "qrc:/images/waves.png"
+                asynchronous: true
+            }
+        }
+        // The sea gets rough when the page opens or the choice changes and
+        // calms down again, so that nothing is drawn while the deck rests.
+        ParallelAnimation {
+            id: swell
+            SequentialAnimation {
+                RotationAnimator { target: boat; to: 2.2; duration: 480; easing.type: Easing.OutSine }
+                RotationAnimator { target: boat; to: -1.7; duration: 900; easing.type: Easing.InOutSine }
+                RotationAnimator { target: boat; to: 1; duration: 1000; easing.type: Easing.InOutSine }
+                RotationAnimator { target: boat; to: -0.4; duration: 1000; easing.type: Easing.InOutSine }
+                RotationAnimator { target: boat; to: 0; duration: 900; easing.type: Easing.InOutSine }
+            }
+            SequentialAnimation {
+                YAnimator { target: boat; to: 65.7; duration: 620; easing.type: Easing.OutSine }
+                YAnimator { target: boat; to: 57.2; duration: 1000; easing.type: Easing.InOutSine }
+                YAnimator { target: boat; to: 62.4; duration: 1100; easing.type: Easing.InOutSine }
+                YAnimator { target: boat; to: 60.7; duration: 1200; easing.type: Easing.InOutSine }
+            }
+            SequentialAnimation {
+                XAnimator { target: waves; to: -26; duration: 900; easing.type: Easing.OutSine }
+                XAnimator { target: waves; to: -48; duration: 1300; easing.type: Easing.InOutSine }
+                XAnimator { target: waves; to: -40; duration: 1700; easing.type: Easing.InOutSine }
+            }
+        }
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
@@ -63,13 +115,30 @@ Item {
         anchors { left: parent.left; leftMargin: Theme.margin; right: status.left; rightMargin: 24; bottom: hero.bottom; bottomMargin: 28 }
         spacing: 4
         DeckText {
+            id: subtitle
             width: parent.width
-            text: page.program ? (page.program.comment || (page.program.game ? qsTr("Game") : qsTr("Program")))
-                               : qsTr("No programs found yet")
+            text: heading.about
         }
         DeckText {
+            id: heading
+            property string about
+            readonly property string wantedText: page.program?.name ?? "Pi-Deck"
+            readonly property string wantedAbout: page.program
+                ? (page.program.comment || (page.program.game ? qsTr("Game") : qsTr("Program"))) : qsTr("No programs found yet")
+            function take(): void {
+                text = wantedText;
+                about = wantedAbout;
+            }
+            Component.onCompleted: take()
+            onWantedTextChanged: Theme.motion ? swap.restart() : take()
+            onWantedAboutChanged: if (!swap.running) take()
+            SequentialAnimation {
+                id: swap
+                NumberAnimation { targets: [heading, subtitle]; property: "opacity"; to: 0; duration: Theme.quick * 0.7 }
+                ScriptAction { script: heading.take() }
+                NumberAnimation { targets: [heading, subtitle]; property: "opacity"; to: 1; duration: Theme.normal }
+            }
             width: parent.width
-            text: page.program?.name ?? "Pi-Deck"
             font.family: Theme.display
             font.weight: Font.ExtraBold
             font.pixelSize: 44
@@ -170,7 +239,7 @@ Item {
             selected: page.program?.id === modelData.id
             width: selected ? 226 : 136
             height: row.height
-            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
             onActiveFocusChanged: if (activeFocus && Navigator.keyboard) page.chosen = modelData.id
             onActivated: {
                 if (selected)

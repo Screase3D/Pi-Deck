@@ -20,6 +20,8 @@ Row {
             width: label.implicitWidth
             height: pivot.height
             activeFocusOnTab: true
+            readonly property int focusMargin: 5
+            readonly property int radius: 3
             Accessible.role: Accessible.PageTab
             Accessible.name: modelData.label
             Accessible.selected: active
@@ -31,10 +33,10 @@ Row {
                 anchors.verticalCenter: parent.verticalCenter
                 text: entry.modelData.label
                 color: entry.active ? Theme.text : Theme.quiet
+                Behavior on color { ColorAnimation { duration: Theme.normal } }
                 font.pixelSize: 22
             }
             TapHandler { margin: 10; onTapped: pivot.opened(entry.modelData.id) }
-            FocusRing { anchors { margins: 2; leftMargin: -7; rightMargin: -7 } radius: 8 }
         }
     }
 }

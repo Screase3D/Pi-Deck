@@ -16,21 +16,27 @@ Item {
         box.text = text;
         box.action = action;
         box.callback = callback;
-        visible = true;
+        shown = true;
+        opacity = 1;
         cancel.forceActiveFocus();
     }
     function close(): void {
-        visible = false;
+        shown = false;
+        opacity = 0;
         closed();
     }
 
-    visible: false
+    visible: opacity > 0
+    opacity: 0
+    Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+    property bool shown: false
 
     Rectangle { anchors.fill: parent; color: Theme.ground; opacity: 0.8 }
     MouseArea { anchors.fill: parent; onClicked: box.close() }
 
     Panel {
         anchors.centerIn: parent
+        scale: 0.94 + 0.06 * box.opacity
         width: 460
         height: content.height + 48
         MouseArea { anchors.fill: parent }

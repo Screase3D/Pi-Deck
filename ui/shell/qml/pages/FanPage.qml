@@ -4,6 +4,8 @@ import PiDeck
 Item {
     id: page
 
+    // Set by the host while this page is the open one.
+    property bool shown: false
     readonly property var hints: plot.grabbed
         ? [{ key: qsTr("Arrows"), label: qsTr("Move the point") }, { key: "Enter", label: qsTr("Let go") }]
         : plot.activeFocus && Navigator.keyboard
@@ -130,6 +132,7 @@ Item {
 
             anchors.fill: parent
             activeFocusOnTab: usable
+            readonly property Item focusTarget: curvePanel
             opacity: page.mode === "firmware" || !usable ? 0.35 : 1
             Accessible.role: Accessible.Chart
             Accessible.name: qsTr("Fan curve")
@@ -254,6 +257,10 @@ Item {
                     color: plot.grabbed && chosen ? Theme.accent : Theme.ground
                     border.color: chosen ? Theme.text : Theme.accent
                     border.width: 4
+                    // Follows the finger directly, but glides after a key.
+                    Behavior on x { enabled: !drag.pressed; NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: !drag.pressed; NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: Theme.quick } }
                 }
             }
             Panel {
@@ -303,7 +310,6 @@ Item {
                 onCanceled: held = false
             }
         }
-        FocusRing { visible: plot.activeFocus && Navigator.keyboard }
         DeckText {
             anchors.centerIn: parent
             width: parent.width - 120

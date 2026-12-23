@@ -4,6 +4,8 @@ import PiDeck
 Item {
     id: page
 
+    // Set by the host while this page is the open one.
+    property bool shown: false
     readonly property var hints: [
         { key: "Tab", label: qsTr("Next area") },
         { key: "Esc", label: qsTr("Back") }
@@ -14,8 +16,7 @@ Item {
     readonly property var cpu: snapshot.cpu ?? {}
     readonly property var throttle: snapshot.throttle
 
-    Component.onCompleted: Daemon.historyPoints = 150
-    Component.onDestruction: Daemon.historyPoints = 0
+    readonly property int historyPoints: 150
 
     component Level: Item {
         property string label

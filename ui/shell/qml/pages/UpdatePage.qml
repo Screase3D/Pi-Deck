@@ -4,6 +4,8 @@ import PiDeck
 Item {
     id: page
 
+    // Set by the host while this page is the open one.
+    property bool shown: false
     readonly property var hints: [
         { key: "Enter", label: qsTr("Choose") },
         { key: "Esc", label: qsTr("Back") }
@@ -61,6 +63,7 @@ Item {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             activeFocusOnTab: contentHeight > height
+            Behavior on contentY { enabled: !scroll.moving; NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
             Keys.onDownPressed: event => {
                 event.accepted = !atYEnd;
                 contentY = Math.min(contentHeight - height, contentY + 60);
@@ -83,7 +86,6 @@ Item {
                     : page.offered ? (page.offered.notes || qsTr("No notes for this version.")).replace(/^#+\s*/gm, "").replace(/\*\*/g, "").replace(/^\s*[-*] /gm, "•  ")
                     : qsTr("New versions appear here. Nothing is installed without your consent.")
             }
-            FocusRing { visible: scroll.activeFocus && Navigator.keyboard; parent: scroll }
         }
         Row {
             id: buttons

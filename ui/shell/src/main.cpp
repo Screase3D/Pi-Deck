@@ -1,21 +1,16 @@
 #include "daemon.h"
-#include "navigator.h"
 #include "session.h"
+#include "shell.h"
 
 #include <QCommandLineParser>
 #include <QDBusConnectionInterface>
-#include <QDir>
-#include <QFontDatabase>
 #include <QGuiApplication>
-#include <QLocale>
 #include <QProcess>
 #include <QQmlApplicationEngine>
-#include <QQmlContext>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QTimer>
-#include <QTranslator>
 #include <atomic>
 #include <cstdio>
 
@@ -32,14 +27,6 @@ void countWarnings(QtMsgType type, const QMessageLogContext &context, const QStr
         ++warnings;
     }
     previousHandler(type, context, message);
-}
-
-void loadFonts()
-{
-    const auto files = QDir(u":/fonts"_s).entryInfoList();
-    for (const auto &file : files) {
-        QFontDatabase::addApplicationFont(file.filePath());
-    }
 }
 
 /// The daemon next to this program, otherwise the installed one.
@@ -104,10 +91,7 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationVersion(QStringLiteral(PIDECK_VERSION));
     QGuiApplication::setDesktopFileName(u"io.github.screase3d.PiDeck"_s);
 
-    QTranslator translator;
-    if (QLocale().language() == QLocale::German && translator.load(u":/i18n/pideck_de.qm"_s)) {
-        QCoreApplication::installTranslator(&translator);
-    }
+    shell::translate();
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QCoreApplication::translate("main", "Interface of the Pi-Deck"));
@@ -133,19 +117,11 @@ int main(int argc, char *argv[])
         }
     }
 
-    loadFonts();
-
     QQmlApplicationEngine engine;
-    engine.addImportPath(u"qrc:/qt/qml"_s);
-    QObject::connect(
-        &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
-        Qt::QueuedConnection);
-    engine.load(QUrl(u"qrc:/qt/qml/PiDeck/qml/Main.qml"_s));
-    auto *window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    auto *window = shell::open(engine);
     if (!window) {
         return 1;
     }
-    Navigator::instance()->watch(window);
 
     const bool capture = parser.isSet(screenshots);
     const auto screen = window->screen()->size();

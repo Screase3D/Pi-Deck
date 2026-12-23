@@ -13,6 +13,8 @@ Rectangle {
     color: Theme.raised
     border.color: Theme.line
     opacity: enabled ? 1 : 0.45
+    scale: tap.pressed ? 0.985 : 1
+    Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
     activeFocusOnTab: true
 
     Accessible.role: Accessible.CheckBox
@@ -34,17 +36,36 @@ Rectangle {
     }
     DeckText {
         id: state
-        anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+        anchors { right: toggle.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
         text: row.on ? qsTr("On") : qsTr("Off")
         color: row.on ? Theme.accent : Theme.quiet
         font.pixelSize: 15
         font.weight: Font.DemiBold
     }
+    Item {
+        id: toggle
+        anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+        width: 40
+        height: 22
+        Rectangle {
+            anchors.fill: parent
+            radius: 11
+            color: row.on ? Theme.accent : Theme.empty
+            Behavior on color { ColorAnimation { duration: Theme.normal } }
+        }
+        Rectangle {
+            x: row.on ? parent.width - width - 3 : 3
+            anchors.verticalCenter: parent.verticalCenter
+            width: 16; height: 16; radius: 8
+            color: row.on ? Theme.accentText : Theme.quiet
+            Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutBack } }
+        }
+    }
     TapHandler {
+        id: tap
         onTapped: {
             row.forceActiveFocus();
             row.toggled();
         }
     }
-    FocusRing {}
 }

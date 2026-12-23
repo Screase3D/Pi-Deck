@@ -1,6 +1,6 @@
 #!/bin/bash
-# Opens every page of the interface with a simulated Pi and fails on any
-# warning from QML. Needs a session bus:
+# Operates the interface with keys and mouse, then opens every page with a
+# simulated Pi and fails on any warning from QML. Needs a session bus:
 #
 #   dbus-run-session -- tests/interface.sh target/debug build/ui/shell [pictures]
 set -euo pipefail
@@ -28,6 +28,12 @@ done
 "${ctl[@]}" profile turbo >/dev/null
 "${ctl[@]}" fan preset cool >/dev/null
 "${ctl[@]}" update check >/dev/null
+
+# Not part of an installed interface.
+test_program=$shell_dir/../tests/shell-test
+if [ -x "$test_program" ]; then
+    "$test_program"
+fi
 
 "$shell_dir/pideck-shell" --simulate --screenshots "$pictures"
 

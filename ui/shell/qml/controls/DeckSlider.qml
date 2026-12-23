@@ -13,6 +13,8 @@ Item {
 
     implicitHeight: Theme.touch
     activeFocusOnTab: true
+    readonly property Item focusTarget: handle
+    readonly property bool pressed: area.pressed
     Accessible.role: Accessible.Slider
 
     function choose(wanted: real): void {
@@ -37,14 +39,17 @@ Item {
             color: Theme.accent
         }
         Rectangle {
+            id: handle
             x: parent.width * slider.position - width / 2
             anchors.verticalCenter: parent.verticalCenter
             width: 20; height: 20; radius: 10
             color: Theme.accent
-            FocusRing { visible: slider.activeFocus && Navigator.keyboard }
+            scale: area.pressed ? 1.3 : 1
+            Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
         }
     }
     MouseArea {
+        id: area
         anchors.fill: parent
         preventStealing: true
         function follow(x: real): void {

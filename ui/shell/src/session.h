@@ -18,6 +18,7 @@ class Session : public QObject
 
 public:
     static void setSimulated();
+    static bool isSimulated();
     static Session *create(QQmlEngine *, QJSEngine *);
 
     QString version() const;

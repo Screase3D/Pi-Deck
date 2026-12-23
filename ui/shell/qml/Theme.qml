@@ -35,8 +35,14 @@ QtObject {
     readonly property int buttonGap: 6
     readonly property int touch: 48
 
-    // Both are set by the window. Painted items need the scale to stay sharp
-    // when they are enlarged.
+    // Durations in milliseconds. Without motion everything happens at once.
+    property bool motion: true
+    readonly property int quick: motion ? 110 : 0
+    readonly property int normal: motion ? 200 : 0
+    readonly property int slow: motion ? 340 : 0
+
+    // Set by the window. Painted items need the scale to stay sharp when they
+    // are enlarged.
     property string accentName
     property real scale: 1
 }
