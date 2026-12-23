@@ -109,7 +109,8 @@ Item {
             DeckText {
                 id: number
                 anchors.bottom: parent.bottom
-                readonly property int mhz: page.running["arm-mhz"] ?? page.stockArm
+                // What the kernel really runs at, whatever config.txt says.
+                readonly property int mhz: Daemon.snapshot.cpu?.max_mhz ?? page.running["arm-mhz"] ?? page.stockArm
                 text: Fmt.number(mhz / 1000, mhz % 100 ? 2 : 1)
                 font.family: Theme.display
                 font.weight: Font.ExtraBold
@@ -124,8 +125,11 @@ Item {
             }
             DeckText {
                 anchors { left: unit.right; leftMargin: 12; right: parent.right; baseline: number.baseline }
-                color: Theme.quiet
+                color: page.edited && page.different ? Theme.accent : Theme.quiet
+                font.weight: page.edited && page.different ? Font.DemiBold : Font.Normal
                 text: {
+                    if (page.edited && page.different && !page.busy)
+                        return page.draftIsStock ? qsTr("now, then the regular clock again") : qsTr("now, %1 after the trial start").arg(Fmt.boot(page.draft));
                     if (page.restarting)
                         return qsTr("restarting in %1 s").arg(page.boot.restart_in);
                     if (page.searching)
@@ -327,6 +331,14 @@ Item {
                 enabled: page.usable && !page.busy && page.different
                 text: page.draftIsStock && page.different ? qsTr("Back to regular") : qsTr("Trial start")
                 onClicked: page.begin()
+                // Nothing on the right counts before this.
+                SequentialAnimation on scale {
+                    running: page.shown && page.edited && page.different && !page.busy && Theme.motion
+                    loops: 3
+                    NumberAnimation { to: 1.03; duration: 260; easing.type: Easing.InOutQuad }
+                    NumberAnimation { to: 1; duration: 260; easing.type: Easing.InOutQuad }
+                    PauseAnimation { duration: 500 }
+                }
             }
         }
     }

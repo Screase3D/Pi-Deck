@@ -2,6 +2,11 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.4.1
+
+- Behoben: Claude Code ließ sich nicht aus dem Katalog installieren, weil die Prüfung des Schlüssels abbrach
+- Takt: Neben der Zahl steht jetzt, was nach dem Probestart gilt. Die Zahl selbst kommt direkt vom Kernel
+
 ## 0.4.0
 
 Ein Assistent, der das Deck kennt, und viel mehr Einstellungen.
