@@ -31,7 +31,7 @@ Window {
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
-    property string route: "start"
+    property string route: pages[Prefs.startPage] ? Prefs.startPage : "start"
     readonly property var area: areas.find(a => a.pages.some(p => p.id === route))
 
     function open(id: string): void {
@@ -105,6 +105,20 @@ Window {
         target: Navigator
         property: "smooth"
         value: Prefs.motion
+    }
+    Binding {
+        target: Idle
+        property: "after"
+        value: Prefs.dimAfter * 60
+    }
+    Binding {
+        target: Idle
+        property: "hidePointer"
+        value: Prefs.hidePointer
+    }
+    Connections {
+        target: Idle
+        function onAsleepChanged(): void { Backlight.rest(Idle.asleep); }
     }
     Binding {
         target: Daemon
@@ -284,7 +298,7 @@ Window {
         Item {
             anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
             width: 18
-            enabled: !quickMenu.shown && !setup.active && !confirm.shown
+            enabled: Prefs.edgeSwipe && !quickMenu.shown && !setup.active && !confirm.shown
             DragHandler {
                 target: null
                 xAxis.enabled: true
@@ -321,6 +335,15 @@ Window {
             id: toast
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 }
         }
+        // Monitors that cannot be dimmed get at least a dark picture.
+        Rectangle {
+            anchors.fill: parent
+            z: 100
+            color: "black"
+            opacity: Idle.asleep ? 0.9 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Idle.asleep ? 5 * Theme.slow : Theme.normal } }
+        }
     }
 
     Connections {
@@ -346,6 +369,13 @@ Window {
         }
         function onFailed(action: string, kind: string, message: string): void {
             toast.show(Fmt.failure(kind, message), true);
+        }
+        function onAlerted(kind: string, temperature: var): void {
+            const text = Fmt.alert(kind, temperature);
+            if (window.active || Session.simulated)
+                toast.show(text, true);
+            else if (Prefs.warnOutside)
+                Session.notify("Pi-Deck", text);
         }
         function onAppFinished(id: string, installed: bool, fault: string): void {
             const name = Fmt.appName(id);

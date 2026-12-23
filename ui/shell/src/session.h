@@ -31,6 +31,8 @@ public:
     /// Starts this program again, needed after an update.
     Q_INVOKABLE void restartShell();
     Q_INVOKABLE void quit();
+    /// Shows a message over other programs.
+    Q_INVOKABLE void notify(const QString &title, const QString &text);
 
 Q_SIGNALS:
     void inputChanged();
@@ -39,4 +41,6 @@ Q_SIGNALS:
 private:
     explicit Session(QObject *parent);
     void askLogind(const QString &method);
+
+    uint m_notification = 0;
 };

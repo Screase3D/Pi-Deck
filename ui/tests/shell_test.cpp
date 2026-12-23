@@ -1,6 +1,7 @@
 // Operates the real interface with keys and the mouse. The daemon has to run
 // as a simulation on the session bus, see tests/interface.sh.
 #include "daemon.h"
+#include "idle.h"
 #include "session.h"
 #include "shell.h"
 
@@ -215,6 +216,29 @@ private Q_SLOTS:
         // Everything beside the sheet closes it.
         QTest::mouseClick(m_window, Qt::LeftButton, {}, {200, 300});
         QTRY_COMPARE(menu->property("progress").toReal(), 0.0);
+    }
+
+    void theTouchThatWakesDoesNothingElse()
+    {
+        open("power");
+        auto *idle = Idle::create(nullptr, nullptr);
+        const int before = idle->after();
+        idle->setAfter(1);
+        QTRY_VERIFY(idle->asleep());
+        const QPoint start{180, 30};
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, start);
+        QVERIFY(!idle->asleep());
+        QTest::qWait(400);
+        QCOMPARE(route(), u"power"_s);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, start);
+        QTRY_COMPARE(route(), u"start"_s);
+        QTRY_VERIFY(idle->asleep());
+        key(Qt::Key_Tab);
+        QCOMPARE(route(), u"start"_s);
+        idle->setAfter(before);
+        QTest::qWait(400);
+        key(Qt::Key_Tab);
+        QTRY_VERIFY(route() != "start"_L1);
     }
 
     void switchingOffAsksFirst()

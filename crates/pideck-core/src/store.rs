@@ -16,6 +16,10 @@ pub struct Config {
     pub fan: FanSetting,
     pub base_watts: f32,
     pub update_channel: Channel,
+    /// Look for updates once a day.
+    pub update_check: bool,
+    /// Degrees from which on the deck warns, 0 for never.
+    pub warn_temp: u8,
 }
 
 impl Default for Config {
@@ -26,6 +30,8 @@ impl Default for Config {
             // A 7 inch display with touch and one NVMe SSD.
             base_watts: 4.0,
             update_channel: Channel::Stable,
+            update_check: true,
+            warn_temp: 80,
         }
     }
 }

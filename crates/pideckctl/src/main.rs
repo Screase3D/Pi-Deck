@@ -7,7 +7,7 @@ mod text;
 use std::io::Write;
 use std::time::Duration;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 use pideck_core::boot::BootConfig;
 use pideck_core::journal::Status;
@@ -59,6 +59,11 @@ enum Command {
     Clock {
         #[command(subcommand)]
         action: Option<ClockAction>,
+    },
+    /// Show past warnings or set the temperature for new ones
+    Warn {
+        /// 60 to 85 °C, or `off`
+        limit: Option<String>,
     },
     /// Install and remove programs of the catalogue
     App {
@@ -237,6 +242,7 @@ fn run(args: Args) -> Result<()> {
             change(&client, &Setting::Profile(profile))?;
         }
         Command::Fan { action } => fan(&client, action)?,
+        Command::Warn { limit } => warn(&client, limit)?,
         Command::App { action } => app(&client, action)?,
         Command::Clock { action } => clock(&client, action)?,
         Command::BaseWatts { watts } => change(&client, &Setting::BaseWatts(watts))?,
@@ -247,6 +253,27 @@ fn run(args: Args) -> Result<()> {
         },
         Command::Update { action } => updates(&client, action)?,
         Command::Doctor => unreachable!("handled above"),
+    }
+    Ok(())
+}
+
+fn warn(client: &Client, limit: Option<String>) -> Result<()> {
+    if let Some(limit) = limit {
+        let limit = match limit.as_str() {
+            "off" => 0,
+            degrees => degrees.parse().context(say(
+                "erwartet: 60 bis 85 oder off",
+                "expected: 60 to 85 or off",
+            ))?,
+        };
+        return change(client, &Setting::WarnTemp(limit));
+    }
+    println!(
+        "{}",
+        text::describe(&Setting::WarnTemp(client.settings()?.config.warn_temp))
+    );
+    for alert in client.alerts()?.iter().rev() {
+        println!("{:<14} {}", text::age(alert.time), text::alert(alert));
     }
     Ok(())
 }

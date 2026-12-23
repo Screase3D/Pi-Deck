@@ -5,10 +5,12 @@ Rectangle {
     id: row
 
     property string label
+    // Smaller second line.
+    property string detail
     property bool on: false
     signal toggled
 
-    implicitHeight: Theme.touch
+    implicitHeight: detail ? 62 : Theme.touch
     radius: Theme.buttonRadius
     color: Theme.raised
     border.color: Theme.line
@@ -28,11 +30,22 @@ Rectangle {
             row.toggled();
         }
     }
-    DeckText {
+    Column {
         anchors { left: parent.left; leftMargin: 14; right: state.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-        text: row.label
-        font.pixelSize: 15
-        font.weight: Font.Medium
+        spacing: 2
+        DeckText {
+            width: parent.width
+            text: row.label
+            font.pixelSize: 15
+            font.weight: Font.Medium
+        }
+        DeckText {
+            width: parent.width
+            visible: text !== ""
+            text: row.detail
+            color: Theme.quiet
+            font.pixelSize: 13
+        }
     }
     DeckText {
         id: state

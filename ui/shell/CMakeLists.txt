@@ -8,6 +8,7 @@ set(qml_files
     qml/QuickMenu.qml
     qml/controls/AppTile.qml
     qml/controls/CatalogCard.qml
+    qml/controls/ChoiceRow.qml
     qml/controls/ClockBar.qml
     qml/controls/ConfirmBox.qml
     qml/controls/DeckButton.qml
@@ -74,6 +75,7 @@ qt_add_qml_module(deckshell
         src/backlight.cpp src/backlight.h
         src/daemon.cpp src/daemon.h
         src/framemeter.cpp src/framemeter.h
+        src/idle.cpp src/idle.h
         src/lineshape.cpp src/lineshape.h
         src/meter.cpp src/meter.h
         src/navigator.cpp src/navigator.h

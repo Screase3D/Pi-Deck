@@ -591,6 +591,34 @@
         <source>not installed</source>
         <translation>nicht installiert</translation>
     </message>
+    <message>
+        <source>Daily look for updates</source>
+        <translation>Tägliche Suche nach Updates</translation>
+    </message>
+    <message>
+        <source>Heat warning</source>
+        <translation>Hitzewarnung</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>An</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>The deck is hot</source>
+        <translation>Das Deck ist heiß</translation>
+    </message>
+    <message>
+        <source>The voltage is too low</source>
+        <translation>Die Spannung ist zu niedrig</translation>
+    </message>
+    <message>
+        <source>The Pi slows down</source>
+        <translation>Der Pi bremst sich</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -1133,10 +1161,6 @@
         <translation>Aussehen</translation>
     </message>
     <message>
-        <source>Behaviour</source>
-        <translation>Verhalten</translation>
-    </message>
-    <message>
         <source>Animations</source>
         <translation>Animationen</translation>
     </message>
@@ -1153,10 +1177,6 @@
         <translation>Über</translation>
     </message>
     <message>
-        <source>Pi-Deck</source>
-        <translation>Pi-Deck</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>Board</translation>
     </message>
@@ -1169,12 +1189,220 @@
         <translation>Schriften</translation>
     </message>
     <message>
-        <source>With animations off, everything happens at once. That saves a little power and helps if movement makes you uncomfortable.</source>
-        <translation>Ohne Animationen passiert alles sofort. Das spart etwas Strom und hilft, wenn dir Bewegung unangenehm ist.</translation>
-    </message>
-    <message>
         <source>Show the setup again</source>
         <translation>Einrichtung noch einmal zeigen</translation>
+    </message>
+    <message>
+        <source>Controls</source>
+        <translation>Bedienung</translation>
+    </message>
+    <message>
+        <source>Warnings</source>
+        <translation>Warnungen</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Sprache</translation>
+    </message>
+    <message>
+        <source>Applies after a restart of Pi-Deck</source>
+        <translation>Gilt nach einem Neustart von Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Like the system</source>
+        <translation>Wie das System</translation>
+    </message>
+    <message>
+        <source>Change the language now?</source>
+        <translation>Sprache jetzt wechseln?</translation>
+    </message>
+    <message>
+        <source>Pi-Deck starts again for this. Other programs keep running.</source>
+        <translation>Pi-Deck startet dafür neu. Andere Programme laufen weiter.</translation>
+    </message>
+    <message>
+        <source>Start again</source>
+        <translation>Neu starten</translation>
+    </message>
+    <message>
+        <source>Next to the clock</source>
+        <translation>Neben der Uhr</translation>
+    </message>
+    <message>
+        <source>Heat</source>
+        <translation>Wärme</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Verbrauch</translation>
+    </message>
+    <message>
+        <source>Clock</source>
+        <translation>Takt</translation>
+    </message>
+    <message>
+        <source>Fan</source>
+        <translation>Lüfter</translation>
+    </message>
+    <message>
+        <source>Switched off, everything happens at once</source>
+        <translation>Ausgeschaltet passiert alles sofort</translation>
+    </message>
+    <message>
+        <source>In the corner, to see how smooth it really is</source>
+        <translation>In der Ecke, zum Nachmessen</translation>
+    </message>
+    <message>
+        <source>First page</source>
+        <translation>Erste Seite</translation>
+    </message>
+    <message>
+        <source>Opens when Pi-Deck starts</source>
+        <translation>Öffnet sich beim Start von Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Programs</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>Monitor</source>
+        <translation>Monitor</translation>
+    </message>
+    <message>
+        <source>Darken the screen</source>
+        <translation>Bildschirm abdunkeln</translation>
+    </message>
+    <message>
+        <source>The next touch only wakes it up</source>
+        <translation>Die nächste Berührung weckt ihn nur auf</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>Hide the mouse pointer</source>
+        <translation>Mauszeiger ausblenden</translation>
+    </message>
+    <message>
+        <source>Comes back as soon as you move it</source>
+        <translation>Kommt zurück, sobald du ihn bewegst</translation>
+    </message>
+    <message>
+        <source>Quick menu from the edge</source>
+        <translation>Schnellmenü vom Rand</translation>
+    </message>
+    <message>
+        <source>Swipe in from the right</source>
+        <translation>Von rechts hereinwischen</translation>
+    </message>
+    <message>
+        <source>Quick menu</source>
+        <translation>Schnellmenü</translation>
+    </message>
+    <message>
+        <source>Next area</source>
+        <translation>Nächster Bereich</translation>
+    </message>
+    <message>
+        <source>Full screen</source>
+        <translation>Vollbild</translation>
+    </message>
+    <message>
+        <source>Warn about heat</source>
+        <translation>Vor Hitze warnen</translation>
+    </message>
+    <message>
+        <source>From this temperature on, the Pi slows down at 85 °C</source>
+        <translation>Ab dieser Temperatur, bei 85 °C bremst der Pi</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Warn over other programs</source>
+        <translation>Über anderen Programmen warnen</translation>
+    </message>
+    <message>
+        <source>Heat and low voltage also while you play</source>
+        <translation>Hitze und Unterspannung auch beim Spielen</translation>
+    </message>
+    <message>
+        <source>Last warnings</source>
+        <translation>Letzte Warnungen</translation>
+    </message>
+    <message>
+        <source>None so far.</source>
+        <translation>Bisher keine.</translation>
+    </message>
+    <message>
+        <source>Look for updates every day</source>
+        <translation>Täglich nach Updates sehen</translation>
+    </message>
+    <message>
+        <source>Nothing is installed without asking</source>
+        <translation>Installiert wird nichts ohne Nachfrage</translation>
+    </message>
+    <message>
+        <source>Versions on offer</source>
+        <translation>Angebotene Versionen</translation>
+    </message>
+    <message>
+        <source>Finished</source>
+        <translation>Fertige</translation>
+    </message>
+    <message>
+        <source>Previews too</source>
+        <translation>Auch Vorab</translation>
+    </message>
+    <message>
+        <source>Reset the settings</source>
+        <translation>Einstellungen zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Reset the settings?</source>
+        <translation>Einstellungen zurücksetzen?</translation>
+    </message>
+    <message>
+        <source>Look and controls go back to how they were in the beginning. Fan, clock and programs stay as they are.</source>
+        <translation>Aussehen und Bedienung sind dann wieder wie am Anfang. Lüfter, Takt und Programme bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Zurücksetzen</translation>
+    </message>
+    <message>
+        <source>System service</source>
+        <translation>Systemdienst</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Arbeitsspeicher</translation>
+    </message>
+    <message>
+        <source>Running for</source>
+        <translation>Läuft seit</translation>
+    </message>
+    <message>
+        <source>Source code</source>
+        <translation>Quelltext</translation>
     </message>
 </context>
 <context>

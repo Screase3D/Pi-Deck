@@ -4,6 +4,7 @@ import PiDeck
 
 // Turns readings and settings into text.
 QtObject {
+    id: root
     readonly property string none: "–"
 
     function number(value: var, digits: int): string {
@@ -122,6 +123,8 @@ QtObject {
         case "update-channel": return qsTr("Updates");
         case "boot": return qsTr("Clock");
         case "app": return qsTr("Program");
+        case "update-check": return qsTr("Daily look for updates");
+        case "warn-temp": return qsTr("Heat warning");
         case "version": return qsTr("Pi-Deck");
         }
         return key;
@@ -138,6 +141,8 @@ QtObject {
         case "base-watts": return watts(value);
         case "update-channel": return value === "beta" ? qsTr("previews too") : qsTr("finished versions");
         case "boot": return boot(value);
+        case "update-check": return value ? qsTr("On") : qsTr("Off");
+        case "warn-temp": return value ? temperature(value) : qsTr("Off");
         case "app": return value.installed ? qsTr("installed") : qsTr("not installed");
         case "version": return value;
         }
@@ -154,6 +159,16 @@ QtObject {
     }
 
     // What a failed request means for the user.
+    function alert(kind: string, temperature: var): string {
+        const heat = temperature === undefined || temperature === null ? "" : ", " + root.temperature(temperature);
+        switch (kind) {
+        case "hot": return qsTr("The deck is hot") + heat;
+        case "under-voltage": return qsTr("The voltage is too low");
+        case "throttled": return qsTr("The Pi slows down") + heat;
+        }
+        return kind;
+    }
+
     function appName(id: string): string {
         return Daemon.apps.find(a => a.id === id)?.name ?? id;
     }
