@@ -182,6 +182,12 @@ Der Helfer der Sitzung zeichnet jede Taste als eigene kleine Fläche (`pad.rs`).
 - **Ende eines Spiels** meldet der Kernel über `pidfd`. Danach gilt wieder das vorige Profil. Startet die Oberfläche mitten im Spiel neu, stellt sie das Profil sofort zurück und zählt die Zeit nicht weiter.
 - **Controller** (`controllers.cpp`) liest die Oberfläche selbst und macht daraus Tasten, solange sie vorn ist. Über einem Spiel zählt nur die mittlere Taste.
 
+## Streaming
+
+Das Bild überträgt Moonlight, `streams.*` macht den Weg dorthin kurz. Gekoppelte Rechner, ihre Programme und die Titelbilder stehen in den Einstellungen und im Zwischenspeicher von Moonlight (als Flatpak unter `~/.var/app`), Pi-Deck liest sie nur. Solange die Seite offen ist, fragt es alle fünf Sekunden `http://<rechner>:47989/serverinfo`, dafür braucht es keine Kopplung.
+
+Antwortet ein Rechner nicht, schickt „Wecken und verbinden“ Wake-on-LAN-Pakete an das Netz und an die bekannten Adressen, alle zwei Sekunden und höchstens 100 Sekunden lang. Gestartet wird mit `moonlight stream <uuid> <programm>` und den Wünschen des Nutzers. Danach gilt der Stream als Spiel, mit Spielzeit und Touch-Tasten, nur das Leistungsprofil bleibt, wie es ist.
+
 ## Suche
 
 Super + Leertaste holt Pi-Deck nach vorn und öffnet die Suche (`SearchBox.qml`). Ohne Auswahl führt sie zurück ins Programm, ebenso nach Aktionen wie Stummschalten.

@@ -2394,6 +2394,14 @@
         <source>%1 is ready</source>
         <translation>%1 ist bereit</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Streaming</translation>
+    </message>
+    <message>
+        <source>%1 did not wake up</source>
+        <translation>%1 ist nicht aufgewacht</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -3671,6 +3679,14 @@
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
+    <message>
+        <source>moonlight pc steam sunshine geforce</source>
+        <translation>moonlight pc steam sunshine geforce</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>auf %1</translation>
+    </message>
 </context>
 <context>
     <name>Session</name>
@@ -4837,6 +4853,117 @@
     <message>
         <source>Making room …</source>
         <translation>Platz wird geschaffen …</translation>
+    </message>
+</context>
+<context>
+    <name>StreamPage</name>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Which computer?</source>
+        <translation>Welcher Rechner?</translation>
+    </message>
+    <message>
+        <source>is on</source>
+        <translation>ist an</translation>
+    </message>
+    <message>
+        <source>sleeps or is off</source>
+        <translation>schläft oder ist aus</translation>
+    </message>
+    <message>
+        <source>Pair another one</source>
+        <translation>Weiteren koppeln</translation>
+    </message>
+    <message>
+        <source>wakes up …</source>
+        <translation>wird geweckt …</translation>
+    </message>
+    <message>
+        <source>%1 is running</source>
+        <translation>%1 läuft</translation>
+    </message>
+    <message>
+        <source>ready</source>
+        <translation>bereit</translation>
+    </message>
+    <message>
+        <source>sleeps, will be woken</source>
+        <translation>schläft, wird geweckt</translation>
+    </message>
+    <message>
+        <source>cannot be reached</source>
+        <translation>nicht erreichbar</translation>
+    </message>
+    <message>
+        <source>looking …</source>
+        <translation>wird gesucht …</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
+    <message>
+        <source>Frame rate</source>
+        <translation>Bildrate</translation>
+    </message>
+    <message>
+        <source>%1 fps</source>
+        <translation>%1 FPS</translation>
+    </message>
+    <message>
+        <source>Video format, HEVC is easier for the Pi 5</source>
+        <translation>Bildformat, HEVC entlastet den Pi 5</translation>
+    </message>
+    <message>
+        <source>Bit rate</source>
+        <translation>Bitrate</translation>
+    </message>
+    <message>
+        <source>Stop waiting</source>
+        <translation>Nicht mehr warten</translation>
+    </message>
+    <message>
+        <source>Wake and connect</source>
+        <translation>Wecken und verbinden</translation>
+    </message>
+    <message>
+        <source>End %1 on the computer</source>
+        <translation>%1 am Rechner beenden</translation>
+    </message>
+    <message>
+        <source>Pair your computer</source>
+        <translation>Rechner koppeln</translation>
+    </message>
+    <message>
+        <source>Play games from your computer here</source>
+        <translation>Spiele vom PC hier spielen</translation>
+    </message>
+    <message>
+        <source>Moonlight finds computers in the same network by itself. Choose yours and type the number it shows into Sunshine on the computer. After that everything is here.</source>
+        <translation>Moonlight findet Rechner im selben Netz von selbst. Wähle deinen aus und gib die angezeigte Zahl am Rechner in Sunshine ein. Danach ist alles hier.</translation>
+    </message>
+    <message>
+        <source>Sunshine runs on the computer and sends the picture, Moonlight shows it on the deck. Both are free. It works with Windows, Linux and macOS.</source>
+        <translation>Sunshine läuft auf dem PC und sendet das Bild, Moonlight zeigt es auf dem Deck. Beide sind kostenlos. Das geht mit Windows, Linux und macOS.</translation>
+    </message>
+    <message>
+        <source>Open Moonlight</source>
+        <translation>Moonlight öffnen</translation>
+    </message>
+    <message>
+        <source>Get Moonlight</source>
+        <translation>Moonlight holen</translation>
     </message>
 </context>
 <context>
