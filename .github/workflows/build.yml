@@ -45,6 +45,7 @@ jobs:
         run: |
           cargo build --workspace --locked
           dbus-run-session -- tests/simulation.sh target/debug
+          dbus-run-session -- tests/assistant.py target/debug
       - name: Build the interface
         run: |
           cmake -S ui -B build/ui -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-Werror

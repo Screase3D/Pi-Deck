@@ -1,7 +1,7 @@
 //! Commands around the assistant: its level, its suggestions and the
 //! connection to Claude Code.
 
-use std::os::unix::process::CommandExt;
+use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -11,6 +11,16 @@ use pideck_core::{Setting, catalog};
 
 use crate::client::Client;
 use crate::text::{self, age, describe, say};
+
+/// The tools only look and suggest, the daemon decides. Asking for each call
+/// would be of no use. Deciding is up to the user, though.
+const PERMISSIONS: &str = r#"{
+  "permissions": {
+    "allow": ["mcp__pideck__*"],
+    "deny": ["Bash(pideckctl ai *)", "Bash(pideckctl check --fix *)"]
+  }
+}
+"#;
 
 /// Explains the deck to a session of Claude Code that runs on it.
 const GUIDE: &str = include_str!("../assets/assistant.md");
@@ -84,6 +94,21 @@ pub fn decide(client: &Client, id: u32, accept: bool) -> Result<()> {
     Ok(())
 }
 
+fn home(path: &str) -> Result<PathBuf> {
+    Ok(PathBuf::from(std::env::var_os("HOME").context("HOME")?).join(path))
+}
+
+/// Its own installer puts it where not every desktop looks.
+fn claude() -> Command {
+    let own = home(".local/bin/claude").ok().filter(|p| p.exists());
+    let in_path = std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|d| d.join("claude").exists()));
+    match own {
+        Some(path) if !in_path => Command::new(path),
+        _ => Command::new("claude"),
+    }
+}
+
 fn missing(error: &std::io::Error) -> anyhow::Error {
     if error.kind() == std::io::ErrorKind::NotFound {
         anyhow::anyhow!(
@@ -100,12 +125,12 @@ fn missing(error: &std::io::Error) -> anyhow::Error {
 
 /// Makes the tools known to Claude Code, for every directory of this user.
 pub fn connect() -> Result<()> {
-    let known = Command::new("claude")
+    let known = claude()
         .args(["mcp", "get", "pideck"])
         .output()
         .map_err(|e| missing(&e))?;
     if !known.status.success() {
-        let added = Command::new("claude")
+        let added = claude()
             .args(["mcp", "add", "--scope", "user", "--transport", "stdio"])
             .args(["pideck", "--", "pideckctl", "mcp"])
             .status()
@@ -130,16 +155,23 @@ pub fn connect() -> Result<()> {
 /// Lets a session on this deck be steered from the phone or a browser.
 pub fn remote() -> Result<()> {
     connect()?;
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".local/share")))
-        .context("HOME")?;
+    let base = match std::env::var_os("XDG_DATA_HOME") {
+        Some(path) => PathBuf::from(path),
+        None => home(".local/share")?,
+    };
     let directory = base.join("pideck/assistant");
-    std::fs::create_dir_all(&directory)?;
+    std::fs::create_dir_all(directory.join(".claude"))?;
     std::fs::write(directory.join("CLAUDE.md"), GUIDE)?;
-    let error = Command::new("claude")
+    std::fs::write(directory.join(".claude/settings.json"), PERMISSIONS)?;
+    let end = claude()
         .arg("remote-control")
         .current_dir(&directory)
-        .exec();
-    Err(missing(&error))
+        .status()
+        .map_err(|e| missing(&e))?;
+    if !end.success() && std::io::stdin().is_terminal() {
+        // The window would close before anybody can read why.
+        println!("\n{}", say("Weiter mit Enter", "Press Enter to go on"));
+        std::io::stdin().read_line(&mut String::new())?;
+    }
+    Ok(())
 }
