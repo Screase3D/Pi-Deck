@@ -122,8 +122,14 @@ Window {
             open(name);
     }
 
+    // Something was wrong while another program was in front.
+    property bool missedAlert: false
     // Nothing to do while another program is in front.
-    onActiveChanged: Daemon.paused = !active && visibility !== Window.Windowed
+    onActiveChanged: {
+        Daemon.paused = !active && visibility !== Window.Windowed;
+        if (active)
+            missedAlert = false;
+    }
 
     Binding {
         target: Theme
@@ -467,6 +473,7 @@ Window {
         }
         function onAlerted(kind: string, temperature: var): void {
             const text = Fmt.alert(kind, temperature);
+            window.missedAlert = !window.active;
             if (window.active || Session.simulated)
                 toast.show(text, true);
             else if (Prefs.warnOutside)
@@ -528,7 +535,8 @@ Window {
     Binding {
         target: Desk
         property: "alarm"
-        value: ["throttled", "soft_limit", "under_voltage"].some(k => Daemon.snapshot.throttle?.[k] ?? false)
+        // Heat, low voltage or a suggestion of the assistant that waits.
+        value: window.missedAlert || proposal.waiting.length > 0
     }
     // A page that was empty gets something to choose.
     Connections {
