@@ -131,6 +131,7 @@ QtObject {
         case "warn-temp": return qsTr("Heat warning");
         case "assistant": return qsTr("Assistant");
         case "service": return qsTr("Service");
+        case "tweak": return qsTr("Optimisation");
         case "version": return qsTr("Pi-Deck");
         case "hostname": return qsTr("Name of the deck");
         case "timezone": return qsTr("Time zone");
@@ -158,6 +159,7 @@ QtObject {
         case "app": return value.installed ? qsTr("installed") : qsTr("not installed");
         case "assistant": return level(value);
         case "service": return (value.enabled ? qsTr("%1 starts by itself") : qsTr("%1 no longer starts by itself")).arg(unitName(value.unit));
+        case "tweak": return tweak(value.id).label + ", " + (value.on ? qsTr("On") : qsTr("Off"));
         case "version":
         case "hostname": return value;
         case "timezone": return zone(value);
@@ -170,6 +172,30 @@ QtObject {
         }
         }
         return JSON.stringify(value);
+    }
+
+    // Name and explanation of a switch of the system.
+    function tweak(id: string): var {
+        switch (id) {
+        case "wifi-awake": return { icon: "wifi", label: qsTr("Keep the Wi-Fi awake"), detail: qsTr("Streaming and SSH answer quicker, costs a little power") };
+        case "game-memory": return { icon: "chip", label: qsTr("More memory for games"), detail: qsTr("What nobody uses moves into compressed memory earlier") };
+        case "foreground": return { icon: "game", label: qsTr("Your programs first"), detail: qsTr("Updates and services in the background wait when the processor is busy") };
+        case "watchdog": return { icon: "restart", label: qsTr("Restart when the deck hangs"), detail: qsTr("The hardware does it by itself after 15 seconds without a sign of life") };
+        case "skip-cloud-init": return { icon: "bolt", label: qsTr("Leave out the cloud setup"), detail: qsTr("Raspberry Pi OS looks for it at every start, a deck needs it only once") };
+        }
+        return { icon: "tools", label: id, detail: "" };
+    }
+    // What a service that can be left out is for.
+    function service(unit: string): var {
+        switch (unitName(unit)) {
+        case "NetworkManager-wait-online":
+        case "systemd-networkd-wait-online": return { label: qsTr("Wait for the network when starting"), detail: qsTr("Only needed by servers") };
+        case "ModemManager": return { label: qsTr("Mobile modems"), detail: qsTr("For sticks with a SIM card, disturbs ESP32 boards") };
+        case "cups": return { label: qsTr("Printing"), detail: "cups" };
+        case "cups-browsed": return { label: qsTr("Finding printers in the network"), detail: "cups-browsed" };
+        case "triggerhappy": return { label: qsTr("Special keys on the console"), detail: qsTr("Pi-Deck takes care of them itself") };
+        }
+        return { label: unitName(unit), detail: "" };
     }
 
     function zone(name: var): string { return String(name ?? none).replace(/_/g, " "); }
@@ -256,6 +282,7 @@ QtObject {
         case "memory-full": return { title: qsTr("The memory is nearly full"), detail: qsTr("Processes shows what needs the most.") };
         case "out-of-memory": return { title: qsTr("The memory was full"), detail: qsTr("The system had to end %1.").arg(a.name) };
         case "slow-start": return { title: qsTr("The start takes longer than needed"), detail: qsTr("%1 costs %2 s and is not needed.").arg(unitName(a.unit)).arg(a.seconds) };
+        case "halt-draw": return { title: qsTr("Switched off, the deck still draws power"), detail: qsTr("About a watt. Tuning, Optimise shows how the bootloader cuts it.") };
         case "time-unsynced": return { title: qsTr("The time is not set"), detail: qsTr("It comes from the internet. Is the deck online?") };
         }
         return { title: finding.text, detail: "" };

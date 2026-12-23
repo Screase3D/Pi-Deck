@@ -52,6 +52,7 @@ pub fn action_for(setting: &Setting) -> Action {
         | Setting::Ssh(_)
         | Setting::Session(_)
         | Setting::Share(_)
+        | Setting::Tweak(_)
         | Setting::Service(_) => Action::System,
         _ => Action::Tune,
     }
@@ -214,7 +215,14 @@ impl Hands {
     /// Looks for trouble. Asks systemd and the journal, which takes a moment.
     pub async fn check(&self, connection: &Connection) -> Result<Report, ApiError> {
         let services = self.0.engine.with(|e| e.services()).await;
-        let facts = tokio::task::spawn_blocking(move || services.facts())
+        let tweaks = self.0.engine.with(|e| e.tweaks()).await;
+        let look = move || {
+            let mut facts = services.facts();
+            let bootloader = tweaks.bootloader();
+            facts.cuts_power = bootloader.get("POWER_OFF_ON_HALT").map(|v| v == "1");
+            facts
+        };
+        let facts = tokio::task::spawn_blocking(look)
             .await
             .map_err(|e| ApiError::Failed(e.to_string()))?;
         let startup_s = facts.startup_s;

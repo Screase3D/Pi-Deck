@@ -25,6 +25,7 @@ pub mod store;
 pub mod stress;
 pub mod trial;
 pub mod tuner;
+pub mod tweak;
 pub mod update;
 
 mod error;

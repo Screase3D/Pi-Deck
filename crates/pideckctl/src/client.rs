@@ -228,6 +228,11 @@ impl Client {
     }
 
     /// Bytes that could be freed, see `packages::Leftovers` of the daemon.
+    /// See `pideck_core::tweak::Overview`.
+    pub fn tweaks(&self) -> Result<serde_json::Value> {
+        self.json("Settings", "Tweaks", &())
+    }
+
     pub fn leftovers(&self) -> Result<serde_json::Value> {
         self.json("Apps", "Leftovers", &())
     }

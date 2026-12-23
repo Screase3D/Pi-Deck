@@ -3,6 +3,8 @@ set -e
 
 if [ "$1" = configure ]; then
     # Holds the token for a private repository and later the logins of a NAS.
+    # The service may write there, but not create them.
+    install -d /etc/sysctl.d /etc/systemd/system.conf.d
     install -d -m 0700 -o root -g root /etc/pideck /etc/pideck/credentials
     # Where the choice of the session goes. Has to be there before the daemon
     # starts, it may not write anywhere else.

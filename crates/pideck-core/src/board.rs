@@ -9,6 +9,7 @@ use crate::host::Host;
 use crate::profile::ClockRange;
 use crate::services::Services;
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
+use crate::tweak::Tweaks;
 
 /// Raw readings of one moment.
 #[derive(Clone, Debug, Default)]
@@ -105,5 +106,6 @@ pub struct Board {
     /// Shared, because collecting the facts takes too long for the engine.
     pub services: Arc<dyn Services>,
     pub host: Arc<dyn Host>,
+    pub tweaks: Arc<dyn Tweaks>,
     pub simulated: bool,
 }

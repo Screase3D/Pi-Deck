@@ -78,6 +78,7 @@ set(qml_files
     qml/pages/StartPage.qml
     qml/pages/StoragePage.qml
     qml/pages/StreamPage.qml
+    qml/pages/TweaksPage.qml
     qml/pages/UpdatePage.qml
     qml/settings/BluetoothSettings.qml
     qml/settings/InputSettings.qml

@@ -192,6 +192,13 @@ impl SettingsApi {
         to_json(&state.map_err(|e| ApiError::Failed(e.to_string()))?)
     }
 
+    /// Switches, services and the bootloader, see `pideck_core::tweak::Overview`.
+    async fn tweaks(&self) -> Result<String, ApiError> {
+        let tweaks = self.engine.with(|e| e.tweaks()).await;
+        let overview = tokio::task::spawn_blocking(move || tweaks.overview()).await;
+        to_json(&overview.map_err(|e| ApiError::Failed(e.to_string()))?)
+    }
+
     async fn timezones(&self) -> Vec<String> {
         self.engine.with(|e| e.host().timezones()).await
     }

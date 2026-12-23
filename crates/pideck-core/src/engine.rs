@@ -20,6 +20,7 @@ use crate::snapshot::{Cpu, Fan, HistoryPoint, Machine, Power, SCHEMA};
 use crate::store::{Config, Store};
 use crate::trial::{BootStatus, Restart, Trials, Vital};
 use crate::tuner::Limits;
+use crate::tweak::{TweakState, Tweaks};
 use crate::{Error, FanCurve, FanSetting, Profile, Result, Setting, Snapshot, VERSION, now_ms};
 
 /// Ten minutes at one reading per second.
@@ -50,6 +51,7 @@ pub struct Engine {
     alerts: Alerts,
     services: Arc<dyn Services>,
     host: Arc<dyn Host>,
+    tweaks: Arc<dyn Tweaks>,
     controller: FanController,
     history: VecDeque<HistoryPoint>,
     snapshot: Snapshot,
@@ -88,6 +90,7 @@ impl Engine {
             alerts: Alerts::open(directory),
             services: board.services,
             host: board.host,
+            tweaks: board.tweaks,
             controller: FanController::default(),
             history: VecDeque::with_capacity(HISTORY_LENGTH),
             snapshot: Snapshot::default(),
@@ -130,6 +133,7 @@ impl Engine {
                 Setting::Boot(before) => self.trials.commit(before)?,
                 // The daemon has to come up even if one of them fails.
                 before @ (Setting::Service(_)
+                | Setting::Tweak(_)
                 | Setting::Hostname(_)
                 | Setting::Timezone(_)
                 | Setting::Ssh(_)
@@ -257,6 +261,10 @@ impl Engine {
         self.alerts.take()
     }
 
+    pub fn tweaks(&self) -> Arc<dyn Tweaks> {
+        self.tweaks.clone()
+    }
+
     pub fn services(&self) -> Arc<dyn Services> {
         self.services.clone()
     }
@@ -376,6 +384,10 @@ impl Engine {
                     .enabled(&wanted.unit)
                     .unwrap_or(!wanted.enabled),
             }),
+            Setting::Tweak(wanted) => Setting::Tweak(TweakState {
+                id: wanted.id,
+                on: self.tweaks.state(wanted.id).on,
+            }),
             Setting::Hostname(_) => Setting::Hostname(self.host.state().hostname),
             Setting::Timezone(_) => Setting::Timezone(self.host.state().timezone),
             Setting::Ssh(wanted) => Setting::Ssh(self.host.state().ssh.unwrap_or(!wanted)),
@@ -406,6 +418,7 @@ impl Engine {
             Setting::Assistant(level) => self.config.assistant = *level,
             // Kept elsewhere, not in the settings of the daemon.
             Setting::Service(_)
+            | Setting::Tweak(_)
             | Setting::Hostname(_)
             | Setting::Timezone(_)
             | Setting::Ssh(_)
@@ -438,6 +451,15 @@ impl Engine {
             | Setting::Assistant(_)
             | Setting::WarnTemp(_) => Ok(()),
             Setting::Service(service) => self.services.set_enabled(&service.unit, service.enabled),
+            Setting::Tweak(wanted) => {
+                if wanted.on && !self.tweaks.state(wanted.id).possible {
+                    return Err(Error::Unsupported(format!(
+                        "there is nothing for {} on this machine",
+                        wanted.id.name()
+                    )));
+                }
+                self.tweaks.set(wanted.id, wanted.on)
+            }
             Setting::Hostname(name) => self.host.set_hostname(name),
             Setting::Timezone(zone) => self.host.set_timezone(zone),
             Setting::Ssh(on) => self.host.set_ssh(*on),
