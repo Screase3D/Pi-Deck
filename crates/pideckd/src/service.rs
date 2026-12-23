@@ -1,6 +1,7 @@
 //! D-Bus interfaces. Structured data travels as JSON, so that the interface,
 //! the command line and later the MCP server share one format.
 
+use pideck_core::assistant::Request;
 use pideck_core::boot::{self, BootConfig};
 use pideck_core::setting::Source;
 use pideck_core::tuner::Limits;
@@ -12,6 +13,7 @@ use zbus::{Connection, interface};
 
 use crate::Shared;
 use crate::auth::{Action, Guard};
+use crate::hands::{Hands, action_for};
 use crate::packages::Packages;
 use crate::updater::Updater;
 
@@ -26,6 +28,20 @@ pub enum ApiError {
     Unsupported(String),
     Busy(String),
     Failed(String),
+}
+
+impl ApiError {
+    pub fn message(&self) -> String {
+        match self {
+            Self::ZBus(e) => e.to_string(),
+            Self::InvalidValue(m)
+            | Self::NotAuthorized(m)
+            | Self::NotFound(m)
+            | Self::Unsupported(m)
+            | Self::Busy(m)
+            | Self::Failed(m) => m.clone(),
+        }
+    }
 }
 
 impl From<Error> for ApiError {
@@ -49,6 +65,17 @@ impl From<zbus::fdo::Error> for ApiError {
 
 fn to_json(value: &impl serde::Serialize) -> Result<String, ApiError> {
     serde_json::to_string(value).map_err(|e| ApiError::Failed(e.to_string()))
+}
+
+/// The assistant has an entrance of its own, `Assistant.Propose`, where the
+/// level chosen by the user counts.
+fn person(source: &str) -> Result<Source, ApiError> {
+    match Source::parse(source) {
+        Source::Ai => Err(ApiError::NotAuthorized(
+            "the assistant can only suggest changes".into(),
+        )),
+        source => Ok(source),
+    }
 }
 
 // ---------------------------------------------------------------- readings
@@ -137,15 +164,10 @@ impl SettingsApi {
     ) -> Result<i64, ApiError> {
         let setting: Setting =
             serde_json::from_str(&setting).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
-        let action = match setting {
-            Setting::UpdateChannel(_) | Setting::UpdateCheck(_) | Setting::Version(_) => {
-                Action::Update
-            }
-            _ => Action::Tune,
-        };
+        let source = person(&source)?;
+        let action = action_for(&setting);
         let uid = self.guard.check(connection, &header, action).await?;
         let key = setting.key();
-        let source = Source::parse(&source);
         let id = self
             .engine
             .with(move |e| e.change(setting, source, uid))
@@ -157,24 +179,22 @@ impl SettingsApi {
     }
 
     #[zbus(signal)]
-    async fn changed(emitter: &SignalEmitter<'_>, key: &str) -> zbus::Result<()>;
+    pub async fn changed(emitter: &SignalEmitter<'_>, key: &str) -> zbus::Result<()>;
 }
 
 // ----------------------------------------------------------------- journal
 
 pub struct JournalApi {
     engine: Shared,
-    updater: Updater,
-    packages: Packages,
+    hands: Hands,
     guard: Guard,
 }
 
 impl JournalApi {
-    pub fn new(engine: Shared, updater: Updater, packages: Packages, guard: Guard) -> Self {
+    pub fn new(engine: Shared, hands: Hands, guard: Guard) -> Self {
         Self {
             engine,
-            updater,
-            packages,
+            hands,
             guard,
         }
     }
@@ -198,40 +218,13 @@ impl JournalApi {
         source: String,
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] connection: &Connection,
-        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
     ) -> Result<i64, ApiError> {
-        let entry = self.engine.with(move |e| e.undoable(id)).await?;
-        let source = Source::parse(&source);
-        if let Setting::Version(previous) = entry.before {
-            let uid = self
-                .guard
-                .check(connection, &header, Action::Update)
-                .await?;
-            return self
-                .updater
-                .install_version(previous, source, uid, Some(id))
-                .await;
-        }
-        if let Setting::App(app) = &entry.before {
-            let uid = self.guard.check(connection, &header, Action::Apps).await?;
-            return self
-                .packages
-                .change(&app.id, app.installed, source, uid, Some(id))
-                .await;
-        }
-        // Going back to other values than the regular ones is a trial again.
-        let before = entry.before.clone();
-        let trial = self.engine.with(move |e| e.needs_trial(&before)).await;
-        if let Some(config) = trial {
-            self.guard.check(connection, &header, Action::Boot).await?;
-            self.engine.with(move |e| e.try_boot(config)).await?;
-            return Ok(0);
-        }
-        let uid = self.guard.check(connection, &header, Action::Tune).await?;
-        let undo = self.engine.with(move |e| e.undo(id, source, uid)).await?;
-        let settings = SignalEmitter::new(connection, emitter.path().to_owned())?;
-        SettingsApi::changed(&settings, entry.after.key()).await?;
-        Ok(undo)
+        let source = person(&source)?;
+        let request = Request::Undo { entry: id };
+        let action = self.hands.action(&request).await?;
+        let uid = self.guard.check(connection, &header, action).await?;
+        let entry = self.hands.run(connection, request, source, uid).await?;
+        Ok(entry.unwrap_or(0))
     }
 }
 
@@ -293,7 +286,7 @@ impl BootApi {
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
     ) -> Result<i64, ApiError> {
         let uid = self.guard.check(connection, &header, Action::Tune).await?;
-        let source = Source::parse(&source);
+        let source = person(&source)?;
         let id = self
             .engine
             .with(move |e| {
@@ -383,10 +376,9 @@ impl AppsApi {
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] connection: &Connection,
     ) -> Result<i64, ApiError> {
+        let source = person(&source)?;
         let uid = self.guard.check(connection, &header, Action::Apps).await?;
-        self.packages
-            .change(&id, true, Source::parse(&source), uid, None)
-            .await
+        self.packages.change(&id, true, source, uid, None).await
     }
 
     async fn remove(
@@ -396,14 +388,113 @@ impl AppsApi {
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] connection: &Connection,
     ) -> Result<i64, ApiError> {
+        let source = person(&source)?;
         let uid = self.guard.check(connection, &header, Action::Apps).await?;
-        self.packages
-            .change(&id, false, Source::parse(&source), uid, None)
-            .await
+        self.packages.change(&id, false, source, uid, None).await
     }
 
     #[zbus(signal)]
     pub async fn status_changed(emitter: &SignalEmitter<'_>, status: &str) -> zbus::Result<()>;
+}
+
+// --------------------------------------------------------------- assistant
+
+/// The health check and the suggestions of the assistant.
+pub struct AssistantApi {
+    engine: Shared,
+    hands: Hands,
+    guard: Guard,
+}
+
+impl AssistantApi {
+    pub fn new(engine: Shared, hands: Hands, guard: Guard) -> Self {
+        Self {
+            engine,
+            hands,
+            guard,
+        }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.Assistant")]
+impl AssistantApi {
+    /// The level, all suggestions and the last health check.
+    async fn status(&self) -> Result<String, ApiError> {
+        let level = self.engine.with(|e| e.config().assistant).await;
+        to_json(&json!({
+            "level": level,
+            "proposals": self.hands.proposals(),
+            "report": self.hands.report(),
+        }))
+    }
+
+    /// Looks for trouble now, see `hands::Report`.
+    async fn check(&self, #[zbus(connection)] connection: &Connection) -> Result<String, ApiError> {
+        to_json(&self.hands.check(connection).await?)
+    }
+
+    /// Entrance for the assistant. `request` is a
+    /// `pideck_core::assistant::Request`, `reason` its explanation for the
+    /// user. Returns the suggestion.
+    async fn propose(
+        &self,
+        request: String,
+        reason: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<String, ApiError> {
+        let request: Request =
+            serde_json::from_str(&request).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        let uid = Guard::user(connection, &header).await?;
+        to_json(
+            &self
+                .hands
+                .propose(connection, request, &reason, uid)
+                .await?,
+        )
+    }
+
+    /// The user's answer to a suggestion.
+    async fn decide(
+        &self,
+        id: u32,
+        accept: bool,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<String, ApiError> {
+        let request = self.hands.waiting(id)?;
+        let action = if accept {
+            self.hands.action(&request).await?
+        } else {
+            Action::Tune
+        };
+        let uid = self.guard.check(connection, &header, action).await?;
+        to_json(&self.hands.decide(connection, id, accept, uid).await?)
+    }
+
+    /// Carries out a remedy the user picked. Returns the journal entry or 0.
+    async fn carry_out(
+        &self,
+        request: String,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<i64, ApiError> {
+        let source = person(&source)?;
+        let request: Request =
+            serde_json::from_str(&request).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        request.validate()?;
+        let action = self.hands.action(&request).await?;
+        let uid = self.guard.check(connection, &header, action).await?;
+        let entry = self.hands.run(connection, request, source, uid).await?;
+        // The list shows at once whether it helped.
+        self.hands.check(connection).await?;
+        Ok(entry.unwrap_or(0))
+    }
+
+    /// Ask for `Status` again.
+    #[zbus(signal)]
+    pub async fn changed(emitter: &SignalEmitter<'_>) -> zbus::Result<()>;
 }
 
 // ----------------------------------------------------------------- updates

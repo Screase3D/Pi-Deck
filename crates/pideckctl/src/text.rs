@@ -3,6 +3,7 @@
 use std::sync::OnceLock;
 
 use pideck_core::alert::{Alert, AlertKind};
+use pideck_core::assistant::Level;
 use pideck_core::boot::BootConfig;
 use pideck_core::stress::Verdict;
 use pideck_core::update::Channel;
@@ -79,6 +80,16 @@ pub fn describe(setting: &Setting) -> String {
         Setting::WarnTemp(limit) => {
             format!("{} {limit} °C", say("Warnung ab", "Warning from"))
         }
+        Setting::Assistant(l) => format!("{}: {}", say("Assistent", "Assistant"), level(*l)),
+        Setting::Service(service) => format!(
+            "{} {}",
+            service.unit,
+            if service.enabled {
+                say("startet mit", "starts by itself")
+            } else {
+                say("startet nicht mehr mit", "no longer starts by itself")
+            }
+        ),
         Setting::Boot(config) => boot(config),
         Setting::App(app) => format!(
             "{} {}",
@@ -90,6 +101,18 @@ pub fn describe(setting: &Setting) -> String {
             }
         ),
         Setting::Version(v) => format!("Pi-Deck {v}"),
+    }
+}
+
+pub fn level(level: Level) -> &'static str {
+    match level {
+        Level::Off => say("aus", "off"),
+        Level::Read => say("nur lesen", "looks only"),
+        Level::Ask => say("fragt vor Änderungen", "asks before changes"),
+        Level::Auto => say(
+            "behebt Umkehrbares selbst",
+            "fixes by itself what can be taken back",
+        ),
     }
 }
 

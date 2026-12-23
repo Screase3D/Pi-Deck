@@ -3,8 +3,10 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::assistant::Level;
 use crate::boot::BootConfig;
 use crate::catalog::AppState;
+use crate::services::{self, ServiceState};
 use crate::update::Channel;
 use crate::{Error, FanCurve, Profile, Result};
 
@@ -31,6 +33,10 @@ pub enum Setting {
     UpdateCheck(bool),
     /// Degrees from which on the deck warns, 0 for never.
     WarnTemp(u8),
+    /// What the assistant may do.
+    Assistant(Level),
+    /// Whether a dispensable service starts by itself.
+    Service(ServiceState),
     /// Clock, voltage and other settings in `config.txt`.
     Boot(BootConfig),
     /// A program of the catalogue.
@@ -48,6 +54,8 @@ impl Setting {
             Self::UpdateChannel(_) => "update-channel",
             Self::UpdateCheck(_) => "update-check",
             Self::WarnTemp(_) => "warn-temp",
+            Self::Assistant(_) => "assistant",
+            Self::Service(_) => "service",
             Self::Boot(_) => "boot",
             Self::App(_) => "app",
             Self::Version(_) => "version",
@@ -58,6 +66,7 @@ impl Setting {
         match self {
             Self::Fan(FanSetting::Custom { curve }) => curve.validate(),
             Self::Boot(config) => config.validate(),
+            Self::Service(service) => services::check_optional(&service.unit),
             Self::BaseWatts(w) if !(0.0..=30.0).contains(w) => {
                 Err(Error::invalid("the estimate must be 0 to 30 W"))
             }

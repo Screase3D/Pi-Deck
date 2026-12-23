@@ -1,6 +1,7 @@
 //! Pi-Deck system daemon. The only part of Pi-Deck that runs as root.
 
 mod auth;
+mod hands;
 mod notify;
 mod packages;
 mod power;
@@ -23,8 +24,11 @@ use tokio::signal::unix::{SignalKind, signal};
 use tokio::time::MissedTickBehavior;
 
 use crate::auth::Guard;
+use crate::hands::Hands;
 use crate::packages::Packages;
-use crate::service::{AppsApi, BootApi, JournalApi, SensorsApi, SettingsApi, UpdatesApi};
+use crate::service::{
+    AppsApi, AssistantApi, BootApi, JournalApi, SensorsApi, SettingsApi, UpdatesApi,
+};
 use crate::updater::Updater;
 
 #[derive(Parser)]
@@ -184,6 +188,7 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     let engine = Shared(Arc::new(Mutex::new(engine)));
     let updater = Updater::new(engine.clone(), cache_dir.clone(), args.simulate);
     let packages = Packages::new(engine.clone(), cache_dir, args.simulate);
+    let hands = Hands::new(engine.clone(), updater.clone(), packages.clone());
     let guard = Guard::new(args.simulate);
 
     let builder = if args.simulate {
@@ -196,10 +201,11 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
         .serve_at(OBJECT_PATH, SettingsApi::new(engine.clone(), guard))?
         .serve_at(
             OBJECT_PATH,
-            JournalApi::new(engine.clone(), updater.clone(), packages.clone(), guard),
+            JournalApi::new(engine.clone(), hands.clone(), guard),
         )?
         .serve_at(OBJECT_PATH, BootApi::new(engine.clone(), guard))?
         .serve_at(OBJECT_PATH, AppsApi::new(packages.clone(), guard))?
+        .serve_at(OBJECT_PATH, AssistantApi::new(engine.clone(), hands, guard))?
         .serve_at(OBJECT_PATH, UpdatesApi::new(updater.clone(), guard))?
         .name(BUS_NAME)?
         .build()

@@ -134,7 +134,7 @@ impl Packages {
                     origin: match app.origin {
                         Origin::Apt(_) => "debian",
                         Origin::Flatpak(_) => "flathub",
-                        Origin::Download { .. } => "download",
+                        Origin::Repository { .. } | Origin::Download { .. } => "download",
                     },
                     installed: match &this.0.simulated {
                         Some(list) => list
@@ -143,7 +143,8 @@ impl Packages {
                             .contains(&app.id),
                         None => match app.origin {
                             Origin::Apt(names) => names.iter().all(|n| packages.contains(*n)),
-                            Origin::Download { package, .. } => packages.contains(package),
+                            Origin::Repository { package, .. }
+                            | Origin::Download { package, .. } => packages.contains(package),
                             Origin::Flatpak(id) => {
                                 Path::new("/var/lib/flatpak/app").join(id).exists()
                             }
@@ -401,7 +402,7 @@ fn last_error(text: &str) -> String {
 fn packages_for(app: &App, installed: bool, recorded: Vec<String>) -> Outcome<Vec<String>> {
     let own: Vec<&str> = match app.origin {
         Origin::Apt(names) => names.to_vec(),
-        Origin::Download { package, .. } => vec![package],
+        Origin::Repository { package, .. } | Origin::Download { package, .. } => vec![package],
         Origin::Flatpak(_) => return Ok(Vec::new()),
     };
     if installed {
@@ -548,6 +549,29 @@ fn install(app: &App, cache: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> 
                 report,
             )
         }
+        Origin::Repository {
+            package,
+            key_url,
+            fingerprint,
+            source,
+        } => {
+            let key = cache.join(format!("{package}.asc"));
+            let list = cache.join(format!("{package}.list"));
+            let result = fetch(key_url, &key, &|_| {})
+                .and_then(|()| check_key(&key, fingerprint, report))
+                .and_then(|()| {
+                    std::fs::write(&list, format!("{source}\n")).map_err(|e| e.to_string())
+                })
+                .and_then(|()| {
+                    copy_to_system(&key, &catalog::keyring(package), report)?;
+                    copy_to_system(&list, &source_list(package), report)?;
+                    run(&["apt-get", "update", "-qq"], report)?;
+                    apt("install", &[package], report)
+                });
+            let _ = std::fs::remove_file(&key);
+            let _ = std::fs::remove_file(&list);
+            result
+        }
         Origin::Download { package, url } => {
             let file = cache.join(format!("{package}.deb"));
             fetch(url, &file, report)?;
@@ -577,7 +601,64 @@ fn remove(app: &App, packages: &[String], report: &dyn Fn(Option<u8>)) -> Outcom
         );
     }
     let names: Vec<&str> = packages.iter().map(String::as_str).collect();
-    apt("remove", &names, report)
+    apt("remove", &names, report)?;
+    if let Origin::Repository { package, .. } = app.origin {
+        let (list, key) = (source_list(package), catalog::keyring(package));
+        run(&["rm", "-f", "--", &list, &key], report)?;
+    }
+    Ok(())
+}
+
+fn source_list(package: &str) -> String {
+    format!("/etc/apt/sources.list.d/{package}.list")
+}
+
+fn copy_to_system(from: &Path, to: &str, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
+    let from = from.to_string_lossy();
+    run(&["install", "-D", "-m", "0644", "--", &from, to], report)
+}
+
+/// The key has to be the one the catalogue knows, and the only one.
+fn check_key(key: &Path, fingerprint: &str, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
+    if !Path::new("/usr/bin/gpg").exists() {
+        refresh_lists(report);
+        apt("install", &["gpg"], report)?;
+    }
+    let output = Command::new("gpg")
+        .args(["--batch", "--with-colons", "--show-keys", "--"])
+        .arg(key)
+        .env("GNUPGHOME", key.with_extension("gnupg"))
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("gpg: {e}"))?;
+    if output.status.success()
+        && only_fingerprint(&String::from_utf8_lossy(&output.stdout)) == Some(fingerprint)
+    {
+        Ok(())
+    } else {
+        Err("the signing key is not the expected one".into())
+    }
+}
+
+/// The fingerprint of the main key, if there is exactly one.
+fn only_fingerprint(listing: &str) -> Option<&str> {
+    let mut main = false;
+    let mut found = None;
+    for line in listing.lines() {
+        let mut fields = line.split(':');
+        match fields.next()? {
+            "pub" => {
+                if found.is_some() {
+                    return None;
+                }
+                main = true;
+            }
+            "sub" => main = false,
+            "fpr" if main && found.is_none() => found = fields.nth(8),
+            _ => {}
+        }
+    }
+    found
 }
 
 fn fetch(url: &str, file: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
@@ -625,5 +706,18 @@ fn check_name(file: &Path, package: &str) -> Outcome<()> {
         Ok(())
     } else {
         Err(format!("the download is not {package}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::only_fingerprint;
+
+    #[test]
+    fn knows_the_main_key() {
+        let one = "pub:-:4096:1:AA:1:::-:::scESC::::::23::0:\nfpr:::::::::ABCD:\nuid:-::::1::X::Me::::::::::0:\nsub:-:4096:1:BB:1::::::e::::::23:\nfpr:::::::::EF01:\n";
+        assert_eq!(only_fingerprint(one), Some("ABCD"));
+        assert_eq!(only_fingerprint(&format!("{one}{one}")), None);
+        assert_eq!(only_fingerprint(""), None);
     }
 }

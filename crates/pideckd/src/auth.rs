@@ -43,6 +43,21 @@ impl Guard {
         Self { simulated }
     }
 
+    /// The user behind a call.
+    pub async fn user(
+        connection: &Connection,
+        header: &Header<'_>,
+    ) -> Result<Option<u32>, ApiError> {
+        let sender = header
+            .sender()
+            .ok_or_else(|| ApiError::NotAuthorized("unknown caller".into()))?;
+        Ok(zbus::fdo::DBusProxy::new(connection)
+            .await?
+            .get_connection_unix_user(sender.to_owned().into())
+            .await
+            .ok())
+    }
+
     /// Returns the user behind the call if polkit agrees.
     pub async fn check(
         &self,
@@ -53,11 +68,7 @@ impl Guard {
         let sender = header
             .sender()
             .ok_or_else(|| ApiError::NotAuthorized("unknown caller".into()))?;
-        let uid = zbus::fdo::DBusProxy::new(connection)
-            .await?
-            .get_connection_unix_user(sender.to_owned().into())
-            .await
-            .ok();
+        let uid = Self::user(connection, header).await?;
         if self.simulated {
             return Ok(uid);
         }

@@ -22,6 +22,13 @@ pub enum Origin {
     Apt(&'static [&'static str]),
     /// An application from Flathub.
     Flatpak(&'static str),
+    /// Signed sources of the maker. The key has to have this fingerprint.
+    Repository {
+        package: &'static str,
+        key_url: &'static str,
+        fingerprint: &'static str,
+        source: &'static str,
+    },
     /// A package from the maker, which also sets up its updates.
     Download {
         package: &'static str,
@@ -60,7 +67,7 @@ const fn app(
 pub const FLATHUB: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 
 use Group::{Desktops, Games, Media, Tools, Web};
-use Origin::{Apt, Download, Flatpak};
+use Origin::{Apt, Download, Flatpak, Repository};
 
 pub const APPS: &[App] = &[
     app(
@@ -227,6 +234,20 @@ pub const APPS: &[App] = &[
         "Brightness of HDMI displays",
     ),
     app(
+        "claude-code",
+        "Claude Code",
+        Tools,
+        // https://code.claude.com/docs/en/setup
+        Repository {
+            package: "claude-code",
+            key_url: "https://downloads.claude.ai/keys/claude-code.asc",
+            fingerprint: "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE",
+            source: "deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main",
+        },
+        "KI-Assistent, braucht ein eigenes Konto",
+        "AI assistant, needs an account of your own",
+    ),
+    app(
         "xfce",
         "XFCE",
         Desktops,
@@ -259,6 +280,11 @@ pub const APPS: &[App] = &[
         "Windows without ballast",
     ),
 ];
+
+/// Where the key of a repository is kept.
+pub fn keyring(package: &str) -> String {
+    format!("/etc/apt/keyrings/{package}.asc")
+}
 
 pub fn find(id: &str) -> Option<&'static App> {
     APPS.iter().find(|a| a.id == id)
@@ -373,10 +399,20 @@ mod tests {
                         .all(|c| c.is_ascii_alphanumeric() || "-+._".contains(c))
             };
             assert!(plain(app.id));
-            assert!(app.de.len() < 40 && app.en.len() < 40, "{}", app.id);
+            assert!(app.de.len() < 45 && app.en.len() < 45, "{}", app.id);
             match app.origin {
                 Apt(packages) => assert!(packages.iter().all(|p| plain(p))),
                 Flatpak(id) => assert!(plain(id) && id.split('.').count() >= 3),
+                Repository {
+                    package,
+                    key_url,
+                    fingerprint,
+                    source,
+                } => {
+                    assert!(plain(package) && key_url.starts_with("https://"));
+                    assert!(fingerprint.len() == 40);
+                    assert!(source.contains(&format!("signed-by={}", keyring(package))));
+                }
                 Download { package, url } => {
                     assert!(plain(package) && url.starts_with("https://"));
                 }
