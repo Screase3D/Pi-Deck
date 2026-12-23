@@ -167,6 +167,8 @@ void Desk::comeUp()
     if (!m_front) {
         m_interrupted = m_windows.isEmpty() ? 0 : m_windows.first().toMap().value(u"id"_s).toInt();
         send(u"home"_s);
+    } else {
+        m_interrupted = 0;
     }
 }
 
@@ -382,6 +384,10 @@ void Desk::clearNotices()
 
 void Desk::Key(const QString &name)
 {
+    // Those that lead into Pi-Deck.
+    if (name == "search"_L1 || name == "files"_L1 || name == "code"_L1) {
+        comeUp();
+    }
     Q_EMIT keyPressed(name);
 }
 

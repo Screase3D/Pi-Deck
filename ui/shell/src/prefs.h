@@ -64,6 +64,14 @@ class Prefs : public QObject
     Q_PROPERTY(QString profileBefore MEMBER m_profileBefore NOTIFY changed)
     /// Where games are, empty for the usual places.
     Q_PROPERTY(QStringList gameFolders MEMBER m_gameFolders NOTIFY changed)
+    /// Program that opens whole projects, empty for the best one there is.
+    Q_PROPERTY(QString editor MEMBER m_editor NOTIFY changed)
+    /// Where to look for projects, empty for the usual places.
+    Q_PROPERTY(QStringList projectFolders MEMBER m_projectFolders NOTIFY changed)
+    /// Bits per second of the serial monitor.
+    Q_PROPERTY(int serialSpeed MEMBER m_serialSpeed NOTIFY changed)
+    /// `duckduckgo`, `startpage`, `google` or `wikipedia`.
+    Q_PROPERTY(QString webSearch MEMBER m_webSearch NOTIFY changed)
     /// A controller operates the interface.
     Q_PROPERTY(bool controller MEMBER m_controller NOTIFY changed)
     /// Mounts sticks and cards that are plugged in.
@@ -162,6 +170,10 @@ private:
     QString m_gameProfile = QStringLiteral("turbo");
     QString m_profileBefore;
     QStringList m_gameFolders;
+    QString m_editor;
+    QStringList m_projectFolders;
+    int m_serialSpeed = 115200;
+    QString m_webSearch = QStringLiteral("duckduckgo");
     bool m_controller = true;
     QString m_paneLeft;
     QString m_paneRight;

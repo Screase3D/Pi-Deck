@@ -18,9 +18,10 @@ Window {
         { id: "games", label: qsTr("Games"), pages: [{ id: "games", label: qsTr("Library") }, { id: "layouts", label: qsTr("Touch buttons") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }] },
+        { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
-        { id: "assistant", label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
+        { id: "assistant", icon: "assistant", mark: (Daemon.assistant.report?.findings ?? []).length > 0, label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
         { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }] }
     ]
     // Installing goes on while the user is on other pages.
@@ -37,7 +38,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
-        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", files: "pages/FilesPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
+        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
@@ -134,7 +135,57 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: powerMenu.shown ? powerMenu : cover.shown ? cover : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+    readonly property Item dialog: powerMenu.shown ? powerMenu : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+
+    // Shows a folder, and in it the file with this name.
+    function openFolder(path: string, name: string): void {
+        open("files");
+        host.page.here.enter(path, name);
+    }
+    function openSearch(): void {
+        if (dialog || setup.active)
+            return;
+        // Closing the menu would lead back to the program below.
+        if (quickMenu.shown)
+            quickMenu.leave();
+        search.open();
+    }
+    readonly property var engines: ({
+        duckduckgo: "https://duckduckgo.com/?q=", startpage: "https://www.startpage.com/do/search?q=", google: "https://www.google.com/search?q=", wikipedia: "https://" + Qt.locale().name.slice(0, 2) + ".wikipedia.org/w/index.php?search="
+    })
+    // What was chosen in the search.
+    function take(kind: string, value: var): void {
+        switch (kind) {
+        case "window": Desk.activate(value); break;
+        case "program": launch(value); break;
+        case "game": Games.start(value); break;
+        case "project":
+            open("projects");
+            host.page.chosen = value;
+            break;
+        case "page": open(value); break;
+        case "settings": openSettings(value); break;
+        case "file": value.folder ? openFolder(value.path, "") : Programs.open(value.path); break;
+        case "line": Programs.runLine(value); break;
+        case "web": Programs.open((engines[Prefs.webSearch] ?? engines.duckduckgo) + encodeURIComponent(value)); break;
+        case "profile": Daemon.change("profile", value); break;
+        case "power": value === "screen" ? power("screen") : confirm.ask(value === "off" ? qsTr("Switch off?") : value === "restart" ? qsTr("Restart?") : qsTr("Log out?"), qsTr("Open programs are closed."), qsTr("Yes"), () => window.power(value), true); break;
+        case "result":
+            Session.copy(value);
+            tell(qsTr("%1 is in the clipboard").arg(value), false);
+            break;
+        case "do":
+            switch (value) {
+            case "picture": onTop.takePicture(); break;
+            case "mute": Audio.muted = !Audio.muted; break;
+            case "wifi": Network.wifiOn = !Network.wifiOn; break;
+            case "bluetooth": Bluetooth.on = !Bluetooth.on; break;
+            case "night": Prefs.nightLight = Prefs.nightLight === "off" ? "evening" : "off"; break;
+            case "values": Prefs.overlay = !Prefs.overlay; break;
+            case "terminal": Programs.openTerminal(Places.home); break;
+            }
+        }
+    }
 
     function openSettings(group: string): void {
         open("settings");
@@ -279,6 +330,17 @@ Window {
                 else
                     quickMenu.open();
                 break;
+            case Qt.Key_Slash:
+            case Qt.Key_Search:
+            case Qt.Key_F3:
+                window.openSearch();
+                break;
+            case Qt.Key_K:
+            case Qt.Key_F:
+                if (!(event.modifiers & Qt.ControlModifier))
+                    return;
+                window.openSearch();
+                break;
             case Qt.Key_F11:
                 window.visibility = window.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen;
                 break;
@@ -328,6 +390,11 @@ Window {
             }
             function onPictureRequested(callback: var): void { pictures.ask(callback); }
             function onLaunchRequested(id: string): void { window.launch(id); }
+            function onToolsRequested(): void {
+                window.open("catalog");
+                host.page.group = "code";
+            }
+            function onFolderRequested(path: string, name: string): void { window.openFolder(path, name); }
         }
         HeaderBar {
             id: header
@@ -338,6 +405,7 @@ Window {
             onOpened: id => window.openArea(id)
             onUpdateRequested: window.open("updates")
             onMenuRequested: quickMenu.open()
+            onSearchRequested: window.openSearch()
         }
         Pivot {
             x: Theme.margin
@@ -468,6 +536,15 @@ Window {
             objectName: "password"
             anchors.fill: parent
             onClosed: window.refocus()
+        }
+        SearchBox {
+            id: search
+            objectName: "search"
+            anchors.fill: parent
+            pages: window.areas.reduce((all, a) => all.concat(a.pages.map(p => ({ id: p.id, label: p.label, area: a.label === p.label ? qsTr("Page") : a.label }))), [])
+            onClosed: window.refocus()
+            onDismissed: Desk.goBack()
+            onChosen: (kind, value) => window.take(kind, value)
         }
         LaunchCover {
             id: cover
@@ -604,6 +681,18 @@ Window {
     Connections {
         target: Desk
         function onAppeared(program: string): void { cover.close(); }
+        function onKeyPressed(name: string): void {
+            if (window.dialog || setup.active)
+                return;
+            switch (name) {
+            case "search": window.openSearch(); break;
+            case "files": case "code":
+                if (quickMenu.shown)
+                    quickMenu.leave();
+                window.openArea(name);
+                break;
+            }
+        }
         function onPowerPressed(): void {
             Idle.wake();
             if (Prefs.powerButton === "ask" && !powerMenu.shown)
@@ -764,6 +853,14 @@ Window {
         }
     }
     Binding { target: Games; property: "folders"; value: Prefs.gameFolders }
+    Binding { target: Projects; property: "folders"; value: Prefs.projectFolders }
+    Connections {
+        target: Projects
+        function onDone(what: string, name: string, path: string): void {
+            window.tell(({ pull: qsTr("%1 is up to date"), push: qsTr("%1 is uploaded"), clone: qsTr("%1 is there"), make: qsTr("%1 is ready") }[what] ?? "%1").arg(name), false);
+        }
+        function onFailed(name: string, error: string): void { window.tell(name + ": " + error, true); }
+    }
     Binding {
         target: Desk
         property: "pad"

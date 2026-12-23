@@ -224,6 +224,10 @@
         <source>%1 does not fit, it would remove: %2</source>
         <translation>%1 passt nicht dazu, es würde entfernen: %2</translation>
     </message>
+    <message>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
 </context>
 <context>
     <name>Chat</name>
@@ -1758,6 +1762,10 @@
         <source>No service</source>
         <translation>Kein Dienst</translation>
     </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
 </context>
 <context>
     <name>HistoryGraph</name>
@@ -2334,6 +2342,58 @@
         <source>Show</source>
         <translation>Zeigen</translation>
     </message>
+    <message>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Projekte</translation>
+    </message>
+    <message>
+        <source>Switch off?</source>
+        <translation>Ausschalten?</translation>
+    </message>
+    <message>
+        <source>Restart?</source>
+        <translation>Neu starten?</translation>
+    </message>
+    <message>
+        <source>Log out?</source>
+        <translation>Abmelden?</translation>
+    </message>
+    <message>
+        <source>Open programs are closed.</source>
+        <translation>Offene Programme werden beendet.</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <source>%1 is in the clipboard</source>
+        <translation>%1 ist in der Zwischenablage</translation>
+    </message>
+    <message>
+        <source>Page</source>
+        <translation>Seite</translation>
+    </message>
+    <message>
+        <source>%1 is up to date</source>
+        <translation>%1 ist aktuell</translation>
+    </message>
+    <message>
+        <source>%1 is uploaded</source>
+        <translation>%1 ist hochgeladen</translation>
+    </message>
+    <message>
+        <source>%1 is there</source>
+        <translation>%1 ist da</translation>
+    </message>
+    <message>
+        <source>%1 is ready</source>
+        <translation>%1 ist bereit</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -2854,6 +2914,224 @@
         <source>As soon as they are plugged in</source>
         <translation>Sobald sie eingesteckt werden</translation>
     </message>
+    <message>
+        <source>Searching the web</source>
+        <translation>Suche im Internet</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Projekte</translation>
+    </message>
+    <message>
+        <source>Where projects are</source>
+        <translation>Wo Projekte liegen</translation>
+    </message>
+    <message>
+        <source>the usual places</source>
+        <translation>an den üblichen Orten</translation>
+    </message>
+    <message>
+        <source>One or more folders, separated by commas. A single hyphen brings back the usual places.</source>
+        <translation>Ein oder mehrere Ordner, durch Kommas getrennt. Ein einzelner Bindestrich stellt die üblichen Orte wieder her.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Serial monitor</source>
+        <translation>Serieller Monitor</translation>
+    </message>
+    <message>
+        <source>Bits per second</source>
+        <translation>Bit pro Sekunde</translation>
+    </message>
+</context>
+<context>
+    <name>Projects</name>
+    <message>
+        <source>Projects</source>
+        <translation>Projekte</translation>
+    </message>
+    <message>
+        <source>This is not the address of a project.</source>
+        <translation>Das ist keine Adresse eines Projekts.</translation>
+    </message>
+    <message>
+        <source>This folder is already there.</source>
+        <translation>Diesen Ordner gibt es schon.</translation>
+    </message>
+    <message>
+        <source>This name is not possible.</source>
+        <translation>Dieser Name geht nicht.</translation>
+    </message>
+    <message>
+        <source>The folder could not be created here.</source>
+        <translation>Hier lässt sich kein Ordner anlegen.</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectsPage</name>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Neu</translation>
+    </message>
+    <message>
+        <source>Git is working …</source>
+        <translation>Git arbeitet …</translation>
+    </message>
+    <message>
+        <source>Looking for projects …</source>
+        <translation>Suche nach Projekten …</translation>
+    </message>
+    <message>
+        <source>Which editor?</source>
+        <translation>Welcher Editor?</translation>
+    </message>
+    <message>
+        <source>New project</source>
+        <translation>Neues Projekt</translation>
+    </message>
+    <message>
+        <source>Goes into %1</source>
+        <translation>Kommt nach %1</translation>
+    </message>
+    <message>
+        <source>Get one</source>
+        <translation>Eins holen</translation>
+    </message>
+    <message>
+        <source>From GitHub or another address</source>
+        <translation>Von GitHub oder einer anderen Adresse</translation>
+    </message>
+    <message>
+        <source>Start an empty one</source>
+        <translation>Ein leeres anfangen</translation>
+    </message>
+    <message>
+        <source>A folder with Git</source>
+        <translation>Ein Ordner mit Git</translation>
+    </message>
+    <message>
+        <source>Which project?</source>
+        <translation>Welches Projekt?</translation>
+    </message>
+    <message>
+        <source>On GitHub the short name is enough.</source>
+        <translation>Bei GitHub reicht der kurze Name.</translation>
+    </message>
+    <message>
+        <source>Get it</source>
+        <translation>Holen</translation>
+    </message>
+    <message>
+        <source>name/project or address</source>
+        <translation>name/projekt oder Adresse</translation>
+    </message>
+    <message>
+        <source>What shall it be called?</source>
+        <translation>Wie soll es heißen?</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Anlegen</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>This needs picocom, you find it among the programs.</source>
+        <translation>Dafür braucht es picocom, du findest es unter den Programmen.</translation>
+    </message>
+    <message>
+        <source>One project</source>
+        <translation>1 Projekt</translation>
+    </message>
+    <message>
+        <source>%1 projects</source>
+        <translation>%1 Projekte</translation>
+    </message>
+    <message>
+        <source>Serial monitor</source>
+        <translation>Serieller Monitor</translation>
+    </message>
+    <message>
+        <source>Nothing committed yet</source>
+        <translation>Noch kein Commit</translation>
+    </message>
+    <message>
+        <source>one file changed</source>
+        <translation>1 Datei geändert</translation>
+    </message>
+    <message>
+        <source>%1 files changed</source>
+        <translation>%1 Dateien geändert</translation>
+    </message>
+    <message>
+        <source>everything committed</source>
+        <translation>alles committet</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>Editor …</source>
+        <translation>Editor …</translation>
+    </message>
+    <message>
+        <source>Pull</source>
+        <translation>Pull</translation>
+    </message>
+    <message>
+        <source>Push %1</source>
+        <translation>Push (%1)</translation>
+    </message>
+    <message>
+        <source>Push</source>
+        <translation>Push</translation>
+    </message>
+    <message>
+        <source>Open in %1</source>
+        <translation>In %1 öffnen</translation>
+    </message>
+    <message>
+        <source>Get an editor</source>
+        <translation>Editor holen</translation>
+    </message>
+    <message>
+        <source>Choose the editor</source>
+        <translation>Editor wählen</translation>
+    </message>
+    <message>
+        <source>No projects yet</source>
+        <translation>Noch keine Projekte</translation>
+    </message>
+    <message>
+        <source>Folders with Git show up here by themselves. New ones go into %1.</source>
+        <translation>Ordner mit Git erscheinen hier von selbst. Neue kommen nach %1.</translation>
+    </message>
+    <message>
+        <source>Git is not installed. You find it among the programs.</source>
+        <translation>Git ist nicht installiert. Du findest es unter den Programmen.</translation>
+    </message>
+    <message>
+        <source>Tools for coding</source>
+        <translation>Werkzeuge zum Coden</translation>
+    </message>
 </context>
 <context>
     <name>ProposalBanner</name>
@@ -3029,6 +3307,369 @@
     <message>
         <source>Resolution</source>
         <translation>Auflösung</translation>
+    </message>
+</context>
+<context>
+    <name>SearchBox</name>
+    <message>
+        <source>Take a picture of the screen</source>
+        <translation>Bildschirmfoto aufnehmen</translation>
+    </message>
+    <message>
+        <source>screenshot photo</source>
+        <translation>screenshot foto bild</translation>
+    </message>
+    <message>
+        <source>Sound on</source>
+        <translation>Ton an</translation>
+    </message>
+    <message>
+        <source>Mute the sound</source>
+        <translation>Ton stummschalten</translation>
+    </message>
+    <message>
+        <source>silent volume quiet</source>
+        <translation>stumm mute lautstärke leise</translation>
+    </message>
+    <message>
+        <source>Switch Wi-Fi off</source>
+        <translation>WLAN ausschalten</translation>
+    </message>
+    <message>
+        <source>Switch Wi-Fi on</source>
+        <translation>WLAN einschalten</translation>
+    </message>
+    <message>
+        <source>wlan network internet</source>
+        <translation>wifi netzwerk internet</translation>
+    </message>
+    <message>
+        <source>Switch Bluetooth off</source>
+        <translation>Bluetooth ausschalten</translation>
+    </message>
+    <message>
+        <source>Switch Bluetooth on</source>
+        <translation>Bluetooth einschalten</translation>
+    </message>
+    <message>
+        <source>headphones controller</source>
+        <translation>kopfhörer controller</translation>
+    </message>
+    <message>
+        <source>Switch the night light on</source>
+        <translation>Nachtlicht einschalten</translation>
+    </message>
+    <message>
+        <source>Switch the night light off</source>
+        <translation>Nachtlicht ausschalten</translation>
+    </message>
+    <message>
+        <source>warm colours eyes</source>
+        <translation>warme farben blaulicht augen</translation>
+    </message>
+    <message>
+        <source>Hide the readings</source>
+        <translation>Messwerte ausblenden</translation>
+    </message>
+    <message>
+        <source>Show readings over programs</source>
+        <translation>Messwerte über Programmen zeigen</translation>
+    </message>
+    <message>
+        <source>overlay temperature fps</source>
+        <translation>overlay temperatur fps</translation>
+    </message>
+    <message>
+        <source>Open a terminal</source>
+        <translation>Terminal öffnen</translation>
+    </message>
+    <message>
+        <source>console shell command</source>
+        <translation>konsole shell befehl</translation>
+    </message>
+    <message>
+        <source>Profile %1</source>
+        <translation>Profil %1</translation>
+    </message>
+    <message>
+        <source>silent slow cool</source>
+        <translation>lautlos langsam kühl</translation>
+    </message>
+    <message>
+        <source>normal standard</source>
+        <translation>normal standard</translation>
+    </message>
+    <message>
+        <source>fast power performance</source>
+        <translation>schnell leistung performance</translation>
+    </message>
+    <message>
+        <source>Switch off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <source>shutdown</source>
+        <translation>herunterfahren shutdown</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Neu starten</translation>
+    </message>
+    <message>
+        <source>reboot</source>
+        <translation>neustart reboot</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <translation>Abmelden</translation>
+    </message>
+    <message>
+        <source>desktop session</source>
+        <translation>logout sitzung desktop</translation>
+    </message>
+    <message>
+        <source>Screen off</source>
+        <translation>Bildschirm aus</translation>
+    </message>
+    <message>
+        <source>dark display</source>
+        <translation>dunkel display</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>Aussehen</translation>
+    </message>
+    <message>
+        <source>colour language animations</source>
+        <translation>farbe sprache animationen</translation>
+    </message>
+    <message>
+        <source>Start page</source>
+        <translation>Startseite</translation>
+    </message>
+    <message>
+        <source>background picture order</source>
+        <translation>hintergrund bild reihenfolge</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Anzeige</translation>
+    </message>
+    <message>
+        <source>screen resolution scaling rotate dim night light brightness</source>
+        <translation>bildschirm auflösung skalierung drehen abdunkeln nachtlicht helligkeit monitor</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
+        <source>volume headphones speaker microphone</source>
+        <translation>lautstärke kopfhörer lautsprecher mikrofon audio</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>pair headphones controller</source>
+        <translation>koppeln kopfhörer controller</translation>
+    </message>
+    <message>
+        <source>Keyboard and mouse</source>
+        <translation>Tastatur und Maus</translation>
+    </message>
+    <message>
+        <source>layout touchpad pointer speed scroll</source>
+        <translation>belegung touchpad zeiger geschwindigkeit scrollen</translation>
+    </message>
+    <message>
+        <source>Controls</source>
+        <translation>Bedienung</translation>
+    </message>
+    <message>
+        <source>controller profile games</source>
+        <translation>controller profil spiele</translation>
+    </message>
+    <message>
+        <source>Edge and button</source>
+        <translation>Rand und Taster</translation>
+    </message>
+    <message>
+        <source>quick menu handle power button swipe</source>
+        <translation>schnellmenü griff power-taste wischen</translation>
+    </message>
+    <message>
+        <source>Programs</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>standard browser autostart editor</source>
+        <translation>standard browser autostart editor</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mitteilungen</translation>
+    </message>
+    <message>
+        <source>notifications quiet</source>
+        <translation>benachrichtigungen ruhe</translation>
+    </message>
+    <message>
+        <source>Warnings</source>
+        <translation>Warnungen</translation>
+    </message>
+    <message>
+        <source>temperature heat voltage</source>
+        <translation>temperatur hitze spannung</translation>
+    </message>
+    <message>
+        <source>Assistant</source>
+        <translation>Assistent</translation>
+    </message>
+    <message>
+        <source>claude model rights</source>
+        <translation>claude modell rechte ki</translation>
+    </message>
+    <message>
+        <source>Deck</source>
+        <translation>Gerät</translation>
+    </message>
+    <message>
+        <source>session login desktop hostname</source>
+        <translation>sitzung anmeldung desktop name ssh</translation>
+    </message>
+    <message>
+        <source>update version automatic</source>
+        <translation>update version automatisch</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Über</translation>
+    </message>
+    <message>
+        <source>licence version</source>
+        <translation>lizenz version</translation>
+    </message>
+    <message>
+        <source>overclock voltage gpu ram</source>
+        <translation>übertakten spannung gpu ram</translation>
+    </message>
+    <message>
+        <source>cooling curve noise</source>
+        <translation>kühlung kurve lautstärke</translation>
+    </message>
+    <message>
+        <source>watt energy power bank profile</source>
+        <translation>watt energie powerbank profil</translation>
+    </message>
+    <message>
+        <source>temperature load cpu</source>
+        <translation>temperatur auslastung cpu</translation>
+    </message>
+    <message>
+        <source>quit task manager</source>
+        <translation>beenden taskmanager</translation>
+    </message>
+    <message>
+        <source>wlan wifi internet address</source>
+        <translation>wlan wifi internet adresse ip</translation>
+    </message>
+    <message>
+        <source>disk space clean up nvme</source>
+        <translation>platz aufräumen nvme festplatte</translation>
+    </message>
+    <message>
+        <source>upgrade packages system</source>
+        <translation>upgrade pakete system</translation>
+    </message>
+    <message>
+        <source>install program store</source>
+        <translation>installieren programm store apps</translation>
+    </message>
+    <message>
+        <source>journal undo changes</source>
+        <translation>journal rückgängig änderungen</translation>
+    </message>
+    <message>
+        <source>touch buttons gamepad psp</source>
+        <translation>gamepad psp controller</translation>
+    </message>
+    <message>
+        <source>library roms emulator</source>
+        <translation>bibliothek roms emulator</translation>
+    </message>
+    <message>
+        <source>folder nas usb trash</source>
+        <translation>ordner nas usb papierkorb explorer</translation>
+    </message>
+    <message>
+        <source>code git github</source>
+        <translation>code git github programmieren</translation>
+    </message>
+    <message>
+        <source>problem diagnosis</source>
+        <translation>problem diagnose prüfen</translation>
+    </message>
+    <message>
+        <source>ai claude ask</source>
+        <translation>ki claude fragen chat</translation>
+    </message>
+    <message>
+        <source>Type a command</source>
+        <translation>Befehl eingeben</translation>
+    </message>
+    <message>
+        <source>Run in a terminal</source>
+        <translation>Im Terminal ausführen</translation>
+    </message>
+    <message>
+        <source>Open window</source>
+        <translation>Offenes Fenster</translation>
+    </message>
+    <message>
+        <source>Program</source>
+        <translation>Programm</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+    <message>
+        <source>Do it now</source>
+        <translation>Jetzt ausführen</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>Einstellung</translation>
+    </message>
+    <message>
+        <source>Copy the result</source>
+        <translation>Ergebnis kopieren</translation>
+    </message>
+    <message>
+        <source>Search the web for “%1”</source>
+        <translation>Im Internet nach „%1“ suchen</translation>
+    </message>
+    <message>
+        <source>Search, calculate or &gt; command</source>
+        <translation>Suchen, rechnen oder &gt; Befehl</translation>
+    </message>
+    <message>
+        <source>Keyboard on the screen</source>
+        <translation>Bildschirmtastatur</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>

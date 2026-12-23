@@ -56,6 +56,8 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 - [ ] Datei-Explorer mit zwei Seiten, NAS über SMB, Kopieren mit Prüfsumme und Fortsetzen
 - [ ] NAS fällt aus: Oberfläche bleibt flüssig, Verbindung kommt von selbst zurück
+- [ ] Suche über Programme, Einstellungen, Spiele, Projekte und Dateien
+- [ ] Projekte mit Stand aus Git, Editor, Terminal, Claude Code und seriellem Monitor
 - [ ] Terminal mit Touch-Tasten und SSH-Zielen
 - [ ] Empfang vom Handy per QR-Code und PIN
 - [ ] Desktops und Programme aus dem Katalog installieren und restlos entfernen

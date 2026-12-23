@@ -52,6 +52,10 @@ Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `p
 | Taste | Wirkung |
 |---|---|
 | Super | vom Programm zu Pi-Deck und wieder zurück |
+| Super + Leertaste | Suche über alles, rechnet auch und führt mit `>` Befehle aus |
+| Super + E | Dateien |
+| Super + C | Code |
+| Super + T | Terminal |
 | Super + K | Bildschirmtastatur |
 | Super + P oder Druck | Bildschirmfoto |
 | Super + O | Messwerte über dem Programm |

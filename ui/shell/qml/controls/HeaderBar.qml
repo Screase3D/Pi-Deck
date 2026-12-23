@@ -12,6 +12,7 @@ Rectangle {
     signal opened(string id)
     signal updateRequested
     signal menuRequested
+    signal searchRequested
 
     height: 60
     Behavior on color { ColorAnimation { duration: Theme.normal } }
@@ -39,7 +40,7 @@ Rectangle {
                 required property var modelData
                 readonly property bool active: modelData.id === header.current
                 objectName: "tab-" + modelData.id
-                width: label.implicitWidth + 28
+                width: label.implicitWidth + 24
                 height: nav.height
                 activeFocusOnTab: true
                 readonly property int focusMargin: -7
@@ -83,6 +84,7 @@ Rectangle {
         anchors { right: parent.right; rightMargin: Theme.margin; verticalCenter: parent.verticalCenter }
         spacing: 14
         DeckButton {
+            id: update
             anchors.verticalCenter: parent.verticalCenter
             height: 40
             width: 40
@@ -96,6 +98,7 @@ Rectangle {
         Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 24; height: 24
+            id: bell
             visible: Desk.unread > 0
             Glyph { anchors.centerIn: parent; name: "bell"; size: 21 }
             Rectangle { x: 15; y: 1; width: 8; height: 8; radius: 4; color: Theme.accent }
@@ -104,6 +107,8 @@ Rectangle {
         SignalIcon { anchors.verticalCenter: parent.verticalCenter }
         DeckText {
             anchors.verticalCenter: parent.verticalCenter
+            // Gives way to what is more important.
+            visible: !update.visible && !bell.visible || !Daemon.connected
             text: {
                 const now = Daemon.snapshot;
                 if (!Daemon.connected)
@@ -134,24 +139,43 @@ Rectangle {
                 onTriggered: time.text = Qt.formatTime(new Date(), "hh:mm")
             }
         }
-        Repeater {
-            model: header.tabs.filter(t => t.icon)
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
             Item {
-                id: sign
-                required property var modelData
-                readonly property bool active: modelData.id === header.current
-                readonly property int focusMargin: -2
-                readonly property int radius: 10
+                objectName: "searchButton"
                 anchors.verticalCenter: parent.verticalCenter
                 width: 40; height: 40
+                readonly property int focusMargin: -2
+                readonly property int radius: 10
                 activeFocusOnTab: true
-                Accessible.role: Accessible.PageTab
-                Accessible.name: modelData.label
-                Accessible.selected: active
-                Keys.onReturnPressed: header.opened(modelData.id)
-                Keys.onEnterPressed: header.opened(modelData.id)
-                Glyph { anchors.centerIn: parent; name: sign.modelData.icon; tone: sign.active ? Theme.accent : Theme.quiet; size: 22 }
-                Tap { onHit: header.opened(sign.modelData.id) }
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Search")
+                Keys.onReturnPressed: header.searchRequested()
+                Keys.onEnterPressed: header.searchRequested()
+                Glyph { anchors.centerIn: parent; name: "search"; tone: Theme.quiet; size: 22 }
+                Tap { onHit: header.searchRequested() }
+            }
+            Repeater {
+                model: header.tabs.filter(t => t.icon)
+                Item {
+                    id: sign
+                    required property var modelData
+                    readonly property bool active: modelData.id === header.current
+                    readonly property int focusMargin: -2
+                    readonly property int radius: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 40; height: 40
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: modelData.label
+                    Accessible.selected: active
+                    Keys.onReturnPressed: header.opened(modelData.id)
+                    Keys.onEnterPressed: header.opened(modelData.id)
+                    Glyph { anchors.centerIn: parent; name: sign.modelData.icon; tone: sign.active ? Theme.accent : Theme.quiet; size: 22 }
+                    Rectangle { x: 27; y: 7; width: 8; height: 8; radius: 4; color: Theme.accent; visible: sign.modelData.mark ?? false }
+                    Tap { onHit: header.opened(sign.modelData.id) }
+                }
             }
         }
     }

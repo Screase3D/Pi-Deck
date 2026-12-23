@@ -33,3 +33,7 @@ add_test(NAME files COMMAND files-test)
 qt_add_executable(games-test games_test.cpp)
 target_link_libraries(games-test PRIVATE deckshell Qt6::Test ZLIB::ZLIB)
 add_test(NAME games COMMAND games-test)
+
+qt_add_executable(code-test code_test.cpp)
+target_link_libraries(code-test PRIVATE deckshell Qt6::Test)
+add_test(NAME code COMMAND code-test)

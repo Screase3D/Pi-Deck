@@ -182,6 +182,21 @@ Der Helfer der Sitzung zeichnet jede Taste als eigene kleine Fläche (`pad.rs`).
 - **Ende eines Spiels** meldet der Kernel über `pidfd`. Danach gilt wieder das vorige Profil. Startet die Oberfläche mitten im Spiel neu, stellt sie das Profil sofort zurück und zählt die Zeit nicht weiter.
 - **Controller** (`controllers.cpp`) liest die Oberfläche selbst und macht daraus Tasten, solange sie vorn ist. Über einem Spiel zählt nur die mittlere Taste.
 
+## Suche
+
+Super + Leertaste holt Pi-Deck nach vorn und öffnet die Suche (`SearchBox.qml`). Ohne Auswahl führt sie zurück ins Programm, ebenso nach Aktionen wie Stummschalten.
+
+- **Quellen:** offene Fenster, Programme, Spiele, Projekte, Seiten, Einstellungen und Aktionen liegen schon im Speicher und werden bei jedem Buchstaben neu bewertet. Seiten und Einstellungen haben Stichworte, „Kopfhörer“ findet also Bluetooth und Ton
+- **Dateien** sucht `finder.*` in einem Hintergrundthread nach Namen im persönlichen Ordner. Das Verzeichnis entsteht bei der ersten Suche, gilt zwei Minuten, hört bei 60 000 Einträgen auf und lässt versteckte Ordner, `node_modules`, `target` und Ähnliches aus
+- **Rechnen** übernimmt ein eigener kleiner Parser, keine Auswertung als Code
+- `> befehl` startet ein Terminal als normaler Benutzer. Mit `pideckd` hat das nichts zu tun
+
+## Projekte
+
+`projects.*` sucht Ordner mit `.git` in `~/Projekte`, `~/Projects`, `~/code` und ähnlichen, höchstens drei Ebenen tief, oder in den eingestellten Ordnern. Den Stand liest `git status --porcelain=v2` in einem Hintergrundthread, ohne Sperren und mit abgeschaltetem `core.fsmonitor`, denn der könnte aus einem fremden Projekt heraus Programme starten. Pull geht nur ohne Zusammenführen (`--ff-only`). Klonen nimmt nur `https`, `ssh` und die Kurzform `name/projekt`. Fragt Git nach einem Passwort, bricht es ab, statt unsichtbar zu warten.
+
+Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der serielle Monitor ist picocom in einem Terminal.
+
 ## Dateien und NAS
 
 - SMB zuerst, NFS danach. Getestet wird gegen OpenMediaVault.

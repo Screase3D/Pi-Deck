@@ -264,6 +264,23 @@ void Programs::openTerminal(const QString &directory)
     }
 }
 
+void Programs::inTerminal(const QString &directory, const QStringList &command, bool stay)
+{
+    QStringList arguments{u"-e"_s};
+    if (stay) {
+        // The command stays a list, the shell only starts it.
+        arguments << u"bash"_s << u"-c"_s << u"\"$@\"; exec bash"_s << u"bash"_s;
+    }
+    if (!QProcess::startDetached(u"x-terminal-emulator"_s, arguments + command, directory)) {
+        Q_EMIT failed(u"x-terminal-emulator"_s);
+    }
+}
+
+void Programs::runLine(const QString &line)
+{
+    inTerminal(QDir::homePath(), {u"bash"_s, u"-c"_s, u"eval \"$1\"; exec bash"_s, u"bash"_s, line});
+}
+
 void Programs::askSuitable(const QString &path)
 {
     QThreadPool::globalInstance()->start([this, path, programs = m_programs] {

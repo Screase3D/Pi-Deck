@@ -36,6 +36,11 @@ public:
     /// Opens a file or an address, with the usual program if none is given.
     Q_INVOKABLE void open(const QString &target, const QString &id = {});
     Q_INVOKABLE void openTerminal(const QString &directory);
+    /// Runs a program with its arguments in a terminal, which stays open
+    /// afterwards with `stay`.
+    Q_INVOKABLE void inTerminal(const QString &directory, const QStringList &command, bool stay = false);
+    /// Runs what the user has typed, as a shell would understand it.
+    Q_INVOKABLE void runLine(const QString &line);
     /// Which programs can open a file, the answer is `suited`.
     Q_INVOKABLE void askSuitable(const QString &path);
     /// Looks again, also in directories that did not exist before.

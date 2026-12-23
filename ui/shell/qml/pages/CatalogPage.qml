@@ -62,11 +62,12 @@ Item {
     Segmented {
         anchors { right: parent.right; rightMargin: Theme.margin }
         y: 10
-        padding: 15
+        padding: 13
         options: [
             { value: "games", label: qsTr("Games") },
             { value: "web", label: qsTr("Internet") },
             { value: "media", label: qsTr("Media") },
+            { value: "code", label: qsTr("Code") },
             { value: "tools", label: qsTr("Tools") },
             { value: "desktops", label: qsTr("Desktops") }
         ]

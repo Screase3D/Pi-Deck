@@ -41,6 +41,8 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
+      - name: Is every program of the catalogue in Debian?
+        run: cargo test -p pideck-core --locked -- --ignored debian_has_every_package
       - name: Try the daemon in the simulation
         run: |
           cargo build --workspace --locked

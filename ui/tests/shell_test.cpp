@@ -8,6 +8,7 @@
 #include "session.h"
 #include "shell.h"
 
+#include <QJSValue>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -523,6 +524,43 @@ private Q_SLOTS:
         QTRY_COMPARE(Daemon::instance()->host().value(u"session"_s).toString(), u"plasma"_s);
         QTRY_VERIFY(item("confirm")->property("shown").toBool());
         key(Qt::Key_Escape);
+    }
+
+    void theSearchLeadsEverywhere()
+    {
+        open("start");
+        auto *search = item("search");
+        const auto first = [search] {
+            return search->property("entries").value<QJSValue>().property(0).property(u"label"_s).toString();
+        };
+        key(Qt::Key_F3);
+        QVERIFY(search->property("shown").toBool());
+        // Letters that mean something elsewhere only write here.
+        type("monitor");
+        QTRY_COMPARE(first(), u"Monitor"_s);
+        QCOMPARE(route(), u"start"_s);
+        key(Qt::Key_Return);
+        QTRY_COMPARE(route(), u"monitor"_s);
+        QVERIFY(!search->property("shown").toBool());
+
+        key(Qt::Key_F3);
+        type("6*7");
+        QTRY_COMPARE(first(), u"= 42"_s);
+        key(Qt::Key_Escape);
+        QCOMPARE(route(), u"monitor"_s);
+
+        // A setting is found by what it is good for.
+        key(Qt::Key_F3);
+        type("headphones");
+        QTRY_VERIFY(!first().isEmpty());
+        while (search->property("entries").value<QJSValue>().property(search->property("at").toInt()).property(u"kind"_s).toString()
+               != "settings"_L1) {
+            key(Qt::Key_Down);
+        }
+        key(Qt::Key_Return);
+        QTRY_COMPARE(route(), u"settings"_s);
+        QTRY_VERIFY(focusOnPage());
+        open("start");
     }
 
     void switchingOffAsksFirst()
