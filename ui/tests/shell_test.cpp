@@ -210,6 +210,21 @@ private Q_SLOTS:
         QCOMPARE(phase(), u"idle"_s);
     }
 
+    void areasOpenWhereTheUserLeftThem()
+    {
+        const QPoint start{180, 30};
+        const QPoint system{428, 30};
+        open("history");
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, start);
+        QTRY_COMPARE(route(), u"start"_s);
+        QTest::qWait(400);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, system);
+        QTRY_COMPARE(route(), u"history"_s);
+        QTest::qWait(400);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, system);
+        QTRY_COMPARE(route(), u"monitor"_s);
+    }
+
     void quickMenuKeepsTheKeysToItself()
     {
         open("apps");

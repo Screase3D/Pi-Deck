@@ -56,9 +56,10 @@ Window {
     }
     // An area opens where the user has left it, a second touch leads to its
     // first page.
-    property var left: ({})
-    onRouteChanged: left[area.id] = route
-    function openArea(id: string): void { open(id === area.id ? id : left[id] ?? id); }
+    property var lastPages: ({})
+    // `area` may still be the old one here.
+    onRouteChanged: lastPages[areas.find(a => a.pages.some(p => p.id === route)).id] = route
+    function openArea(id: string): void { open(id === area.id ? id : lastPages[id] ?? id); }
     function step(by: int): void {
         const all = areas.reduce((ids, a) => ids.concat(a.pages.map(p => p.id)), []);
         open(all[(all.indexOf(route) + by + all.length) % all.length]);
