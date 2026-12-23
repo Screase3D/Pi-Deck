@@ -225,12 +225,24 @@ Window {
             open(name);
     }
 
+    // Only the program in front may fill the clipboard.
+    property string phoneText
+    function copyPhoneText(): void {
+        if (phoneText === "")
+            return;
+        Session.copy(phoneText);
+        phoneText = "";
+        toast.show(qsTr("Text from the phone is in the clipboard"), false);
+    }
+
     // Something was wrong while another program was in front.
     property bool missedAlert: false
     // Nothing to do while another program is in front.
     onActiveChanged: {
-        if (active)
+        if (active) {
             missedAlert = false;
+            copyPhoneText();
+        }
     }
 
     Binding {
@@ -880,8 +892,11 @@ Window {
         }
         function onBroken(name: string): void { window.tell(qsTr("%1 did not arrive completely").arg(name), true); }
         function onText(text: string): void {
-            Session.copy(text);
-            window.tell(qsTr("Text from the phone is in the clipboard"), false);
+            window.phoneText = text;
+            if (window.active)
+                window.copyPhoneText();
+            else
+                window.tell(qsTr("Text from the phone waits in Pi-Deck"), false);
         }
         function onFailed(reason: string): void { toast.show(reason === "network" ? qsTr("The deck is in no network a phone could reach") : qsTr("The exchange could not be started"), true); }
     }

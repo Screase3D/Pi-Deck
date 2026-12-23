@@ -2,6 +2,16 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.14.0
+
+Vom Handy aufs Deck und zurück.
+
+- Code auf dem Bildschirm mit der Kamera öffnen, Dateien auswählen, fertig. Das Handy braucht keine App, ein PC im selben Netz geht genauso
+- Spiele landen im Ordner ihrer Konsole, Bilder bei den Bildern, Dokumente bei den Dokumenten
+- Text vom Handy landet in der Zwischenablage des Decks, zum Beispiel lange Passwörter oder Befehle
+- Andersherum: im Datei-Explorer unter „Mehr“ auf „Aufs Handy“
+- Zu finden im Datei-Explorer unter „Mehr“ und über die Suche mit „handy“
+
 ## 0.13.0
 
 Startseite mit Spielen, und der Bildschirm schläft von selbst.

@@ -233,6 +233,16 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 - Löschen legt lokal in den Papierkorb, auf dem NAS in einen Ordner `.papierkorb` der Freigabe.
 - Spiele lassen sich vom NAS in die Bibliothek aufnehmen. Vor dem Start werden sie auf die SSD kopiert, damit ein WLAN-Aussetzer das Spiel nicht beendet.
 
+## Austausch mit dem Handy
+
+`door.*` ist ein kleiner Webserver in einem eigenen Thread, `exchange.*` sortiert, was ankommt. Er läuft nur, solange der Nutzer es will, und endet nach 15 Minuten ohne Zugriff.
+
+- **Wer hineinkommt:** nur Adressen aus privaten Netzen. Der Code auf dem Bildschirm enthält einen Schlüssel mit 128 Bit, der als Cookie (`HttpOnly`, `SameSite=Strict`) weiterlebt. Wer die Adresse abtippt, braucht eine sechsstellige Zahl. Nach fünf falschen Versuchen gilt nur noch der Code. Mit jedem Start ist beides neu
+- **Was ankommt** heißt so, wie es gesendet wurde, aber ohne Pfad, Steuerzeichen und führende Punkte. Nichts wird überschrieben oder ausgeführt. Abgebrochene Dateien verschwinden, und 500 MB bleiben auf der SSD immer frei
+- **Was hinausgeht:** nur Dateien, die der Nutzer einzeln ausgewählt hat, angesprochen über ihre Nummer
+- **Grenze:** Die Übertragung ist nicht verschlüsselt, denn für eine Adresse im Heimnetz gibt es kein Zertifikat, dem ein Handy ohne Warnung traut. Wer im selben WLAN mitliest, kann den Inhalt sehen. Der Assistent hat keinen Zugriff darauf
+- Den Code zeichnet `qrcode.*` selbst, geprüft mit zwei Lesern für die Versionen 1 bis 10
+
 ## KI-Assistent
 
 Drei Teile, die unabhängig voneinander nützen:

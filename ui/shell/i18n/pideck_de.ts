@@ -2522,6 +2522,10 @@
         <source>The exchange could not be started</source>
         <translation>Der Austausch ließ sich nicht starten</translation>
     </message>
+    <message>
+        <source>Text from the phone waits in Pi-Deck</source>
+        <translation>Text vom Handy wartet in Pi-Deck</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -5238,10 +5242,6 @@
         <translation>Ankommendes einsortieren</translation>
     </message>
     <message>
-        <source>Games to their console, pictures to pictures</source>
-        <translation>Spiele zur Konsole, Bilder zu den Bildern</translation>
-    </message>
-    <message>
         <source>For the phone</source>
         <translation>Fürs Handy</translation>
     </message>
@@ -5256,6 +5256,10 @@
     <message>
         <source>Choose files</source>
         <translation>Dateien wählen</translation>
+    </message>
+    <message>
+        <source>By kind, games by console</source>
+        <translation>Nach Art, Spiele nach Konsole</translation>
     </message>
 </context>
 <context>
