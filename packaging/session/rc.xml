@@ -11,6 +11,9 @@
     <followMouse>no</followMouse>
     <raiseOnFocus>yes</raiseOnFocus>
   </focus>
+  <theme>
+    <font place="OnScreenDisplay"><size>14</size></font>
+  </theme>
   <windowRules>
     <!-- Questions stay small and in the middle. -->
     <windowRule identifier="*" type="normal" serverDecoration="no">
@@ -61,6 +64,10 @@
     <keybind key="Print">
       <action name="Execute" command="pideck-session key picture"/>
     </keybind>
+    <!-- Two programs next to each other, most useful on a bigger screen. -->
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="W-Up"><action name="Maximize"/></keybind>
     <keybind key="W-space">
       <action name="Execute" command="pideck-session key search"/>
     </keybind>

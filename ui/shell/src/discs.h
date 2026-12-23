@@ -13,6 +13,8 @@ struct Label
     QString title;
     /// PNG, may be empty.
     QByteArray picture;
+    /// The wide picture behind the menu of a PSP, may be empty.
+    QByteArray scene;
 };
 
 /// Reads `.iso`, `.cso` and `.pbp`. Nothing if it is something else.

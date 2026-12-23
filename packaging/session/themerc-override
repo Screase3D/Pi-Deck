@@ -1,0 +1,15 @@
+# What labwc draws itself, mainly the list behind Alt + Tab, in the colours of
+# Pi-Deck.
+osd.bg.color: #1e1d1b
+osd.border.color: #3a3732
+osd.border.width: 1
+osd.label.text.color: #f4f1ea
+osd.window-switcher.width: 640
+osd.window-switcher.padding: 10
+osd.window-switcher.item.padding.x: 14
+osd.window-switcher.item.padding.y: 12
+osd.window-switcher.item.active.border.width: 2
+snapping.overlay.region.bg.color: #e8703a55
+snapping.overlay.edge.bg.color: #e8703a55
+snapping.overlay.region.border.color: #e8703a
+snapping.overlay.edge.border.color: #e8703a

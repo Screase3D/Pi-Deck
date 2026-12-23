@@ -114,6 +114,7 @@ private Q_SLOTS:
             QVERIFY2(label, qPrintable(path));
             QCOMPARE(label->title, u"Sturmfischer™"_s);
             QCOMPARE(label->picture, picture);
+            QVERIFY(label->scene.isEmpty());
         }
         const auto text = sfo("Klein");
         QByteArray pbp("\0PBP", 4);

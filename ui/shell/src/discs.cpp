@@ -152,7 +152,7 @@ std::optional<discs::Label> readPbp(const QString &path)
         const auto to = number<quint32>(head, 12 + n * 4);
         return to > from && to - from < most && file.seek(from) ? file.read(to - from) : QByteArray();
     };
-    return discs::Label{discs::title(part(0)), part(1)};
+    return discs::Label{discs::title(part(0)), part(1), part(4)};
 }
 
 } // namespace
@@ -200,5 +200,6 @@ std::optional<discs::Label> discs::read(const QString &path)
     }
     const auto sfo = find(disc, game, "PARAM.SFO");
     const auto icon = find(disc, game, "ICON0.PNG");
-    return Label{title(disc.read(sfo.from, sfo.size)), disc.read(icon.from, icon.size)};
+    const auto scene = find(disc, game, "PIC1.PNG");
+    return Label{title(disc.read(sfo.from, sfo.size)), disc.read(icon.from, icon.size), disc.read(scene.from, scene.size)};
 }

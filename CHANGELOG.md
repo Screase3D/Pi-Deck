@@ -2,6 +2,15 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.13.0
+
+Startseite mit Spielen, und der Bildschirm schläft von selbst.
+
+- Zuletzt gespielte Spiele stehen auf der Startseite neben den Programmen, auch die vom PC. PSP-Spiele zeigen dort ihr eigenes großes Bild
+- Bildschirm nach einer Weile ausschalten, auch wenn ein anderes Programm vorn ist. Videos, Berührungen und Controller halten ihn an
+- Zwei Fenster nebeneinander mit Super + ← und Super + →, praktisch am großen Monitor
+- Die Fensterliste hinter Alt + Tab hat jetzt die Farben von Pi-Deck
+
 ## 0.12.0
 
 Optimieren: Schalter, die Raspberry Pi OS für ein Handheld einrichten.

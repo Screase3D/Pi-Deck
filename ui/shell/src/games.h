@@ -68,6 +68,8 @@ public:
         QString title;
         QString console;
         QString cover;
+        /// A wide picture for the start page.
+        QString scene = {};
     };
     /// Everything below these folders.
     static QList<Found> scan(const QStringList &folders, const QString &covers);

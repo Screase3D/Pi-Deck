@@ -32,7 +32,25 @@ Rectangle {
         }
     }
 
+    Image {
+        id: cover
+        anchors { fill: parent; margins: 3 }
+        source: tile.program.cover ?? ""
+        sourceSize: Qt.size(0, height * 2)
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        visible: status === Image.Ready
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 56
+            gradient: Gradient {
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.8) }
+            }
+        }
+    }
     ProgramIcon {
+        visible: !cover.visible
         anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -14 }
         width: tile.iconSize
         height: tile.iconSize

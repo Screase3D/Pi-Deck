@@ -157,6 +157,7 @@ pub struct State {
     fingers: HashMap<i32, Role>,
     /// Only while the screen is off.
     wake: Option<ExtIdleNotificationV1>,
+    rest: Option<ExtIdleNotificationV1>,
     warmth: Option<u32>,
     pub accent: Tone,
     pub handle: Handle,
@@ -212,6 +213,7 @@ impl Screen {
             under: None,
             fingers: HashMap::new(),
             wake: None,
+            rest: None,
             warmth: None,
             accent: Tone(232, 112, 58, 255),
             handle: Handle::default(),
@@ -625,9 +627,21 @@ impl State {
             wake.destroy();
         }
         if !on {
-            self.wake = Some(idle.get_idle_notification(PAUSE, &tools.seat, &self.q, ()));
+            self.wake = Some(idle.get_idle_notification(PAUSE, &tools.seat, &self.q, Watch::Wake));
         }
         tell(&News::Asleep(!on));
+    }
+
+    /// Tells when nobody has touched anything for so long.
+    pub fn rest_after(&mut self, seconds: u32) {
+        if let Some(rest) = self.rest.take() {
+            rest.destroy();
+        }
+        if let (Some(idle), 1..=86_400) = (&self.tools.idle, seconds) {
+            let watch =
+                idle.get_idle_notification(seconds * 1000, &self.tools.seat, &self.q, Watch::Rest);
+            self.rest = Some(watch);
+        }
     }
 
     /// Less blue light. Nothing means the colours of the screen itself.
@@ -936,17 +950,33 @@ impl Dispatch<WlTouch, ()> for State {
     }
 }
 
-impl Dispatch<ExtIdleNotificationV1, ()> for State {
+/// What somebody waits for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Watch {
+    /// The input that switches the screen on again.
+    Wake,
+    /// A deck nobody uses.
+    Rest,
+}
+
+impl Dispatch<ExtIdleNotificationV1, Watch> for State {
     fn event(
         state: &mut Self,
         _: &ExtIdleNotificationV1,
         event: ext_idle_notification_v1::Event,
-        (): &(),
+        watch: &Watch,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let ext_idle_notification_v1::Event::Resumed = event {
-            state.switch_screen(true);
+        let idle = match event {
+            ext_idle_notification_v1::Event::Idled => true,
+            ext_idle_notification_v1::Event::Resumed => false,
+            _ => return,
+        };
+        match watch {
+            Watch::Rest => tell(&News::Idle(idle)),
+            Watch::Wake if !idle => state.switch_screen(true),
+            Watch::Wake => {}
         }
     }
 }

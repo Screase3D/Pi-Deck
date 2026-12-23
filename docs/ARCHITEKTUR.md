@@ -158,6 +158,7 @@ SDDM → pideck-session → labwc → pideck-session inside → pideck-shell
 - **Rückweg:** Ein schmaler Griff am rechten Rand liegt über jedem Programm. Eine Berührung öffnet das Schnellmenü, Schließen führt zurück ins Programm. Bei Hitze, Unterspannung und wartenden Vorschlägen wird er rot. Auf der Tastatur geht es mit der Super-Taste, und noch einmal gedrückt zurück.
 - **Power-Taster:** Der Helfer bittet logind, ihn in Ruhe zu lassen (`handle-power-key`). labwc sieht ihn als Taste und ruft `pideck-session power` auf, die Oberfläche fragt dann. Antwortet sie nicht, schaltet derselbe Aufruf das Deck aus. Endet der Helfer, gilt wieder das Verhalten von logind.
 - **Passwörter:** Der Helfer meldet sich bei polkit als Agent an. Die Frage erscheint in der Oberfläche, die Antwort geht an das Prüfprogramm von polkit und wird nirgends gespeichert.
+- **Bildschirm aus:** Der Helfer lässt sich vom Compositor melden, wenn eine Weile keine Eingabe kam (`ext-idle-notify`). Programme, die ein Video zeigen, verhindern das selbst. Controller sieht der Compositor nicht, darum wartet die Oberfläche zusätzlich, bis auch von dort nichts mehr kam. Die nächste Eingabe schaltet wieder ein.
 - **Absturz:** Stürzt die Oberfläche ab, startet sie neu, offene Programme laufen weiter. Nach vier schnellen Abstürzen endet die Sitzung, und auf dem Anmeldebildschirm lässt sich der Desktop wählen.
 - **WLAN:** Unter KDE liegt das Passwort oft in KWallet, das es ohne Desktop nicht gibt. Die Oberfläche erkennt das am Verbindungsprofil und fragt vor dem Umschalten danach. NetworkManager speichert es dann selbst.
 - `tests/session.sh` startet die ganze Sitzung ohne Bildschirm und prüft den Weg in ein Programm und zurück.
@@ -195,6 +196,8 @@ Der Helfer der Sitzung zeichnet jede Taste als eigene kleine Fläche (`pad.rs`).
 - **Emulatoren** (`consoles.cpp`): Zuerst der eigene Emulator einer Konsole, dann RetroArch mit passendem Kern. Programme von Flathub bekommen den Ordner des Spiels nur lesend gezeigt.
 - **Ende eines Spiels** meldet der Kernel über `pidfd`. Danach gilt wieder das vorige Profil. Startet die Oberfläche mitten im Spiel neu, stellt sie das Profil sofort zurück und zählt die Zeit nicht weiter.
 - **Controller** (`controllers.cpp`) liest die Oberfläche selbst und macht daraus Tasten, solange sie vorn ist. Über einem Spiel zählt nur die mittlere Taste.
+
+Zuletzt Gespieltes erscheint auf der Startseite. Solche Einträge haben in den Einstellungen Kennungen wie `game:<pfad>` oder `game:moonlight:<rechner>/<programm>`. Das große Bild eines PSP-Spiels (`PIC1.PNG`) kommt wie das kleine aus der Datei des Nutzers und liegt nur im Zwischenspeicher.
 
 ## Streaming
 

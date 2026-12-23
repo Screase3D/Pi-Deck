@@ -4573,6 +4573,22 @@
         <source>as it is</source>
         <translation>unverändert</translation>
     </message>
+    <message>
+        <source>Games on the start page</source>
+        <translation>Spiele auf der Startseite</translation>
+    </message>
+    <message>
+        <source>What you have played last, here or from the PC</source>
+        <translation>Was du zuletzt gespielt hast, hier oder vom PC</translation>
+    </message>
+    <message>
+        <source>Switch the screen off</source>
+        <translation>Bildschirm ausschalten</translation>
+    </message>
+    <message>
+        <source>Also over other programs. A video or a controller keeps it on</source>
+        <translation>Auch über anderen Programmen. Ein Video oder Controller hält ihn an</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -4824,6 +4840,10 @@
     <message>
         <source>End</source>
         <translation>Beenden</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>auf %1</translation>
     </message>
 </context>
 <context>

@@ -11,14 +11,29 @@ Item {
     property string chosen: Prefs.lastProgram
     // Pinned ones first, then the order the user has chosen.
     readonly property var programs: {
+        const everything = Programs.list.concat(games);
+        if (Prefs.startOrder === "name")
+            everything.sort((a, b) => a.name.localeCompare(b.name));
         const place = (list, id) => list.includes(id) ? list.indexOf(id) : list.length;
         const recent = Prefs.startOrder === "recent" ? Prefs.recent : [];
-        return Programs.list.map((p, i) => ({ p, rank: [place(Prefs.pinned, p.id), place(recent, p.id), i] }))
+        return everything.map((p, i) => ({ p, rank: [place(Prefs.pinned, p.id), place(recent, p.id) - (p.played && Prefs.startOrder === "recent" && !recent.includes(p.id) ? 0.5 : 0), i] }))
             .sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2])
             .slice(0, 14).map(e => e.p);
     }
+    // What was played, here or on another computer. New games wait in the library.
+    readonly property var games: {
+        if (!Prefs.startGames)
+            return [];
+        const known = Prefs.recent.concat(Prefs.pinned);
+        const all = Games.list.map(g => ({ id: "game:" + g.path, name: g.title, comment: g.consoleName, cover: String(g.cover ?? ""), scene: String(g.scene ?? ""), game: true, path: g.path, played: (g.last ?? 0) > 0 }));
+        for (const h of Streams.hosts)
+            for (const a of h.apps)
+                all.push({ id: "game:moonlight:" + h.id + "/" + a.name, name: a.name, comment: qsTr("on %1").arg(h.name), cover: String(a.cover ?? ""), scene: "", game: true, stream: { host: h.id, app: a.name } });
+        return all.filter(g => known.includes(g.id) || g.played);
+    }
+    function isOpen(p: var): bool { return p?.path || p?.stream ? "game:" + Games.running.path === p.id : Desk.windows.some(w => w.program === p?.id); }
     readonly property var program: programs.find(p => p.id === chosen) ?? programs[0]
-    readonly property var window: Desk.windows.find(w => w.program === program?.id)
+    readonly property var window: Desk.windows.find(w => w.program === (isOpen(program) && program.game && Games.running.entry ? Games.running.entry : program?.id))
     readonly property var snapshot: Daemon.snapshot
     readonly property var throttle: snapshot.throttle ?? {}
     readonly property string problem: {
@@ -47,7 +62,13 @@ Item {
     onChosenChanged: if (shown) hero.stir()
 
     function start(): void {
-        if (program)
+        if (window && program.game && isOpen(program))
+            Desk.activate(window.id);
+        else if (program?.stream)
+            Streams.start(program.stream.host, program.stream.app);
+        else if (program?.path)
+            Games.start(program.path);
+        else if (program)
             launchRequested(program.id);
     }
 
@@ -57,6 +78,31 @@ Item {
         height: 410
         choice: Prefs.background
         cut: Prefs.backgroundCut
+    }
+    // A game may bring a picture of its own along.
+    Item {
+        id: own
+        anchors.fill: hero
+        clip: true
+        visible: opacity > 0
+        opacity: page.program?.scene && scene.status === Image.Ready ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.slow } }
+        Image {
+            id: scene
+            anchors.fill: parent
+            source: page.program?.scene ?? ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+        }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 0.45; color: Qt.rgba(20 / 255, 20 / 255, 19 / 255, 0.35) }
+                GradientStop { position: 1; color: Theme.ground }
+            }
+        }
     }
 
     Column {
@@ -193,7 +239,7 @@ Item {
             required property var modelData
             program: modelData
             selected: page.program?.id === modelData.id
-            running: Desk.windows.some(w => w.program === modelData.id)
+            running: page.isOpen(modelData)
             pinned: Prefs.pinned.includes(modelData.id)
             width: selected ? 226 : 136
             height: row.height
