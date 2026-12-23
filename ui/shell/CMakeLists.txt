@@ -77,6 +77,7 @@ set(qml_files
     qml/pages/SettingsPage.qml
     qml/pages/StartPage.qml
     qml/pages/StoragePage.qml
+    qml/pages/StreamPage.qml
     qml/pages/UpdatePage.qml
     qml/settings/BluetoothSettings.qml
     qml/settings/InputSettings.qml
@@ -145,11 +146,12 @@ qt_add_qml_module(deckshell
         src/session.cpp src/session.h
         src/shell.cpp src/shell.h
         src/storage.cpp src/storage.h
+        src/streams.cpp src/streams.h
         src/transfers.cpp src/transfers.h
 )
 target_include_directories(deckshell PUBLIC src)
 target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")
-target_link_libraries(deckshell PUBLIC deckcore Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick)
+target_link_libraries(deckshell PUBLIC deckcore Qt6::DBus Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick)
 
 qt_add_executable(pideck-shell src/main.cpp)
 target_link_libraries(pideck-shell PRIVATE deckshell)

@@ -75,6 +75,9 @@ public:
     static QString tidy(const QString &name);
     static consoles::Place place();
 
+    /// Starts something that counts as a game, also from somewhere else.
+    bool run(const consoles::Launch &launch, const QVariantMap &game, const QString &directory);
+
 Q_SIGNALS:
     void listChanged();
     void lookingChanged();

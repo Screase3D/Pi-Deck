@@ -400,11 +400,18 @@ void Games::start(const QString &path)
         Q_EMIT missing(game, console->players.value(0, u"retroarch"_s), console->cores);
         return;
     }
-    qint64 pid = 0;
-    if (!QProcess::startDetached(launch.program, launch.arguments, QFileInfo(path).path(), &pid)) {
+    if (!run(launch, game, QFileInfo(path).path())) {
         Q_EMIT failed(game.value(u"title"_s).toString());
-        return;
     }
+}
+
+bool Games::run(const consoles::Launch &launch, const QVariantMap &game, const QString &directory)
+{
+    qint64 pid = 0;
+    if (!QProcess::startDetached(launch.program, launch.arguments, directory, &pid)) {
+        return false;
+    }
+    const auto path = game.value(u"path"_s).toString();
     auto entry = m_memory.value(path).toMap();
     entry[u"last"_s] = QDateTime::currentMSecsSinceEpoch();
     m_memory[path] = entry;
@@ -418,6 +425,7 @@ void Games::start(const QString &path)
     Q_EMIT runningChanged();
     watch(pid, game);
     Q_EMIT started(game, launch.entry);
+    return true;
 }
 
 /// Adds the time since the last look.

@@ -15,7 +15,7 @@ Window {
 
     readonly property var areas: [
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
-        { id: "games", label: qsTr("Games"), pages: [{ id: "games", label: qsTr("Library") }, { id: "layouts", label: qsTr("Touch buttons") }] },
+        { id: "games", label: qsTr("Games"), pages: [{ id: "games", label: qsTr("Library") }, { id: "stream", label: qsTr("Streaming") }, { id: "layouts", label: qsTr("Touch buttons") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }] },
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
@@ -38,7 +38,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
-        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
+        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
@@ -159,6 +159,7 @@ Window {
         case "window": Desk.activate(value); break;
         case "program": launch(value); break;
         case "game": Games.start(value); break;
+        case "stream": Streams.start(value.host, value.app); break;
         case "project":
             open("projects");
             host.page.chosen = value;
@@ -853,6 +854,13 @@ Window {
         }
     }
     Binding { target: Games; property: "folders"; value: Prefs.gameFolders }
+    Binding { target: Streams; property: "watched"; value: window.active && window.route === "stream" }
+    Binding { target: Streams; property: "wishes"; value: ({ size: Prefs.streamSize, fps: Prefs.streamFps, rate: Prefs.streamRate, codec: Prefs.streamCodec }) }
+    Connections {
+        target: Streams
+        function onUnreachable(name: string): void { window.tell(qsTr("%1 did not wake up").arg(name), true); }
+        function onFailed(name: string): void { toast.show(qsTr("%1 could not be started").arg(name), true); }
+    }
     Binding { target: Projects; property: "folders"; value: Prefs.projectFolders }
     Connections {
         target: Projects

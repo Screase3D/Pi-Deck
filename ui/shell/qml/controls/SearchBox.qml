@@ -95,7 +95,7 @@ Item {
         clock: qsTr("overclock voltage gpu ram"), fan: qsTr("cooling curve noise"), power: qsTr("watt energy power bank profile"),
         monitor: qsTr("temperature load cpu"), processes: qsTr("quit task manager"), network: qsTr("wlan wifi internet address"),
         storage: qsTr("disk space clean up nvme"), updates: qsTr("upgrade packages system"), catalog: qsTr("install program store"),
-        history: qsTr("journal undo changes"), layouts: qsTr("touch buttons gamepad psp"), games: qsTr("library roms emulator"),
+        history: qsTr("journal undo changes"), layouts: qsTr("touch buttons gamepad psp"), games: qsTr("library roms emulator"), stream: qsTr("moonlight pc steam sunshine geforce"),
         files: qsTr("folder nas usb trash"), projects: qsTr("code git github"), check: qsTr("problem diagnosis"), chat: qsTr("ai claude ask")
     })
 
@@ -145,6 +145,9 @@ Item {
         if (parts.length > 0) {
             for (const g of Games.list)
                 add({ kind: "game", value: g.path, icon: "game", label: g.title, detail: g.consoleName }, g.title, g.consoleName, 8);
+            for (const h of Streams.hosts)
+                for (const a of h.apps)
+                    add({ kind: "stream", value: { host: h.id, app: a.name }, icon: "display", label: a.name, detail: qsTr("on %1").arg(h.name) }, a.name, h.name, 6);
             for (const p of Projects.list)
                 add({ kind: "project", value: p.path, icon: "code", label: p.name, detail: qsTr("Project") }, p.name, "git", 7);
             for (const a of actions)

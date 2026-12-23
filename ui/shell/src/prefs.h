@@ -64,6 +64,12 @@ class Prefs : public QObject
     Q_PROPERTY(QString profileBefore MEMBER m_profileBefore NOTIFY changed)
     /// Where games are, empty for the usual places.
     Q_PROPERTY(QStringList gameFolders MEMBER m_gameFolders NOTIFY changed)
+    /// How games from another computer arrive, see `wishes` in streams.h.
+    Q_PROPERTY(QString streamSize MEMBER m_streamSize NOTIFY changed)
+    Q_PROPERTY(int streamFps MEMBER m_streamFps NOTIFY changed)
+    Q_PROPERTY(int streamRate MEMBER m_streamRate NOTIFY changed)
+    Q_PROPERTY(QString streamCodec MEMBER m_streamCodec NOTIFY changed)
+    Q_PROPERTY(QString streamHost MEMBER m_streamHost NOTIFY changed)
     /// Program that opens whole projects, empty for the best one there is.
     Q_PROPERTY(QString editor MEMBER m_editor NOTIFY changed)
     /// Where to look for projects, empty for the usual places.
@@ -170,6 +176,11 @@ private:
     QString m_gameProfile = QStringLiteral("turbo");
     QString m_profileBefore;
     QStringList m_gameFolders;
+    QString m_streamSize = QStringLiteral("720");
+    int m_streamFps = 60;
+    int m_streamRate = 20;
+    QString m_streamCodec = QStringLiteral("auto");
+    QString m_streamHost;
     QString m_editor;
     QStringList m_projectFolders;
     int m_serialSpeed = 115200;

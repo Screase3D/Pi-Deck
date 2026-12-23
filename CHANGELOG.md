@@ -2,6 +2,16 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.11.0
+
+Streaming vom PC.
+
+- Neue Seite unter „Spiele“: alle Programme und Spiele der mit Moonlight gekoppelten Rechner, mit Titelbild
+- Schläft der PC, weckt ihn das Deck und verbindet, sobald er antwortet
+- Auflösung (auch genau 1024 × 600), Bildrate, Bitrate und Bildformat einstellbar. HEVC entlastet den Pi 5, weil er es in Hardware dekodiert
+- Zeigt, was auf dem PC gerade läuft, und kann es beenden
+- Auch die Suche findet die Spiele vom PC
+
 ## 0.10.0
 
 Code und Suche.
