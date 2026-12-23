@@ -4,7 +4,7 @@
 #
 #   dbus-run-session -- tests/session.sh target/debug build/ui/shell [pictures]
 #
-# Needs labwc, foot, grim, wlrctl and wtype.
+# Needs labwc, foot, grim and wlrctl.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -32,12 +32,14 @@ session=$!
 # shellcheck disable=SC2317
 finish() {
     local result=$?
-    kill "$session" "$daemon" 2>/dev/null || true
     if [ "$result" != 0 ]; then
+        echo "--- windows"
+        wlrctl toplevel list || true
+        grim "$pictures/session-failure.png" || true
         echo "--- session"
         cat "$work/session.log"
-        wlrctl toplevel list || true
     fi
+    kill "$session" "$daemon" 2>/dev/null || true
 }
 trap finish EXIT
 for _ in $(seq 100); do
@@ -71,12 +73,12 @@ if [[ $(labwc --version) != "labwc 0.7."* ]] && grep -F '[ERROR]' "$work/session
     echo "labwc does not like rc.xml" >&2
     exit 1
 fi
-# The first key only shows where the focus is, and a slow computer may not
-# have found any programs yet.
+# The button to start the chosen program. A slow computer may not have found
+# any programs yet.
 for _ in $(seq 8); do
-    wtype -k Right
-    sleep 0.5
-    wtype -k Return
+    wlrctl pointer move -5000 -5000
+    wlrctl pointer move 117 423
+    wlrctl pointer click
     for _ in $(seq 30); do
         [ -n "$(wlrctl toplevel list app_id:foot)" ] && break 2
         sleep 0.1
