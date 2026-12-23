@@ -4,7 +4,7 @@
 
 Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Handheld macht: Spiele, Tuning, Dateien, Systempflege und ein KI-Assistent, bedienbar mit Finger, Tastatur oder Controller.
 
-> **Stand: im Aufbau.** Der Systemdienst mit Lüfterkurve, Profilen, Verlauf und Updates ist da und wird gerade auf dem Gerät getestet. Die Bilder unten zeigen den Entwurf.
+> **Stand: im Aufbau.** Systemdienst und Oberfläche mit Lüfterkurve, Strommonitor, Verlauf und Updates sind da und werden gerade auf dem Gerät getestet. Die Bilder unten zeigen den Entwurf.
 
 ![Startseite](docs/design/bildschirme/01-start.png)
 
@@ -32,6 +32,8 @@ sudo apt install ./pideck_*_arm64.deb
 pideckctl status
 ```
 
+Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `pideck-shell`.
+
 Danach holt `pideckctl update install` neue Versionen. Solange das Repo privat ist, braucht der Dienst dafür einen Token mit Lesezugriff:
 
 ```bash
@@ -46,6 +48,9 @@ Entfernen mit `sudo apt purge pideck`. Danach regelt wieder der Kernel den Lüft
 cargo build --workspace
 target/debug/pideckd --simulate &
 target/debug/pideckctl --simulate status --watch
+
+cmake -S ui -B build/ui && cmake --build build/ui --parallel
+PATH=$PWD/target/debug:$PATH build/ui/shell/pideck-shell --simulate
 ```
 
 ## Unterlagen

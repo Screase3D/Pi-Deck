@@ -2,7 +2,8 @@
 # Builds the Debian package into dist/.
 #
 #   packaging/build-deb.sh           for this machine
-#   packaging/build-deb.sh arm64     cross build, needs gcc-aarch64-linux-gnu
+#   packaging/build-deb.sh arm64     cross build, needs g++-aarch64-linux-gnu
+#                                    and the arm64 packages of Qt
 #
 # CARGO can name another cargo, SKIP_BUILD=1 packs what is already compiled.
 set -euo pipefail
@@ -20,9 +21,17 @@ esac
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
 target_dir=${CARGO_TARGET_DIR:-target}
 bin=$target_dir/$triple/release
+ui=$target_dir/ui-$arch
 
 if [ -z "${SKIP_BUILD:-}" ]; then
     "$cargo" build --release --locked --target "$triple" -p pideckd -p pideckctl
+    options=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF)
+    if [ "$arch" != "$host" ]; then
+        # Usually another Qt version than on the target, so no compiled QML.
+        options+=(-DCMAKE_TOOLCHAIN_FILE="$PWD/ui/cmake/aarch64.cmake" -DPIDECK_QML_CACHE=OFF)
+    fi
+    cmake -S ui -B "$ui" "${options[@]}" >/dev/null
+    cmake --build "$ui" --parallel
 fi
 
 root=$(mktemp -d)
@@ -37,9 +46,20 @@ install -Dm644 -t "$root/usr/share/dbus-1/system.d" \
     packaging/files/io.github.screase3d.PiDeck1.conf
 install -Dm644 -t "$root/usr/share/polkit-1/actions" \
     packaging/files/io.github.screase3d.pideck.policy
+DESTDIR=$root cmake --install "$ui" --strip >/dev/null
+install -Dm644 -t "$root/usr/share/applications" \
+    packaging/files/io.github.screase3d.PiDeck.desktop
+install -Dm644 assets/logo/symbol.svg \
+    "$root/usr/share/icons/hicolor/scalable/apps/io.github.screase3d.PiDeck.svg"
+install -Dm644 ui/shell/fonts/Inter-LICENSE.txt "$root/usr/share/doc/pideck/Inter-LICENSE.txt"
+install -Dm644 ui/shell/fonts/JetBrainsMono-LICENSE.txt "$root/usr/share/doc/pideck/JetBrainsMono-LICENSE.txt"
 install -Dm644 README.md "$root/usr/share/doc/pideck/README.md"
 
-depends="libc6 (>= 2.39), libgcc-s1, dbus, polkitd, systemd"
+depends="libc6 (>= 2.39), libgcc-s1, libstdc++6, dbus, polkitd, systemd"
+# The names in Debian 13, then those in Ubuntu 24.04.
+depends+=", libqt6core6t64 (>= 6.4), libqt6dbus6 | libqt6dbus6t64, libqt6gui6 | libqt6gui6t64"
+depends+=", libqt6qml6, libqt6quick6, qml6-module-qtquick, qml6-module-qtquick-window"
+depends+=", qt6-svg-plugins | libqt6svg6, qt6-wayland"
 
 install -d "$root/DEBIAN"
 install -m755 -t "$root/DEBIAN" packaging/debian/{postinst,prerm,postrm}

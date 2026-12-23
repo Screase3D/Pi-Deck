@@ -1,0 +1,41 @@
+// What the interface asks of the desktop session it runs in.
+#pragma once
+
+#include <QObject>
+#include <QtQml/qqmlregistration.h>
+
+class QJSEngine;
+class QQmlEngine;
+
+class Session : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+    Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(bool simulated READ simulated CONSTANT)
+    Q_PROPERTY(bool touch READ touch NOTIFY inputChanged)
+
+public:
+    static void setSimulated();
+    static Session *create(QQmlEngine *, QJSEngine *);
+
+    QString version() const;
+    bool simulated() const;
+    /// A touchscreen is connected.
+    bool touch() const;
+
+    Q_INVOKABLE void powerOff();
+    Q_INVOKABLE void reboot();
+    /// Starts this program again, needed after an update.
+    Q_INVOKABLE void restartShell();
+    Q_INVOKABLE void quit();
+
+Q_SIGNALS:
+    void inputChanged();
+    void failed(const QString &message);
+
+private:
+    explicit Session(QObject *parent);
+    void askLogind(const QString &method);
+};

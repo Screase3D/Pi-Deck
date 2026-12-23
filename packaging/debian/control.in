@@ -8,6 +8,7 @@ Recommends: raspi-utils
 Section: utils
 Priority: optional
 Homepage: https://github.com/Screase3D/Pi-Deck
-Description: Tuning and system care for a Raspberry Pi 5 handheld
- Fan curve, performance profiles, power monitor and a journal that can take
- back every change. Made for a cyberdeck with a 7 inch touch screen.
+Description: Interface, tuning and system care for a Raspberry Pi 5 handheld
+ Starts programs, controls the fan and the performance, shows the power draw
+ and keeps a journal that can take back every change. Made for a cyberdeck
+ with a 7 inch touch screen.

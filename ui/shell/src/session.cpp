@@ -1,0 +1,97 @@
+#include "session.h"
+
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QInputDevice>
+#include <QProcess>
+#include <QQmlEngine>
+
+using namespace Qt::StringLiterals;
+
+namespace {
+bool simulation = false;
+}
+
+void Session::setSimulated()
+{
+    simulation = true;
+}
+
+Session *Session::create(QQmlEngine *, QJSEngine *)
+{
+    static auto *session = new Session(QCoreApplication::instance());
+    QJSEngine::setObjectOwnership(session, QJSEngine::CppOwnership);
+    return session;
+}
+
+Session::Session(QObject *parent)
+    : QObject(parent)
+{
+}
+
+QString Session::version() const
+{
+    return QStringLiteral(PIDECK_VERSION);
+}
+
+bool Session::simulated() const
+{
+    return simulation;
+}
+
+bool Session::touch() const
+{
+    const auto devices = QInputDevice::devices();
+    return std::any_of(devices.cbegin(), devices.cend(),
+                       [](const QInputDevice *d) { return d->type() == QInputDevice::DeviceType::TouchScreen; });
+}
+
+void Session::askLogind(const QString &method)
+{
+    if (simulation) {
+        Q_EMIT failed(tr("Not in the simulation."));
+        return;
+    }
+    auto message = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s,
+                                                  u"org.freedesktop.login1.Manager"_s, method);
+    message << true;
+    message.setInteractiveAuthorizationAllowed(true);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(message, 120'000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        if (watcher->isError()) {
+            Q_EMIT failed(watcher->error().message());
+        }
+    });
+}
+
+void Session::powerOff()
+{
+    askLogind(u"PowerOff"_s);
+}
+
+void Session::reboot()
+{
+    askLogind(u"Reboot"_s);
+}
+
+void Session::restartShell()
+{
+    // After an update the file is a new one, so the path from /proc would
+    // point to the deleted old one.
+    auto arguments = QCoreApplication::arguments();
+    const auto program = arguments.takeFirst();
+    if (QProcess::startDetached(program, arguments)) {
+        QCoreApplication::quit();
+    } else {
+        Q_EMIT failed(tr("Could not start Pi-Deck again."));
+    }
+}
+
+void Session::quit()
+{
+    QCoreApplication::quit();
+}

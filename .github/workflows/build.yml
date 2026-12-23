@@ -21,7 +21,11 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates git gcc libc6-dev cargo rustfmt rust-clippy dbus dbus-daemon
+            ca-certificates git gcc g++ libc6-dev cargo rustfmt rust-clippy dbus dbus-daemon \
+            cmake make qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-l10n-tools \
+            qt6-qpa-plugins qt6-svg-plugins qml6-module-qtquick qml6-module-qtquick-window \
+            locales
+          echo "de_DE.UTF-8 UTF-8" > /etc/locale.gen && locale-gen
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
@@ -39,6 +43,23 @@ jobs:
         run: |
           cargo build --workspace --locked
           dbus-run-session -- tests/simulation.sh target/debug
+      - name: Build the interface
+        run: |
+          cmake -S ui -B build/ui -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-Werror
+          cmake --build build/ui --parallel
+          ctest --test-dir build/ui --output-on-failure
+      - name: Texts are translated
+        run: |
+          cmake --build build/ui --target update-translations
+          ! grep -n 'type="unfinished"' ui/shell/i18n/pideck_de.ts
+      - name: Open every page
+        env:
+          LANG: de_DE.UTF-8
+        run: dbus-run-session -- tests/interface.sh target/debug build/ui/shell pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: pictures/
 
   package:
     needs: test
@@ -49,7 +70,8 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates git gcc libc6-dev cargo dpkg-dev xz-utils
+            ca-certificates git gcc g++ libc6-dev cargo dpkg-dev xz-utils file \
+            cmake make qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-l10n-tools
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
@@ -66,6 +88,7 @@ jobs:
           apt-get install -y ./dist/*.deb
           pideckctl --version
           pideckctl doctor
+          pideck-shell --version
       - uses: actions/upload-artifact@v4
         with:
           name: pideck-arm64
