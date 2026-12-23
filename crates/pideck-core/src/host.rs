@@ -151,6 +151,7 @@ const LIGHTDM: &str = "etc/lightdm/lightdm.conf";
 fn order(program: &str, args: &[&str]) -> Result<()> {
     let output = Command::new(program)
         .env("LC_ALL", "C")
+        .env_remove("NOTIFY_SOCKET")
         .args(args)
         .stdin(Stdio::null())
         .output()
@@ -306,6 +307,7 @@ impl Host for Linux {
             .ok()
             .and_then(|p| Some(p.to_str()?.split_once("zoneinfo/")?.1.to_owned()));
         let ssh = Command::new("systemctl")
+            .env_remove("NOTIFY_SOCKET")
             .args(["show", "--property=UnitFileState", "--value", "ssh.service"])
             .stdin(Stdio::null())
             .output()

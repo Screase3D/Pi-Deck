@@ -75,6 +75,10 @@ expect "Warning from 75 °C" ctl warn 75
 expect "expected: 60 to 85" ctl warn hot
 expect "plasma" ctl system
 expect "After switching on: pideck" ctl system session pideck
+expect "wifi-awake        off" ctl system tweak
+expect "wifi-awake on" ctl system tweak wifi-awake on
+expect "wifi-awake        on" ctl system tweak
+expect "no switch called" ctl system tweak rm-rf on
 expect "small letters" ctl system name "My Deck"
 expect "Host name pi-deck" ctl system name pi-deck
 expect "2 packages, 34 MB" ctl system upgrade

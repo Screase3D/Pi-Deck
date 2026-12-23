@@ -19,7 +19,7 @@ Window {
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }] },
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
-        { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
+        { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
         { id: "assistant", icon: "assistant", mark: (Daemon.assistant.report?.findings ?? []).length > 0, label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
         { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }] }
@@ -37,7 +37,7 @@ Window {
         return text + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …");
     }
     readonly property var pages: ({
-        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
+        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
         games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })

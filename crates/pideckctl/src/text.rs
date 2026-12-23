@@ -90,6 +90,15 @@ pub fn describe(setting: &Setting) -> String {
                 say("startet nicht mehr mit", "no longer starts by itself")
             }
         ),
+        Setting::Tweak(tweak) => format!(
+            "{} {}",
+            tweak.id.name(),
+            if tweak.on {
+                say("an", "on")
+            } else {
+                say("aus", "off")
+            }
+        ),
         Setting::Hostname(name) => format!("{} {name}", say("Rechnername", "Host name")),
         Setting::Timezone(zone) => format!("{} {zone}", say("Zeitzone", "Time zone")),
         Setting::Ssh(on) => format!(

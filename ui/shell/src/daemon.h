@@ -39,6 +39,9 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantList apps READ apps NOTIFY appsChanged)
     /// Name, time and start of the computer, see `pideck_core::host::HostState`.
     Q_PROPERTY(QVariantMap host READ host NOTIFY hostChanged)
+    /// Switches of the system, see `Overview` in crates/pideck-core/src/tweak.rs.
+    /// Only there after `loadTweaks`.
+    Q_PROPERTY(QVariantMap tweaks READ tweaks NOTIFY tweaksChanged)
     /// Bytes that could be freed: `downloads`, `orphans`, `log`, and `names` of
     /// the packages. Empty until `askLeftovers` is answered.
     /// Shared folders of a NAS, see `shares::Listed` of the daemon.
@@ -75,6 +78,7 @@ public:
     QVariantList alerts() const { return m_alerts; }
     QVariantList apps() const { return m_apps; }
     QVariantMap host() const { return m_host; }
+    QVariantMap tweaks() const { return m_tweaks; }
     QVariantList shares() const { return m_shares; }
     QVariantMap leftovers() const { return m_leftovers; }
     QVariantMap appStatus() const { return m_appStatus; }
@@ -101,6 +105,7 @@ public:
     /// The answer is `timezonesFound`.
     Q_INVOKABLE void askTimezones();
     Q_INVOKABLE void loadHost();
+    Q_INVOKABLE void loadTweaks();
     Q_INVOKABLE void askLeftovers();
     /// `host`, `name`, `user` and `password`. Answers with `shareAdded` or
     /// `shareFailed`.
@@ -142,6 +147,7 @@ Q_SIGNALS:
     void alerted(const QString &kind, const QVariant &temperature);
     void appsChanged();
     void hostChanged();
+    void tweaksChanged();
     /// The updates of the system are through, `fault` is empty if they worked.
     void upgradeFinished(const QString &fault);
     void leftoversChanged();
@@ -214,6 +220,7 @@ private:
     int m_lastProposal = 0;
     bool m_checking = false;
     QVariantMap m_host;
+    QVariantMap m_tweaks;
     QVariantMap m_leftovers;
     QVariantList m_shares;
     QVariantMap m_appStatus;

@@ -1650,6 +1650,90 @@
         <source>%1 h left</source>
         <translation>noch %1 h</translation>
     </message>
+    <message>
+        <source>Optimisation</source>
+        <translation>Optimierung</translation>
+    </message>
+    <message>
+        <source>Keep the Wi-Fi awake</source>
+        <translation>WLAN wach halten</translation>
+    </message>
+    <message>
+        <source>More memory for games</source>
+        <translation>Mehr Speicher für Spiele</translation>
+    </message>
+    <message>
+        <source>What nobody uses moves into compressed memory earlier</source>
+        <translation>Unbenutztes wandert früher in den komprimierten Speicher</translation>
+    </message>
+    <message>
+        <source>Your programs first</source>
+        <translation>Deine Programme zuerst</translation>
+    </message>
+    <message>
+        <source>Updates and services in the background wait when the processor is busy</source>
+        <translation>Updates und Dienste warten, wenn der Prozessor ausgelastet ist</translation>
+    </message>
+    <message>
+        <source>Restart when the deck hangs</source>
+        <translation>Neustart, wenn das Deck hängt</translation>
+    </message>
+    <message>
+        <source>The hardware does it by itself after 15 seconds without a sign of life</source>
+        <translation>Macht die Hardware selbst, nach 15 Sekunden ohne Lebenszeichen</translation>
+    </message>
+    <message>
+        <source>Leave out the cloud setup</source>
+        <translation>Cloud-Einrichtung weglassen</translation>
+    </message>
+    <message>
+        <source>Raspberry Pi OS looks for it at every start, a deck needs it only once</source>
+        <translation>Raspberry Pi OS sucht bei jedem Start danach, nötig ist sie nur einmal</translation>
+    </message>
+    <message>
+        <source>Wait for the network when starting</source>
+        <translation>Beim Start aufs Netz warten</translation>
+    </message>
+    <message>
+        <source>Mobile modems</source>
+        <translation>Mobilfunk-Modems</translation>
+    </message>
+    <message>
+        <source>Printing</source>
+        <translation>Drucken</translation>
+    </message>
+    <message>
+        <source>Finding printers in the network</source>
+        <translation>Drucker im Netz finden</translation>
+    </message>
+    <message>
+        <source>Special keys on the console</source>
+        <translation>Sondertasten auf der Konsole</translation>
+    </message>
+    <message>
+        <source>Pi-Deck takes care of them itself</source>
+        <translation>Darum kümmert sich Pi-Deck selbst</translation>
+    </message>
+    <message>
+        <source>Switched off, the deck still draws power</source>
+        <translation>Ausgeschaltet zieht das Deck noch Strom</translation>
+    </message>
+    <message>
+        <source>About a watt. Tuning, Optimise shows how the bootloader cuts it.</source>
+        <translation>Rund ein Watt. Unter Tuning, Optimieren steht, wie der Bootloader ihn abschaltet.</translation>
+    </message>
+    <message>
+        <source>Streaming and SSH answer quicker, costs a little power</source>
+        <translation>Streaming und SSH reagieren schneller, kostet etwas Strom</translation>
+    </message>
+    <message>
+        <source>Only needed by servers</source>
+        <translation>Brauchen nur Server</translation>
+    </message>
+    <message>
+        <source>For sticks with a SIM card, disturbs ESP32 boards</source>
+        <translation>Für Sticks mit SIM-Karte, stört ESP32-Boards</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -2401,6 +2485,10 @@
     <message>
         <source>%1 did not wake up</source>
         <translation>%1 ist nicht aufgewacht</translation>
+    </message>
+    <message>
+        <source>Optimise</source>
+        <translation>Optimieren</translation>
     </message>
 </context>
 <context>
@@ -3686,6 +3774,10 @@
     <message>
         <source>on %1</source>
         <translation>auf %1</translation>
+    </message>
+    <message>
+        <source>optimise tweaks services zram swap wifi latency bootloader</source>
+        <translation>optimierung tweaks dienste zram swap wlan latenz bootloader</translation>
     </message>
 </context>
 <context>
@@ -5055,6 +5147,85 @@
     <message>
         <source>Keep</source>
         <translation>Behalten</translation>
+    </message>
+</context>
+<context>
+    <name>TweaksPage</name>
+    <message>
+        <source>Switch</source>
+        <translation>Umschalten</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>The history takes everything back</source>
+        <translation>Im Verlauf lässt sich alles zurücknehmen</translation>
+    </message>
+    <message>
+        <source>Services</source>
+        <translation>Dienste</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Set up for a handheld</source>
+        <translation>Für ein Handheld eingerichtet</translation>
+    </message>
+    <message>
+        <source>One thing could be better</source>
+        <translation>1 Sache geht besser</translation>
+    </message>
+    <message>
+        <source>%1 things could be better</source>
+        <translation>%1 Sachen gehen besser</translation>
+    </message>
+    <message>
+        <source>Everything that helps this deck is on.</source>
+        <translation>Alles, was diesem Deck hilft, ist an.</translation>
+    </message>
+    <message>
+        <source>Switch on what makes sense</source>
+        <translation>Sinnvolles einschalten</translation>
+    </message>
+    <message>
+        <source>Switched off</source>
+        <translation>Ausgeschaltet</translation>
+    </message>
+    <message>
+        <source>The bootloader cuts the power completely.</source>
+        <translation>Der Bootloader trennt den Strom ganz.</translation>
+    </message>
+    <message>
+        <source>Change it in the terminal</source>
+        <translation>Im Terminal ändern</translation>
+    </message>
+    <message>
+        <source>Change the bootloader?</source>
+        <translation>Bootloader ändern?</translation>
+    </message>
+    <message>
+        <source>A terminal opens the settings of the bootloader. Add or change the two lines there, save with Ctrl + O and leave with Ctrl + X. It counts after a restart. Do not pull the cable while the deck restarts.</source>
+        <translation>Ein Terminal öffnet die Einstellungen des Bootloaders. Trage dort die zwei Zeilen ein oder ändere sie, speichere mit Strg + O und beende mit Strg + X. Es gilt nach einem Neustart. Zieh währenddessen nicht das Kabel.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>took %1 s at the last start</source>
+        <translation>zuletzt %1 s</translation>
+    </message>
+    <message>
+        <source>Each switch can be taken back on its own.</source>
+        <translation>Jeder Schalter lässt sich einzeln zurücknehmen.</translation>
+    </message>
+    <message>
+        <source>The deck still draws about a watt. These two lines in the bootloader change that:</source>
+        <translation>Das Deck zieht dann noch rund ein Watt. Diese zwei Zeilen im Bootloader ändern das:</translation>
     </message>
 </context>
 <context>

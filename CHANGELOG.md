@@ -2,6 +2,19 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.12.0
+
+Optimieren: Schalter, die Raspberry Pi OS für ein Handheld einrichten.
+
+- WLAN wach halten, damit Streaming und SSH schneller reagieren
+- Mehr Speicher für Spiele: Unbenutztes wandert früher in den komprimierten Speicher
+- Deine Programme zuerst: Updates und Dienste im Hintergrund warten, wenn der Prozessor ausgelastet ist
+- Neustart von selbst, wenn das Deck hängt
+- Cloud-Einrichtung und Dienste wie Drucken oder Mobilfunk-Modems beim Start weglassen
+- Ein Knopf schaltet alles ein, was auf diesem Deck sinnvoll ist. Alles steht im Verlauf und lässt sich einzeln zurücknehmen
+- Zeigt, ob das Deck ausgeschaltet noch Strom zieht, und wie sich das im Bootloader ändern lässt
+- `pideckctl system tweak` zeigt und schaltet dasselbe
+
 ## 0.11.0
 
 Streaming vom PC.

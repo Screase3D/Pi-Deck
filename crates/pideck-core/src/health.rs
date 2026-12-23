@@ -323,6 +323,17 @@ fn system(s: &Situation, found: &mut Vec<Finding>) {
             );
         }
     }
+    if s.facts.cuts_power == Some(false) {
+        found.push(finding(
+            "halt-draw",
+            Severity::Hint,
+            json!({}),
+            "A deck that is switched off still draws about a watt, because the bootloader leaves \
+             the power chip on. POWER_OFF_ON_HALT=1 and WAKE_ON_GPIO=0 in rpi-eeprom-config \
+             change that. The user has to do this himself."
+                .into(),
+        ));
+    }
     if s.facts.clock_synced == Some(false) && s.snapshot.uptime_s > 600 {
         found.push(finding(
             "time-unsynced",

@@ -11,6 +11,7 @@ use pideck_core::boot::BootConfig;
 use pideck_core::curve::CurvePoint;
 use pideck_core::redact::Redactor;
 use pideck_core::services::{OPTIONAL, ServiceState};
+use pideck_core::tweak::{Tweak, TweakState};
 use pideck_core::{FanCurve, FanSetting, Profile, Setting, catalog};
 use serde_json::{Map, Value, json};
 
@@ -148,6 +149,7 @@ impl Server<'_> {
                     .collect::<Vec<_>>()
             )),
             "system_settings" => pretty(&self.client.host_details()?),
+            "list_tweaks" => pretty(&self.client.tweaks()?),
             "list_leftovers" => pretty(&self.client.leftovers()?),
             "list_updates" => {
                 let plan = self.client.preview_upgrade()?;
@@ -241,6 +243,13 @@ impl Server<'_> {
                     .get("enabled")
                     .and_then(Value::as_bool)
                     .context("enabled is missing")?,
+            })),
+            "set_tweak" => set(Setting::Tweak(TweakState {
+                id: Tweak::parse(need("tweak")?)?,
+                on: args
+                    .get("on")
+                    .and_then(Value::as_bool)
+                    .context("on is missing")?,
             })),
             "install_program" => Request::Install {
                 id: need("program")?.into(),
@@ -496,6 +505,13 @@ fn tools() -> Vec<Value> {
             json!([]),
         ),
         look(
+            "list_tweaks",
+            "Switches of the system",
+            "Which optimisations are on, which services the deck could do without, and what the bootloader is set to.",
+            json!({}),
+            json!([]),
+        ),
+        look(
             "list_leftovers",
             "What only costs space",
             "Bytes of installation files, unused packages and old system messages that make_room could delete.",
@@ -616,6 +632,16 @@ fn tools() -> Vec<Value> {
             "Installs all updates of the operating system. This cannot be taken back, so say what list_updates has found.",
             json!({}),
             vec![],
+        ),
+        change(
+            "set_tweak",
+            "Use a switch of the system",
+            "wifi-awake: no power saving of the Wi-Fi, quicker streaming and SSH, costs a little power. game-memory: uses compressed memory earlier. foreground: services in the background get less processor time. watchdog: restarts a deck that hangs. skip-cloud-init: quicker start.",
+            json!({
+                "tweak": {"type": "string", "enum": Tweak::ALL.map(Tweak::name)},
+                "on": {"type": "boolean"},
+            }),
+            vec!["tweak", "on"],
         ),
         change(
             "make_room",

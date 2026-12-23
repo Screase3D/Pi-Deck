@@ -51,6 +51,8 @@ pub struct SystemFacts {
     /// Warnings and errors of the kernel since the start.
     pub kernel: Vec<String>,
     pub clock_synced: Option<bool>,
+    /// Whether switching off really cuts the power, `None` if unknown.
+    pub cuts_power: Option<bool>,
 }
 
 pub trait Services: Send + Sync {
@@ -78,6 +80,7 @@ pub struct Systemd;
 fn output(program: &str, args: &[&str]) -> Option<String> {
     let output = Command::new(program)
         .env("LC_ALL", "C")
+        .env_remove("NOTIFY_SOCKET")
         .args(args)
         .stdin(Stdio::null())
         .stderr(Stdio::null())
@@ -92,6 +95,7 @@ fn output(program: &str, args: &[&str]) -> Option<String> {
 fn order(args: &[&str]) -> Result<()> {
     let output = Command::new("systemctl")
         .env("LC_ALL", "C")
+        .env_remove("NOTIFY_SOCKET")
         .arg("--quiet")
         .args(args)
         .stdin(Stdio::null())
@@ -109,8 +113,9 @@ fn order(args: &[&str]) -> Result<()> {
     ))
 }
 
-impl Services for Systemd {
-    fn facts(&self) -> SystemFacts {
+impl Systemd {
+    /// Which of the dispensable units there are.
+    pub fn optional(&self) -> Vec<StartTime> {
         let mut show = vec![
             "show",
             "--property=Id,LoadState,UnitFileState,ExecMainStartTimestampMonotonic,\
@@ -118,6 +123,14 @@ impl Services for Systemd {
             "--",
         ];
         show.extend(OPTIONAL);
+        output("systemctl", &show)
+            .map(|text| parse_optional(&text))
+            .unwrap_or_default()
+    }
+}
+
+impl Services for Systemd {
+    fn facts(&self) -> SystemFacts {
         let kernel = output(
             "journalctl",
             &[
@@ -131,9 +144,7 @@ impl Services for Systemd {
         );
         SystemFacts {
             failed: self.failed(),
-            optional: output("systemctl", &show)
-                .map(|text| parse_optional(&text))
-                .unwrap_or_default(),
+            optional: self.optional(),
             startup_s: output(
                 "systemctl",
                 &["show", "--property=FinishTimestampMonotonic", "--value"],
@@ -149,6 +160,7 @@ impl Services for Systemd {
                 &["show", "--property=NTPSynchronized", "--value"],
             )
             .map(|text| text.trim() == "yes"),
+            cuts_power: None,
         }
     }
 

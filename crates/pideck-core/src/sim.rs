@@ -1,6 +1,7 @@
 //! A pretend Raspberry Pi 5. Load, heat and fan influence each other, so the
 //! interface and the tests see believable numbers.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::Result;
@@ -14,6 +15,7 @@ use crate::power::PmicReading;
 use crate::profile::ClockRange;
 use crate::services::{FailedUnit, Services, StartTime, SystemFacts};
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
+use crate::tweak::{Offer, Overview, Tweak, Tweaks};
 
 const MIN_KHZ: u32 = 1_500_000;
 const STOCK_KHZ: u32 = 2_400_000;
@@ -53,6 +55,8 @@ pub struct SimState {
     pub failed_unit: bool,
     /// The start waits for the network.
     pub waits_for_network: bool,
+    /// Names of the switches that are on.
+    pub tweaks: Vec<Tweak>,
     pub host: HostState,
 }
 
@@ -86,6 +90,7 @@ pub fn board() -> (Board, SimHandle) {
         since_boot: 3 * 3600,
         failed_unit: true,
         waits_for_network: true,
+        tweaks: vec![Tweak::Watchdog],
         host: HostState {
             hostname: "deck".into(),
             timezone: "Europe/Berlin".into(),
@@ -114,6 +119,7 @@ impl SimHandle {
             stress: Box::new(self.clone()),
             services: Arc::new(self.clone()),
             host: Arc::new(self.clone()),
+            tweaks: Arc::new(self.clone()),
             simulated: true,
         }
     }
@@ -401,6 +407,7 @@ impl Services for SimHandle {
             startup_s: Some(41.0),
             kernel: Vec::new(),
             clock_synced: Some(true),
+            cuts_power: None,
         }
     }
 
@@ -428,6 +435,44 @@ impl Services for SimHandle {
         s.check()?;
         s.failed_unit = false;
         Ok(())
+    }
+}
+
+impl Tweaks for SimHandle {
+    fn state(&self, id: Tweak) -> Offer {
+        Offer {
+            id,
+            on: self.lock().tweaks.contains(&id),
+            possible: true,
+        }
+    }
+
+    fn set(&self, id: Tweak, on: bool) -> Result<()> {
+        let mut s = self.lock();
+        s.check()?;
+        s.tweaks.retain(|t| *t != id);
+        if on {
+            s.tweaks.push(id);
+        }
+        Ok(())
+    }
+
+    fn overview(&self) -> Overview {
+        Overview {
+            tweaks: Tweak::ALL.map(|t| Tweaks::state(self, t)).to_vec(),
+            services: self.facts().optional,
+            bootloader: self.bootloader(),
+        }
+    }
+
+    fn bootloader(&self) -> BTreeMap<String, String> {
+        [
+            ("POWER_OFF_ON_HALT", "0"),
+            ("BOOT_ORDER", "0xf416"),
+            ("version", "2026/05/08 15:13:17"),
+        ]
+        .map(|(k, v)| (k.into(), v.into()))
+        .into()
     }
 }
 

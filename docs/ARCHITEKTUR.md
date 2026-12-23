@@ -108,6 +108,20 @@ Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie 
 - **Sitzung:** Bei SDDM steht die Wahl in `/etc/sddm.conf.d/zz-pideck.conf` und in `state.conf`, bei LightDM in dessen Konfiguration. Fremde Dateien ändert der Dienst nur an dieser einen Stelle. Andere Anmeldebildschirme erkennt er und lässt die Wahl dann weg.
 - **Updates:** `apt-get upgrade` mit `--with-new-pkgs`, geänderte Konfigurationsdateien bleiben. Entfernt wird dabei nichts. Es gibt keinen Rückweg, weil ältere Pakete meist nicht mehr angeboten werden. Deshalb fragt die Oberfläche vorher, und das Journal hält fest, was sich geändert hat.
 
+### Schalter
+
+`tweak.rs` kennt eine feste Liste. Jeder Schalter ist eine kleine eigene Datei oder ein Wert von systemd, steht im Journal und hat damit einen Rückweg. Was es auf dem Gerät nicht gibt, zeigt die Oberfläche nicht an.
+
+| Schalter | Was passiert |
+|---|---|
+| `wifi-awake` | `wifi.powersave=2` in `/etc/NetworkManager/conf.d`, für die laufende Verbindung zusätzlich `iw … set power_save off` |
+| `game-memory` | vier Werte unter `/etc/sysctl.d` für Auslagern in komprimierten Speicher, nur wenn zram genutzt wird. Die alten Werte stehen in derselben Datei und gelten nach dem Ausschalten sofort wieder |
+| `foreground` | `CPUWeight=30` für `system.slice` |
+| `watchdog` | `RuntimeWatchdogSec=15s`, startet ein hängendes Deck neu |
+| `skip-cloud-init` | die dokumentierte Datei `/etc/cloud/cloud-init.disabled` |
+
+Die Einstellungen des Bootloaders liest Pi-Deck nur. Ändern muss sie der Nutzer selbst mit `rpi-eeprom-config`, weil ein abgebrochenes Schreiben das Gerät unbrauchbar machen kann, bis man es über eine SD-Karte rettet. Beim Entfernen des Pakets verschwinden alle Dateien der Schalter.
+
 ### Warnungen
 
 Der Dienst warnt, wenn die Temperatur fünf Sekunden über der eingestellten Grenze liegt, wenn die Spannung einbricht und wenn die Firmware drosselt. Kurze Einbrüche zwischen zwei Messungen erkennt er am Gedächtnis der Firmware (`get_throttled`). Das D-Bus-Signal `Sensors.Alert` kommt auch, während ein anderes Programm vorn ist, dann als Benachrichtigung des Desktops. Die letzten 50 Warnungen bleiben in `alerts.json`. Während eines Belastungstests schweigt er.

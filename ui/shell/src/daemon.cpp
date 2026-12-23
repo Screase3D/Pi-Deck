@@ -247,6 +247,14 @@ void Daemon::loadHost()
     });
 }
 
+void Daemon::loadTweaks()
+{
+    call("Settings", "Tweaks", {}, readTimeout, [this](const QVariantList &answer) {
+        m_tweaks = parse(answer).object().toVariantMap();
+        Q_EMIT tweaksChanged();
+    });
+}
+
 void Daemon::installApp(const QString &id)
 {
     act(u"app-install"_s, "Apps", "Install", {id, u"ui"_s}, changeTimeout);
@@ -429,6 +437,9 @@ void Daemon::onSettingChanged(const QString &key)
 {
     if (QStringList{u"hostname"_s, u"timezone"_s, u"ssh"_s, u"session"_s}.contains(key)) {
         loadHost();
+    }
+    if (key == "tweak"_L1 || key == "service"_L1) {
+        loadTweaks();
     }
     loadSettings();
     loadJournal();

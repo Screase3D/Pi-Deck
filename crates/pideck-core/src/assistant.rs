@@ -77,6 +77,7 @@ impl Request {
                 | Setting::Fan(_)
                 | Setting::BaseWatts(_)
                 | Setting::Service(_)
+                | Setting::Tweak(_)
                 | Setting::Hostname(_)
                 | Setting::Timezone(_)
                 | Setting::Ssh(_)

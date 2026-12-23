@@ -92,7 +92,7 @@ Item {
         { value: "about", icon: "info", label: qsTr("About"), words: qsTr("licence version") }
     ].filter(s => s.value !== "input" || Desk.alone)
     readonly property var pageWords: ({
-        clock: qsTr("overclock voltage gpu ram"), fan: qsTr("cooling curve noise"), power: qsTr("watt energy power bank profile"),
+        clock: qsTr("overclock voltage gpu ram"), fan: qsTr("cooling curve noise"), power: qsTr("watt energy power bank profile"), tweaks: qsTr("optimise tweaks services zram swap wifi latency bootloader"),
         monitor: qsTr("temperature load cpu"), processes: qsTr("quit task manager"), network: qsTr("wlan wifi internet address"),
         storage: qsTr("disk space clean up nvme"), updates: qsTr("upgrade packages system"), catalog: qsTr("install program store"),
         history: qsTr("journal undo changes"), layouts: qsTr("touch buttons gamepad psp"), games: qsTr("library roms emulator"), stream: qsTr("moonlight pc steam sunshine geforce"),

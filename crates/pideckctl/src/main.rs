@@ -20,8 +20,10 @@ use pideck_core::store::Config;
 use pideck_core::stress::Verdict;
 use pideck_core::trial::BootStatus;
 use pideck_core::tuner::Limits;
+use pideck_core::tweak::{Tweak, TweakState};
 use pideck_core::update::Channel;
 use pideck_core::{CurvePoint, FanCurve, FanSetting, Profile, Setting};
+use serde_json::Value;
 
 use crate::client::{Client, UpdateStatus};
 use crate::text::{age, decimal, describe, say};
@@ -209,6 +211,12 @@ enum SystemAction {
     Ssh { state: Switch },
     /// What the login screen starts, `pideck` for the deck without a desktop
     Session { id: String },
+    /// Show the switches that make the system fit better, or use one
+    Tweak {
+        /// Such as wifi-awake
+        name: Option<String>,
+        state: Option<Switch>,
+    },
     /// Show what only costs space, or delete it
     Clean { what: Option<Clean> },
     /// Show updates of the system, or install them
@@ -544,6 +552,28 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
         Some(SystemAction::Name { name }) => change(client, &Setting::Hostname(name)),
         Some(SystemAction::Timezone { zone }) => change(client, &Setting::Timezone(zone)),
         Some(SystemAction::Ssh { state }) => change(client, &Setting::Ssh(state == Switch::On)),
+        Some(SystemAction::Tweak {
+            name: Some(name),
+            state,
+        }) => change(
+            client,
+            &Setting::Tweak(TweakState {
+                id: Tweak::parse(&name)?,
+                on: state != Some(Switch::Off),
+            }),
+        ),
+        Some(SystemAction::Tweak { name: None, .. }) => {
+            let found = client.tweaks()?;
+            for one in found["tweaks"].as_array().into_iter().flatten() {
+                let state = match (&one["on"], &one["possible"]) {
+                    (Value::Bool(true), _) => say("an", "on"),
+                    (_, Value::Bool(true)) => say("aus", "off"),
+                    _ => say("hier nicht möglich", "not possible here"),
+                };
+                println!("{:<18}{state}", one["id"].as_str().unwrap_or_default());
+            }
+            Ok(())
+        }
         Some(SystemAction::Session { id }) => change(client, &Setting::Session(id)),
         Some(SystemAction::Clean { what: Some(what) }) => {
             let what = match what {

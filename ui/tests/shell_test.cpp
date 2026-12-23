@@ -563,6 +563,33 @@ private Q_SLOTS:
         open("start");
     }
 
+    void oneButtonSwitchesOnWhatMakesSense()
+    {
+        open("tweaks");
+        QTRY_VERIFY(!Daemon::instance()->tweaks().isEmpty());
+        QTRY_VERIFY(focusOnPage());
+        const auto off = [] {
+            int count = 0;
+            const auto all = Daemon::instance()->tweaks().value(u"tweaks"_s).toList();
+            for (const auto &one : all) {
+                count += one.toMap().value(u"on"_s).toBool() ? 0 : 1;
+            }
+            return count;
+        };
+        QVERIFY(off() > 1);
+        auto *button = below(page(), "optimise");
+        QVERIFY(button && button->isVisible());
+        button->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_COMPARE(off(), 0);
+        const auto services = [] { return Daemon::instance()->tweaks().value(u"services"_s).toList(); };
+        QTRY_VERIFY(!services().first().toMap().value(u"enabled"_s).toBool());
+        QTRY_VERIFY(!button->isVisible());
+        // The button is gone, but the focus is not lost.
+        QTRY_VERIFY(focusOnPage());
+        open("start");
+    }
+
     void switchingOffAsksFirst()
     {
         auto *menu = item("powerMenu");

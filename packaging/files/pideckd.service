@@ -39,6 +39,8 @@ ProtectSystem=strict
 ReadWritePaths=-/boot/firmware
 # The name of the deck and what the login screen starts, see host.rs.
 ReadWritePaths=-/etc/hosts -/etc/sddm.conf.d -/var/lib/sddm -/etc/lightdm
+# The switches of the system, see tweak.rs.
+ReadWritePaths=-/etc/sysctl.d -/etc/systemd/system.conf.d -/etc/NetworkManager/conf.d -/etc/cloud
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=yes
 RestrictRealtime=yes

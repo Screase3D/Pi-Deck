@@ -8,6 +8,7 @@ use crate::boot::BootConfig;
 use crate::catalog::{AppState, Versions};
 use crate::services::{self, ServiceState};
 use crate::share::ShareState;
+use crate::tweak::TweakState;
 use crate::update::Channel;
 use crate::{Error, FanCurve, Profile, Result, host};
 
@@ -38,6 +39,8 @@ pub enum Setting {
     Assistant(Level),
     /// Whether a dispensable service starts by itself.
     Service(ServiceState),
+    /// A switch that makes the system fit a handheld better.
+    Tweak(TweakState),
     Hostname(String),
     Timezone(String),
     /// Access over SSH.
@@ -67,6 +70,7 @@ impl Setting {
             Self::WarnTemp(_) => "warn-temp",
             Self::Assistant(_) => "assistant",
             Self::Service(_) => "service",
+            Self::Tweak(_) => "tweak",
             Self::Hostname(_) => "hostname",
             Self::Timezone(_) => "timezone",
             Self::Ssh(_) => "ssh",
