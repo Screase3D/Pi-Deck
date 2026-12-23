@@ -13,13 +13,6 @@ Item {
     ]
     readonly property string note: qsTr("%n program(s)", "", Programs.list.length)
 
-    Heading {
-        x: Theme.margin; y: 10
-        height: Theme.touch
-        verticalAlignment: Text.AlignVCenter
-        text: qsTr("Installed programs")
-        font.pixelSize: 22
-    }
     GridView {
         id: grid
         // The margins leave room for the focus ring, which is clipped too.
@@ -51,7 +44,7 @@ Item {
     DeckText {
         anchors.centerIn: parent
         visible: Programs.list.length === 0
-        text: qsTr("No programs found.")
+        text: qsTr("No programs found. Under \"Discover\" there is something to install.")
         color: Theme.quiet
     }
 }

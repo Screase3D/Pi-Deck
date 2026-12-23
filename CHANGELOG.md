@@ -2,6 +2,20 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.3.0
+
+Flüssiger, schneller zu erreichen und mit Übertakten.
+
+- Übergänge zwischen den Seiten, ein Auswahlrahmen, der mitgleitet, und ein Schnellmenü, das am Finger hängt
+- Schnellmenü mit Lautstärke, Helligkeit, WLAN und Bluetooth
+- Takt: CPU, GPU und Spannung einstellen. Neue Werte gelten erst nur für einen Start, danach entscheidest du
+- Auto-Tuner sucht das höchste stabile Limit und macht nach einem Absturz von selbst weiter
+- Belastungstest, der auch Rechenfehler findet
+- Entdecken: Emulatoren, Browser, Medien, Werkzeuge und Desktops installieren und wieder entfernen
+- Prozesse ansehen und beenden
+- Einstellungen: weniger Bewegung, Bildrate anzeigen, Start mit dem System
+- `install.sh` installiert, aktualisiert und entfernt Pi-Deck
+
 ## 0.2.0
 
 Die Oberfläche ist da.

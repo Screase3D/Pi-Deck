@@ -2,6 +2,7 @@
 
 mod auth;
 mod notify;
+mod packages;
 mod power;
 mod service;
 mod updater;
@@ -21,7 +22,8 @@ use tokio::signal::unix::{SignalKind, signal};
 use tokio::time::MissedTickBehavior;
 
 use crate::auth::Guard;
-use crate::service::{BootApi, JournalApi, SensorsApi, SettingsApi, UpdatesApi};
+use crate::packages::Packages;
+use crate::service::{AppsApi, BootApi, JournalApi, SensorsApi, SettingsApi, UpdatesApi};
 use crate::updater::Updater;
 
 #[derive(Parser)]
@@ -168,7 +170,8 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
         machine.has_power_sensor,
     );
     let engine = Shared(Arc::new(Mutex::new(engine)));
-    let updater = Updater::new(engine.clone(), cache_dir, args.simulate);
+    let updater = Updater::new(engine.clone(), cache_dir.clone(), args.simulate);
+    let packages = Packages::new(engine.clone(), cache_dir, args.simulate);
     let guard = Guard::new(args.simulate);
 
     let builder = if args.simulate {
@@ -181,15 +184,17 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
         .serve_at(OBJECT_PATH, SettingsApi::new(engine.clone(), guard))?
         .serve_at(
             OBJECT_PATH,
-            JournalApi::new(engine.clone(), updater.clone(), guard),
+            JournalApi::new(engine.clone(), updater.clone(), packages.clone(), guard),
         )?
         .serve_at(OBJECT_PATH, BootApi::new(engine.clone(), guard))?
+        .serve_at(OBJECT_PATH, AppsApi::new(packages.clone(), guard))?
         .serve_at(OBJECT_PATH, UpdatesApi::new(updater.clone(), guard))?
         .name(BUS_NAME)?
         .build()
         .await
         .context("cannot take the D-Bus name")?;
     updater.announce_on(connection.clone());
+    packages.announce_on(connection.clone());
 
     notify::ready();
     let checks = tokio::spawn(updater.clone().check_daily());

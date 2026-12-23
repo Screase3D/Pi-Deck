@@ -1,0 +1,629 @@
+//! Installs and removes the programs of the catalogue, one at a time.
+
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::time::{Duration, SystemTime};
+
+use pideck_core::OBJECT_PATH;
+use pideck_core::catalog::{self, App, AppState, Origin, Plan};
+use pideck_core::setting::Source;
+use serde::Serialize;
+use zbus::Connection;
+use zbus::object_server::SignalEmitter;
+
+use crate::Shared;
+use crate::service::{ApiError, AppsApi};
+
+/// The daemon itself may not write to the system, so apt runs in a unit of
+/// its own.
+const UNIT: &str = "pideck-packages";
+/// Older package lists are refreshed first.
+const LISTS_AGE: Duration = Duration::from_secs(24 * 3600);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Phase {
+    #[default]
+    Idle,
+    Installing,
+    Removing,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Status {
+    pub phase: Phase,
+    pub app: Option<String>,
+    /// Missing as long as the tool does not say.
+    pub progress: Option<u8>,
+    /// Why the last job failed.
+    pub fault: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Listed {
+    id: &'static str,
+    name: &'static str,
+    group: catalog::Group,
+    de: &'static str,
+    en: &'static str,
+    origin: &'static str,
+    installed: bool,
+}
+
+/// What installing an app means, shown before the user agrees.
+#[derive(Debug, Default, Serialize)]
+pub struct Preview {
+    #[serde(flatten)]
+    plan: Plan,
+    download: u64,
+    /// The numbers of Flatpak are only known while it downloads.
+    exact: bool,
+}
+
+struct Inner {
+    engine: Shared,
+    cache: PathBuf,
+    /// Pretended state of the simulation.
+    simulated: Option<Mutex<Vec<&'static str>>>,
+    status: Mutex<Status>,
+    connection: OnceLock<Connection>,
+}
+
+#[derive(Clone)]
+pub struct Packages(Arc<Inner>);
+
+type Outcome<T> = Result<T, String>;
+
+impl Packages {
+    pub fn new(engine: Shared, cache: PathBuf, simulated: bool) -> Self {
+        Self(Arc::new(Inner {
+            engine,
+            cache,
+            simulated: simulated.then(|| Mutex::new(vec!["chromium", "vlc", "btop"])),
+            status: Mutex::default(),
+            connection: OnceLock::new(),
+        }))
+    }
+
+    pub fn announce_on(&self, connection: Connection) {
+        let _ = self.0.connection.set(connection);
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Status> {
+        self.0.status.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn status(&self) -> Status {
+        self.lock().clone()
+    }
+
+    async fn set(&self, change: impl FnOnce(&mut Status)) {
+        let text = {
+            let mut status = self.lock();
+            change(&mut status);
+            serde_json::to_string(&*status).unwrap_or_default()
+        };
+        let Some(connection) = self.0.connection.get() else {
+            return;
+        };
+        let announce = async {
+            let emitter = SignalEmitter::new(connection, OBJECT_PATH)?;
+            AppsApi::status_changed(&emitter, &text).await
+        };
+        if let Err(e) = announce.await {
+            tracing::warn!("cannot announce the progress: {e}");
+        }
+    }
+
+    pub async fn list(&self) -> Vec<Listed> {
+        let this = self.clone();
+        blocking(move || {
+            let packages = std::fs::read_to_string("/var/lib/dpkg/status")
+                .map(|text| catalog::installed_packages(&text))
+                .unwrap_or_default();
+            Ok(catalog::APPS
+                .iter()
+                .map(|app| Listed {
+                    id: app.id,
+                    name: app.name,
+                    group: app.group,
+                    de: app.de,
+                    en: app.en,
+                    origin: match app.origin {
+                        Origin::Apt(_) => "debian",
+                        Origin::Flatpak(_) => "flathub",
+                        Origin::Download { .. } => "download",
+                    },
+                    installed: match &this.0.simulated {
+                        Some(list) => list
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .contains(&app.id),
+                        None => match app.origin {
+                            Origin::Apt(names) => names.iter().all(|n| packages.contains(*n)),
+                            Origin::Download { package, .. } => packages.contains(package),
+                            Origin::Flatpak(id) => {
+                                Path::new("/var/lib/flatpak/app").join(id).exists()
+                            }
+                        },
+                    },
+                })
+                .collect())
+        })
+        .await
+        .unwrap_or_default()
+    }
+
+    pub async fn preview(&self, id: &str) -> Result<Preview, ApiError> {
+        let app = known(id)?;
+        if self.0.simulated.is_some() {
+            return Ok(Preview {
+                plan: Plan {
+                    install: (0..12).map(|n| format!("simulated-{n}")).collect(),
+                    ..Plan::default()
+                },
+                download: 48_000_000,
+                exact: matches!(app.origin, Origin::Apt(_)),
+            });
+        }
+        blocking(move || {
+            let packages: Vec<&str> = match app.origin {
+                Origin::Apt(names) => names.to_vec(),
+                Origin::Flatpak(_) if !Path::new("/usr/bin/flatpak").exists() => vec!["flatpak"],
+                _ => return Ok(Preview::default()),
+            };
+            Ok(Preview {
+                plan: plan_install(&packages)?,
+                download: catalog::download_size(&ask_apt(&["--print-uris", "-qq"], &packages)?),
+                exact: matches!(app.origin, Origin::Apt(_)),
+            })
+        })
+        .await
+        .map_err(ApiError::Failed)
+    }
+
+    fn claim(&self, phase: Phase, app: &App) -> Result<(), ApiError> {
+        let mut status = self.lock();
+        if status.phase != Phase::Idle {
+            return Err(ApiError::Busy(format!(
+                "{} is still being worked on",
+                status.app.as_deref().unwrap_or("another program")
+            )));
+        }
+        *status = Status {
+            phase,
+            app: Some(app.id.into()),
+            progress: None,
+            fault: None,
+        };
+        Ok(())
+    }
+
+    /// Installs or removes an app in the background. Returns the journal entry.
+    pub async fn change(
+        &self,
+        id: &str,
+        installed: bool,
+        source: Source,
+        uid: Option<u32>,
+        undo_of: Option<i64>,
+    ) -> Result<i64, ApiError> {
+        let app = known(id)?;
+        self.claim(
+            if installed {
+                Phase::Installing
+            } else {
+                Phase::Removing
+            },
+            app,
+        )?;
+        self.set(|_| {}).await;
+        match self.prepare(app, installed, source, uid, undo_of).await {
+            Ok(entry) => Ok(entry),
+            Err(message) => {
+                self.set(|s| {
+                    s.phase = Phase::Idle;
+                    s.fault = Some(message.clone());
+                })
+                .await;
+                Err(ApiError::Failed(message))
+            }
+        }
+    }
+
+    async fn prepare(
+        &self,
+        app: &'static App,
+        installed: bool,
+        source: Source,
+        uid: Option<u32>,
+        undo_of: Option<i64>,
+    ) -> Outcome<i64> {
+        let recorded = self
+            .0
+            .engine
+            .with(move |e| e.packages_of(app.id))
+            .await
+            .unwrap_or_default();
+        let simulated = self.0.simulated.is_some();
+        let packages = if simulated {
+            Vec::new()
+        } else {
+            blocking(move || packages_for(app, installed, recorded)).await?
+        };
+        let state = AppState {
+            id: app.id.into(),
+            installed,
+            packages: packages.clone(),
+        };
+        let entry = self
+            .0
+            .engine
+            .with(move |e| e.begin_app(state, source, uid, undo_of))
+            .await
+            .map_err(|e| e.to_string())?;
+
+        let this = self.clone();
+        tokio::spawn(async move {
+            let result = this.work(app, installed, packages).await;
+            let fault = result.err();
+            if let Some(message) = &fault {
+                tracing::warn!("{}: {message}", app.id);
+            }
+            let for_journal = fault.clone();
+            if let Err(e) = this
+                .0
+                .engine
+                .with(move |e| e.finish_app(entry, for_journal.as_deref()))
+                .await
+            {
+                tracing::error!("cannot write the journal: {e}");
+            }
+            this.set(|s| {
+                s.phase = Phase::Idle;
+                s.progress = None;
+                s.fault = fault;
+            })
+            .await;
+        });
+        Ok(entry)
+    }
+
+    async fn work(&self, app: &'static App, installed: bool, packages: Vec<String>) -> Outcome<()> {
+        if let Some(list) = &self.0.simulated {
+            for progress in (0..=100).step_by(4) {
+                self.set(|s| s.progress = Some(progress)).await;
+                tokio::time::sleep(Duration::from_millis(110)).await;
+            }
+            let mut list = list.lock().unwrap_or_else(PoisonError::into_inner);
+            list.retain(|id| *id != app.id);
+            if installed {
+                list.push(app.id);
+            }
+            return Ok(());
+        }
+        let (report, mut steps) = tokio::sync::watch::channel(None);
+        let watcher = self.clone();
+        let reporter = tokio::spawn(async move {
+            while steps.changed().await.is_ok() {
+                let percent = *steps.borrow_and_update();
+                watcher.set(|s| s.progress = percent).await;
+            }
+        });
+        let cache = self.0.cache.clone();
+        let result = blocking(move || {
+            let report = |percent| {
+                let _ = report.send_if_modified(|p| std::mem::replace(p, percent) != percent);
+            };
+            if installed {
+                install(app, &cache, &report)
+            } else {
+                remove(app, &packages, &report)
+            }
+        })
+        .await;
+        let _ = reporter.await;
+        result
+    }
+}
+
+fn known(id: &str) -> Result<&'static App, ApiError> {
+    catalog::find(id).ok_or_else(|| ApiError::NotFound(format!("not in the catalogue: {id}")))
+}
+
+async fn blocking<T, F>(work: F) -> Outcome<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Outcome<T> + Send + 'static,
+{
+    tokio::task::spawn_blocking(work)
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()))
+}
+
+// --------------------------------------------------------------------- apt
+
+/// Asks apt without changing anything.
+fn ask_apt(options: &[&str], packages: &[&str]) -> Outcome<String> {
+    let output = Command::new("apt-get")
+        .env("LC_ALL", "C")
+        .args(options)
+        .args(["-y", "install", "--"])
+        .args(packages)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("apt-get: {e}"))?;
+    if output.status.success() {
+        return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
+    }
+    Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+}
+
+fn simulate(options: &[&str], verb: &str, packages: &[&str]) -> Outcome<Plan> {
+    let output = Command::new("apt-get")
+        .env("LC_ALL", "C")
+        .args(["--simulate", "-y"])
+        .args(options)
+        .args([verb, "--"])
+        .args(packages)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("apt-get: {e}"))?;
+    if output.status.success() {
+        return Ok(Plan::parse(&String::from_utf8_lossy(&output.stdout)));
+    }
+    Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+}
+
+/// On a fresh system there are no package lists yet.
+fn plan_install(packages: &[&str]) -> Outcome<Plan> {
+    simulate(&[], "install", packages).or_else(|e| {
+        if !e.contains("Unable to locate") {
+            return Err(e);
+        }
+        run(&["apt-get", "update", "-qq"], &|_| {})?;
+        simulate(&[], "install", packages)
+    })
+}
+
+fn last_error(text: &str) -> String {
+    text.lines()
+        .rev()
+        .find_map(|l| l.strip_prefix("E: "))
+        .unwrap_or("apt does not say why")
+        .to_owned()
+}
+
+/// Packages that will come or go. Refuses to remove anything that is in use by
+/// something else.
+fn packages_for(app: &App, installed: bool, recorded: Vec<String>) -> Outcome<Vec<String>> {
+    let own: Vec<&str> = match app.origin {
+        Origin::Apt(names) => names.to_vec(),
+        Origin::Download { package, .. } => vec![package],
+        Origin::Flatpak(_) => return Ok(Vec::new()),
+    };
+    if installed {
+        let Origin::Apt(_) = app.origin else {
+            return Ok(own.into_iter().map(str::to_owned).collect());
+        };
+        let plan = plan_install(&own)?;
+        if !plan.remove.is_empty() {
+            return Err(format!("would remove {}", plan.remove.join(", ")));
+        }
+        return Ok(plan.install);
+    }
+    let own_names: Vec<String> = own.iter().map(|&n| n.to_owned()).collect();
+    let needed = simulate(&[], "remove", &own)?.collateral(&own_names);
+    if !needed.is_empty() {
+        return Err(format!("also needed by {}", needed.join(", ")));
+    }
+    // What came with the app goes too, unless something else needs it by now.
+    // Leftovers of other programs are none of our business.
+    let mut going = simulate(&["--autoremove"], "remove", &own)?.remove;
+    going.retain(|name| own_names.contains(name) || recorded.contains(name));
+    let names: Vec<&str> = going.iter().map(String::as_str).collect();
+    if simulate(&[], "remove", &names)?
+        .collateral(&going)
+        .is_empty()
+    {
+        Ok(going)
+    } else {
+        Ok(own_names)
+    }
+}
+
+/// Runs a command in a unit of its own and passes on its progress.
+fn run(command: &[&str], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
+    let mut child = Command::new("systemd-run")
+        .args(["--quiet", "--wait", "--pipe", "--collect"])
+        .arg(format!("--unit={UNIT}"))
+        .args([
+            "--setenv=DEBIAN_FRONTEND=noninteractive",
+            "--setenv=LC_ALL=C.UTF-8",
+            "--property=Nice=5",
+            "--",
+        ])
+        .args(command)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("systemd-run: {e}"))?;
+    let errors = child.stderr.take().map(|pipe| {
+        std::thread::spawn(move || {
+            let mut last = String::new();
+            for line in BufReader::new(pipe).lines().map_while(Result::ok) {
+                if !line.trim().is_empty() {
+                    last = line;
+                }
+            }
+            last
+        })
+    });
+    if let Some(pipe) = child.stdout.take() {
+        for line in BufReader::new(pipe).lines().map_while(Result::ok) {
+            if let Some(percent) = catalog::progress(&line) {
+                report(Some(percent));
+            }
+        }
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let message = errors.and_then(|t| t.join().ok()).unwrap_or_default();
+    if status.success() {
+        return Ok(());
+    }
+    Err(message
+        .trim_start_matches("E: ")
+        .trim_start_matches("error: ")
+        .to_owned())
+}
+
+const APT: [&str; 7] = [
+    "apt-get",
+    "-y",
+    "-o",
+    "APT::Status-Fd=1",
+    "-o",
+    "Dpkg::Use-Pty=0",
+    "-o",
+];
+
+fn apt(verb: &str, packages: &[&str], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
+    let mut command = APT.to_vec();
+    // Files the user has changed stay as they are.
+    command.extend(["Dpkg::Options::=--force-confold", verb, "--"]);
+    command.extend(packages);
+    run(&command, report)
+}
+
+fn refresh_lists(report: &dyn Fn(Option<u8>)) {
+    let fresh = std::fs::metadata("/var/lib/apt/lists/partial")
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| SystemTime::now().duration_since(t).ok())
+        .is_some_and(|age| age < LISTS_AGE);
+    if !fresh {
+        // Not fatal, the old lists may still do.
+        if let Err(e) = run(&["apt-get", "update", "-qq"], report) {
+            tracing::warn!("the package lists could not be refreshed: {e}");
+        }
+    }
+}
+
+fn install(app: &App, cache: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
+    match app.origin {
+        Origin::Apt(packages) => {
+            refresh_lists(report);
+            apt("install", packages, report)
+        }
+        Origin::Flatpak(id) => {
+            if !Path::new("/usr/bin/flatpak").exists() {
+                refresh_lists(report);
+                apt("install", &["flatpak"], report)?;
+            }
+            report(None);
+            run(
+                &[
+                    "flatpak",
+                    "remote-add",
+                    "--system",
+                    "--if-not-exists",
+                    "flathub",
+                    catalog::FLATHUB,
+                ],
+                report,
+            )?;
+            run(
+                &[
+                    "flatpak",
+                    "install",
+                    "--system",
+                    "--noninteractive",
+                    "-y",
+                    "flathub",
+                    id,
+                ],
+                report,
+            )
+        }
+        Origin::Download { package, url } => {
+            let file = cache.join(format!("{package}.deb"));
+            fetch(url, &file, report)?;
+            let result = check_name(&file, package).and_then(|()| {
+                refresh_lists(report);
+                apt("install", &[&file.to_string_lossy()], report)
+            });
+            let _ = std::fs::remove_file(&file);
+            result
+        }
+    }
+}
+
+fn remove(app: &App, packages: &[String], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
+    if let Origin::Flatpak(id) = app.origin {
+        // Saves and settings stay in the home directory.
+        return run(
+            &[
+                "flatpak",
+                "uninstall",
+                "--system",
+                "--noninteractive",
+                "-y",
+                id,
+            ],
+            report,
+        );
+    }
+    let names: Vec<&str> = packages.iter().map(String::as_str).collect();
+    apt("remove", &names, report)
+}
+
+fn fetch(url: &str, file: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
+    const LIMIT: u64 = 500 * 1024 * 1024;
+    let agent = ureq::AgentBuilder::new()
+        .https_only(true)
+        .timeout_connect(Duration::from_secs(15))
+        .timeout_read(Duration::from_secs(30))
+        .build();
+    let response = agent.get(url).call().map_err(|e| e.to_string())?;
+    let size = response
+        .header("Content-Length")
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(0);
+    let mut from = std::io::Read::take(response.into_reader(), LIMIT);
+    let mut to = std::fs::File::create(file).map_err(|e| e.to_string())?;
+    let mut block = vec![0; 128 * 1024];
+    let mut done = 0u64;
+    loop {
+        let read = std::io::Read::read(&mut from, &mut block).map_err(|e| e.to_string())?;
+        if read == 0 {
+            break;
+        }
+        std::io::Write::write_all(&mut to, &block[..read]).map_err(|e| e.to_string())?;
+        done += read as u64;
+        if size > 0 {
+            report(Some((done * 50 / size).min(50) as u8));
+        }
+    }
+    if size > 0 && done != size {
+        return Err("the download broke off".into());
+    }
+    to.sync_all().map_err(|e| e.to_string())
+}
+
+/// The file has to be the package it claims to be.
+fn check_name(file: &Path, package: &str) -> Outcome<()> {
+    let output = Command::new("dpkg-deb")
+        .arg("--field")
+        .arg(file)
+        .arg("Package")
+        .output()
+        .map_err(|e| format!("dpkg-deb: {e}"))?;
+    if output.status.success() && String::from_utf8_lossy(&output.stdout).trim() == package {
+        Ok(())
+    } else {
+        Err(format!("the download is not {package}"))
+    }
+}

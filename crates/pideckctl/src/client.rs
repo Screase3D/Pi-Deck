@@ -28,6 +28,24 @@ pub struct Fault {
     pub message: String,
 }
 
+/// See `packages::Listed` of the daemon.
+#[derive(Deserialize)]
+pub struct App {
+    pub id: String,
+    pub name: String,
+    pub de: String,
+    pub en: String,
+    pub installed: bool,
+}
+
+/// See `packages::Status` of the daemon.
+#[derive(Deserialize)]
+pub struct AppStatus {
+    pub phase: String,
+    pub progress: Option<u8>,
+    pub fault: Option<String>,
+}
+
 pub struct Client {
     connection: Connection,
 }
@@ -126,6 +144,19 @@ impl Client {
 
     pub fn stress(&self, seconds: u32) -> Result<()> {
         self.call("Boot", "Test", &(seconds,))
+    }
+
+    pub fn apps(&self) -> Result<Vec<App>> {
+        self.json("Apps", "List", &())
+    }
+
+    pub fn app_status(&self) -> Result<AppStatus> {
+        self.json("Apps", "Status", &())
+    }
+
+    pub fn change_app(&self, id: &str, install: bool) -> Result<i64> {
+        let method = if install { "Install" } else { "Remove" };
+        self.call("Apps", method, &(id, "cli"))
     }
 
     pub fn update_status(&self) -> Result<UpdateStatus> {

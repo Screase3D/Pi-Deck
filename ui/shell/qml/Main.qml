@@ -16,11 +16,19 @@ Window {
     readonly property var areas: [
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
-        { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Programs") }] },
+        { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] }
     ]
+    // Installing goes on while the user is on other pages.
+    readonly property string jobNote: {
+        const job = Daemon.appStatus;
+        if (job.phase !== "installing" && job.phase !== "removing")
+            return "";
+        const text = (job.phase === "installing" ? qsTr("Installing %1") : qsTr("Removing %1")).arg(Fmt.appName(job.app));
+        return text + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …");
+    }
     readonly property var pages: ({
-        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml",
+        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     property string route: "start"
@@ -180,6 +188,10 @@ Window {
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {
                 confirm.ask(title, text, action, callback);
             }
+            function onOfferRequested(title: string, text: string, action: string, callback: var): void {
+                confirm.ask(title, text, action, callback, true);
+            }
+            function onNoticeRequested(text: string): void { toast.show(text, true); }
         }
         HeaderBar {
             id: header
@@ -209,7 +221,7 @@ Window {
             id: footer
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             hints: host.page?.hints ?? []
-            note: host.page?.note ?? ""
+            note: window.jobNote || (host.page?.note ?? "")
             onMenuRequested: quickMenu.open()
         }
 
@@ -334,6 +346,11 @@ Window {
         }
         function onFailed(action: string, kind: string, message: string): void {
             toast.show(Fmt.failure(kind, message), true);
+        }
+        function onAppFinished(id: string, installed: bool, fault: string): void {
+            const name = Fmt.appName(id);
+            toast.show(fault ? name + ": " + fault : installed ? qsTr("%1 is installed").arg(name) : qsTr("%1 is removed").arg(name), fault !== "");
+            Programs.refresh();
         }
     }
     // A page that was empty gets something to choose.

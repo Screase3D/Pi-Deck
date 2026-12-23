@@ -28,6 +28,11 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantMap update READ update NOTIFY updateChanged)
     Q_PROPERTY(QVariantList journal READ journal NOTIFY journalChanged)
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
+    /// The catalogue: maps with `id`, `name`, `group`, `de`, `en`, `origin` and
+    /// `installed`.
+    Q_PROPERTY(QVariantList apps READ apps NOTIFY appsChanged)
+    /// The running job with `phase`, `app`, `progress` and `fault`.
+    Q_PROPERTY(QVariantMap appStatus READ appStatus NOTIFY appStatusChanged)
     /// Clock, trial, stress test and search, see `pideck_core::trial::BootStatus`.
     Q_PROPERTY(QVariantMap boot READ boot NOTIFY bootChanged)
     Q_PROPERTY(QVariantMap bootLimits READ bootLimits NOTIFY bootChanged)
@@ -52,6 +57,8 @@ public:
     QVariantMap update() const { return m_update; }
     QVariantList journal() const { return m_journal; }
     QVariantList history() const { return m_history; }
+    QVariantList apps() const { return m_apps; }
+    QVariantMap appStatus() const { return m_appStatus; }
     QVariantMap boot() const { return m_boot; }
     QVariantMap bootLimits() const { return m_bootLimits; }
     bool bootWatched() const { return m_bootWatched; }
@@ -67,6 +74,10 @@ public:
     Q_INVOKABLE void checkForUpdate();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void retry();
+    /// Asks how much an installation would bring, the answer is `previewed`.
+    Q_INVOKABLE void previewApp(const QString &id);
+    Q_INVOKABLE void installApp(const QString &id);
+    Q_INVOKABLE void removeApp(const QString &id);
     /// Restarts the deck once with new settings.
     Q_INVOKABLE void tryBoot(const QVariant &config);
     Q_INVOKABLE void keepBoot();
@@ -83,12 +94,17 @@ Q_SIGNALS:
     void updateChanged();
     void journalChanged();
     void historyChanged();
+    void appsChanged();
+    void appStatusChanged();
+    /// A job is over, `fault` is empty if it went well.
+    void appFinished(const QString &id, bool installed, const QString &fault);
+    void previewed(const QString &id, const QVariantMap &preview);
     void bootChanged();
     void bootWatchedChanged();
     void historyPointsChanged();
     void pausedChanged();
     /// `action` names the call: `change`, `undo`, `check`, `install`, `try`,
-    /// `keep`, `cancel`, `search` or `test`. `entry` is 0 if nothing had to
+    /// `keep`, `cancel`, `search`, `test`, `app-install` or `app-remove`. `entry` is 0 if nothing had to
     /// change.
     void done(const QString &action, qint64 entry);
     /// `kind` is the last part of the D-Bus error name.
@@ -108,6 +124,7 @@ private:
     void poll();
     void loadHistory();
     void loadBoot();
+    void loadApps();
     void loadAll();
     void loadSettings();
     void loadJournal();
@@ -116,6 +133,7 @@ private:
 private Q_SLOTS:
     void onSettingChanged(const QString &key);
     void onUpdateStatus(const QString &status);
+    void onAppStatus(const QString &status);
 
 private:
     QDBusConnection m_bus;
@@ -127,6 +145,8 @@ private:
     bool m_bootWatched = false;
     int m_bootDue = 0;
     QVariantMap m_boot;
+    QVariantList m_apps;
+    QVariantMap m_appStatus;
     QVariantMap m_bootLimits;
     int m_historyPoints = 0;
     QVariantMap m_snapshot;

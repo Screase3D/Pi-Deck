@@ -1,0 +1,434 @@
+//! The programs Pi-Deck offers to install, and how to read what apt says
+//! about them. The list is fixed: nobody can make the daemon install anything
+//! else.
+
+use std::collections::HashSet;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Group {
+    Games,
+    Web,
+    Media,
+    Tools,
+    Desktops,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// Packages from the sources the system already has.
+    Apt(&'static [&'static str]),
+    /// An application from Flathub.
+    Flatpak(&'static str),
+    /// A package from the maker, which also sets up its updates.
+    Download {
+        package: &'static str,
+        url: &'static str,
+    },
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct App {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub group: Group,
+    pub origin: Origin,
+    pub de: &'static str,
+    pub en: &'static str,
+}
+
+const fn app(
+    id: &'static str,
+    name: &'static str,
+    group: Group,
+    origin: Origin,
+    de: &'static str,
+    en: &'static str,
+) -> App {
+    App {
+        id,
+        name,
+        group,
+        origin,
+        de,
+        en,
+    }
+}
+
+pub const FLATHUB: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
+
+use Group::{Desktops, Games, Media, Tools, Web};
+use Origin::{Apt, Download, Flatpak};
+
+pub const APPS: &[App] = &[
+    app(
+        "ppsspp",
+        "PPSSPP",
+        Games,
+        Flatpak("org.ppsspp.PPSSPP"),
+        "PSP-Emulator",
+        "PSP emulator",
+    ),
+    app(
+        "retroarch",
+        "RetroArch",
+        Games,
+        Flatpak("org.libretro.RetroArch"),
+        "Viele alte Konsolen in einem",
+        "Many old consoles in one",
+    ),
+    app(
+        "moonlight",
+        "Moonlight",
+        Games,
+        Flatpak("com.moonlight_stream.Moonlight"),
+        "Spiele vom PC streamen",
+        "Stream games from the PC",
+    ),
+    app(
+        "dolphin-emu",
+        "Dolphin",
+        Games,
+        Apt(&["dolphin-emu"]),
+        "GameCube und Wii",
+        "GameCube and Wii",
+    ),
+    app(
+        "mgba",
+        "mGBA",
+        Games,
+        Apt(&["mgba-qt"]),
+        "Game Boy Advance",
+        "Game Boy Advance",
+    ),
+    app(
+        "scummvm",
+        "ScummVM",
+        Games,
+        Apt(&["scummvm"]),
+        "Klassische Abenteuerspiele",
+        "Classic adventure games",
+    ),
+    app(
+        "supertuxkart",
+        "SuperTuxKart",
+        Games,
+        Apt(&["supertuxkart"]),
+        "Freies Rennspiel",
+        "Free racing game",
+    ),
+    app(
+        "dosbox-x",
+        "DOSBox-X",
+        Games,
+        Apt(&["dosbox-x"]),
+        "Spiele aus der DOS-Zeit",
+        "Games from the days of DOS",
+    ),
+    app(
+        "chrome",
+        "Google Chrome",
+        Web,
+        Download {
+            package: "google-chrome-stable",
+            url: "https://dl.google.com/linux/direct/google-chrome-stable_current_arm64.deb",
+        },
+        "Browser mit Google-Konto",
+        "Browser with Google account",
+    ),
+    app(
+        "chromium",
+        "Chromium",
+        Web,
+        Apt(&["chromium"]),
+        "Freier Browser",
+        "Free browser",
+    ),
+    app(
+        "firefox",
+        "Firefox ESR",
+        Web,
+        Apt(&["firefox-esr"]),
+        "Browser von Mozilla",
+        "Browser by Mozilla",
+    ),
+    app(
+        "kdeconnect",
+        "KDE Connect",
+        Web,
+        Apt(&["kdeconnect"]),
+        "Verbindung zum Handy",
+        "Connects to your phone",
+    ),
+    app(
+        "kodi",
+        "Kodi",
+        Media,
+        Apt(&["kodi"]),
+        "Medienzentrale für Touch",
+        "Media centre for touch",
+    ),
+    app(
+        "vlc",
+        "VLC",
+        Media,
+        Apt(&["vlc"]),
+        "Spielt fast alles ab",
+        "Plays nearly everything",
+    ),
+    app(
+        "mpv",
+        "mpv",
+        Media,
+        Apt(&["mpv"]),
+        "Sparsamer Videoplayer",
+        "Lean video player",
+    ),
+    app(
+        "btop",
+        "btop",
+        Tools,
+        Apt(&["btop"]),
+        "Systemmonitor im Terminal",
+        "System monitor in the terminal",
+    ),
+    app(
+        "kate",
+        "Kate",
+        Tools,
+        Apt(&["kate"]),
+        "Editor für Text und Code",
+        "Editor for text and code",
+    ),
+    app(
+        "gparted",
+        "GParted",
+        Tools,
+        Apt(&["gparted"]),
+        "Laufwerke einteilen",
+        "Partition drives",
+    ),
+    app(
+        "remmina",
+        "Remmina",
+        Tools,
+        Apt(&["remmina"]),
+        "Fernzugriff auf andere Rechner",
+        "Remote access to other computers",
+    ),
+    app(
+        "ddcutil",
+        "ddcutil",
+        Tools,
+        Apt(&["ddcutil"]),
+        "Helligkeit von HDMI-Displays",
+        "Brightness of HDMI displays",
+    ),
+    app(
+        "xfce",
+        "XFCE",
+        Desktops,
+        Apt(&["xfce4"]),
+        "Leicht und klassisch",
+        "Light and classic",
+    ),
+    app(
+        "lxqt",
+        "LXQt",
+        Desktops,
+        Apt(&["lxqt"]),
+        "Sehr sparsam",
+        "Very lean",
+    ),
+    app(
+        "sway",
+        "Sway",
+        Desktops,
+        Apt(&["sway"]),
+        "Kacheln, für die Tastatur",
+        "Tiles, for the keyboard",
+    ),
+    app(
+        "labwc",
+        "labwc",
+        Desktops,
+        Apt(&["labwc"]),
+        "Fenster ohne Ballast",
+        "Windows without ballast",
+    ),
+];
+
+pub fn find(id: &str) -> Option<&'static App> {
+    APPS.iter().find(|a| a.id == id)
+}
+
+/// Whether an app is there or not, for the journal.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppState {
+    pub id: String,
+    pub installed: bool,
+    /// Packages that came with it and go with it again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packages: Vec<String>,
+}
+
+/// What apt would do.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Plan {
+    pub install: Vec<String>,
+    pub upgrade: Vec<String>,
+    pub remove: Vec<String>,
+}
+
+impl Plan {
+    /// Reads the output of `apt-get --simulate`.
+    pub fn parse(text: &str) -> Self {
+        let mut plan = Self::default();
+        for line in text.lines() {
+            let mut words = line.split(' ');
+            let (Some(verb), Some(name)) = (words.next(), words.next()) else {
+                continue;
+            };
+            let name = name.to_owned();
+            match verb {
+                // "Inst name [old version] (new version …)"
+                "Inst" if words.next().is_some_and(|w| w.starts_with('[')) => {
+                    plan.upgrade.push(name);
+                }
+                "Inst" => plan.install.push(name),
+                "Remv" | "Purg" => plan.remove.push(name),
+                _ => {}
+            }
+        }
+        plan
+    }
+
+    /// Packages that would go although nobody asked for it.
+    pub fn collateral(&self, expected: &[String]) -> Vec<String> {
+        self.remove
+            .iter()
+            .filter(|name| !expected.contains(name))
+            .cloned()
+            .collect()
+    }
+}
+
+/// Bytes to download, from the output of `apt-get --print-uris`.
+pub fn download_size(text: &str) -> u64 {
+    text.lines()
+        .filter(|l| l.starts_with('\''))
+        .filter_map(|l| l.split(' ').nth(2)?.parse::<u64>().ok())
+        .sum()
+}
+
+/// Percent from a line of `APT::Status-Fd`. Downloading is the first half,
+/// installing the second.
+pub fn progress(line: &str) -> Option<u8> {
+    let mut parts = line.split(':');
+    let half = match parts.next()? {
+        "dlstatus" => 0.0,
+        "pmstatus" => 50.0,
+        _ => return None,
+    };
+    // The name of a package may contain a colon, the percentage is the first
+    // number with a point.
+    let percent = parts.skip(1).find_map(|p| {
+        p.contains('.')
+            .then(|| p.parse::<f32>().ok())
+            .flatten()
+            .filter(|v| (0.0..=100.0).contains(v))
+    })?;
+    Some((half + percent / 2.0) as u8)
+}
+
+/// Names of the installed packages, from `/var/lib/dpkg/status`.
+pub fn installed_packages(status: &str) -> HashSet<String> {
+    let mut found = HashSet::new();
+    let mut name = None;
+    for line in status.lines() {
+        if let Some(value) = line.strip_prefix("Package: ") {
+            name = Some(value);
+        } else if line == "Status: install ok installed" {
+            found.extend(name.map(str::to_owned));
+        }
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_catalogue_is_consistent() {
+        let mut ids = HashSet::new();
+        for app in APPS {
+            assert!(ids.insert(app.id), "{} is there twice", app.id);
+            let plain = |s: &str| {
+                !s.is_empty()
+                    && !s.starts_with('-')
+                    && s.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-+._".contains(c))
+            };
+            assert!(plain(app.id));
+            assert!(app.de.len() < 40 && app.en.len() < 40, "{}", app.id);
+            match app.origin {
+                Apt(packages) => assert!(packages.iter().all(|p| plain(p))),
+                Flatpak(id) => assert!(plain(id) && id.split('.').count() >= 3),
+                Download { package, url } => {
+                    assert!(plain(package) && url.starts_with("https://"));
+                }
+            }
+        }
+        assert!(find("ppsspp").is_some() && find("nonsense").is_none());
+    }
+
+    #[test]
+    fn reads_what_apt_would_do() {
+        let plan = Plan::parse(
+            "NOTE: This is only a simulation!\n\
+             Remv old-thing [1.0]\n\
+             Inst libfoo1 (2.1-1 Debian:13.2/stable [arm64])\n\
+             Inst bar [1.0-1] (1.0-2 Debian:13.2/stable [arm64])\n\
+             Inst foo (2.1-1 Debian:13.2/stable [arm64]) []\n\
+             Conf libfoo1 (2.1-1 Debian:13.2/stable [arm64])\n",
+        );
+        assert_eq!(plan.install, ["libfoo1", "foo"]);
+        assert_eq!(plan.upgrade, ["bar"]);
+        assert_eq!(plan.remove, ["old-thing"]);
+        assert_eq!(plan.collateral(&["foo".into()]), ["old-thing"]);
+        assert!(plan.collateral(&["old-thing".into()]).is_empty());
+    }
+
+    #[test]
+    fn adds_up_the_download() {
+        let text = "Reading package lists...\n\
+            'http://deb.debian.org/debian/pool/main/f/foo_1_arm64.deb' foo_1_arm64.deb 1000 SHA256:ab\n\
+            'http://deb.debian.org/debian/pool/main/b/bar_1_arm64.deb' bar_1_arm64.deb 234 SHA256:cd\n";
+        assert_eq!(download_size(text), 1234);
+    }
+
+    #[test]
+    fn reads_the_progress() {
+        assert_eq!(
+            progress("dlstatus:1:50.0000:Retrieving file 1 of 2"),
+            Some(25)
+        );
+        assert_eq!(progress("pmstatus:foo:amd64:40.5:Installing foo"), Some(70));
+        assert_eq!(progress("pmstatus:dpkg-exec:0.0:Running dpkg"), Some(50));
+        assert_eq!(progress("Setting up foo (1.0) ..."), None);
+        assert_eq!(progress("pmerror:foo:12.0:broken"), None);
+    }
+
+    #[test]
+    fn finds_installed_packages() {
+        let status = "Package: foo\nStatus: install ok installed\nVersion: 1\n\n\
+            Package: gone\nStatus: deinstall ok config-files\n\n\
+            Package: bar\nStatus: install ok installed\n";
+        let found = installed_packages(status);
+        assert!(found.contains("foo") && found.contains("bar"));
+        assert_eq!(found.len(), 2);
+    }
+}

@@ -89,7 +89,8 @@ Item {
                     spacing: 4
                     DeckText {
                         width: parent.width
-                        text: Fmt.settingName(entry.modelData.after.key)
+                        text: entry.modelData.after.key === "app" ? Fmt.appName(entry.modelData.after.value.id)
+                                                                    : Fmt.settingName(entry.modelData.after.key)
                         font.pixelSize: 17
                         font.weight: Font.DemiBold
                     }

@@ -12,6 +12,7 @@ use zbus::{Connection, interface};
 
 use crate::Shared;
 use crate::auth::{Action, Guard};
+use crate::packages::Packages;
 use crate::updater::Updater;
 
 #[derive(Debug, zbus::DBusError)]
@@ -153,14 +154,16 @@ impl SettingsApi {
 pub struct JournalApi {
     engine: Shared,
     updater: Updater,
+    packages: Packages,
     guard: Guard,
 }
 
 impl JournalApi {
-    pub fn new(engine: Shared, updater: Updater, guard: Guard) -> Self {
+    pub fn new(engine: Shared, updater: Updater, packages: Packages, guard: Guard) -> Self {
         Self {
             engine,
             updater,
+            packages,
             guard,
         }
     }
@@ -196,6 +199,13 @@ impl JournalApi {
             return self
                 .updater
                 .install_version(previous, source, uid, Some(id))
+                .await;
+        }
+        if let Setting::App(app) = &entry.before {
+            let uid = self.guard.check(connection, &header, Action::Apps).await?;
+            return self
+                .packages
+                .change(&app.id, app.installed, source, uid, Some(id))
                 .await;
         }
         // Going back to other values than the regular ones is a trial again.
@@ -322,6 +332,67 @@ impl BootApi {
         self.guard.check(connection, &header, Action::Tune).await?;
         Ok(self.engine.with(move |e| e.start_stress(seconds)).await?)
     }
+}
+
+// -------------------------------------------------------------------- apps
+
+pub struct AppsApi {
+    packages: Packages,
+    guard: Guard,
+}
+
+impl AppsApi {
+    pub fn new(packages: Packages, guard: Guard) -> Self {
+        Self { packages, guard }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.Apps")]
+impl AppsApi {
+    /// The catalogue and what of it is installed.
+    async fn list(&self) -> Result<String, ApiError> {
+        to_json(&self.packages.list().await)
+    }
+
+    /// See `packages::Status`.
+    async fn status(&self) -> Result<String, ApiError> {
+        to_json(&self.packages.status())
+    }
+
+    /// How much would be downloaded and installed, see `packages::Preview`.
+    async fn preview(&self, id: String) -> Result<String, ApiError> {
+        to_json(&self.packages.preview(&id).await?)
+    }
+
+    /// Returns the journal entry once the job has begun.
+    async fn install(
+        &self,
+        id: String,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<i64, ApiError> {
+        let uid = self.guard.check(connection, &header, Action::Apps).await?;
+        self.packages
+            .change(&id, true, Source::parse(&source), uid, None)
+            .await
+    }
+
+    async fn remove(
+        &self,
+        id: String,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<i64, ApiError> {
+        let uid = self.guard.check(connection, &header, Action::Apps).await?;
+        self.packages
+            .change(&id, false, Source::parse(&source), uid, None)
+            .await
+    }
+
+    #[zbus(signal)]
+    pub async fn status_changed(emitter: &SignalEmitter<'_>, status: &str) -> zbus::Result<()>;
 }
 
 // ----------------------------------------------------------------- updates

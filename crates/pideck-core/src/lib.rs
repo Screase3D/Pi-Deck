@@ -3,6 +3,7 @@
 
 pub mod board;
 pub mod boot;
+pub mod catalog;
 pub mod curve;
 pub mod engine;
 pub mod journal;

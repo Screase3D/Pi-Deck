@@ -29,7 +29,9 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 - [ ] Theme aus `tokens.json`, Navigation mit Finger, Tastatur und Controller
 - [ ] Installierte Programme starten
-- [ ] Schnellmenü mit Profil, Kühlung, Desktop, Neustart und Ausschalten
+- [ ] Schnellmenü mit Profil, Kühlung, Lautstärke, Helligkeit, WLAN, Bluetooth, Desktop, Neustart und Ausschalten
+- [ ] Prozesse sehen und beenden
+- [ ] Übergänge laufen auf dem Deck mit 60 Bildern pro Sekunde
 - [ ] Start, Monitor, Strom, Lüfter, Verlauf, Updates, Ersteinrichtung mit echten Werten
 - [ ] Eigene Sitzung neben KDE und Fenstermodus
 - [ ] Deutsch und Englisch
@@ -49,7 +51,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] NAS fällt aus: Oberfläche bleibt flüssig, Verbindung kommt von selbst zurück
 - [ ] Terminal mit Touch-Tasten und SSH-Zielen
 - [ ] Empfang vom Handy per QR-Code und PIN
-- [ ] Desktops und Programme installieren und restlos entfernen, Anbindung an Pi-Apps
+- [ ] Desktops und Programme aus dem Katalog installieren und restlos entfernen
 
 ## Meilenstein 5: Spiele
 
@@ -68,7 +70,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 ## Meilenstein 7: Veröffentlichung
 
-- [ ] Installation und Deinstallation auf frischem System geprüft
+- [ ] Installation und Deinstallation mit `install.sh` auf frischem System geprüft
 - [ ] Anleitung auf Deutsch und Englisch, APT-Quelle, Link auf MakerWorld
 - [ ] Repo auf private Angaben geprüft und öffentlich gestellt
 

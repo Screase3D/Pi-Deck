@@ -71,6 +71,13 @@ expect "CPU 2700 MHz" ctl journal
 expect "Takes a restart" ctl clock stock
 expect "After restart Regular settings" ctl clock
 
+expect "PSP emulator" ctl app
+expect "Done" ctl app install ppsspp
+expect "PPSSPP installed" ctl journal
+expect "not in the catalogue" ctl app install bash
+expect "Undone" ctl undo "$(ctl journal | grep -m1 "PPSSPP installed" | awk '{print $1}')"
+expect "PPSSPP removed" ctl journal
+
 expect "Available" ctl update check
 expect "does not install anything" ctl update install
 expect "failed" ctl journal

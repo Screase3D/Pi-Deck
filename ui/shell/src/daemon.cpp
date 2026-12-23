@@ -61,6 +61,8 @@ Daemon::Daemon(const QDBusConnection &bus)
     m_bus.connect(service, objectPath, service + u".Updates"_s, u"StatusChanged"_s, this,
                   SLOT(onUpdateStatus(QString)));
 
+    m_bus.connect(service, objectPath, service + u".Apps"_s, u"StatusChanged"_s, this, SLOT(onAppStatus(QString)));
+
     m_timer.setInterval(1000);
     connect(&m_timer, &QTimer::timeout, this, &Daemon::poll);
     m_timer.start();
@@ -156,6 +158,26 @@ QString Daemon::json(const QVariant &value)
     }
     return QString::fromUtf8(
         QJsonDocument(QJsonObject::fromVariantMap(plain.toMap())).toJson(QJsonDocument::Compact));
+}
+
+void Daemon::previewApp(const QString &id)
+{
+    call(
+        "Apps", "Preview", {id}, changeTimeout,
+        [this, id](const QVariantList &answer) { Q_EMIT previewed(id, parse(answer).object().toVariantMap()); },
+        [this](const QDBusError &error) {
+            Q_EMIT failed(u"preview"_s, error.name().section(u'.', -1), error.message());
+        });
+}
+
+void Daemon::installApp(const QString &id)
+{
+    act(u"app-install"_s, "Apps", "Install", {id, u"ui"_s}, changeTimeout);
+}
+
+void Daemon::removeApp(const QString &id)
+{
+    act(u"app-remove"_s, "Apps", "Remove", {id, u"ui"_s}, changeTimeout);
 }
 
 void Daemon::tryBoot(const QVariant &config)
@@ -296,6 +318,7 @@ void Daemon::loadAll()
     loadJournal();
     loadUpdate();
     loadBoot();
+    loadApps();
 }
 
 void Daemon::loadSettings()
@@ -326,6 +349,31 @@ void Daemon::onSettingChanged(const QString &)
     loadSettings();
     loadJournal();
     poll();
+}
+
+void Daemon::loadApps()
+{
+    call("Apps", "List", {}, readTimeout, [this](const QVariantList &answer) {
+        m_apps = parse(answer).array().toVariantList();
+        Q_EMIT appsChanged();
+    });
+    call("Apps", "Status", {}, readTimeout, [this](const QVariantList &answer) {
+        m_appStatus = parse(answer).object().toVariantMap();
+        Q_EMIT appStatusChanged();
+    });
+}
+
+void Daemon::onAppStatus(const QString &status)
+{
+    const auto before = m_appStatus.value(u"phase"_s).toString();
+    m_appStatus = QJsonDocument::fromJson(status.toUtf8()).object().toVariantMap();
+    Q_EMIT appStatusChanged();
+    if (m_appStatus.value(u"phase"_s) == u"idle"_s && before != u"idle"_s) {
+        loadApps();
+        loadJournal();
+        Q_EMIT appFinished(m_appStatus.value(u"app"_s).toString(), before == u"installing"_s,
+                           m_appStatus.value(u"fault"_s).toString());
+    }
 }
 
 void Daemon::onUpdateStatus(const QString &status)

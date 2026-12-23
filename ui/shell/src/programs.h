@@ -24,6 +24,8 @@ public:
     static Programs *create(QQmlEngine *, QJSEngine *);
     QVariantList list() const { return m_list; }
     Q_INVOKABLE void start(const QString &id);
+    /// Looks again, also in directories that did not exist before.
+    Q_INVOKABLE void refresh();
 
 Q_SIGNALS:
     void listChanged();
