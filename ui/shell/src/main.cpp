@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <QTranslator>
 #include <atomic>
+#include <cstdio>
 
 using namespace Qt::StringLiterals;
 
@@ -90,6 +91,11 @@ void takeScreenshots(QQuickWindow *window, const QString &directory, int delay)
 
 int main(int argc, char *argv[])
 {
+    // Works without a screen too, for example over SSH.
+    if (argc == 2 && qstrcmp(argv[1], "--version") == 0) {
+        std::puts("pideck-shell " PIDECK_VERSION);
+        return 0;
+    }
     previousHandler = qInstallMessageHandler(countWarnings);
 
     QGuiApplication app(argc, argv);
