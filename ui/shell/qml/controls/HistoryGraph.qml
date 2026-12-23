@@ -37,7 +37,7 @@ Item {
     }
     LineShape {
         anchors { fill: parent; leftMargin: graph.labelWidth; topMargin: 8; bottomMargin: 8 }
-        contentsScale: Theme.scale
+        textureSize: Qt.size(Math.ceil(width * Theme.scale), Math.ceil(height * Theme.scale))
         color: graph.color
         fill: 0.18
         points: {

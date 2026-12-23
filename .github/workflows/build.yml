@@ -89,6 +89,14 @@ jobs:
           pideckctl --version
           pideckctl doctor
           pideck-shell --version
+      - name: Open every page of the installed interface
+        env:
+          LANG: C.UTF-8
+        run: |
+          # Only for drawing without a screen, everything else has to come
+          # with the package.
+          apt-get install -y --no-install-recommends dbus-daemon qt6-qpa-plugins
+          dbus-run-session -- tests/interface.sh /usr/bin /usr/bin
       - uses: actions/upload-artifact@v4
         with:
           name: pideck-arm64

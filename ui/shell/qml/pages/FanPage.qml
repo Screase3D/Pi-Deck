@@ -191,7 +191,7 @@ Item {
                 x: plot.x0
                 width: plot.x1 - plot.x0
                 height: plot.y0
-                contentsScale: Theme.scale
+                textureSize: Qt.size(Math.ceil(width * Theme.scale), Math.ceil(height * Theme.scale))
                 color: Theme.accent
                 lineWidth: 4
                 fill: 0.18
