@@ -61,6 +61,7 @@ Item {
     // to the program that was in front.
     readonly property var actions: [
         { kind: "do", value: "picture", icon: "camera", label: qsTr("Take a picture of the screen"), words: qsTr("screenshot photo"), quiet: true },
+        { kind: "do", value: "film", icon: Recorder.running ? "stop" : "video", label: Recorder.running ? qsTr("Stop the recording") : qsTr("Record the screen"), words: qsTr("video film clip capture"), quiet: true },
         { kind: "do", value: "mute", icon: "sound-off", label: Audio.muted ? qsTr("Sound on") : qsTr("Mute the sound"), words: qsTr("silent volume quiet"), quiet: true },
         { kind: "do", value: "wifi", icon: "wifi", label: Network.wifiOn ? qsTr("Switch Wi-Fi off") : qsTr("Switch Wi-Fi on"), words: qsTr("wlan network internet"), quiet: true },
         { kind: "do", value: "bluetooth", icon: "bluetooth", label: Bluetooth.on ? qsTr("Switch Bluetooth off") : qsTr("Switch Bluetooth on"), words: qsTr("headphones controller"), quiet: true },

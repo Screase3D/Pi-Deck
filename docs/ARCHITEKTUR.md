@@ -119,6 +119,7 @@ Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie 
 | `foreground` | `CPUWeight=30` für `system.slice` |
 | `watchdog` | `RuntimeWatchdogSec=15s`, startet ein hängendes Deck neu |
 | `skip-cloud-init` | die dokumentierte Datei `/etc/cloud/cloud-init.disabled` |
+| `boot-logo` | wählt das Plymouth-Thema `pideck` und baut danach die Startdateien aller Kernel neu, in einer eigenen Einheit (`pideck-splash`). Das vorige Thema merkt sich der Dienst |
 
 Die Einstellungen des Bootloaders liest Pi-Deck nur. Ändern muss sie der Nutzer selbst mit `rpi-eeprom-config`, weil ein abgebrochenes Schreiben das Gerät unbrauchbar machen kann, bis man es über eine SD-Karte rettet. Beim Entfernen des Pakets verschwinden alle Dateien der Schalter.
 
@@ -174,6 +175,8 @@ Alles, was über Programmen liegt, zeichnet der Helfer selbst (`paint.rs`, Layer
 - **Messwerte:** Solange sie eingeschaltet sind, fragt die Oberfläche den Dienst auch im Hintergrund.
 - **Nachtlicht:** ändert die Farbkurven des Bildschirms (`wlr-gamma-control`). Beim Ende des Helfers gelten wieder die normalen Farben.
 - **Bildschirmfotos:** `grim`, abgelegt unter Bilder, Bildschirmfotos.
+
+**Aufnahmen** macht `wf-recorder` (x264, 30 Bilder, schnellste Stufe), denn der Pi 5 hat keinen Hardware-Encoder. Der Ton kommt vom Monitor der Standardausgabe, nicht vom Mikrofon. wf-recorder bemerkt das Ende erst mit der nächsten Änderung am Bildschirm, darum blendet Pi-Deck dann etwas ein.
 
 ## Geräte
 

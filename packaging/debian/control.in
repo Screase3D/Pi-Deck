@@ -4,7 +4,7 @@ Architecture: @ARCH@
 Maintainer: Screase3D <noreply@github.com>
 Installed-Size: @SIZE@
 Depends: @DEPENDS@
-Recommends: raspi-utils, libxcb-cursor0, wireplumber, pipewire-bin, bluez, cifs-utils, udisks2, libarchive-tools, zstd, iw, git
+Recommends: raspi-utils, libxcb-cursor0, wireplumber, pipewire-bin, bluez, cifs-utils, udisks2, libarchive-tools, zstd, iw, git, wf-recorder
 Section: utils
 Priority: optional
 Homepage: https://github.com/Screase3D/Pi-Deck

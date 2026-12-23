@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Pi-Deck
+Description=The logo and a row of bars
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/pideck
+ScriptFile=/usr/share/plymouth/themes/pideck/pideck.script

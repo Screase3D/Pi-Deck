@@ -444,6 +444,7 @@ impl Tweaks for SimHandle {
             id,
             on: self.lock().tweaks.contains(&id),
             possible: true,
+            busy: false,
         }
     }
 

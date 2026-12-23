@@ -218,11 +218,20 @@ impl Packages {
         }
         blocking(|| {
             run(&["apt-get", "update", "-qq"], &|_| {})?;
-            Ok(Preview {
+            let mut preview = Preview {
                 plan: Plan::parse(&upgrade_text(&["--simulate"])?),
                 download: catalog::download_size(&upgrade_text(&["--print-uris", "-qq"])?),
                 exact: true,
-            })
+            };
+            for update in flatpak_updates() {
+                let name = catalog::flatpak_name(&update.id).to_owned();
+                // One for every architecture and branch, one name is enough.
+                if !preview.plan.upgrade.contains(&name) {
+                    preview.plan.upgrade.push(name);
+                }
+                preview.download += update.download;
+            }
+            Ok(preview)
         })
         .await
         .map_err(ApiError::Failed)
@@ -237,7 +246,22 @@ impl Packages {
                 let one = |v: &str| catalog::Versions::from([("bash".into(), v.into())]);
                 (one("5.2.37-2"), one("5.2.37-3"))
             } else {
-                blocking(|| Ok(catalog::upgrade_versions(&upgrade_text(&["--simulate"])?))).await?
+                blocking(|| {
+                    let (mut before, mut after) =
+                        catalog::upgrade_versions(&upgrade_text(&["--simulate"])?);
+                    let updates = flatpak_updates();
+                    if !updates.is_empty() {
+                        let installed = flatpak_versions();
+                        for update in updates {
+                            if let Some(version) = installed.get(&update.id) {
+                                before.insert(update.id.clone(), version.clone());
+                            }
+                            after.insert(update.id, update.version);
+                        }
+                    }
+                    Ok((before, after))
+                })
+                .await?
             };
             if after.is_empty() {
                 return Err("nothing to update".to_owned());
@@ -256,7 +280,15 @@ impl Packages {
                         let mut command = APT.to_vec();
                         command.extend(["Dpkg::Options::=--force-confold", "--with-new-pkgs"]);
                         command.push("upgrade");
-                        run(&command, report)
+                        run(&command, report)?;
+                        if has_flatpaks() {
+                            report(None);
+                            run(
+                                &["flatpak", "update", "--system", "--noninteractive", "-y"],
+                                report,
+                            )?;
+                        }
+                        Ok(())
                     })
                     .await
                 });
@@ -561,6 +593,68 @@ fn upgrade_text(options: &[&str]) -> Outcome<String> {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
     Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+}
+
+fn has_flatpaks() -> bool {
+    Path::new("/usr/bin/flatpak").exists()
+        && std::fs::read_dir("/var/lib/flatpak/app").is_ok_and(|mut d| d.next().is_some())
+}
+
+/// Asks Flathub. Trouble there does not keep the rest from being updated.
+fn flatpak_updates() -> Vec<catalog::FlatpakUpdate> {
+    if !has_flatpaks() {
+        return Vec::new();
+    }
+    // Keeps what it learns in a folder the daemon may not write to.
+    let text = listen(&[
+        "flatpak",
+        "remote-ls",
+        "--system",
+        "--updates",
+        "--columns=application,version,download-size",
+    ]);
+    match text {
+        Ok(text) => catalog::flatpak_updates(&text),
+        Err(e) => {
+            tracing::warn!("no word about updates from flatpak: {e}");
+            Vec::new()
+        }
+    }
+}
+
+fn flatpak_versions() -> catalog::Versions {
+    let text = listen(&[
+        "flatpak",
+        "list",
+        "--system",
+        "--columns=application,version",
+    ]);
+    text.unwrap_or_default()
+        .lines()
+        .filter_map(|line| line.split_once('\t'))
+        .map(|(id, version)| (id.trim().to_owned(), version.trim().to_owned()))
+        .collect()
+}
+
+/// Runs something that only answers, outside of the walls of the daemon.
+fn listen(command: &[&str]) -> Outcome<String> {
+    let output = Command::new("systemd-run")
+        .env_remove("NOTIFY_SOCKET")
+        .args(["--quiet", "--wait", "--pipe", "--collect"])
+        .args([
+            "--setenv=LC_ALL=C.UTF-8",
+            "--property=RuntimeMaxSec=120",
+            "--",
+        ])
+        .args(command)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("systemd-run: {e}"))?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    } else {
+        Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+    }
 }
 
 fn known(id: &str) -> Result<&'static App, ApiError> {

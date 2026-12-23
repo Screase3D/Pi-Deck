@@ -60,6 +60,23 @@ Item {
     }
     function takePicture(): void { shutter.restart(); }
 
+    Timer {
+        id: slate
+        interval: 450
+        onTriggered: Recorder.toggle()
+    }
+    function film(): void { Recorder.running ? Recorder.toggle() : slate.restart(); }
+    Connections {
+        target: Recorder
+        function onStarted(): void { Desk.showLevel("video", 1, qsTr("Recording")); }
+        function onStopping(): void { Desk.showLevel("stop", 0, qsTr("Recording ends")); }
+        function onFinished(path: string): void { Session.notify(qsTr("Recording saved"), path.replace(/^.*\/([^/]+\/[^/]+)$/, "$1"), false); }
+        function onFailed(reason: string): void {
+            const text = reason === "missing" ? qsTr("Recording needs the package wf-recorder") : qsTr("The recording did not work: %1").arg(reason);
+            Session.notify("Pi-Deck", text, true);
+        }
+    }
+
     function changeVolume(by: real): void {
         if (Audio.muted)
             Audio.muted = false;
@@ -89,6 +106,7 @@ Item {
             case "brightness-up": onTop.changeBrightness(0.1); break;
             case "brightness-down": onTop.changeBrightness(-0.1); break;
             case "picture": Desk.takePicture(); break;
+            case "film": onTop.film(); break;
             case "keyboard": Desk.keyboard = !Desk.keyboard; break;
             case "values": Prefs.overlay = !Prefs.overlay; break;
             case "play": Player.playPause(); break;

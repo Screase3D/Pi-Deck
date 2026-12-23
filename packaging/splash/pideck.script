@@ -1,0 +1,110 @@
+// The start screen of Pi-Deck, seen from switching on until the interface is
+// there. See https://www.freedesktop.org/wiki/Software/Plymouth/Scripts/
+
+Window.SetBackgroundTopColor(0.078, 0.078, 0.075);
+Window.SetBackgroundBottomColor(0.078, 0.078, 0.075);
+
+width = Window.GetWidth();
+height = Window.GetHeight();
+centre.x = Window.GetX() + width / 2;
+centre.y = Window.GetY() + height / 2;
+
+// Drawn for 1024 wide.
+scale = width / 1024;
+if (height / 600 < scale) scale = height / 600;
+
+fun fit(name) {
+    picture = Image(name);
+    if (scale == 1) return picture;
+    return picture.Scale(Math.Int(picture.GetWidth() * scale), Math.Int(picture.GetHeight() * scale));
+}
+
+logo.image = fit("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(centre.x - logo.image.GetWidth() / 2);
+logo.sprite.SetY(centre.y - logo.image.GetHeight() * 0.9);
+
+bars.count = 16;
+bars.on = fit("bar-on.png");
+bars.off = fit("bar-off.png");
+bars.step = bars.on.GetWidth() * 0.86;
+bars.left = centre.x - (bars.step * (bars.count - 1) + bars.on.GetWidth()) / 2;
+bars.top = centre.y + logo.image.GetHeight() * 0.65;
+for (i = 0; i < bars.count; i++) {
+    bars[i].off = Sprite(bars.off);
+    bars[i].off.SetPosition(bars.left + i * bars.step, bars.top, 1);
+    bars[i].on = Sprite(bars.on);
+    bars[i].on.SetPosition(bars.left + i * bars.step, bars.top, 2);
+    bars[i].on.SetOpacity(0);
+}
+
+// 0 to 1, follows `goal` softly.
+global.goal = 0;
+global.level = 0;
+global.leaving = Plymouth.GetMode() == "shutdown" || Plymouth.GetMode() == "reboot";
+if (global.leaving) {
+    global.goal = 1;
+    global.level = 1;
+}
+
+fun refresh() {
+    if (global.leaving && global.goal > 0) global.goal = global.goal - 0.012;
+    global.level = global.level + (global.goal - global.level) * 0.08;
+    lit = global.level * bars.count;
+    for (i = 0; i < bars.count; i++) {
+        opacity = lit - i;
+        if (opacity < 0) opacity = 0;
+        if (opacity > 1) opacity = 1;
+        bars[i].on.SetOpacity(opacity);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun progress(time, share) {
+    if (!global.leaving && share > global.goal) global.goal = share;
+}
+Plymouth.SetBootProgressFunction(progress);
+
+// Updates tell how far they are.
+fun update(text) {
+    share = Math.Int(text) / 100;
+    if (share > 0 && share <= 1) global.goal = share;
+}
+Plymouth.SetSystemUpdateFunction(update);
+
+// Words of the system, for example while a disk is checked.
+message.sprite = Sprite();
+message.sprite.SetPosition(0, 0, 10);
+fun show(text) {
+    picture = Image.Text(text, 0.66, 0.64, 0.59, 1, "Sans 12");
+    message.sprite.SetImage(picture);
+    message.sprite.SetOpacity(1);
+    message.sprite.SetX(centre.x - picture.GetWidth() / 2);
+    message.sprite.SetY(Window.GetY() + height - 60 * scale);
+}
+Plymouth.SetMessageFunction(show);
+fun hide(text) {
+    message.sprite.SetOpacity(0);
+}
+Plymouth.SetHideMessageFunction(hide);
+
+// Encrypted disks and other questions.
+fun password(prompt, bullets) {
+    dots = "";
+    for (i = 0; i < bullets; i++) dots += "•";
+    show(prompt + "  " + dots);
+}
+Plymouth.SetDisplayPasswordFunction(password);
+fun question(prompt, entry) {
+    show(prompt + "  " + entry);
+}
+Plymouth.SetDisplayQuestionFunction(question);
+fun normal() {
+    hide("");
+}
+Plymouth.SetDisplayNormalFunction(normal);
+
+fun quit() {
+    for (i = 0; i < bars.count; i++) bars[i].on.SetOpacity(1);
+}
+Plymouth.SetQuitFunction(quit);
