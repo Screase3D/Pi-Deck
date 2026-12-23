@@ -24,7 +24,7 @@ jobs:
             ca-certificates git gcc g++ libc6-dev cargo rustfmt rust-clippy dbus dbus-daemon \
             cmake make qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-l10n-tools \
             qt6-qpa-plugins qt6-svg-plugins qml6-module-qtquick qml6-module-qtquick-window \
-            locales shellcheck python3 gpg procps labwc xwayland foot grim wlrctl qt6-wayland
+            locales shellcheck python3 gpg procps labwc xwayland foot grim wlrctl python3-dbusmock qt6-wayland
           echo "de_DE.UTF-8 UTF-8" > /etc/locale.gen && locale-gen
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -59,6 +59,8 @@ jobs:
         env:
           LANG: de_DE.UTF-8
         run: dbus-run-session -- tests/interface.sh target/debug build/ui/shell pictures
+      - name: Join a Wi-Fi network
+        run: dbus-run-session -- tests/network.py build/ui/tests/network-test
       - name: Run the session without a desktop
         env:
           LANG: de_DE.UTF-8

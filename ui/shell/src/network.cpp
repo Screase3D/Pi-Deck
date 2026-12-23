@@ -125,6 +125,10 @@ void Network::onPropertiesChanged()
 
 void Network::readAll(const QString &service, const QString &object, const QString &interface, Handler handler)
 {
+    if (object.isEmpty()) {
+        handler({});
+        return;
+    }
     auto message = QDBusMessage::createMethodCall(service, object, properties, u"GetAll"_s);
     message << interface;
     // Looking must not start a service that is not running.
