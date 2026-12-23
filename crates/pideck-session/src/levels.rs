@@ -24,6 +24,7 @@ impl Level {
     pub const PLACE: Place = Place {
         anchor: Anchor::Bottom,
         margin: 56,
+        corner: None,
         exclusive: false,
         touch: false,
     };
@@ -66,6 +67,7 @@ impl Values {
                 Corner::BottomRight => Anchor::Bottom | Anchor::Right,
             },
             margin: 10,
+            corner: None,
             exclusive: false,
             touch: false,
         }

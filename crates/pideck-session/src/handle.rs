@@ -60,6 +60,7 @@ impl Handle {
                 Height::Bottom => side | Anchor::Bottom,
             },
             margin: 0,
+            corner: None,
             exclusive: false,
             touch: true,
         }

@@ -253,6 +253,39 @@ impl Canvas {
         }
     }
 
+    /// A line through these points, back to the first one if it is `closed`.
+    pub fn lines(&mut self, points: &[(f32, f32)], closed: bool, tone: Tone) {
+        let mut path = PathBuilder::new();
+        for (i, (x, y)) in points.iter().enumerate() {
+            if i == 0 {
+                path.move_to(*x, *y);
+            } else {
+                path.line_to(*x, *y);
+            }
+        }
+        if closed {
+            path.close();
+        }
+        self.trace(path.finish(), tone);
+    }
+
+    pub fn ring(&mut self, x: f32, y: f32, radius: f32, tone: Tone) {
+        self.trace(PathBuilder::from_circle(x, y, radius), tone);
+    }
+
+    fn trace(&mut self, path: Option<Path>, tone: Tone) {
+        let Some(path) = path else { return };
+        let stroke = Stroke {
+            width: 3.0,
+            line_cap: LineCap::Round,
+            line_join: LineJoin::Round,
+            ..Stroke::default()
+        };
+        let transform = self.transform();
+        self.pixels
+            .stroke_path(&path, &paint(tone), &stroke, transform, None);
+    }
+
     pub fn text_right(&mut self, face: Face, size: f32, x: f32, y: f32, tone: Tone, text: &str) {
         self.text(face, size, x - width(face, size, text), y, tone, text);
     }

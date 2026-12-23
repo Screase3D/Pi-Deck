@@ -150,7 +150,7 @@ void Prefs::reset()
 {
     auto wanted = m_defaults;
     // Not a choice made on the settings page.
-    for (const auto &key : {u"setup-done"_s, u"session-offered"_s, u"power-bank"_s, u"last-program"_s, u"pinned"_s, u"recent"_s, u"pane-left"_s, u"pane-right"_s}) {
+    for (const auto &key : {u"setup-done"_s, u"session-offered"_s, u"power-bank"_s, u"last-program"_s, u"pinned"_s, u"recent"_s, u"pane-left"_s, u"pane-right"_s, u"profile-before"_s}) {
         wanted[key] = values().value(key);
     }
     take(wanted);

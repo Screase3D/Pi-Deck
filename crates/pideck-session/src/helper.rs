@@ -165,6 +165,7 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
             Ok(true) => state.new_layout(),
             Err(e) => eprintln!("keyboard and pointer stay as they are: {e:#}"),
         },
+        Order::Pad(layout) => state.show_pad(layout),
         Order::Warmth(kelvin) => state.set_warmth(kelvin),
         Order::Hush => state.hush(),
         Order::Shot(path) => take_picture(state, path),

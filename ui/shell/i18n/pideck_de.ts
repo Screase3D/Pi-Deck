@@ -1666,6 +1666,89 @@
     </message>
 </context>
 <context>
+    <name>GamesPage</name>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Spielen</translation>
+    </message>
+    <message>
+        <source>Favourite</source>
+        <translation>Favorit</translation>
+    </message>
+    <message>
+        <source>Looking for games …</source>
+        <translation>Suche nach Spielen …</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
+        <source>Favourites</source>
+        <translation>Favoriten</translation>
+    </message>
+    <message>
+        <source>played for %1</source>
+        <translation>%1 gespielt</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>Touch buttons</source>
+        <translation>Touch-Tasten</translation>
+    </message>
+    <message>
+        <source>Runs with</source>
+        <translation>Läuft mit</translation>
+    </message>
+    <message>
+        <source>nothing yet</source>
+        <translation>noch nichts</translation>
+    </message>
+    <message>
+        <source>Runs already</source>
+        <translation>Läuft schon</translation>
+    </message>
+    <message>
+        <source>as it is</source>
+        <translation>unverändert</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Immer</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
+    <message>
+        <source>Without controller</source>
+        <translation>Ohne Controller</translation>
+    </message>
+    <message>
+        <source>No games yet</source>
+        <translation>Noch keine Spiele</translation>
+    </message>
+    <message>
+        <source>Put your games into folders named after their console, such as %1. Pictures with the same name next to them become covers, PSP games bring their own.</source>
+        <translation>Lege deine Spiele in Ordner, die wie ihre Konsole heißen, zum Beispiel %1. Bilder mit gleichem Namen daneben werden zum Cover, PSP-Spiele bringen ihres selbst mit.</translation>
+    </message>
+    <message>
+        <source>Create the folders</source>
+        <translation>Ordner anlegen</translation>
+    </message>
+    <message>
+        <source>Get emulators</source>
+        <translation>Emulatoren holen</translation>
+    </message>
+</context>
+<context>
     <name>HeaderBar</name>
     <message>
         <source>Update %1</source>
@@ -1869,6 +1952,97 @@
     <message>
         <source>%1 is starting …</source>
         <translation>%1 startet …</translation>
+    </message>
+</context>
+<context>
+    <name>LayoutsPage</name>
+    <message>
+        <source>Move the button</source>
+        <translation>Taste verschieben</translation>
+    </message>
+    <message>
+        <source>Next button</source>
+        <translation>Nächste Taste</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Appears over games</source>
+        <translation>Erscheint über Spielen</translation>
+    </message>
+    <message>
+        <source>Everything else</source>
+        <translation>Alles andere</translation>
+    </message>
+    <message>
+        <source>Usual</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Mirrored</source>
+        <translation>Gespiegelt</translation>
+    </message>
+    <message>
+        <source>Larger</source>
+        <translation>Größer</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Kleiner</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <source>Nothing chosen</source>
+        <translation>Nichts ausgewählt</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Opacity</source>
+        <translation>Deckkraft</translation>
+    </message>
+    <message>
+        <source>Repeats while held</source>
+        <translation>Dauerfeuer</translation>
+    </message>
+    <message>
+        <source>Shapes instead of letters</source>
+        <translation>Zeichen statt Buchstaben</translation>
+    </message>
+    <message>
+        <source>Buttons …</source>
+        <translation>Tasten …</translation>
+    </message>
+    <message>
+        <source>Which buttons?</source>
+        <translation>Welche Tasten?</translation>
+    </message>
+    <message>
+        <source>For: %1</source>
+        <translation>Gilt für: %1</translation>
+    </message>
+    <message>
+        <source>All of %1</source>
+        <translation>Alle für %1</translation>
+    </message>
+    <message>
+        <source>For which games?</source>
+        <translation>Für welche Spiele?</translation>
+    </message>
+    <message>
+        <source>Only one game</source>
+        <translation>Nur ein Spiel</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>Gespeichert</translation>
     </message>
 </context>
 <context>
@@ -2128,6 +2302,38 @@
             <numerusform>%n Einträge</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliothek</translation>
+    </message>
+    <message>
+        <source>Touch buttons</source>
+        <translation>Touch-Tasten</translation>
+    </message>
+    <message>
+        <source>%1 ended right away</source>
+        <translation>%1 hat sich gleich wieder beendet</translation>
+    </message>
+    <message>
+        <source>In RetroArch, load the core %1 under Online Updater.</source>
+        <translation>Lade in RetroArch unter Online-Aktualisierung den Kern %1.</translation>
+    </message>
+    <message>
+        <source>Nothing here plays %1</source>
+        <translation>Für %1 fehlt ein Emulator</translation>
+    </message>
+    <message>
+        <source>%1 can do it, you find it among the programs.</source>
+        <translation>%1 kann das, du findest es bei den Programmen.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Zeigen</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -2382,6 +2588,29 @@
     <message>
         <source>The picture could not be saved</source>
         <translation>Das Bild ließ sich nicht speichern</translation>
+    </message>
+</context>
+<context>
+    <name>PadLayouts</name>
+    <message>
+        <source>Cross</source>
+        <translation>Steuerkreuz</translation>
+    </message>
+    <message>
+        <source>Stick</source>
+        <translation>Stick</translation>
+    </message>
+    <message>
+        <source>Right stick</source>
+        <translation>Rechter Stick</translation>
+    </message>
+    <message>
+        <source>Four buttons</source>
+        <translation>Aktionstasten</translation>
+    </message>
+    <message>
+        <source>Two buttons</source>
+        <translation>A und B</translation>
     </message>
 </context>
 <context>
@@ -3574,6 +3803,26 @@
     <message>
         <source>Resolution</source>
         <translation>Auflösung</translation>
+    </message>
+    <message>
+        <source>Controller</source>
+        <translation>Controller</translation>
+    </message>
+    <message>
+        <source>Cross and buttons lead through Pi-Deck, the one in the middle opens the quick menu</source>
+        <translation>Steuerkreuz und Tasten bedienen Pi-Deck, die mittlere Taste öffnet das Schnellmenü</translation>
+    </message>
+    <message>
+        <source>Profile for games</source>
+        <translation>Profil für Spiele</translation>
+    </message>
+    <message>
+        <source>Afterwards everything is as before. Each game can have its own.</source>
+        <translation>Danach gilt wieder das vorige. Jedes Spiel kann ein eigenes haben.</translation>
+    </message>
+    <message>
+        <source>as it is</source>
+        <translation>unverändert</translation>
     </message>
 </context>
 <context>

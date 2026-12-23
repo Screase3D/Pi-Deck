@@ -474,6 +474,24 @@ Item {
             }
             SwitchRow {
                 width: parent.width
+                label: qsTr("Controller")
+                detail: Controllers.names.length > 0 ? Controllers.names.join(", ") : qsTr("Cross and buttons lead through Pi-Deck, the one in the middle opens the quick menu")
+                on: Prefs.controller
+                onToggled: Prefs.controller = !on
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Profile for games")
+                detail: qsTr("Afterwards everything is as before. Each game can have its own.")
+                options: [
+                    { value: "keep", label: qsTr("as it is") }, { value: "quiet", label: Fmt.profile("quiet") },
+                    { value: "balanced", label: Fmt.profile("balanced") }, { value: "turbo", label: Fmt.profile("turbo") }
+                ]
+                current: Prefs.gameProfile
+                onPicked: value => Prefs.gameProfile = value
+            }
+            SwitchRow {
+                width: parent.width
                 label: qsTr("Hide the mouse pointer")
                 detail: qsTr("Comes back as soon as you move it")
                 on: Prefs.hidePointer

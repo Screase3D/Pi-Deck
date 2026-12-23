@@ -14,6 +14,10 @@ if [ "$1" = configure ]; then
         systemctl daemon-reload
         # Picks up the bus policy before the daemon asks for its name.
         systemctl reload dbus.service || true
+        # The touch buttons work right away, not only after a restart.
+        modprobe uinput 2>/dev/null || true
+        udevadm control --reload 2>/dev/null || true
+        udevadm trigger --name-match=uinput 2>/dev/null || true
     fi
     if [ -x /usr/bin/deb-systemd-helper ]; then
         deb-systemd-helper unmask pideckd.service >/dev/null || true

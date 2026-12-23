@@ -18,6 +18,8 @@ endif()
 include(CTest)
 include(GNUInstallDirs)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core DBus Gui Qml Quick)
+# Compressed discs, see discs.cpp.
+find_package(ZLIB REQUIRED)
 qt_standard_project_setup()
 if(QT_KNOWN_POLICY_QTP0004)
     # Every QML file imports the module, so directories need no qmldir.

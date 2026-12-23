@@ -4,6 +4,7 @@ set(qml_files
     qml/Fmt.qml
     qml/FocusFrame.qml
     qml/OnTop.qml
+    qml/PadLayouts.qml
     qml/PageHost.qml
     qml/Scenes.qml
     qml/Setup.qml
@@ -24,6 +25,7 @@ set(qml_files
     qml/controls/FilePane.qml
     qml/controls/FooterBar.qml
     qml/controls/FormBox.qml
+    qml/controls/GameTile.qml
     qml/controls/Glyph.qml
     qml/controls/HeaderBar.qml
     qml/controls/Heading.qml
@@ -33,6 +35,7 @@ set(qml_files
     qml/controls/LaunchCover.qml
     qml/controls/MenuBox.qml
     qml/controls/NoticeRow.qml
+    qml/controls/PadPart.qml
     qml/controls/Panel.qml
     qml/controls/PickBox.qml
     qml/controls/PictureBox.qml
@@ -62,7 +65,9 @@ set(qml_files
     qml/pages/ClockPage.qml
     qml/pages/FanPage.qml
     qml/pages/FilesPage.qml
+    qml/pages/GamesPage.qml
     qml/pages/HistoryPage.qml
+    qml/pages/LayoutsPage.qml
     qml/pages/MonitorPage.qml
     qml/pages/NetworkPage.qml
     qml/pages/PowerPage.qml
@@ -77,7 +82,7 @@ set(qml_files
     qml/settings/ScreenSettings.qml
     qml/settings/SoundSettings.qml
 )
-set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/Scenes.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/PadLayouts.qml qml/Scenes.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 if(PIDECK_QML_CACHE)
     set(cache_option "")
@@ -87,11 +92,13 @@ endif()
 
 # Everything but main, so that the tests can use it.
 qt_add_library(deckcore STATIC
+    src/consoles.cpp src/consoles.h
+    src/discs.cpp src/discs.h
     src/fileops.cpp src/fileops.h
     src/launcher.cpp src/launcher.h
     src/mimeapps.cpp src/mimeapps.h
 )
-target_link_libraries(deckcore PUBLIC Qt6::Core)
+target_link_libraries(deckcore PUBLIC Qt6::Core PRIVATE ZLIB::ZLIB)
 target_include_directories(deckcore PUBLIC src)
 
 # The interface is a library too, so that a test can operate it.
@@ -109,11 +116,13 @@ qt_add_qml_module(deckshell
         src/backlight.cpp src/backlight.h
         src/bluetooth.cpp src/bluetooth.h
         src/chat.cpp src/chat.h
+        src/controllers.cpp src/controllers.h
         src/daemon.cpp src/daemon.h
         src/desk.cpp src/desk.h
         src/drives.cpp src/drives.h
         src/folder.cpp src/folder.h
         src/framemeter.cpp src/framemeter.h
+        src/games.cpp src/games.h
         src/glyphs.cpp src/glyphs.h
         src/idle.cpp src/idle.h
         src/lineshape.cpp src/lineshape.h

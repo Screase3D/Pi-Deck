@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 # 0.9.5 needs a newer Rust than Debian 13 has.
+evdev = "0.13"
 fontdue = "=0.9.3"
 kurbo = { version = "0.13", default-features = false, features = ["std"] }
 libc = "0.2"
