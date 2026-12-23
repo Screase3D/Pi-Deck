@@ -30,9 +30,10 @@ D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 | `Sensors` | `Snapshot`, `History`, `Machine` | |
 | `Settings` | `Get`, `Set` | `Changed` |
 | `Journal` | `List`, `Undo` | |
+| `Boot` | `Status`, `TryOut`, `Keep`, `Cancel`, `Search`, `Test` | |
 | `Updates` | `Status`, `Check`, `Install` | `StatusChanged` |
 
-Strukturierte Daten gehen als JSON über den Bus. So benutzen Oberfläche, Kommandozeile und später der MCP-Server dasselbe Format, und die Kodierung ist in `pideck-core` mit Tests festgehalten. Weitere Bereiche (Boot, Tuner, Pakete, NAS) kommen mit ihren Meilensteinen dazu.
+Strukturierte Daten gehen als JSON über den Bus. So benutzen Oberfläche, Kommandozeile und später der MCP-Server dasselbe Format, und die Kodierung ist in `pideck-core` mit Tests festgehalten. Weitere Bereiche (Pakete, NAS) kommen mit ihren Meilensteinen dazu.
 
 Jede Änderung ist „diese Einstellung bekommt diesen Wert“ (`Setting`). Damit hat jede einen Rückweg: den vorigen Wert.
 
@@ -46,12 +47,18 @@ Startet der Dienst und findet einen Eintrag, der nie fertig wurde, war der Strom
 
 ### Bootconfig und Auto-Tuner
 
-- Pi-Deck schreibt nur in `/boot/firmware/pideck.txt`. Die `config.txt` bekommt genau eine Zeile: `include pideck.txt`.
-- Für einen Probestart entsteht `tryboot.txt` als Kopie der `config.txt`, die `pideck-try.txt` einbindet. `reboot "0 tryboot"` lädt sie genau einmal. Nach jedem weiteren Neustart gilt wieder die normale `config.txt`.
-- Der Tuner ist ein Zustandsautomat, dessen Stand vor jedem Neustart auf die SSD geschrieben wird. Eine Stufe gilt als bestanden, wenn Rechenprüfung, Temperatur, Drosselung und Spannung über die ganze Laufzeit in Ordnung sind. Fehlt nach dem Start das Ergebnis der letzten Stufe, gilt sie als Absturz.
-- Der Hardware-Watchdog soll einen hängenden Pi selbst neu starten. Bis das auf dem Deck bestätigt ist, sagt die Oberfläche, dass man aus- und einschalten muss.
-- Spannung nur über `over_voltage_delta`, damit die dynamische Regelung aktiv bleibt.
+- Pi-Deck schreibt nur in einen markierten Block am Ende der `config.txt` und lässt den Rest in Ruhe. Die erste Fassung bleibt als `config.txt.before-pideck` liegen. Eigene Zeilen des Nutzers, die dasselbe einstellen, zeigt die Oberfläche an.
+- **Ein Block statt `include`:** Für den Probestart entsteht `tryboot.txt` als vollständige Kopie der `config.txt` mit dem neuen Block. Übernommen wird danach derselbe Text. So gilt genau das, was ausprobiert wurde.
+- `SetRebootParameter("0 tryboot")` über logind lädt `tryboot.txt` genau einmal. Nach jedem weiteren Neustart gilt wieder die normale `config.txt`.
+- Direkt in die `config.txt` kommen nur die Werte eines laufenden Probestarts und die Standardwerte. Alles andere lehnt der Dienst ab, auch beim Zurücknehmen aus dem Verlauf.
+- Ein Probestart steht nicht im Verlauf, weil er nichts dauerhaft ändert. Der Verlauf beginnt mit dem Übernehmen.
+- Der Stand steht vor jedem Neustart in `boot.json`. Kommt das Deck mit den alten Werten zurück, gilt der Probestart als abgestürzt.
+- **Stresstest:** Ein eigener Prozess lastet alle Kerne aus (Fließkomma, Speicher, SHA-256) und vergleicht jedes Ergebnis mit dem bekannten richtigen. Rechenfehler zeigen einen zu hohen Takt lange vor dem Absturz. Unterspannung, Drosselung und 84,5 °C beenden ihn ebenfalls. Der eigene Prozess schützt den Dienst und damit den Lüfter.
+- **Auto-Tuner:** Zustandsautomat in `tuner.rs`. Er prüft zuerst den Standardtakt, geht dann in 100-MHz-Schritten hoch, gibt bei Rechenfehlern in Schritten von 15 mV mehr Spannung und testet das Ergebnis 10 Minuten lang. Nach höchstens 30 Neustarts ist Schluss. Das Ergebnis läuft als Probestart, bis der Nutzer es behält.
+- Während eines Probestarts schaltet der Dienst den Hardware-Watchdog über systemd ein, falls er aus ist. Hängt das Deck schon vor dem Start von Linux, hilft nur Aus- und Einschalten.
+- Spannung nur über `over_voltage_delta`, damit die dynamische Regelung aktiv bleibt. Kein `force_turbo`.
 - Der gefundene Takt ist die Obergrenze. Profile begrenzen darunter über `scaling_max_freq` und brauchen deshalb keinen Neustart.
+- Probestart und Suche verlangen das Passwort eines Administrators, Behalten und Abbrechen nicht.
 
 ### Lüfter
 

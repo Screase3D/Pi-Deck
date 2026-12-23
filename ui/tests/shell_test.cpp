@@ -126,6 +126,27 @@ private Q_SLOTS:
         QTRY_VERIFY(focusOnPage());
     }
 
+    void everyQuickTapCounts()
+    {
+        open("clock");
+        QTRY_VERIFY(!Daemon::instance()->boot().isEmpty());
+        const int before = page()->property("arm").toInt();
+        // The plus of the first row.
+        const QPoint plus{958, 164};
+        for (int i = 0; i < 6; ++i) {
+            QTest::mouseClick(m_window, Qt::LeftButton, {}, plus);
+        }
+        QCOMPARE(page()->property("arm").toInt(), before + 6 * 50);
+        QVERIFY(page()->property("different").toBool());
+        // The deck reports once a second and must not overwrite that.
+        QTest::qWait(1500);
+        QCOMPARE(page()->property("arm").toInt(), before + 6 * 50);
+        for (int i = 0; i < 6; ++i) {
+            QTest::mouseClick(m_window, Qt::LeftButton, {}, {902, 164});
+        }
+        QVERIFY(!page()->property("different").toBool());
+    }
+
     void quickMenuKeepsTheKeysToItself()
     {
         open("apps");

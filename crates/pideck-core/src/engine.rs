@@ -4,12 +4,15 @@
 use std::collections::VecDeque;
 use std::path::Path;
 
-use crate::board::{Board, SlowReading};
+use crate::board::{Board, ClockControl, FanDevice, Sensors, SlowReading};
+use crate::boot::BootConfig;
 use crate::curve::FanController;
 use crate::journal::{Entry, Journal, Status};
 use crate::setting::Source;
 use crate::snapshot::{Cpu, Fan, HistoryPoint, Machine, Power, SCHEMA};
 use crate::store::{Config, Store};
+use crate::trial::{BootStatus, Restart, Trials, Vital};
+use crate::tuner::Limits;
 use crate::{Error, FanCurve, FanSetting, Profile, Result, Setting, Snapshot, VERSION, now_ms};
 
 /// Ten minutes at one reading per second.
@@ -20,8 +23,19 @@ const SLOW_EVERY_IDLE: u32 = 10;
 /// A client counts as watching for this many ticks after its last request.
 const WATCH_TICKS: u32 = 10;
 
+/// The parts of the board the engine drives itself.
+struct Hardware {
+    sensors: Box<dyn Sensors>,
+    fan: Box<dyn FanDevice>,
+    clock: Box<dyn ClockControl>,
+    simulated: bool,
+}
+
 pub struct Engine {
-    board: Board,
+    board: Hardware,
+    trials: Trials,
+    /// The clock is free for a stress test, whatever the profile says.
+    unleashed: bool,
     machine: Machine,
     store: Store,
     config: Config,
@@ -47,8 +61,16 @@ impl Engine {
         let store = Store::new(directory);
         let config = store.load();
         let machine = board.sensors.machine();
+        let trials = Trials::open(board.boot, board.stress, directory);
         let mut engine = Self {
-            board,
+            board: Hardware {
+                sensors: board.sensors,
+                fan: board.fan,
+                clock: board.clock,
+                simulated: board.simulated,
+            },
+            trials,
+            unleashed: false,
             machine,
             store,
             config,
@@ -86,6 +108,9 @@ impl Engine {
             tracing::warn!("rolling back interrupted change {}", entry.id);
             self.remember(&entry.before);
             self.store.save(&self.config)?;
+            if let Setting::Boot(before) = entry.before {
+                self.trials.commit(before)?;
+            }
             self.journal.finish(entry.id, Status::Interrupted, None)?;
         }
         Ok(())
@@ -123,9 +148,11 @@ impl Engine {
         }
     }
 
-    pub fn tick(&mut self) {
+    /// Reads everything, drives the fan and looks after tests and trials.
+    /// Something if the deck has to restart now.
+    pub fn tick(&mut self) -> Option<Restart> {
         let reading = self.board.sensors.read();
-        if self.slow_due == 0 {
+        if self.slow_due == 0 || self.trials.testing() {
             self.slow = self.board.sensors.read_slow();
             self.slow_due = if self.watched > 0 {
                 SLOW_EVERY_WATCHED
@@ -133,7 +160,7 @@ impl Engine {
                 SLOW_EVERY_IDLE
             };
         }
-        self.slow_due -= 1;
+        self.slow_due = self.slow_due.saturating_sub(1);
         self.watched = self.watched.saturating_sub(1);
 
         self.drive_fan(reading.temp_c);
@@ -184,6 +211,60 @@ impl Engine {
             total_w: self.snapshot.power.total_w,
             input_v: self.snapshot.power.input_v,
         });
+        self.attend_trials()
+    }
+
+    fn attend_trials(&mut self) -> Option<Restart> {
+        let restart = self.trials.tick(Vital {
+            temp_c: self.snapshot.temp_c,
+            throttle: self.snapshot.throttle,
+        });
+        let testing = self.trials.testing();
+        if testing != self.unleashed {
+            self.unleashed = testing;
+            // A test below the full clock would prove nothing.
+            let profile = if testing {
+                Profile::Turbo
+            } else {
+                self.config.profile
+            };
+            if let Err(e) = self.apply_profile(profile) {
+                tracing::warn!("profile not applied: {e}");
+            }
+        }
+        restart
+    }
+
+    pub fn boot_status(&self) -> BootStatus {
+        self.trials.status()
+    }
+
+    /// Plans a single start with new settings.
+    pub fn try_boot(&mut self, config: BootConfig) -> Result<()> {
+        self.trials.try_out(config)
+    }
+
+    pub fn search_clock(&mut self, limits: Limits) -> Result<()> {
+        self.trials.search(limits)
+    }
+
+    pub fn start_stress(&mut self, seconds: u32) -> Result<()> {
+        self.trials.start_test(seconds)
+    }
+
+    /// Ends a trial, a search and a test.
+    pub fn cancel_trial(&mut self) -> Result<()> {
+        let result = self.trials.cancel();
+        self.attend_trials();
+        result
+    }
+
+    /// Whether taking this over needs a trial start first.
+    pub fn needs_trial(&self, setting: &Setting) -> Option<BootConfig> {
+        match setting {
+            Setting::Boot(config) if !self.trials.may_save(config) => Some(*config),
+            _ => None,
+        }
     }
 
     fn drive_fan(&mut self, temp: Option<f32>) {
@@ -218,6 +299,7 @@ impl Engine {
             Setting::Fan(_) => Setting::Fan(self.config.fan.clone()),
             Setting::BaseWatts(_) => Setting::BaseWatts(self.config.base_watts),
             Setting::UpdateChannel(_) => Setting::UpdateChannel(self.config.update_channel),
+            Setting::Boot(_) => Setting::Boot(self.trials.saved()),
             Setting::Version(_) => Setting::Version(VERSION.into()),
         }
     }
@@ -229,7 +311,8 @@ impl Engine {
             Setting::Fan(f) => self.config.fan = f.clone(),
             Setting::BaseWatts(w) => self.config.base_watts = *w,
             Setting::UpdateChannel(c) => self.config.update_channel = *c,
-            Setting::Version(_) => {}
+            // Lives in config.txt, not in the settings of the daemon.
+            Setting::Boot(_) | Setting::Version(_) => {}
         }
     }
 
@@ -248,6 +331,7 @@ impl Engine {
                 Ok(())
             }
             Setting::BaseWatts(_) | Setting::UpdateChannel(_) => Ok(()),
+            Setting::Boot(config) => self.trials.commit(*config),
             Setting::Version(_) => Err(Error::invalid("versions change through an update")),
         }
     }
@@ -291,6 +375,15 @@ impl Engine {
         setting.validate()?;
         if matches!(setting, Setting::Version(_)) {
             return Err(Error::invalid("versions change through an update"));
+        }
+        let setting = match setting {
+            Setting::Boot(config) => Setting::Boot(config.normalized()),
+            other => other,
+        };
+        if self.needs_trial(&setting).is_some() {
+            return Err(Error::invalid(
+                "these settings have to prove themselves in a trial start first",
+            ));
         }
         let before = self.current(&setting);
         if before == setting && undo_of.is_none() {

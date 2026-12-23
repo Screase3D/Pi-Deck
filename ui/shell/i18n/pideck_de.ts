@@ -28,6 +28,181 @@
     </message>
 </context>
 <context>
+    <name>ClockPage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>config.txt has lines of its own: %1</source>
+        <translation>Eigene Zeilen in der config.txt: %1</translation>
+    </message>
+    <message>
+        <source>Restart with %1?</source>
+        <translation>Neustart mit %1?</translation>
+    </message>
+    <message>
+        <source>The new values count for one start only. If the deck hangs, switch it off and on again and everything is as before.</source>
+        <translation>Die neuen Werte gelten nur für einen Start. Hängt das Deck, schalte es aus und wieder ein, dann ist alles wie vorher.</translation>
+    </message>
+    <message>
+        <source>Trial start</source>
+        <translation>Probestart</translation>
+    </message>
+    <message>
+        <source>Look for the highest clock?</source>
+        <translation>Höchsten Takt suchen?</translation>
+    </message>
+    <message>
+        <source>Pi-Deck raises the clock in steps of 100 MHz and checks each one under full load. The deck restarts by itself many times, that takes about half an hour. Save your work and leave the power connected. If the screen stays dark for more than two minutes, switch it off and on again, the search goes on by itself.</source>
+        <translation>Pi-Deck erhöht den Takt in Schritten von 100 MHz und prüft jeden unter Volllast. Das Deck startet dabei mehrmals von selbst neu, das dauert etwa eine halbe Stunde. Speichere deine Arbeit und lass das Kabel dran. Bleibt der Bildschirm länger als zwei Minuten dunkel, schalte aus und wieder ein. Die Suche geht dann von selbst weiter.</translation>
+    </message>
+    <message>
+        <source>Start searching</source>
+        <translation>Suche starten</translation>
+    </message>
+    <message>
+        <source>Stop searching</source>
+        <translation>Suche beenden</translation>
+    </message>
+    <message>
+        <source>Search again</source>
+        <translation>Neu suchen</translation>
+    </message>
+    <message>
+        <source>Find the limit</source>
+        <translation>Limit suchen</translation>
+    </message>
+    <message>
+        <source>restarting in %1 s</source>
+        <translation>Neustart in %1 s</translation>
+    </message>
+    <message>
+        <source>testing %1 GHz</source>
+        <translation>%1 GHz werden getestet</translation>
+    </message>
+    <message>
+        <source>the search goes on in a moment</source>
+        <translation>die Suche geht gleich weiter</translation>
+    </message>
+    <message>
+        <source>found, on trial until you keep it</source>
+        <translation>gefunden, gilt bis zum Neustart</translation>
+    </message>
+    <message>
+        <source>on trial, until the next restart</source>
+        <translation>auf Probe, bis zum nächsten Neustart</translation>
+    </message>
+    <message>
+        <source>after a restart: %1</source>
+        <translation>nach dem Neustart: %1</translation>
+    </message>
+    <message>
+        <source>last trial with %1: %2</source>
+        <translation>letzter Probestart mit %1: %2</translation>
+    </message>
+    <message>
+        <source>the regular clock</source>
+        <translation>der Standardtakt</translation>
+    </message>
+    <message>
+        <source>Stress test, %1 of %2 s</source>
+        <translation>Stresstest, %1 von %2 s</translation>
+    </message>
+    <message>
+        <source>Stress test: %1</source>
+        <translation>Stresstest: %1</translation>
+    </message>
+    <message>
+        <source>Stress test</source>
+        <translation>Stresstest</translation>
+    </message>
+    <message>
+        <source>%1 checks, %2 errors, at most %3</source>
+        <translation>%1 Prüfungen, %2 Fehler, höchstens %3</translation>
+    </message>
+    <message>
+        <source>Loads all cores and checks their arithmetic</source>
+        <translation>Lastet alle Kerne aus und prüft ihre Ergebnisse</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 Min.</translation>
+    </message>
+    <message>
+        <source>Processor clock</source>
+        <translation>CPU-Takt</translation>
+    </message>
+    <message>
+        <source>Voltage</source>
+        <translation>Spannung</translation>
+    </message>
+    <message>
+        <source>GPU clock</source>
+        <translation>GPU-Takt</translation>
+    </message>
+    <message>
+        <source>SSD with PCIe Gen 3</source>
+        <translation>SSD mit PCIe Gen 3</translation>
+    </message>
+    <message>
+        <source>USB with full current</source>
+        <translation>USB mit vollem Strom</translation>
+    </message>
+    <message>
+        <source>Stop the restart (%1)</source>
+        <translation>Neustart abbrechen (%1)</translation>
+    </message>
+    <message>
+        <source>Drop</source>
+        <translation>Verwerfen</translation>
+    </message>
+    <message>
+        <source>Back to the old values?</source>
+        <translation>Zurück zu den alten Werten?</translation>
+    </message>
+    <message>
+        <source>The deck restarts for this.</source>
+        <translation>Dafür startet das Deck neu.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Neu starten</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Back to regular</source>
+        <translation>Zurück auf Standard</translation>
+    </message>
+    <message>
+        <source>This only works on a Raspberry Pi 5.</source>
+        <translation>Das geht nur auf einem Raspberry Pi 5.</translation>
+    </message>
+    <message>
+        <source>4K kernel</source>
+        <translation>4K-Kernel</translation>
+    </message>
+    <message>
+        <source>Restart the deck?</source>
+        <translation>Deck neu starten?</translation>
+    </message>
+    <message>
+        <source>Open programs are closed.</source>
+        <translation>Offene Programme werden beendet.</translation>
+    </message>
+</context>
+<context>
     <name>ConfirmBox</name>
     <message>
         <source>Cancel</source>
@@ -259,6 +434,50 @@
         <source>curve of the profile</source>
         <translation>Profilkurve</translation>
     </message>
+    <message>
+        <source>GPU %1 MHz</source>
+        <translation>GPU %1 MHz</translation>
+    </message>
+    <message>
+        <source>USB with full current</source>
+        <translation>USB mit vollem Strom</translation>
+    </message>
+    <message>
+        <source>4K kernel</source>
+        <translation>4K-Kernel</translation>
+    </message>
+    <message>
+        <source>Regular settings</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>passed</source>
+        <translation>bestanden</translation>
+    </message>
+    <message>
+        <source>wrong results</source>
+        <translation>Rechenfehler</translation>
+    </message>
+    <message>
+        <source>crash</source>
+        <translation>Absturz</translation>
+    </message>
+    <message>
+        <source>too hot</source>
+        <translation>zu heiß</translation>
+    </message>
+    <message>
+        <source>voltage too low</source>
+        <translation>Unterspannung</translation>
+    </message>
+    <message>
+        <source>stopped</source>
+        <translation>abgebrochen</translation>
+    </message>
+    <message>
+        <source>Clock</source>
+        <translation>Takt</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -342,6 +561,18 @@
     <message>
         <source>The system service does not answer.</source>
         <translation>Der Systemdienst antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>Back to %1?</source>
+        <translation>Zurück zu %1?</translation>
+    </message>
+    <message>
+        <source>The deck restarts once with these settings. After that you decide whether they stay.</source>
+        <translation>Das Deck startet einmal mit diesen Werten. Danach entscheidest du, ob sie bleiben.</translation>
+    </message>
+    <message>
+        <source>Trial start</source>
+        <translation>Probestart</translation>
     </message>
 </context>
 <context>
@@ -429,6 +660,14 @@
     <message>
         <source>At rest</source>
         <translation>In Ruhe</translation>
+    </message>
+    <message>
+        <source>Clock</source>
+        <translation>Takt</translation>
+    </message>
+    <message>
+        <source>Kept for every start from now on</source>
+        <translation>Gilt ab jetzt bei jedem Start</translation>
     </message>
 </context>
 <context>
@@ -1061,6 +1300,33 @@
     <message>
         <source>Amber</source>
         <translation>Bernstein</translation>
+    </message>
+</context>
+<context>
+    <name>TrialBanner</name>
+    <message>
+        <source>The deck restarts in %1 s</source>
+        <translation>Das Deck startet in %1 s neu</translation>
+    </message>
+    <message>
+        <source>Pi-Deck is looking for the highest clock</source>
+        <translation>Pi-Deck sucht den höchsten Takt</translation>
+    </message>
+    <message>
+        <source>Trial start with %1. Does everything run well?</source>
+        <translation>Probestart mit %1. Läuft alles gut?</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Behalten</translation>
     </message>
 </context>
 <context>

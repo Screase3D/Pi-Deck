@@ -2,6 +2,7 @@
 //! Raspberry Pi 5, `sim` for every other machine and for tests.
 
 use crate::Result;
+use crate::boot::BootConfig;
 use crate::profile::ClockRange;
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
 
@@ -50,9 +51,52 @@ pub trait ClockControl: Send {
     fn set_governor(&mut self, name: &str) -> Result<()>;
 }
 
+/// The files the firmware reads and the flag it sets.
+pub trait BootDevice: Send {
+    /// There is a `config.txt` that can be changed.
+    fn available(&self) -> bool;
+    fn config(&self) -> Result<String>;
+    /// Replaces `config.txt` in a way that survives a power cut.
+    fn save_config(&mut self, text: &str) -> Result<()>;
+    fn save_trial(&mut self, text: &str) -> Result<()>;
+    fn remove_trial(&mut self) -> Result<()>;
+    /// This start used `tryboot.txt`.
+    fn is_trial(&self) -> bool;
+    /// Different after every start.
+    fn boot_id(&self) -> String;
+    /// Seconds a start needs until the desktop is up and the load is normal.
+    fn settle_seconds(&self) -> u32 {
+        25
+    }
+    /// The kernel with small pages is installed.
+    fn has_small_pages(&self) -> bool;
+}
+
+/// Progress of the stress test.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct StressProgress {
+    /// Seconds since the start.
+    pub elapsed: u32,
+    pub rounds: u64,
+    pub errors: u64,
+    /// `Some(false)` if the test itself died, which counts as an error.
+    pub ended: Option<bool>,
+    /// The machine went down. Only the simulation can tell.
+    pub crashed: bool,
+}
+
+pub trait StressRunner: Send {
+    /// `config` only matters for the simulation.
+    fn start(&mut self, seconds: u32, config: &BootConfig) -> Result<()>;
+    fn progress(&mut self) -> StressProgress;
+    fn stop(&mut self);
+}
+
 pub struct Board {
     pub sensors: Box<dyn Sensors>,
     pub fan: Box<dyn FanDevice>,
     pub clock: Box<dyn ClockControl>,
+    pub boot: Box<dyn BootDevice>,
+    pub stress: Box<dyn StressRunner>,
     pub simulated: bool,
 }

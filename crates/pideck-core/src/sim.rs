@@ -4,15 +4,23 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::Result;
-use crate::board::{Board, ClockControl, FanDevice, Reading, Sensors, SlowReading};
+use crate::board::{
+    Board, BootDevice, ClockControl, FanDevice, Reading, Sensors, SlowReading, StressProgress,
+    StressRunner,
+};
+use crate::boot::{self, BootConfig, STOCK_ARM_MHZ};
 use crate::power::PmicReading;
 use crate::profile::ClockRange;
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
 
-const RANGE: ClockRange = ClockRange {
-    min_khz: 1_500_000,
-    max_khz: 2_400_000,
-};
+const MIN_KHZ: u32 = 1_500_000;
+const STOCK_KHZ: u32 = 2_400_000;
+/// Tests pass faster than on a real board.
+const STRESS_SECONDS_PER_TICK: u32 = 30;
+/// What a new installation comes with.
+const CONFIG_TXT: &str = "# For more options and information see\n\
+    # http://rptl.io/configtxt\ndtparam=audio=on\ndtoverlay=vc4-kms-v3d\n\
+    max_framebuffers=2\narm_64bit=1\n\n[cm5]\ndtoverlay=dwc2,dr_mode=host\n\n[all]\n";
 
 #[derive(Debug)]
 pub struct SimState {
@@ -27,6 +35,19 @@ pub struct SimState {
     pub forced_temp: Option<Option<f32>>,
     /// Makes the next writes fail, for tests.
     pub broken: bool,
+    pub config_txt: String,
+    pub tryboot_txt: Option<String>,
+    /// Counts the starts.
+    pub boot: u32,
+    pub trial_boot: bool,
+    /// Settings of the current start.
+    pub booted: BootConfig,
+    /// Highest clock that calculates correctly without more voltage.
+    pub silicon_mhz: u16,
+    /// Tick and length of the running stress test.
+    pub stress: Option<(u64, u32)>,
+    /// Ticks since the last start.
+    pub since_boot: u64,
 }
 
 /// Handle to look into the simulation and to change it.
@@ -45,18 +66,56 @@ pub fn board() -> (Board, SimHandle) {
         temp: 48.0,
         fan: 0,
         released: true,
-        limit_khz: RANGE.max_khz,
+        limit_khz: STOCK_KHZ,
         governor: "ondemand".into(),
         forced_temp: None,
         broken: false,
+        config_txt: CONFIG_TXT.into(),
+        tryboot_txt: None,
+        boot: 1,
+        trial_boot: false,
+        booted: BootConfig::default(),
+        silicon_mhz: 2800,
+        stress: None,
+        since_boot: 3 * 3600,
     })));
-    let board = Board {
-        sensors: Box::new(state.clone()),
-        fan: Box::new(state.clone()),
-        clock: Box::new(state.clone()),
-        simulated: true,
-    };
-    (board, state)
+    (state.board(), state)
+}
+
+impl SimHandle {
+    /// The same machine for another run of the engine.
+    pub fn board(&self) -> Board {
+        Board {
+            sensors: Box::new(self.clone()),
+            fan: Box::new(self.clone()),
+            clock: Box::new(self.clone()),
+            boot: Box::new(self.clone()),
+            stress: Box::new(self.clone()),
+            simulated: true,
+        }
+    }
+
+    /// Goes down and comes up again, like the firmware would do it.
+    pub fn restart(&self, trial: bool) {
+        let mut s = self.lock();
+        s.boot += 1;
+        s.since_boot = 0;
+        s.stress = None;
+        s.released = true;
+        s.trial_boot = trial && s.tryboot_txt.is_some();
+        let text = match &s.tryboot_txt {
+            Some(text) if s.trial_boot => text.clone(),
+            _ => s.config_txt.clone(),
+        };
+        s.booted = boot::parse(&text);
+        if s.trial_boot && s.arm_mhz() > s.stable_mhz() + 250 {
+            // Does not even get that far. Switched off and on by hand.
+            s.boot += 1;
+            s.trial_boot = false;
+            s.booted = boot::parse(&s.config_txt);
+        }
+        s.limit_khz = s.max_khz();
+    }
 }
 
 /// Load between 0 and 1 that wanders like a game would.
@@ -68,9 +127,29 @@ fn load(tick: u64) -> f32 {
 }
 
 impl SimState {
+    fn arm_mhz(&self) -> u16 {
+        self.booted.arm_mhz.unwrap_or(STOCK_ARM_MHZ)
+    }
+
+    fn stable_mhz(&self) -> u16 {
+        self.silicon_mhz + u16::from(self.booted.voltage_mv) * 4
+    }
+
+    fn max_khz(&self) -> u32 {
+        u32::from(self.arm_mhz()) * 1000
+    }
+
+    fn load(&self) -> f32 {
+        if self.stress.is_some() {
+            1.0
+        } else {
+            load(self.tick)
+        }
+    }
+
     fn cpu_watts(&self) -> f32 {
-        let clock = self.limit_khz as f32 / RANGE.max_khz as f32;
-        0.6 + load(self.tick) * 5.2 * clock * clock
+        let clock = self.limit_khz as f32 / STOCK_KHZ as f32;
+        0.6 + self.load() * 5.2 * clock * clock
     }
 
     fn check(&self) -> Result<()> {
@@ -86,7 +165,11 @@ impl Sensors for SimHandle {
         Machine {
             model: "Raspberry Pi 5 Model B (Simulation)".into(),
             kernel: "6.18.0-sim-2712".into(),
-            page_size: 16384,
+            page_size: if self.lock().booted.small_pages {
+                4096
+            } else {
+                16384
+            },
             has_fan: true,
             has_clock_control: true,
             has_power_sensor: true,
@@ -97,19 +180,17 @@ impl Sensors for SimHandle {
     fn read(&mut self) -> Reading {
         let mut s = self.lock();
         s.tick += 1;
-        let load_now = load(s.tick);
-        let target = 34.0 + s.cpu_watts() * 11.0 - f32::from(s.fan) * 0.16;
-        s.temp += (target - s.temp) * 0.08;
+        s.since_boot += 1;
+        let load_now = s.load();
+        let target = 35.0 + s.cpu_watts() * 8.2 - f32::from(s.fan) * 0.18;
+        let speed = if s.stress.is_some() { 0.45 } else { 0.08 };
+        s.temp += (target - s.temp) * speed;
         let cores = [1.25, 0.8, 1.05, 0.9].map(|f: f32| (load_now * f * 100.0).min(100.0));
         Reading {
-            uptime_s: 3 * 3600 + s.tick,
+            uptime_s: s.since_boot,
             cpu_usage: cores.iter().sum::<f32>() / 4.0,
             core_usage: cores.to_vec(),
-            cpu_khz: Some(if load_now > 0.3 {
-                s.limit_khz
-            } else {
-                RANGE.min_khz
-            }),
+            cpu_khz: Some(if load_now > 0.3 { s.limit_khz } else { MIN_KHZ }),
             gpu_usage: Some((load_now * 70.0).min(100.0)),
             temp_c: s.forced_temp.unwrap_or(Some(s.temp)),
             memory: Memory {
@@ -126,7 +207,7 @@ impl Sensors for SimHandle {
             pmic: Some(PmicReading {
                 input_v: Some(5.13 - cpu_w * 0.012),
                 cpu_w,
-                ram_w: 0.3 + load(s.tick) * 0.4,
+                ram_w: 0.3 + s.load() * 0.4,
                 other_w: 0.9,
             }),
             throttle: Some(Throttle::default()),
@@ -137,7 +218,7 @@ impl Sensors for SimHandle {
             ssd: Some(Ssd {
                 model: "Simulated NVMe".into(),
                 temp_c: Some(41.0),
-                pcie_gen: Some(3),
+                pcie_gen: Some(if s.booted.pcie_gen3 { 3 } else { 2 }),
             }),
         }
     }
@@ -172,7 +253,10 @@ impl FanDevice for SimHandle {
 
 impl ClockControl for SimHandle {
     fn range(&self) -> Option<ClockRange> {
-        Some(RANGE)
+        Some(ClockRange {
+            min_khz: MIN_KHZ,
+            max_khz: self.lock().max_khz(),
+        })
     }
 
     fn limit_khz(&self) -> Option<u32> {
@@ -197,5 +281,85 @@ impl ClockControl for SimHandle {
         s.check()?;
         s.governor = name.into();
         Ok(())
+    }
+}
+
+impl BootDevice for SimHandle {
+    fn available(&self) -> bool {
+        true
+    }
+
+    fn config(&self) -> Result<String> {
+        Ok(self.lock().config_txt.clone())
+    }
+
+    fn save_config(&mut self, text: &str) -> Result<()> {
+        let mut s = self.lock();
+        s.check()?;
+        s.config_txt = text.into();
+        Ok(())
+    }
+
+    fn save_trial(&mut self, text: &str) -> Result<()> {
+        let mut s = self.lock();
+        s.check()?;
+        s.tryboot_txt = Some(text.into());
+        Ok(())
+    }
+
+    fn remove_trial(&mut self) -> Result<()> {
+        self.lock().tryboot_txt = None;
+        Ok(())
+    }
+
+    fn is_trial(&self) -> bool {
+        self.lock().trial_boot
+    }
+
+    fn boot_id(&self) -> String {
+        format!("start-{}", self.lock().boot)
+    }
+
+    fn settle_seconds(&self) -> u32 {
+        3
+    }
+
+    fn has_small_pages(&self) -> bool {
+        true
+    }
+}
+
+impl StressRunner for SimHandle {
+    fn start(&mut self, seconds: u32, _config: &BootConfig) -> Result<()> {
+        let mut s = self.lock();
+        s.check()?;
+        s.stress = Some((s.tick, seconds));
+        Ok(())
+    }
+
+    fn progress(&mut self) -> StressProgress {
+        let mut s = self.lock();
+        let Some((begun, seconds)) = s.stress else {
+            return StressProgress::default();
+        };
+        let ticks = (s.tick - begun) as u32;
+        let elapsed = ticks * STRESS_SECONDS_PER_TICK;
+        // Only counts if the profile lets the clock go that high.
+        let mhz = (s.limit_khz / 1000).min(u32::from(s.arm_mhz())) as u16;
+        let ended = (elapsed >= seconds).then_some(true);
+        if ended.is_some() {
+            s.stress = None;
+        }
+        StressProgress {
+            elapsed,
+            rounds: u64::from(elapsed) * 52,
+            errors: u64::from(ticks >= 2 && mhz > s.stable_mhz()),
+            ended,
+            crashed: ticks >= 2 && mhz > s.stable_mhz() + 80,
+        }
+    }
+
+    fn stop(&mut self) {
+        self.lock().stress = None;
     }
 }

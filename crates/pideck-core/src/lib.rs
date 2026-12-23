@@ -2,16 +2,21 @@
 //! access to the hardware and its simulation.
 
 pub mod board;
+pub mod boot;
 pub mod curve;
 pub mod engine;
 pub mod journal;
 pub mod pi;
+pub mod pi_boot;
 pub mod power;
 pub mod profile;
 pub mod setting;
 pub mod sim;
 pub mod snapshot;
 pub mod store;
+pub mod stress;
+pub mod trial;
+pub mod tuner;
 pub mod update;
 
 mod error;

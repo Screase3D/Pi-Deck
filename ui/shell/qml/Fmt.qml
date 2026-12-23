@@ -64,6 +64,38 @@ QtObject {
         return none;
     }
 
+    // Settings of config.txt in a few words.
+    function boot(config: var): string {
+        if (!config)
+            return none;
+        const parts = [];
+        if (config["arm-mhz"])
+            parts.push(unit(config["arm-mhz"] / 1000, config["arm-mhz"] % 100 ? 2 : 1, "GHz"));
+        if (config["voltage-mv"])
+            parts.push("+" + config["voltage-mv"] + " mV");
+        if (config["gpu-mhz"])
+            parts.push(qsTr("GPU %1 MHz").arg(config["gpu-mhz"]));
+        if (config["pcie-gen3"])
+            parts.push("PCIe Gen 3");
+        if (config["usb-full-current"])
+            parts.push(qsTr("USB with full current"));
+        if (config["small-pages"])
+            parts.push(qsTr("4K kernel"));
+        return parts.length ? parts.join(", ") : qsTr("Regular settings");
+    }
+
+    function verdict(name: var): string {
+        switch (name) {
+        case "passed": return qsTr("passed");
+        case "errors": return qsTr("wrong results");
+        case "crashed": return qsTr("crash");
+        case "too-hot": return qsTr("too hot");
+        case "low-voltage": return qsTr("voltage too low");
+        case "cancelled": return qsTr("stopped");
+        }
+        return none;
+    }
+
     function sameCurve(a: var, b: var): bool {
         return !!a && !!b && a.hysteresis === b.hysteresis && (a.off_below ?? null) === (b.off_below ?? null)
             && a.points.length === b.points.length
@@ -88,6 +120,7 @@ QtObject {
         case "fan": return qsTr("Fan curve");
         case "base-watts": return qsTr("Estimate for display, USB and SSD");
         case "update-channel": return qsTr("Updates");
+        case "boot": return qsTr("Clock");
         case "version": return qsTr("Pi-Deck");
         }
         return key;
@@ -103,6 +136,7 @@ QtObject {
             return value.mode === "firmware" ? qsTr("Kernel") : qsTr("curve of the profile");
         case "base-watts": return watts(value);
         case "update-channel": return value === "beta" ? qsTr("previews too") : qsTr("finished versions");
+        case "boot": return boot(value);
         case "version": return value;
         }
         return JSON.stringify(value);

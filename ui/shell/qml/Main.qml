@@ -15,12 +15,12 @@ Window {
 
     readonly property var areas: [
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
-        { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
+        { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Programs") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] }
     ]
     readonly property var pages: ({
-        start: "pages/StartPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml",
+        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     property string route: "start"
@@ -52,7 +52,7 @@ Window {
 
     // The focused item can disappear, for example with the entry it belongs to.
     // Looked at a moment later, because every change passes through this state.
-    readonly property bool focusLost: !activeFocusItem || !activeFocusItem.activeFocusOnTab
+    readonly property bool focusLost: !activeFocusItem || !activeFocusItem.activeFocusOnTab || !activeFocusItem.visible || !activeFocusItem.enabled
     function settleFocus(): void {
         if (confirm.shown || quickMenu.shown || setup.active)
             return;
@@ -64,6 +64,7 @@ Window {
         }
     }
     onActiveFocusItemChanged: Qt.callLater(settleFocus)
+    onFocusLostChanged: Qt.callLater(settleFocus)
 
     // For the test that looks at every page.
     function screenshotPages(): var {
@@ -96,6 +97,11 @@ Window {
         target: Navigator
         property: "smooth"
         value: Prefs.motion
+    }
+    Binding {
+        target: Daemon
+        property: "bootWatched"
+        value: window.route === "clock"
     }
     Binding {
         target: Daemon
@@ -207,6 +213,12 @@ Window {
             onMenuRequested: quickMenu.open()
         }
 
+        TrialBanner {
+            anchors { left: parent.left; right: parent.right; bottom: footer.top }
+            shown: window.route !== "clock" && !setup.active && Daemon.connected
+            onOpenRequested: window.open("clock")
+        }
+
         // The service is gone. Old readings must not look like current ones.
         Rectangle {
             visible: Daemon.asked && !Daemon.connected && !setup.active
@@ -311,8 +323,10 @@ Window {
     Connections {
         target: Daemon
         function onDone(action: string, entry: real): void {
-            if (action === "undo")
+            if (action === "undo" && entry > 0)
                 toast.show(qsTr("Taken back"), false);
+            else if (action === "keep")
+                toast.show(qsTr("Kept for every start from now on"), false);
             else if (action === "check")
                 toast.show(Daemon.update.offered ? qsTr("Version %1 is available").arg(Daemon.update.offered.version) : qsTr("Pi-Deck is up to date"), false);
             else if (action === "change" && entry > 0)

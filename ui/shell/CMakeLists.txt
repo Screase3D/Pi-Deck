@@ -7,6 +7,7 @@ set(qml_files
     qml/Setup.qml
     qml/QuickMenu.qml
     qml/controls/AppTile.qml
+    qml/controls/ClockBar.qml
     qml/controls/ConfirmBox.qml
     qml/controls/DeckButton.qml
     qml/controls/DeckSlider.qml
@@ -28,8 +29,10 @@ set(qml_files
     qml/controls/Stepper.qml
     qml/controls/SwitchRow.qml
     qml/controls/Toast.qml
+    qml/controls/TrialBanner.qml
     qml/controls/ValueRow.qml
     qml/pages/AppsPage.qml
+    qml/pages/ClockPage.qml
     qml/pages/FanPage.qml
     qml/pages/HistoryPage.qml
     qml/pages/MonitorPage.qml

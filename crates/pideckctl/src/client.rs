@@ -1,7 +1,10 @@
 //! Calls to the daemon.
 
 use anyhow::{Context, Result, anyhow};
+use pideck_core::boot::BootConfig;
 use pideck_core::journal::Entry;
+use pideck_core::trial::BootStatus;
+use pideck_core::tuner::Limits;
 use pideck_core::update::Candidate;
 use pideck_core::{BUS_NAME, OBJECT_PATH, Setting, Snapshot};
 use serde::Deserialize;
@@ -95,6 +98,34 @@ impl Client {
 
     pub fn undo(&self, id: i64) -> Result<i64> {
         self.call("Journal", "Undo", &(id, "cli"))
+    }
+
+    pub fn boot(&self) -> Result<BootStatus> {
+        #[derive(Deserialize)]
+        struct Answer {
+            status: BootStatus,
+        }
+        Ok(self.json::<_, Answer>("Boot", "Status", &())?.status)
+    }
+
+    pub fn try_boot(&self, config: &BootConfig) -> Result<()> {
+        self.call("Boot", "TryOut", &(serde_json::to_string(config)?,))
+    }
+
+    pub fn keep_boot(&self) -> Result<i64> {
+        self.call("Boot", "Keep", &("cli",))
+    }
+
+    pub fn cancel_boot(&self) -> Result<()> {
+        self.call("Boot", "Cancel", &())
+    }
+
+    pub fn search_clock(&self, limits: &Limits) -> Result<()> {
+        self.call("Boot", "Search", &(serde_json::to_string(limits)?,))
+    }
+
+    pub fn stress(&self, seconds: u32) -> Result<()> {
+        self.call("Boot", "Test", &(seconds,))
     }
 
     pub fn update_status(&self) -> Result<UpdateStatus> {

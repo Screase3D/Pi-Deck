@@ -4,13 +4,18 @@ mod client;
 mod doctor;
 mod text;
 
+use std::io::Write;
 use std::time::Duration;
 
 use anyhow::{Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
+use pideck_core::boot::BootConfig;
 use pideck_core::journal::Status;
 use pideck_core::snapshot::Snapshot;
 use pideck_core::store::Config;
+use pideck_core::stress::Verdict;
+use pideck_core::trial::BootStatus;
+use pideck_core::tuner::Limits;
 use pideck_core::update::Channel;
 use pideck_core::{CurvePoint, FanCurve, FanSetting, Profile, Setting};
 
@@ -49,6 +54,11 @@ enum Command {
     Fan {
         #[command(subcommand)]
         action: Option<FanAction>,
+    },
+    /// Overclock with a trial start, test the stability, find the limit
+    Clock {
+        #[command(subcommand)]
+        action: Option<ClockAction>,
     },
     /// Set the estimated draw of display, USB and SSD in watts
     BaseWatts { watts: f32 },
@@ -105,6 +115,49 @@ enum FanAction {
     Follow,
     /// Leave the fan to the kernel
     Firmware,
+}
+
+#[derive(Subcommand)]
+enum ClockAction {
+    /// Restart once with these settings, everything not given is the default
+    Try {
+        /// Clock of the processor, 2400 is the default
+        #[arg(long)]
+        mhz: Option<u16>,
+        /// Voltage on top of the regular one in millivolts
+        #[arg(long, default_value_t = 0)]
+        mv: u8,
+        /// Clock of the 3D unit, 960 is the default
+        #[arg(long)]
+        gpu: Option<u16>,
+        /// Run the SSD with PCIe generation 3
+        #[arg(long)]
+        pcie_gen3: bool,
+        /// Give USB the full current although the supply did not announce 5 A
+        #[arg(long)]
+        usb_full_current: bool,
+        /// Boot the kernel with 4 KiB pages
+        #[arg(long)]
+        small_pages: bool,
+    },
+    /// Keep the settings of the running trial
+    Keep,
+    /// Stop a trial, a search or a test
+    Cancel,
+    /// Go back to the regular settings, effective after a restart
+    Stock,
+    /// Load all cores and check their arithmetic
+    Test {
+        #[arg(default_value_t = 300)]
+        seconds: u32,
+    },
+    /// Find the highest stable clock, restarts the deck many times
+    Search {
+        #[arg(long, default_value_t = 3000)]
+        max_mhz: u16,
+        #[arg(long, default_value_t = 45)]
+        max_mv: u8,
+    },
 }
 
 #[derive(Subcommand)]
@@ -167,16 +220,154 @@ fn run(args: Args) -> Result<()> {
             change(&client, &Setting::Profile(profile))?;
         }
         Command::Fan { action } => fan(&client, action)?,
+        Command::Clock { action } => clock(&client, action)?,
         Command::BaseWatts { watts } => change(&client, &Setting::BaseWatts(watts))?,
         Command::Journal { limit } => journal(&client, limit)?,
-        Command::Undo { id } => {
-            let undo = client.undo(id)?;
-            println!("{} {undo}", say("Zurückgenommen, Eintrag", "Undone, entry"));
-        }
+        Command::Undo { id } => match client.undo(id)? {
+            0 => println!("{}", restart_note()),
+            undo => println!("{} {undo}", say("Zurückgenommen, Eintrag", "Undone, entry")),
+        },
         Command::Update { action } => updates(&client, action)?,
         Command::Doctor => unreachable!("handled above"),
     }
     Ok(())
+}
+
+fn restart_note() -> &'static str {
+    say(
+        "Das Deck startet gleich einmal damit. Abbrechen mit: pideckctl clock cancel",
+        "The deck is about to start once with this. Stop it with: pideckctl clock cancel",
+    )
+}
+
+fn clock(client: &Client, action: Option<ClockAction>) -> Result<()> {
+    match action {
+        None => print_clock(&client.boot()?),
+        Some(ClockAction::Try {
+            mhz,
+            mv,
+            gpu,
+            pcie_gen3,
+            usb_full_current,
+            small_pages,
+        }) => {
+            client.try_boot(&BootConfig {
+                arm_mhz: mhz,
+                voltage_mv: mv,
+                gpu_mhz: gpu,
+                pcie_gen3,
+                usb_full_current,
+                small_pages,
+            })?;
+            println!("{}", restart_note());
+        }
+        Some(ClockAction::Keep) => {
+            let id = client.keep_boot()?;
+            println!("{} {id}", say("Übernommen, Eintrag", "Kept, entry"));
+        }
+        Some(ClockAction::Cancel) => {
+            client.cancel_boot()?;
+            println!("{}", say("Abgebrochen", "Stopped"));
+        }
+        Some(ClockAction::Stock) => {
+            change(client, &Setting::Boot(BootConfig::default()))?;
+            if client.boot()?.restart_needed {
+                println!("{}", say("Gilt nach einem Neustart", "Takes a restart"));
+            }
+        }
+        Some(ClockAction::Search { max_mhz, max_mv }) => {
+            client.search_clock(&Limits {
+                mhz: max_mhz,
+                mv: max_mv,
+            })?;
+            println!(
+                "{}",
+                say(
+                    "Die Suche läuft. Das Deck startet dabei mehrmals neu.",
+                    "The search is running. The deck will restart several times.",
+                )
+            );
+        }
+        Some(ClockAction::Test { seconds }) => {
+            client.stress(seconds)?;
+            loop {
+                std::thread::sleep(Duration::from_secs(1));
+                let test = client.boot()?.test;
+                print!(
+                    "\r{:>4}/{} s  {} {}  {} {}  {} °C   ",
+                    test.elapsed,
+                    test.seconds,
+                    test.rounds,
+                    say("Runden", "rounds"),
+                    test.errors,
+                    say("Fehler", "errors"),
+                    test.peak_c.map_or("–".into(), |t| decimal(t, 0)),
+                );
+                std::io::stdout().flush()?;
+                if let (false, Some(verdict)) = (test.running, test.verdict) {
+                    println!("\n{}", text::verdict(verdict));
+                    if verdict != Verdict::Passed {
+                        std::process::exit(2);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn print_clock(status: &BootStatus) {
+    if !status.available {
+        println!(
+            "{}",
+            say("Keine config.txt gefunden", "No config.txt was found")
+        );
+        return;
+    }
+    let row = |name: &str, value: String| println!("{name:<14}{value}");
+    row(say("Läuft mit", "Running"), text::boot(&status.running));
+    if status.restart_needed {
+        row(
+            say("Nach Neustart", "After restart"),
+            text::boot(&status.saved),
+        );
+    }
+    if let Some(trial) = &status.trial {
+        let state = if trial.running {
+            say("Probestart läuft", "Trial is running")
+        } else {
+            say("Probestart steht an", "Trial is about to start")
+        };
+        println!("{state}, pideckctl clock keep {} cancel", say("oder", "or"));
+    }
+    if let Some(last) = &status.last {
+        row(
+            say("Letzte Probe", "Last trial"),
+            format!(
+                "{}: {}",
+                text::boot(&last.config),
+                text::verdict(last.verdict)
+            ),
+        );
+    }
+    if !status.foreign.is_empty() {
+        row(
+            say("Eigene Zeilen", "Own lines"),
+            format!("config.txt: {}", status.foreign.join(", ")),
+        );
+    }
+    if let Some(tuner) = &status.tuner {
+        for step in &tuner.steps {
+            println!(
+                "  {} MHz  +{:>2} mV  {:>3} °C  {}",
+                step.mhz,
+                step.mv,
+                step.peak_c.map_or("–".into(), |t| decimal(t, 0)),
+                text::verdict(step.verdict)
+            );
+        }
+    }
 }
 
 fn change(client: &Client, setting: &Setting) -> Result<()> {

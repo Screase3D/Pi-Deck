@@ -11,7 +11,7 @@ Rectangle {
 
     // Has to share the coordinates of the parent.
     property Item target
-    readonly property bool wanted: Navigator.keyboard && !!target && target.activeFocusOnTab
+    readonly property bool wanted: Navigator.keyboard && !!target && target.activeFocusOnTab && target.visible && target.enabled
     readonly property Item subject: target?.focusTarget ?? target
     readonly property real margin: target?.focusMargin ?? 4
     readonly property var scrolled: wanted ? Navigator.scrollArea(target) : null
