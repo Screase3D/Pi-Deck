@@ -78,6 +78,7 @@ set(qml_files
     qml/pages/StartPage.qml
     qml/pages/StoragePage.qml
     qml/pages/StreamPage.qml
+    qml/pages/TransferPage.qml
     qml/pages/TweaksPage.qml
     qml/pages/UpdatePage.qml
     qml/settings/BluetoothSettings.qml
@@ -123,7 +124,9 @@ qt_add_qml_module(deckshell
         src/controllers.cpp src/controllers.h
         src/daemon.cpp src/daemon.h
         src/desk.cpp src/desk.h
+        src/door.cpp src/door.h
         src/drives.cpp src/drives.h
+        src/exchange.cpp src/exchange.h
         src/finder.cpp src/finder.h
         src/folder.cpp src/folder.h
         src/framemeter.cpp src/framemeter.h
@@ -142,6 +145,7 @@ qt_add_qml_module(deckshell
         src/prefs.cpp src/prefs.h
         src/processes.cpp src/processes.h
         src/programs.cpp src/programs.h
+        src/qrcode.cpp src/qrcode.h
         src/projects.cpp src/projects.h
         src/sections.h
         src/session.cpp src/session.h
@@ -175,6 +179,6 @@ qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
 file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*.ttf)
 file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)
 file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
-qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons})
+qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} web/phone.html web/pin.html)
 
 install(TARGETS pideck-shell RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

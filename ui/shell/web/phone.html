@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi-Deck</title>
+<style>
+  :root { color-scheme: dark; --line: #3a3732; --quiet: #a8a297; --accent: #e8703a; --surface: #1e1d1b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #141413; color: #f4f1ea; font: 17px/1.45 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 22px 18px 60px; }
+  h1 { font: 800 26px ui-monospace, monospace; letter-spacing: -1px; margin: 0 0 18px; }
+  h1 b { color: var(--accent); }
+  h2 { font: 700 18px ui-monospace, monospace; margin: 30px 0 10px; }
+  .drop { display: block; padding: 34px 16px; text-align: center; border: 2px dashed var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
+  .drop.over { border-color: var(--accent); }
+  .drop strong { display: inline-block; padding: 13px 24px; border-radius: 10px; background: var(--accent); color: #141413; }
+  .drop span { display: block; margin-top: 12px; color: var(--quiet); font-size: 15px; }
+  .drop input { position: absolute; opacity: 0; pointer-events: none; }
+  .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { position: relative; display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 14px 2px; border-top: 1px solid var(--line); overflow: hidden; }
+  li span:first-child, li a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+  li span:last-child { flex: none; color: var(--quiet); font-size: 15px; }
+  li.bad span:last-child { color: #ff8d7a; }
+  li i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); }
+  textarea { width: 100%; min-height: 84px; padding: 12px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  button { margin-top: 10px; padding: 13px 22px; border: 1px solid var(--line); border-radius: 10px; font: 600 16px system-ui, sans-serif; color: inherit; background: #2a2825; }
+  .quiet { color: var(--quiet); }
+</style>
+<main>
+  <h1>PI<b>//</b>DECK</h1>
+  <label class="drop" id="drop">
+    <input type="file" id="pick" multiple>
+    <strong data-t="choose">Choose files</strong>
+    <span data-t="sorted">Games, pictures and documents go where they belong</span>
+  </label>
+  <ul id="sent"></ul>
+  <h2 data-t="text">Text for the deck</h2>
+  <textarea id="words" data-p="hint" placeholder="Address, command or password. Lands in the clipboard of the deck"></textarea>
+  <button id="say" data-t="send">Send</button> <span class="quiet" id="said"></span>
+  <section id="fetch" hidden>
+    <h2 data-t="ready">Ready for you</h2>
+    <ul id="files"></ul>
+  </section>
+</main>
+<script>
+"use strict";
+const german = navigator.language.startsWith("de");
+const words = {
+  choose: "Dateien wählen", sorted: "Spiele, Bilder und Dokumente landen, wo sie hingehören", text: "Text fürs Deck",
+  hint: "Adresse, Befehl oder Passwort. Landet in der Zwischenablage des Decks", send: "Senden", ready: "Für dich bereit",
+  done: "da", failed: "nicht angekommen", space: "zu wenig Platz", gone: "Das Deck hört nicht mehr zu"
+};
+const english = { done: "arrived", failed: "did not arrive", space: "not enough room", gone: "The deck no longer listens" };
+const t = key => (german ? words[key] : english[key]) ?? key;
+if (german) {
+  document.documentElement.lang = "de";
+  for (const one of document.querySelectorAll("[data-t]")) one.textContent = words[one.dataset.t];
+  for (const one of document.querySelectorAll("[data-p]")) one.placeholder = words[one.dataset.p];
+}
+// The secret does not need to stay in the address bar.
+history.replaceState(null, "", "/");
+
+const $ = id => document.getElementById(id);
+const size = bytes => {
+  const units = ["B", "kB", "MB", "GB"];
+  let i = 0;
+  while (bytes >= 1000 && i < 3) { bytes /= 1000; ++i; }
+  return bytes.toLocaleString(undefined, { maximumFractionDigits: i > 1 && bytes < 10 ? 1 : 0 }) + " " + units[i];
+};
+const row = (name, state) => {
+  const item = document.createElement("li"), left = document.createElement("span"), right = document.createElement("span"), bar = document.createElement("i");
+  left.textContent = name;
+  right.textContent = state;
+  item.append(left, right, bar);
+  return { item, right, bar };
+};
+
+// One after the other, a phone has only one antenna.
+const queue = [];
+let busy = false;
+function next() {
+  if (busy || queue.length === 0) return;
+  busy = true;
+  const { file, view } = queue.shift();
+  const request = new XMLHttpRequest();
+  request.open("PUT", "/files/" + encodeURIComponent(file.name));
+  request.upload.onprogress = event => {
+    const share = event.total ? event.loaded / event.total : 0;
+    view.bar.style.width = share * 100 + "%";
+    view.right.textContent = Math.floor(share * 100) + " %";
+  };
+  const over = text => {
+    view.bar.style.width = 0;
+    view.right.textContent = text;
+    view.item.classList.toggle("bad", text !== t("done"));
+    busy = false;
+    next();
+  };
+  request.onload = () => over(request.status === 200 ? t("done") : request.status === 507 ? t("space") : t("failed"));
+  request.onerror = () => over(t("failed"));
+  request.send(file);
+}
+function add(files) {
+  for (const file of files) {
+    const view = row(file.name, size(file.size));
+    $("sent").prepend(view.item);
+    queue.push({ file, view });
+  }
+  next();
+}
+$("pick").onchange = event => { add(event.target.files); event.target.value = ""; };
+addEventListener("dragover", event => { event.preventDefault(); $("drop").classList.add("over"); });
+addEventListener("dragleave", () => $("drop").classList.remove("over"));
+addEventListener("drop", event => { event.preventDefault(); $("drop").classList.remove("over"); add(event.dataTransfer.files); });
+
+$("say").onclick = async () => {
+  const text = $("words").value;
+  if (!text) return;
+  const good = await fetch("/text", { method: "POST", body: text }).then(r => r.ok, () => false);
+  $("said").textContent = good ? t("done") : t("failed");
+  if (good) $("words").value = "";
+};
+
+let last = "";
+async function look() {
+  try {
+    const list = await (await fetch("/files")).text();
+    if (list !== last) {
+      last = list;
+      const files = JSON.parse(list);
+      $("fetch").hidden = files.length === 0;
+      $("files").replaceChildren(...files.map(file => {
+        const item = document.createElement("li"), link = document.createElement("a"), right = document.createElement("span");
+        link.href = "/files/" + file.id;
+        link.download = file.name;
+        link.textContent = file.name;
+        right.textContent = size(file.size);
+        item.append(link, right);
+        return item;
+      }));
+    }
+    $("said").textContent = $("said").textContent === t("gone") ? "" : $("said").textContent;
+  } catch {
+    $("said").textContent = t("gone");
+  }
+}
+look();
+setInterval(() => { if (!document.hidden) look(); }, 4000);
+</script>
+</html>

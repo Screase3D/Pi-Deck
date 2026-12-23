@@ -1153,6 +1153,14 @@
         <source>Put back</source>
         <translation>Zurücklegen</translation>
     </message>
+    <message>
+        <source>To the phone</source>
+        <translation>Aufs Handy</translation>
+    </message>
+    <message>
+        <source>Exchange with the phone</source>
+        <translation>Mit dem Handy austauschen</translation>
+    </message>
 </context>
 <context>
     <name>Fmt</name>
@@ -2490,6 +2498,34 @@
         <source>Optimise</source>
         <translation>Optimieren</translation>
     </message>
+    <message>
+        <source>Phone</source>
+        <translation>Handy</translation>
+    </message>
+    <message>
+        <source>%1 has arrived</source>
+        <translation>%1 ist angekommen</translation>
+    </message>
+    <message>
+        <source>%1 did not arrive completely</source>
+        <translation>%1 ist nicht vollständig angekommen</translation>
+    </message>
+    <message>
+        <source>Text from the phone is in the clipboard</source>
+        <translation>Text vom Handy liegt in der Zwischenablage</translation>
+    </message>
+    <message>
+        <source>The deck is in no network a phone could reach</source>
+        <translation>Das Deck ist in keinem Netz, das ein Handy erreicht</translation>
+    </message>
+    <message>
+        <source>The exchange could not be started</source>
+        <translation>Der Austausch ließ sich nicht starten</translation>
+    </message>
+    <message>
+        <source>Text from the phone waits in Pi-Deck</source>
+        <translation>Text vom Handy wartet in Pi-Deck</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -3778,6 +3814,10 @@
     <message>
         <source>optimise tweaks services zram swap wifi latency bootloader</source>
         <translation>optimierung tweaks dienste zram swap wlan latenz bootloader</translation>
+    </message>
+    <message>
+        <source>handy upload receive send qr airdrop</source>
+        <translation>handy übertragen empfangen senden qr airdrop</translation>
     </message>
 </context>
 <context>
@@ -5113,6 +5153,113 @@
     <message>
         <source>Amber</source>
         <translation>Bernstein</translation>
+    </message>
+</context>
+<context>
+    <name>TransferPage</name>
+    <message>
+        <source>End</source>
+        <translation>Beenden</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Starten</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Only reachable in your own network, ends by itself after 15 minutes without use</source>
+        <translation>Nur im eigenen Netz erreichbar, endet nach 15 Minuten ohne Nutzung</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musik</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Videos</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Dokumente</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>To the files</source>
+        <translation>Zu den Dateien</translation>
+    </message>
+    <message>
+        <source>From phone to deck and back</source>
+        <translation>Vom Handy aufs Deck und zurück</translation>
+    </message>
+    <message>
+        <source>Code for the camera of the phone</source>
+        <translation>Code für die Kamera des Handys</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Verbunden</translation>
+    </message>
+    <message>
+        <source>Point the camera here</source>
+        <translation>Kamera hierauf richten</translation>
+    </message>
+    <message>
+        <source>Exchange files</source>
+        <translation>Dateien austauschen</translation>
+    </message>
+    <message>
+        <source>Or open this address in any browser in the same network and enter the number:</source>
+        <translation>Oder diese Adresse im selben Netz im Browser öffnen und die Zahl eingeben:</translation>
+    </message>
+    <message>
+        <source>The phone needs no app, only its camera and the same Wi-Fi. Files, pictures and texts go both ways.</source>
+        <translation>Das Handy braucht keine App, nur seine Kamera und dasselbe WLAN. Dateien, Bilder und Texte gehen in beide Richtungen.</translation>
+    </message>
+    <message>
+        <source>Too many wrong numbers, only the code works now</source>
+        <translation>Zu viele falsche Zahlen, jetzt geht nur noch der Code</translation>
+    </message>
+    <message>
+        <source>Received</source>
+        <translation>Empfangen</translation>
+    </message>
+    <message>
+        <source>Sort what arrives</source>
+        <translation>Ankommendes einsortieren</translation>
+    </message>
+    <message>
+        <source>For the phone</source>
+        <translation>Fürs Handy</translation>
+    </message>
+    <message>
+        <source>Choose files, then “More” and “To the phone”. They show up here and in the browser of the phone.</source>
+        <translation>Dateien auswählen, dann „Mehr“ und „Aufs Handy“. Sie erscheinen hier und im Browser des Handys.</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+    <message>
+        <source>Choose files</source>
+        <translation>Dateien wählen</translation>
+    </message>
+    <message>
+        <source>By kind, games by console</source>
+        <translation>Nach Art, Spiele nach Konsole</translation>
     </message>
 </context>
 <context>

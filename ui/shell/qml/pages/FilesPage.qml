@@ -11,6 +11,7 @@ Item {
     signal formRequested(var question, var callback)
     signal menuRequested(string title, string text, var entries, var callback, var refused)
     signal noticeRequested(string text)
+    signal openRequested(string id)
     readonly property var hints: folder.trash ? [
         { key: "Enter", label: qsTr("Choose") },
         { key: "Tab", label: qsTr("Other side") },
@@ -285,6 +286,14 @@ Item {
                 { id: "name", icon: "text", label: qsTr("By name") }, { id: "time", icon: "clock", label: qsTr("Newest first") }, { id: "size", icon: "drive", label: qsTr("Largest first") }
             ].map(e => Object.assign(e, { marked: e.id === folder.order })), id => left.folder.order = right.folder.order = id, null);
             break;
+        case "phone":
+            Exchange.offer(paths);
+            folder.chooseNone();
+            openRequested("transfer");
+            break;
+        case "receive":
+            openRequested("transfer");
+            break;
         case "same":
             there.enter(here.path);
             break;
@@ -301,11 +310,13 @@ Item {
         add(one && !bin && folder.writable, "rename", "edit", qsTr("Rename"));
         add(one && !bin && folder.writable && Transfers.isArchive(paths[0]), "unpack", "archive", qsTr("Unpack here"));
         add(some && !bin && folder.writable, "pack", "archive", qsTr("Pack into a zip file"));
+        add(some && !bin, "phone", "phone", qsTr("To the phone"));
         add(some && !bin, "remove", "trash", qsTr("Delete for good"), true);
         add(!some && !bin && folder.writable, "folder", "plus", qsTr("New folder"));
         add(!some && !bin, "terminal", "terminal", qsTr("Terminal in this folder"));
         add(!some && !bin, "same", "copy", qsTr("Same folder on the other side"));
         add(folder.count > 0, "all", "check", folder.chosen === folder.count ? qsTr("Choose nothing") : qsTr("Choose everything"));
+        add(!some && !bin, "receive", "phone", qsTr("Exchange with the phone"));
         add(!some, "order", "list", qsTr("Order"));
         add(!some && !bin, "hidden", "info", folder.hidden ? qsTr("Hide hidden files") : qsTr("Show hidden files"));
         menuRequested(some ? one ? item.name ?? "" : qsTr("%n chosen", "", paths.length) : here.title, "", entries, id => run(id), null);
