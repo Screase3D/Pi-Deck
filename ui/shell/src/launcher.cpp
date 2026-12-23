@@ -218,12 +218,33 @@ std::optional<Program> launcher::read(const QString &file, const Place &place)
     program.command = splitExec(entry.value(u"Exec"_s), program.name, file);
     program.directory = entry.value(u"Path"_s);
     program.terminal = isTrue(entry, u"Terminal"_s);
+    program.windowClass = entry.value(u"StartupWMClass"_s);
     program.game = entry.value(u"Categories"_s).split(u';').contains("Game"_L1);
     if (program.name.isEmpty() || program.command.isEmpty() || !installed(program.command.first())) {
         return {};
     }
     program.icon = findIcon(entry.value(u"Icon"_s), place.dataDirs);
     return program;
+}
+
+qsizetype launcher::match(const QList<Program> &programs, const QString &started, const QString &app)
+{
+    const auto find = [&programs](const auto &fits) {
+        const auto it = std::find_if(programs.cbegin(), programs.cend(), fits);
+        return it == programs.cend() ? -1 : it - programs.cbegin();
+    };
+    const auto same = [](const QString &a, const QString &b) {
+        return !a.isEmpty() && a.compare(b, Qt::CaseInsensitive) == 0;
+    };
+    // From the surest sign to the vaguest.
+    if (const auto at = find([&](const Program &p) { return p.id == started; }); at >= 0) {
+        return at;
+    }
+    if (const auto at = find([&](const Program &p) { return same(p.id, app) || same(p.windowClass, app); }); at >= 0) {
+        return at;
+    }
+    // `org.kde.dolphin` and `dolphin` are the same.
+    return find([&](const Program &p) { return same(p.id.section(u'.', -1), app.section(u'.', -1)); });
 }
 
 QList<Program> launcher::scan(const Place &place)

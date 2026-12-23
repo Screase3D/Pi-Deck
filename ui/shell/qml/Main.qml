@@ -17,12 +17,14 @@ Window {
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
-        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] },
+        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] },
         { id: "assistant", label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] }
     ]
     // Installing goes on while the user is on other pages.
     readonly property string jobNote: {
         const job = Daemon.appStatus;
+        if (job.phase === "upgrading")
+            return qsTr("Updating the system") + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …");
         if (job.phase !== "installing" && job.phase !== "removing")
             return "";
         const text = (job.phase === "installing" ? qsTr("Installing %1") : qsTr("Removing %1")).arg(Fmt.appName(job.app));
@@ -31,8 +33,19 @@ Window {
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
         check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
-        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
+        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
+    // Windows of other programs are only known without a desktop.
+    function openWindow(program: string): var {
+        return Desk.windows.find(w => w.program === program);
+    }
+    // Starts a program or brings it back if it is open.
+    function launch(id: string): void {
+        Prefs.lastProgram = id;
+        Prefs.used(id);
+        if (!Desk.resume(id))
+            Programs.start(id);
+    }
     property string route: pages[Prefs.startPage] ? Prefs.startPage : "start"
     readonly property var area: areas.find(a => a.pages.some(p => p.id === route))
 
@@ -64,7 +77,7 @@ Window {
     // Looked at a moment later, because every change passes through this state.
     readonly property bool focusLost: !activeFocusItem || !activeFocusItem.activeFocusOnTab || !activeFocusItem.visible || !activeFocusItem.enabled
     function settleFocus(): void {
-        if (confirm.shown || quickMenu.shown || setup.active)
+        if (dialog || quickMenu.shown || setup.active)
             return;
         if (focusLost) {
             if (active && Navigator.keyboard)
@@ -75,6 +88,25 @@ Window {
     }
     onActiveFocusItemChanged: Qt.callLater(settleFocus)
     onFocusLostChanged: Qt.callLater(settleFocus)
+
+    // The one in front that wants an answer.
+    readonly property Item dialog: cover.shown ? cover : password.shown ? password : input.shown ? input : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+
+    // Once for everybody who still runs Pi-Deck on top of a desktop.
+    function offerSession(): void {
+        if (Prefs.sessionOffered || Desk.alone || setup.active || dialog || !Prefs.setupDone)
+            return;
+        const state = Daemon.host;
+        if (!state.session || state.session === "pideck" || !state.sessions.some(s => s.id === "pideck"))
+            return;
+        Prefs.sessionOffered = true;
+        confirm.ask(qsTr("New: Pi-Deck without the desktop"),
+            qsTr("Pi-Deck can now be the whole interface. The deck starts straight into it and programs open without the desktop showing up. The desktop stays installed."),
+            qsTr("Set it up"), () => {
+                window.open("settings");
+                host.page.group = "deck";
+            }, true);
+    }
 
     // For the test that looks at every page.
     function screenshotPages(): var {
@@ -152,7 +184,7 @@ Window {
         transformOrigin: Item.TopLeft
         focus: true
 
-        readonly property Item scope: confirm.shown ? confirm : quickMenu.shown ? quickMenu : setup.active ? setup.item : stage
+        readonly property Item scope: window.dialog ?? (quickMenu.shown ? quickMenu : setup.active ? setup.item : stage)
 
         Keys.onPressed: event => {
             switch (event.key) {
@@ -166,8 +198,8 @@ Window {
             case Qt.Key_Back:
                 if (event.isAutoRepeat)
                     break;
-                if (confirm.shown)
-                    confirm.close();
+                if (window.dialog)
+                    window.dialog.close();
                 else if (quickMenu.shown)
                     quickMenu.close();
                 else if (!setup.active)
@@ -175,7 +207,7 @@ Window {
                 break;
             case Qt.Key_M:
             case Qt.Key_Menu:
-                if (setup.active || confirm.shown || event.isAutoRepeat)
+                if (setup.active || window.dialog || event.isAutoRepeat)
                     break;
                 if (quickMenu.shown)
                     quickMenu.close();
@@ -216,6 +248,12 @@ Window {
                 confirm.ask(title, text, action, callback, true);
             }
             function onNoticeRequested(text: string): void { toast.show(text, true); }
+            function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
+            function onPickRequested(title: string, entries: var, current: string, callback: var): void {
+                picker.ask(title, entries, current, callback);
+            }
+            function onPictureRequested(callback: var): void { pictures.ask(callback); }
+            function onLaunchRequested(id: string): void { window.launch(id); }
         }
         HeaderBar {
             id: header
@@ -296,6 +334,8 @@ Window {
                     Prefs.setupDone = true;
                     setup.active = false;
                     window.refocus();
+                    if (!Session.simulated)
+                        window.offerSession();
                 }
             }
         }
@@ -305,6 +345,8 @@ Window {
             anchors.fill: parent
             onClosed: window.refocus()
             onConfirmRequested: (title, text, action, callback) => confirm.ask(title, text, action, callback)
+            onHomeRequested: window.open("start")
+            onOpenRequested: id => window.open(id)
         }
         ConfirmBox {
             id: confirm
@@ -312,11 +354,43 @@ Window {
             anchors.fill: parent
             onClosed: window.refocus()
         }
+        PickBox {
+            id: picker
+            objectName: "picker"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        PictureBox {
+            id: pictures
+            objectName: "pictures"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        InputBox {
+            id: input
+            objectName: "input"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        // Without a desktop nobody else asks for the password.
+        InputBox {
+            id: password
+            objectName: "password"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        LaunchCover {
+            id: cover
+            objectName: "cover"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onOverdue: name => toast.show(qsTr("%1 has not opened a window").arg(name), true)
+        }
         // Pulling at the right edge brings the quick menu in with the finger.
         Item {
             anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
             width: 18
-            enabled: Prefs.edgeSwipe && !quickMenu.shown && !setup.active && !confirm.shown
+            enabled: Prefs.edgeSwipe && !quickMenu.shown && !setup.active && !window.dialog
             DragHandler {
                 target: null
                 xAxis.enabled: true
@@ -367,7 +441,7 @@ Window {
     Connections {
         target: Navigator
         function onTabPressed(back: bool): void {
-            if (!setup.active && !quickMenu.shown && !confirm.shown)
+            if (!setup.active && !quickMenu.shown && !window.dialog)
                 window.step(back ? -1 : 1);
             else
                 Navigator.move(stage.scope, back ? Qt.Key_Up : Qt.Key_Down);
@@ -375,6 +449,7 @@ Window {
     }
     Connections {
         target: Daemon
+        function onHostChanged(): void { if (!Session.simulated) window.offerSession(); }
         function onDone(action: string, entry: real): void {
             if (action === "remedy")
                 toast.show(qsTr("Done"), false);
@@ -401,12 +476,59 @@ Window {
             if (!window.active && !Session.simulated)
                 Session.notify(qsTr("The assistant has a suggestion"), Fmt.request(proposal.request));
         }
+        function onUpgradeFinished(fault: string): void {
+            toast.show(fault || qsTr("The system is up to date"), fault !== "");
+            Programs.refresh();
+        }
         function onAppFinished(id: string, installed: bool, fault: string): void {
             const name = Fmt.appName(id);
             toast.show(fault ? name + ": " + fault : installed ? qsTr("%1 is installed").arg(name) : qsTr("%1 is removed").arg(name), fault !== "");
             Programs.refresh();
             Chat.refresh();
         }
+    }
+    Connections {
+        target: Desk
+        function onAppeared(program: string): void { cover.close(); }
+        // From Pi-Deck back to the last program, otherwise to the menu.
+        function onHomePressed(): void {
+            if (window.dialog || setup.active)
+                return;
+            if (quickMenu.shown)
+                quickMenu.close();
+            else if (Desk.windows.length > 0)
+                Desk.activate(Desk.windows[0].id);
+            else
+                quickMenu.open();
+        }
+        function onHandleTouched(): void {
+            if (window.dialog || setup.active)
+                return;
+            quickMenu.origin = Desk.windows[0]?.id ?? 0;
+            quickMenu.open();
+        }
+        function onQuestionChanged(): void {
+            const question = Desk.question;
+            if (question.id === undefined) {
+                password.finish();
+                return;
+            }
+            password.ask({
+                title: qsTr("Password needed"), text: question.message, action: qsTr("Allow"), secret: true,
+                placeholder: qsTr("Password of %1").arg(question.user),
+                problem: question.again ? qsTr("That was not the right one.") : "", refused: () => Desk.refuse()
+            }, answer => Desk.answer(answer));
+        }
+    }
+    Binding {
+        target: Desk
+        property: "handle"
+        value: Prefs.edgeHandle
+    }
+    Binding {
+        target: Desk
+        property: "alarm"
+        value: ["throttled", "soft_limit", "under_voltage"].some(k => Daemon.snapshot.throttle?.[k] ?? false)
     }
     // A page that was empty gets something to choose.
     Connections {
@@ -416,12 +538,31 @@ Window {
     Connections {
         target: Programs
         function onListChanged(): void { Qt.callLater(window.settleFocus); }
-        function onStarted(name: string): void { toast.show(qsTr("%1 is starting …").arg(name), false); }
+        function onStarted(id: string, name: string): void {
+            if (Desk.alone) {
+                Desk.expect(id);
+                cover.show(Programs.of(id, ""));
+            } else {
+                toast.show(qsTr("%1 is starting …").arg(name), false);
+            }
+        }
         function onFailed(name: string): void { toast.show(qsTr("%1 could not be started").arg(name), true); }
     }
     Connections {
         target: Chat
         function onFailed(message: string): void { toast.show(message, true); }
+    }
+    Connections {
+        target: Network
+        function onJoined(name: string): void { toast.show(qsTr("Connected with %1").arg(name), false); }
+        function onJoinFailed(name: string, reason: string): void {
+            if (reason !== "password")
+                toast.show(reason === "unreachable" ? qsTr("%1 cannot be reached").arg(name) : reason, true);
+        }
+    }
+    Connections {
+        target: Pictures
+        function onFailed(): void { toast.show(qsTr("The picture could not be read"), true); }
     }
     Connections {
         target: Session

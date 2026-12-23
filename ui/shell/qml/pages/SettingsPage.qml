@@ -7,6 +7,10 @@ Item {
     // Set by the host while this page is the open one.
     property bool shown: false
     signal setupRequested
+    signal inputRequested(var question, var callback)
+    signal pickRequested(string title, var entries, string current, var callback)
+    signal pictureRequested(var callback)
+    signal noticeRequested(string text)
     signal confirmRequested(string title, string text, string action, var callback)
     readonly property var hints: [
         { key: "Enter", label: qsTr("Choose") },
@@ -18,10 +22,12 @@ Item {
     property string group: "look"
     readonly property var groups: [
         { id: "look", label: qsTr("Look"), content: look },
+        { id: "start", label: qsTr("Start page"), content: start },
         { id: "control", label: qsTr("Controls"), content: control },
         { id: "warnings", label: qsTr("Warnings"), content: warnings },
         { id: "assistant", label: qsTr("Assistant"), content: assistant },
-        { id: "system", label: qsTr("System"), content: system },
+        { id: "deck", label: qsTr("Deck"), content: deck },
+        { id: "system", label: "Pi-Deck", content: system },
         { id: "about", label: qsTr("About"), content: about }
     ]
     readonly property var config: Daemon.settings.config ?? ({})
@@ -34,14 +40,14 @@ Item {
         x: Theme.margin
         y: 68
         width: 200
-        spacing: Theme.buttonGap
+        spacing: 7
         Repeater {
             id: groupItems
             model: page.groups
             DeckButton {
                 required property var modelData
                 width: list.width
-                height: 52
+                height: 46
                 text: modelData.label
                 selected: modelData.id === page.group
                 Accessible.role: Accessible.PageTab
@@ -126,6 +132,100 @@ Item {
         }
     }
     Component {
+        id: start
+        Column {
+            id: startColumn
+            spacing: 8
+            readonly property bool own: Prefs.background.startsWith("own:")
+            Connections {
+                target: Pictures
+                function onAdded(name: string): void { Prefs.background = "own:" + name; }
+            }
+            Panel {
+                width: parent.width
+                height: 148
+                DeckText { x: 14; y: 10; text: qsTr("Background"); font.pixelSize: 15; font.weight: Font.Medium }
+                ListView {
+                    id: scenes
+                    anchors { left: parent.left; right: parent.right; margins: 2; bottom: parent.bottom; bottomMargin: 4 }
+                    height: 110
+                    leftMargin: 12
+                    rightMargin: 12
+                    clip: true
+                    orientation: ListView.Horizontal
+                    spacing: 10
+                    keyNavigationEnabled: false
+                    cacheBuffer: 2000
+                    model: [{ value: "add", label: qsTr("Own picture"), sign: "+" }]
+                        .concat(Pictures.own.map((name, i) => ({ value: "own:" + name, label: qsTr("Own %1").arg(Pictures.own.length - i), source: Pictures.url(name) })))
+                        .concat(Scenes.all.map(s => ({ value: s.id, label: s.label, source: Scenes.source(s.id + "-small.jpg") })))
+                        .concat([{ value: Scenes.daily, label: qsTr("New every day"), sign: "1–7" }, { value: Scenes.plain, label: qsTr("Without picture"), sign: "//" }])
+                    Component.onCompleted: positionViewAtIndex(Math.max(0, model.findIndex(e => e.value === Prefs.background)), ListView.Contain)
+                    delegate: PictureTile {
+                        required property var modelData
+                        y: 6
+                        width: 156
+                        height: 98
+                        source: modelData.source ?? ""
+                        label: modelData.label
+                        sign: modelData.sign ?? ""
+                        selected: modelData.value === Prefs.background
+                        onChosen: {
+                            if (modelData.value === "add")
+                                page.pictureRequested(url => Pictures.add(url));
+                            else
+                                Prefs.background = modelData.value;
+                        }
+                    }
+                }
+            }
+            Row {
+                visible: startColumn.own
+                width: parent.width
+                spacing: 8
+                ChoiceRow {
+                    width: parent.width - remove.width - 8
+                    label: qsTr("Visible part")
+                    options: [
+                        { value: 0, label: qsTr("Top") },
+                        { value: 0.5, label: qsTr("Middle") },
+                        { value: 1, label: qsTr("Bottom") }
+                    ]
+                    current: Prefs.backgroundCut
+                    onPicked: value => Prefs.backgroundCut = value
+                }
+                DeckButton {
+                    id: remove
+                    height: 62
+                    text: qsTr("Remove")
+                    onClicked: {
+                        const name = Prefs.background.slice(4);
+                        Prefs.background = "sea";
+                        Pictures.remove(name);
+                    }
+                }
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Programs")
+                detail: qsTr("Pinned ones are always first")
+                options: [
+                    { value: "recent", label: qsTr("Last used first") },
+                    { value: "name", label: qsTr("By name") }
+                ]
+                current: Prefs.startOrder
+                onPicked: value => Prefs.startOrder = value
+            }
+            SwitchRow {
+                width: parent.width
+                label: qsTr("Card with readings")
+                detail: qsTr("Heat, clock, fan and profile. Problems always show up.")
+                on: Prefs.startCard
+                onToggled: Prefs.startCard = !Prefs.startCard
+            }
+        }
+    }
+    Component {
         id: control
         Column {
             spacing: 8
@@ -168,13 +268,22 @@ Item {
                 on: Prefs.edgeSwipe
                 onToggled: Prefs.edgeSwipe = !Prefs.edgeSwipe
             }
-            Item { width: 1; height: 6 }
+            SwitchRow {
+                width: parent.width
+                visible: Desk.alone
+                label: qsTr("Handle over other programs")
+                detail: qsTr("A touch at the right edge opens the quick menu")
+                on: Prefs.edgeHandle
+                onToggled: Prefs.edgeHandle = !Prefs.edgeHandle
+            }
+            Item { width: 1; height: 2 }
             Flow {
                 width: parent.width
                 spacing: 20
                 KeyHint { key: "M"; label: qsTr("Quick menu") }
                 KeyHint { key: "Tab"; label: qsTr("Next area") }
                 KeyHint { key: "F11"; label: qsTr("Full screen") }
+                KeyHint { key: "F"; label: qsTr("Pin") }
                 KeyHint { key: "Esc"; label: qsTr("Back") }
             }
         }
@@ -300,12 +409,147 @@ Item {
         }
     }
     Component {
+        id: deck
+        Column {
+            id: deckColumn
+            spacing: 8
+            readonly property var host: Daemon.host
+            readonly property var sessions: host.sessions ?? []
+            // The choice before Pi-Deck, or anything else.
+            readonly property string desktop: sessions.find(s => s.id !== "pideck")?.id ?? ""
+            Component.onCompleted: {
+                Daemon.loadHost();
+                Network.scan();
+            }
+
+            // Asks for the password of an administrator first, so the next
+            // question has to wait until the change is done.
+            property string begun
+            function begin(id: string): void {
+                begun = id;
+                Daemon.change("session", id);
+            }
+            Connections {
+                target: Daemon
+                enabled: deckColumn.begun !== ""
+                function onHostChanged(): void {
+                    if (Daemon.host.session === deckColumn.begun)
+                        deckColumn.askToSwitch();
+                }
+                function onFailed(action: string): void { if (action === "change") deckColumn.begun = ""; }
+            }
+            function askToSwitch(): void {
+                const name = Fmt.session(begun);
+                begun = "";
+                if (host.autologin)
+                    page.confirmRequested(qsTr("Restart now?"), qsTr("After the restart the deck shows %1.").arg(name), qsTr("Restart"), () => Session.reboot());
+                else
+                    page.confirmRequested(qsTr("Log out now?"), qsTr("After you log in again the deck shows %1. Open programs are closed.").arg(name), qsTr("Log out"), () => Desk.logOut());
+            }
+            function choose(id: string): void {
+                if (id !== "pideck" || !Network.keyWithDesktop) {
+                    begin(id);
+                    return;
+                }
+                const name = Network.name;
+                page.inputRequested({
+                    title: qsTr("First the Wi-Fi"), action: qsTr("Save"), secret: true, placeholder: qsTr("Password of %1").arg(name),
+                    text: qsTr("The desktop keeps the password of %1 to itself. Enter it once, so that the deck finds the network without the desktop too.").arg(name),
+                    check: text => text.length < 8 ? qsTr("A Wi-Fi password has at least 8 characters.") : "",
+                    refused: () => page.confirmRequested(qsTr("Go on without Wi-Fi?"), qsTr("You can enter the password later under System, Network."), qsTr("Go on"), () => begin(id))
+                }, password => {
+                    joining.next = id;
+                    Network.connectTo(name, password);
+                });
+            }
+            Connections {
+                id: joining
+                property string next
+                target: Network
+                enabled: next !== ""
+                function onJoined(name: string): void {
+                    const id = joining.next;
+                    joining.next = "";
+                    deckColumn.begin(id);
+                }
+                function onJoinFailed(name: string, reason: string): void {
+                    joining.next = "";
+                    if (reason === "password")
+                        page.noticeRequested(qsTr("That was not the right one."));
+                }
+            }
+
+            SwitchRow {
+                objectName: "desktopSwitch"
+                width: parent.width
+                enabled: Daemon.connected && deckColumn.sessions.some(s => s.id === "pideck") && !!deckColumn.host.session
+                label: qsTr("Pi-Deck instead of the desktop")
+                detail: qsTr("The deck starts straight into Pi-Deck, programs open in it. The desktop stays installed.")
+                on: deckColumn.host.session === "pideck"
+                onToggled: deckColumn.choose(on ? deckColumn.desktop : "pideck")
+            }
+            ActionRow {
+                width: parent.width
+                enabled: Daemon.connected && deckColumn.sessions.length > 1 && !!deckColumn.host.session
+                opacity: enabled ? 1 : 0.45
+                label: qsTr("After switching on")
+                detail: deckColumn.host.autologin ? qsTr("Without asking for a password") : qsTr("After logging in")
+                value: Fmt.session(deckColumn.host.session)
+                onRequested: page.pickRequested(qsTr("What should start?"), deckColumn.sessions.map(s => s.name), Fmt.session(deckColumn.host.session),
+                    name => deckColumn.choose(deckColumn.sessions.find(s => s.name === name).id))
+            }
+            ActionRow {
+                width: parent.width
+                enabled: Daemon.connected
+                label: qsTr("Name of the deck")
+                detail: qsTr("That is how others find it in the network")
+                value: deckColumn.host.hostname ?? Fmt.none
+                onRequested: page.inputRequested({
+                    title: qsTr("Name of the deck"), text: qsTr("Small letters, digits and hyphens. Programs that are open may only notice after a restart."),
+                    value: deckColumn.host.hostname, action: qsTr("Rename"), placeholder: qsTr("Name"),
+                    check: text => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(text) ? "" : qsTr("Only small letters, digits and hyphens, please.")
+                }, name => Daemon.change("hostname", name))
+            }
+            ActionRow {
+                width: parent.width
+                enabled: Daemon.connected
+                label: qsTr("Time zone")
+                value: Fmt.zone(deckColumn.host.timezone)
+                onRequested: {
+                    zones.wanted = true;
+                    Daemon.askTimezones();
+                }
+                Connections {
+                    id: zones
+                    property bool wanted: false
+                    target: Daemon
+                    function onTimezonesFound(all: var): void {
+                        if (zones.wanted)
+                            page.pickRequested(qsTr("Time zone"), all, deckColumn.host.timezone, zone => Daemon.change("timezone", zone));
+                        zones.wanted = false;
+                    }
+                }
+            }
+            SwitchRow {
+                width: parent.width
+                enabled: Daemon.connected && typeof deckColumn.host.ssh === "boolean"
+                label: qsTr("Access over SSH")
+                detail: typeof deckColumn.host.ssh !== "boolean" ? qsTr("No SSH server is installed")
+                    : Network.address ? qsTr("From other computers with your password, address %1").arg(Network.address) : qsTr("From other computers with your password")
+                on: deckColumn.host.ssh ?? false
+                onToggled: Daemon.change("ssh", !on)
+            }
+        }
+    }
+    Component {
         id: system
         Column {
             spacing: 8
             SwitchRow {
                 width: parent.width
-                label: qsTr("Open Pi-Deck after switching on")
+                visible: !Desk.alone
+                label: qsTr("Open Pi-Deck on the desktop")
+                detail: qsTr("After logging in, on top of the desktop")
                 on: Prefs.autostart
                 onToggled: Prefs.autostart = !Prefs.autostart
                 height: 62

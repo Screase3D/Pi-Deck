@@ -1,4 +1,5 @@
 #include "daemon.h"
+#include "desk.h"
 #include "session.h"
 #include "shell.h"
 
@@ -125,7 +126,7 @@ int main(int argc, char *argv[])
 
     const bool capture = parser.isSet(screenshots);
     const auto screen = window->screen()->size();
-    if (!capture && !parser.isSet(windowed) && screen.height() <= 800) {
+    if (!capture && !parser.isSet(windowed) && (Desk::isAlone() || screen.height() <= 800)) {
         window->showFullScreen();
     } else {
         window->show();

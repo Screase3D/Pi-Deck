@@ -1,0 +1,256 @@
+#include "desk.h"
+
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QQmlEngine>
+#include <QStandardPaths>
+#include <utility>
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+const auto shellService = u"io.github.screase3d.PiDeck.Shell"_s;
+const auto shellPath = u"/io/github/screase3d/PiDeck/Shell"_s;
+
+} // namespace
+
+bool Desk::isAlone()
+{
+    return qEnvironmentVariableIsSet("PIDECK_SESSION");
+}
+
+Desk *Desk::create(QQmlEngine *, QJSEngine *)
+{
+    static auto *desk = new Desk(QCoreApplication::instance());
+    QJSEngine::setObjectOwnership(desk, QJSEngine::CppOwnership);
+    return desk;
+}
+
+Desk::Desk(QObject *parent)
+    : QObject(parent)
+{
+    m_patience.setSingleShot(true);
+    m_patience.setInterval(25'000);
+    connect(&m_patience, &QTimer::timeout, this, [this] { m_expected.clear(); });
+    if (!isAlone()) {
+        return;
+    }
+    auto bus = QDBusConnection::sessionBus();
+    bus.registerObject(shellPath, this, QDBusConnection::ExportScriptableSlots);
+    bus.registerService(shellService);
+
+    connect(&m_helper, &QProcess::readyReadStandardOutput, this, &Desk::read);
+    m_again.setSingleShot(true);
+    m_again.setInterval(2000);
+    connect(&m_again, &QTimer::timeout, this, &Desk::startHelper);
+    connect(&m_helper, &QProcess::finished, this, [this] {
+        takeWindows({});
+        m_again.start();
+    });
+    m_helper.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    startHelper();
+}
+
+Desk::~Desk()
+{
+    m_helper.disconnect(this);
+    m_helper.closeWriteChannel();
+    if (m_helper.state() != QProcess::NotRunning && !m_helper.waitForFinished(500)) {
+        m_helper.kill();
+        m_helper.waitForFinished(500);
+    }
+}
+
+void Desk::startHelper()
+{
+    const auto near = QStandardPaths::findExecutable(u"pideck-session"_s, {QCoreApplication::applicationDirPath()});
+    m_buffer.clear();
+    m_helper.start(near.isEmpty() ? u"pideck-session"_s : near, {u"helper"_s});
+    send(QJsonObject{{u"handle"_s, m_handle}});
+    send(QJsonObject{{u"alarm"_s, m_alarm}});
+}
+
+void Desk::send(const QJsonValue &order)
+{
+    if (m_helper.state() == QProcess::NotRunning) {
+        return;
+    }
+    // A single word is allowed too, but QJsonDocument only knows containers.
+    auto line = order.isString() ? u"\"%1\""_s.arg(order.toString()).toUtf8()
+                                 : QJsonDocument(order.toObject()).toJson(QJsonDocument::Compact);
+    m_helper.write(line + '\n');
+}
+
+void Desk::read()
+{
+    m_buffer += m_helper.readAllStandardOutput();
+    qsizetype end = 0;
+    while ((end = m_buffer.indexOf('\n')) >= 0) {
+        const auto line = m_buffer.first(end);
+        m_buffer.remove(0, end + 1);
+        if (line == "\"handle\"") {
+            Q_EMIT handleTouched();
+        } else {
+            take(QJsonDocument::fromJson(line).object());
+        }
+    }
+}
+
+void Desk::take(const QJsonObject &news)
+{
+    if (news.contains("windows"_L1)) {
+        takeWindows(news["windows"_L1].toArray());
+    } else if (news.contains("front"_L1)) {
+        m_front = news["front"_L1].toBool();
+    } else if (news.contains("ask"_L1)) {
+        m_question = news["ask"_L1].toObject().toVariantMap();
+        if (!m_front && !m_windows.isEmpty()) {
+            m_interrupted = m_windows.first().toMap().value(u"id"_s).toInt();
+        }
+        Q_EMIT questionChanged();
+        // The question is part of the interface, so it has to be seen.
+        send(u"home"_s);
+    } else if (news.contains("asked"_L1)) {
+        if (news["asked"_L1]["id"_L1].toInt() == m_question.value(u"id"_s).toInt()) {
+            m_question.clear();
+            Q_EMIT questionChanged();
+            if (const int back = std::exchange(m_interrupted, 0)) {
+                activate(back);
+            }
+        }
+    }
+}
+
+void Desk::takeWindows(const QJsonArray &windows)
+{
+    QHash<int, QVariantMap> now;
+    for (const auto &one : windows) {
+        auto window = one.toObject().toVariantMap();
+        const int id = window.value(u"id"_s).toInt();
+        if (!m_programs.contains(id)) {
+            // The window may be called differently than the program, so what
+            // was started last counts first.
+            m_programs.insert(id, m_expected.isEmpty() ? window.value(u"app"_s).toString() : m_expected);
+            if (!m_expected.isEmpty()) {
+                const auto program = m_expected;
+                m_expected.clear();
+                m_patience.stop();
+                Q_EMIT appeared(program);
+            }
+        }
+        window.insert(u"program"_s, m_programs.value(id));
+        now.insert(id, window);
+    }
+    m_programs.removeIf([&now](const auto &it) { return !now.contains(it.key()); });
+
+    // Keeps the order of use: known ones stay where they are, new ones and
+    // the active one go to the front.
+    QVariantList sorted;
+    for (const auto &known : std::as_const(m_windows)) {
+        const int id = known.toMap().value(u"id"_s).toInt();
+        if (const auto it = now.constFind(id); it != now.cend()) {
+            it->value(u"active"_s).toBool() ? sorted.prepend(*it) : sorted.append(*it);
+            now.remove(id);
+        }
+    }
+    for (const auto &fresh : std::as_const(now)) {
+        sorted.prepend(fresh);
+    }
+    if (sorted != m_windows) {
+        m_windows = sorted;
+        Q_EMIT windowsChanged();
+    }
+}
+
+void Desk::setHandle(bool wanted)
+{
+    if (wanted != m_handle) {
+        m_handle = wanted;
+        Q_EMIT handleChanged();
+        send(QJsonObject{{u"handle"_s, wanted}});
+    }
+}
+
+void Desk::setAlarm(bool alarm)
+{
+    if (alarm != m_alarm) {
+        m_alarm = alarm;
+        Q_EMIT alarmChanged();
+        send(QJsonObject{{u"alarm"_s, alarm}});
+    }
+}
+
+void Desk::activate(int window)
+{
+    send(QJsonObject{{u"activate"_s, window}});
+}
+
+bool Desk::resume(const QString &program)
+{
+    for (const auto &one : std::as_const(m_windows)) {
+        const auto window = one.toMap();
+        if (window.value(u"program"_s) == program) {
+            activate(window.value(u"id"_s).toInt());
+            return true;
+        }
+    }
+    return false;
+}
+
+void Desk::close(int window)
+{
+    send(QJsonObject{{u"close"_s, window}});
+}
+
+void Desk::expect(const QString &program)
+{
+    m_expected = program;
+    m_patience.start();
+}
+
+void Desk::answer(const QString &password)
+{
+    if (!m_question.isEmpty()) {
+        send(QJsonObject{{u"password"_s, QJsonObject{{u"id"_s, m_question.value(u"id"_s).toInt()}, {u"text"_s, password}}}});
+    }
+}
+
+void Desk::refuse()
+{
+    if (!m_question.isEmpty()) {
+        send(QJsonObject{{u"cancel"_s, m_question.value(u"id"_s).toInt()}});
+    }
+}
+
+void Desk::Home()
+{
+    if (m_front) {
+        Q_EMIT homePressed();
+    } else {
+        send(u"home"_s);
+    }
+}
+
+void Desk::logOut()
+{
+    if (isAlone()) {
+        QCoreApplication::quit();
+        return;
+    }
+    // Plasma asks the programs to save their work.
+    if (qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains("KDE"_L1)) {
+        QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(
+            u"org.kde.Shutdown"_s, u"/Shutdown"_s, u"org.kde.Shutdown"_s, u"logout"_s));
+        return;
+    }
+    auto message = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s,
+                                                  u"org.freedesktop.login1.Manager"_s, u"TerminateSession"_s);
+    message << qEnvironmentVariable("XDG_SESSION_ID");
+    QDBusConnection::systemBus().asyncCall(message);
+}

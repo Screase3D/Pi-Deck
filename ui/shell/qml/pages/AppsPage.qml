@@ -7,8 +7,10 @@ Item {
     // Set by the host while this page is the open one.
     property bool shown: false
     signal openRequested(string id)
+    signal launchRequested(string id)
     readonly property var hints: [
         { key: "Enter", label: qsTr("Start") },
+        { key: "F", label: qsTr("Pin, or hold with the finger") },
         { key: "Esc", label: qsTr("Back") }
     ]
     readonly property string note: qsTr("%n program(s)", "", Programs.list.length)
@@ -34,10 +36,10 @@ Item {
             AppTile {
                 anchors { fill: parent; rightMargin: 12; bottomMargin: 12 }
                 program: parent.modelData
-                onActivated: {
-                    Prefs.lastProgram = program.id;
-                    Programs.start(program.id);
-                }
+                running: Desk.windows.some(w => w.program === program.id)
+                pinned: Prefs.pinned.includes(program.id)
+                onActivated: page.launchRequested(program.id)
+                onHeld: Prefs.pin(program.id, !pinned)
             }
         }
     }

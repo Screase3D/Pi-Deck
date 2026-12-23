@@ -19,6 +19,13 @@ Item {
     // The daemon is newer than this program, which still runs the old files.
     readonly property bool outdated: !!update.installed && update.installed !== Session.version
 
+    // Updates of the system: nothing asked yet, or the answer.
+    property var found: null
+    property bool looking: false
+    readonly property int count: found ? found.upgrade.length + (found.install?.length ?? 0) : 0
+    readonly property bool upgrading: Daemon.appStatus.phase === "upgrading"
+    signal confirmRequested(string title, string text, string action, var callback)
+
     Panel {
         id: main
         anchors { left: parent.left; leftMargin: Theme.margin; right: side.left; rightMargin: Theme.gap; top: parent.top; topMargin: 68 }
@@ -130,26 +137,59 @@ Item {
             ValueRow { width: parent.width; label: qsTr("Installed"); value: page.update.installed ?? Fmt.none }
             ValueRow { width: parent.width; label: qsTr("Interface"); value: Session.version }
             ValueRow { width: parent.width; label: qsTr("Last checked"); value: page.update.checked ? Fmt.moment(page.update.checked) : qsTr("not yet") }
-            Item { width: 1; height: 14 }
-            Heading { text: qsTr("What to offer"); height: 36 }
-            Segmented {
+        }
+        Rectangle { anchors { left: parent.left; right: parent.right; margins: 16 } y: 158; height: 1; color: Theme.line }
+        Column {
+            x: 16; y: 172
+            width: parent.width - 32
+            spacing: 4
+            Heading { text: qsTr("Operating system"); height: 32 }
+            DeckText {
                 width: parent.width
-                stretch: true
-                padding: 0
-                enabled: Daemon.connected && !page.busy
-                options: [{ value: "stable", label: qsTr("Finished") }, { value: "beta", label: qsTr("Previews too") }]
-                current: page.update.channel
-                onPicked: value => Daemon.change("update-channel", value)
+                wrapMode: Text.Wrap
+                elide: Text.ElideNone
+                color: Theme.quiet
+                lineHeight: 1.2
+                text: page.upgrading ? qsTr("Installing. Please do not switch off now.")
+                    : page.looking ? qsTr("Asking the sources …")
+                    : !page.found ? qsTr("Security fixes and new versions of all programs.")
+                    : page.count === 0 ? qsTr("Everything is up to date.")
+                    : qsTr("%n update(s)", "", page.count) + ", " + Fmt.unit(page.found.download / 1048576, 0, "MB") + "\n" + page.found.upgrade.slice(0, 5).join(", ") + (page.found.upgrade.length > 5 ? " …" : "")
+            }
+            SlashMeter {
+                width: parent.width
+                visible: page.upgrading
+                height: 26
+                bars: 22
+                value: (Daemon.appStatus.progress ?? 0) / 100
+                colors: [Theme.accent]
+                limits: []
             }
         }
-        DeckText {
+        DeckButton {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
-            wrapMode: Text.Wrap
-            elide: Text.ElideNone
-            color: Theme.quiet
-            font.pixelSize: 15
-            lineHeight: 1.2
-            text: qsTr("Every package is checked before it is installed. The history brings back the previous version.")
+            height: 52
+            primary: page.count > 0
+            enabled: Daemon.connected && !page.looking && (Daemon.appStatus.phase ?? "idle") === "idle"
+            text: page.count > 0 ? qsTr("Install updates") : qsTr("Look for updates")
+            onClicked: {
+                if (page.count === 0) {
+                    page.looking = true;
+                    Daemon.previewUpgrade();
+                    return;
+                }
+                page.confirmRequested(qsTr("Update the system?"), qsTr("This cannot be taken back. You can go on using the deck meanwhile, but keep it on power. After a new kernel, restart once."),
+                    qsTr("Update"), () => Daemon.upgradeSystem());
+            }
         }
+    }
+    Connections {
+        target: Daemon
+        function onUpgradePreviewed(preview: var): void {
+            page.looking = false;
+            page.found = preview;
+        }
+        function onFailed(action: string): void { if (action === "upgrade") page.looking = false; }
+        function onUpgradeFinished(): void { page.found = null; }
     }
 }

@@ -2,6 +2,20 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de" sourcelanguage="en">
 <context>
+    <name>ActionRow</name>
+    <message>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+</context>
+<context>
+    <name>AppTile</name>
+    <message>
+        <source>Pinned</source>
+        <translation>Angeheftet</translation>
+    </message>
+</context>
+<context>
     <name>AppsPage</name>
     <message>
         <source>Start</source>
@@ -21,6 +35,10 @@
     <message>
         <source>No programs found. Under &quot;Discover&quot; there is something to install.</source>
         <translation>Keine Programme gefunden. Unter „Entdecken“ gibt es etwas zu installieren.</translation>
+    </message>
+    <message>
+        <source>Pin, or hold with the finger</source>
+        <translation>Anheften, oder lange drücken</translation>
     </message>
 </context>
 <context>
@@ -1044,6 +1062,33 @@
         <source>Fix small things</source>
         <translation>Kleines selbst beheben</translation>
     </message>
+    <message>
+        <source>Name of the deck</source>
+        <translation>Name des Decks</translation>
+    </message>
+    <message>
+        <source>Time zone</source>
+        <translation>Zeitzone</translation>
+    </message>
+    <message>
+        <source>Access over SSH</source>
+        <translation>Zugriff per SSH</translation>
+    </message>
+    <message>
+        <source>After switching on</source>
+        <translation>Nach dem Einschalten</translation>
+    </message>
+    <message>
+        <source>Updates of the system</source>
+        <translation>System-Updates</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n package(s)</source>
+        <translation>
+            <numerusform>%n Paket</numerusform>
+            <numerusform>%n Pakete</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -1079,10 +1124,6 @@
     <message>
         <source>Back</source>
         <translation>Zurück</translation>
-    </message>
-    <message>
-        <source>Every change can be undone</source>
-        <translation>Jede Änderung lässt sich zurücknehmen</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -1139,6 +1180,32 @@
     <message>
         <source>Trial start</source>
         <translation>Probestart</translation>
+    </message>
+    <message>
+        <source>Nearly every change can be undone</source>
+        <translation>Fast jede Änderung lässt sich zurücknehmen</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Erledigt</translation>
+    </message>
+</context>
+<context>
+    <name>InputBox</name>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>LaunchCover</name>
+    <message>
+        <source>%1 is starting …</source>
+        <translation>%1 startet …</translation>
     </message>
 </context>
 <context>
@@ -1279,6 +1346,62 @@
         <source>The assistant has a suggestion</source>
         <translation>Der Assistent hat einen Vorschlag</translation>
     </message>
+    <message>
+        <source>Network</source>
+        <translation>Netzwerk</translation>
+    </message>
+    <message>
+        <source>Updating the system</source>
+        <translation>System wird aktualisiert</translation>
+    </message>
+    <message>
+        <source>%1 has not opened a window</source>
+        <translation>%1 hat kein Fenster geöffnet</translation>
+    </message>
+    <message>
+        <source>The system is up to date</source>
+        <translation>Das System ist aktuell</translation>
+    </message>
+    <message>
+        <source>Password needed</source>
+        <translation>Passwort nötig</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Erlauben</translation>
+    </message>
+    <message>
+        <source>Password of %1</source>
+        <translation>Passwort von %1</translation>
+    </message>
+    <message>
+        <source>That was not the right one.</source>
+        <translation>Das war nicht das richtige.</translation>
+    </message>
+    <message>
+        <source>Connected with %1</source>
+        <translation>Mit %1 verbunden</translation>
+    </message>
+    <message>
+        <source>%1 cannot be reached</source>
+        <translation>%1 ist nicht erreichbar</translation>
+    </message>
+    <message>
+        <source>The picture could not be read</source>
+        <translation>Das Bild ließ sich nicht lesen</translation>
+    </message>
+    <message>
+        <source>New: Pi-Deck without the desktop</source>
+        <translation>Neu: Pi-Deck ohne Desktop</translation>
+    </message>
+    <message>
+        <source>Pi-Deck can now be the whole interface. The deck starts straight into it and programs open without the desktop showing up. The desktop stays installed.</source>
+        <translation>Pi-Deck kann jetzt die ganze Oberfläche sein. Das Deck startet direkt hinein, und Programme öffnen sich, ohne dass der Desktop auftaucht. Er bleibt installiert.</translation>
+    </message>
+    <message>
+        <source>Set it up</source>
+        <translation>Einrichten</translation>
+    </message>
 </context>
 <context>
     <name>MonitorPage</name>
@@ -1373,6 +1496,163 @@
     <message>
         <source>Running for</source>
         <translation>Läuft seit</translation>
+    </message>
+</context>
+<context>
+    <name>NetworkPage</name>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Looking for networks …</source>
+        <translation>Suche nach Netzen …</translation>
+    </message>
+    <message>
+        <source>The password is kept by the system, so that the Wi-Fi is there right after switching on.</source>
+        <translation>Das System merkt sich das Passwort. So ist das WLAN gleich nach dem Einschalten da.</translation>
+    </message>
+    <message>
+        <source>Password of the Wi-Fi</source>
+        <translation>WLAN-Passwort</translation>
+    </message>
+    <message>
+        <source>A Wi-Fi password has at least 8 characters.</source>
+        <translation>Ein WLAN-Passwort hat mindestens 8 Zeichen.</translation>
+    </message>
+    <message>
+        <source>That was not the right one.</source>
+        <translation>Das war nicht das richtige.</translation>
+    </message>
+    <message>
+        <source>Connecting …</source>
+        <translation>Verbindet …</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Verbunden</translation>
+    </message>
+    <message>
+        <source>Company network</source>
+        <translation>Firmennetz</translation>
+    </message>
+    <message>
+        <source>Known</source>
+        <translation>Bekannt</translation>
+    </message>
+    <message>
+        <source>With password</source>
+        <translation>Mit Passwort</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Offen</translation>
+    </message>
+    <message>
+        <source>No Wi-Fi adapter found.</source>
+        <translation>Kein WLAN-Adapter gefunden.</translation>
+    </message>
+    <message>
+        <source>The Wi-Fi is switched off.</source>
+        <translation>Das WLAN ist ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>No network in reach.</source>
+        <translation>Kein Netz in Reichweite.</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <translation>Verbindung</translation>
+    </message>
+    <message>
+        <source>Way</source>
+        <translation>Über</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>WLAN</translation>
+    </message>
+    <message>
+        <source>Network cable</source>
+        <translation>Netzwerkkabel</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>keine</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation>Empfang</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <source>The password lies with the desktop. Without the desktop the deck could not connect by itself.</source>
+        <translation>Das Passwort liegt beim Desktop. Ohne ihn könnte sich das Deck nicht selbst verbinden.</translation>
+    </message>
+    <message>
+        <source>Keep it in the system</source>
+        <translation>Im System speichern</translation>
+    </message>
+    <message>
+        <source>Forget this network</source>
+        <translation>Dieses Netz vergessen</translation>
+    </message>
+    <message>
+        <source>Forget %1?</source>
+        <translation>%1 vergessen?</translation>
+    </message>
+    <message>
+        <source>The deck disconnects and needs the password again next time.</source>
+        <translation>Das Deck trennt sich und braucht beim nächsten Mal wieder das Passwort.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Vergessen</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>Neu suchen</translation>
+    </message>
+</context>
+<context>
+    <name>PickBox</name>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>PictureBox</name>
+    <message>
+        <source>Choose a picture</source>
+        <translation>Bild auswählen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Looking for pictures …</source>
+        <translation>Suche nach Bildern …</translation>
+    </message>
+    <message>
+        <source>No pictures found. Put some into the folder Pictures or Downloads, or connect a USB stick.</source>
+        <translation>Keine Bilder gefunden. Lege welche in den Ordner Bilder oder Downloads oder stecke einen USB-Stick an.</translation>
     </message>
 </context>
 <context>
@@ -1598,6 +1878,57 @@
         <source>Brightness</source>
         <translation>Helligkeit</translation>
     </message>
+    <message>
+        <source>Open</source>
+        <translation>Geöffnet</translation>
+    </message>
+    <message>
+        <source>To the start page</source>
+        <translation>Zur Startseite</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <translation>Abmelden</translation>
+    </message>
+    <message>
+        <source>Log out?</source>
+        <translation>Abmelden?</translation>
+    </message>
+    <message>
+        <source>Open programs are closed. On the login screen you can choose the desktop.</source>
+        <translation>Offene Programme werden beendet. Auf dem Anmeldebildschirm kannst du den Desktop wählen.</translation>
+    </message>
+</context>
+<context>
+    <name>Scenes</name>
+    <message>
+        <source>Sea</source>
+        <translation>Meer</translation>
+    </message>
+    <message>
+        <source>Mountains</source>
+        <translation>Berge</translation>
+    </message>
+    <message>
+        <source>City</source>
+        <translation>Stadt</translation>
+    </message>
+    <message>
+        <source>Desert</source>
+        <translation>Wüste</translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation>Weltall</translation>
+    </message>
+    <message>
+        <source>Northern lights</source>
+        <translation>Nordlicht</translation>
+    </message>
+    <message>
+        <source>Circuit board</source>
+        <translation>Platine</translation>
+    </message>
 </context>
 <context>
     <name>Session</name>
@@ -1627,10 +1958,6 @@
     <message>
         <source>Animations</source>
         <translation>Animationen</translation>
-    </message>
-    <message>
-        <source>Open Pi-Deck after switching on</source>
-        <translation>Pi-Deck nach dem Einschalten öffnen</translation>
     </message>
     <message>
         <source>Show the frame rate</source>
@@ -1663,10 +1990,6 @@
     <message>
         <source>Warnings</source>
         <translation>Warnungen</translation>
-    </message>
-    <message>
-        <source>System</source>
-        <translation>System</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -1924,6 +2247,222 @@
         <source>Only look</source>
         <translation>Nur lesen</translation>
     </message>
+    <message>
+        <source>Start page</source>
+        <translation>Startseite</translation>
+    </message>
+    <message>
+        <source>Deck</source>
+        <translation>Gerät</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Hintergrund</translation>
+    </message>
+    <message>
+        <source>Own picture</source>
+        <translation>Eigenes Bild</translation>
+    </message>
+    <message>
+        <source>Own %1</source>
+        <translation>Eigenes %1</translation>
+    </message>
+    <message>
+        <source>New every day</source>
+        <translation>Täglich neu</translation>
+    </message>
+    <message>
+        <source>Without picture</source>
+        <translation>Ohne Bild</translation>
+    </message>
+    <message>
+        <source>Visible part</source>
+        <translation>Ausschnitt</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Oben</translation>
+    </message>
+    <message>
+        <source>Middle</source>
+        <translation>Mitte</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Unten</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Pinned ones are always first</source>
+        <translation>Angeheftete stehen immer vorn</translation>
+    </message>
+    <message>
+        <source>Last used first</source>
+        <translation>Zuletzt benutzt</translation>
+    </message>
+    <message>
+        <source>By name</source>
+        <translation>Nach Name</translation>
+    </message>
+    <message>
+        <source>Card with readings</source>
+        <translation>Karte mit Messwerten</translation>
+    </message>
+    <message>
+        <source>Heat, clock, fan and profile. Problems always show up.</source>
+        <translation>Wärme, Takt, Lüfter und Profil. Probleme erscheinen immer.</translation>
+    </message>
+    <message>
+        <source>Handle over other programs</source>
+        <translation>Griff über anderen Programmen</translation>
+    </message>
+    <message>
+        <source>A touch at the right edge opens the quick menu</source>
+        <translation>Eine Berührung am rechten Rand öffnet das Schnellmenü</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Anheften</translation>
+    </message>
+    <message>
+        <source>Restart now?</source>
+        <translation>Jetzt neu starten?</translation>
+    </message>
+    <message>
+        <source>After the restart the deck shows %1.</source>
+        <translation>Nach dem Neustart zeigt das Deck %1.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Neu starten</translation>
+    </message>
+    <message>
+        <source>Log out now?</source>
+        <translation>Jetzt abmelden?</translation>
+    </message>
+    <message>
+        <source>After you log in again the deck shows %1. Open programs are closed.</source>
+        <translation>Nach der nächsten Anmeldung zeigt das Deck %1. Offene Programme werden beendet.</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <translation>Abmelden</translation>
+    </message>
+    <message>
+        <source>First the Wi-Fi</source>
+        <translation>Zuerst das WLAN</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Password of %1</source>
+        <translation>Passwort von %1</translation>
+    </message>
+    <message>
+        <source>The desktop keeps the password of %1 to itself. Enter it once, so that the deck finds the network without the desktop too.</source>
+        <translation>Das Passwort von %1 liegt nur beim Desktop. Gib es einmal ein, dann findet das Deck das WLAN auch ohne ihn.</translation>
+    </message>
+    <message>
+        <source>A Wi-Fi password has at least 8 characters.</source>
+        <translation>Ein WLAN-Passwort hat mindestens 8 Zeichen.</translation>
+    </message>
+    <message>
+        <source>Go on without Wi-Fi?</source>
+        <translation>Ohne WLAN weiter?</translation>
+    </message>
+    <message>
+        <source>You can enter the password later under System, Network.</source>
+        <translation>Du kannst das Passwort später unter System, Netzwerk eingeben.</translation>
+    </message>
+    <message>
+        <source>Go on</source>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>That was not the right one.</source>
+        <translation>Das war nicht das richtige.</translation>
+    </message>
+    <message>
+        <source>Pi-Deck instead of the desktop</source>
+        <translation>Pi-Deck statt Desktop</translation>
+    </message>
+    <message>
+        <source>The deck starts straight into Pi-Deck, programs open in it. The desktop stays installed.</source>
+        <translation>Das Deck startet direkt in Pi-Deck. Der Desktop bleibt installiert.</translation>
+    </message>
+    <message>
+        <source>After switching on</source>
+        <translation>Nach dem Einschalten</translation>
+    </message>
+    <message>
+        <source>Without asking for a password</source>
+        <translation>Ohne Passwortabfrage</translation>
+    </message>
+    <message>
+        <source>After logging in</source>
+        <translation>Nach der Anmeldung</translation>
+    </message>
+    <message>
+        <source>What should start?</source>
+        <translation>Was soll starten?</translation>
+    </message>
+    <message>
+        <source>Name of the deck</source>
+        <translation>Name des Decks</translation>
+    </message>
+    <message>
+        <source>That is how others find it in the network</source>
+        <translation>So finden es andere Geräte im Netz</translation>
+    </message>
+    <message>
+        <source>Small letters, digits and hyphens. Programs that are open may only notice after a restart.</source>
+        <translation>Kleine Buchstaben, Ziffern und Bindestriche. Offene Programme merken es eventuell erst nach einem Neustart.</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Umbenennen</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Only small letters, digits and hyphens, please.</source>
+        <translation>Bitte nur kleine Buchstaben, Ziffern und Bindestriche.</translation>
+    </message>
+    <message>
+        <source>Time zone</source>
+        <translation>Zeitzone</translation>
+    </message>
+    <message>
+        <source>Access over SSH</source>
+        <translation>Zugriff per SSH</translation>
+    </message>
+    <message>
+        <source>No SSH server is installed</source>
+        <translation>Es ist kein SSH-Server installiert</translation>
+    </message>
+    <message>
+        <source>From other computers with your password, address %1</source>
+        <translation>Von anderen Rechnern mit deinem Passwort, Adresse %1</translation>
+    </message>
+    <message>
+        <source>From other computers with your password</source>
+        <translation>Von anderen Rechnern mit deinem Passwort</translation>
+    </message>
+    <message>
+        <source>Open Pi-Deck on the desktop</source>
+        <translation>Pi-Deck auf dem Desktop öffnen</translation>
+    </message>
+    <message>
+        <source>After logging in, on top of the desktop</source>
+        <translation>Nach der Anmeldung, über dem Desktop</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -2149,6 +2688,14 @@
         <source>Fan %1</source>
         <translation>Lüfter %1</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Beenden</translation>
+    </message>
 </context>
 <context>
     <name>Stepper</name>
@@ -2170,6 +2717,17 @@
     <message>
         <source>Off</source>
         <translation>Aus</translation>
+    </message>
+</context>
+<context>
+    <name>TextField</name>
+    <message>
+        <source>Hide</source>
+        <translation>Verbergen</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Zeigen</translation>
     </message>
 </context>
 <context>
@@ -2293,20 +2851,58 @@
         <translation>noch nie</translation>
     </message>
     <message>
-        <source>What to offer</source>
-        <translation>Was angeboten wird</translation>
+        <source>Operating system</source>
+        <translation>Betriebssystem</translation>
     </message>
     <message>
-        <source>Finished</source>
-        <translation>Fertige</translation>
+        <source>Installing. Please do not switch off now.</source>
+        <translation>Wird installiert. Bitte jetzt nicht ausschalten.</translation>
     </message>
     <message>
-        <source>Previews too</source>
-        <translation>Auch Vorab</translation>
+        <source>Asking the sources …</source>
+        <translation>Die Quellen werden gefragt …</translation>
     </message>
     <message>
-        <source>Every package is checked before it is installed. The history brings back the previous version.</source>
-        <translation>Jedes Paket wird vor der Installation geprüft. Über den Verlauf kommst du zur vorigen Version zurück.</translation>
+        <source>Security fixes and new versions of all programs.</source>
+        <translation>Sicherheitsupdates und neue Versionen aller Programme.</translation>
+    </message>
+    <message>
+        <source>Everything is up to date.</source>
+        <translation>Alles ist aktuell.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n update(s)</source>
+        <translation>
+            <numerusform>%n Update</numerusform>
+            <numerusform>%n Updates</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install updates</source>
+        <translation>Updates installieren</translation>
+    </message>
+    <message>
+        <source>Look for updates</source>
+        <translation>Nach Updates suchen</translation>
+    </message>
+    <message>
+        <source>Update the system?</source>
+        <translation>System aktualisieren?</translation>
+    </message>
+    <message>
+        <source>This cannot be taken back. You can go on using the deck meanwhile, but keep it on power. After a new kernel, restart once.</source>
+        <translation>Das lässt sich nicht zurücknehmen. Du kannst das Deck weiter benutzen, lass es aber am Strom. Nach einem neuen Kernel einmal neu starten.</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Aktualisieren</translation>
+    </message>
+</context>
+<context>
+    <name>WindowCard</name>
+    <message>
+        <source>Close %1</source>
+        <translation>%1 schließen</translation>
     </message>
 </context>
 <context>

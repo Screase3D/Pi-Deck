@@ -1,10 +1,11 @@
 //! Waits for the compositor and for the interface at the same time.
 
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::os::fd::AsFd;
 
 use anyhow::Result;
 use rustix::event::{PollFd, PollFlags, poll};
+use wayland_client::backend::WaylandError;
 
 use crate::agent::{self, Desk};
 use crate::link::Order;
@@ -45,7 +46,13 @@ pub fn run() -> Result<()> {
             )
         };
         if from_screen {
-            guard.read()?;
+            match guard.read() {
+                // Somebody was quicker or the event was not for us.
+                Err(WaylandError::Io(e)) if e.kind() == ErrorKind::WouldBlock => {}
+                other => {
+                    other?;
+                }
+            }
         } else {
             drop(guard);
         }

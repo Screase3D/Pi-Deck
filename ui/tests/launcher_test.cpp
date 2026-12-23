@@ -73,6 +73,22 @@ private Q_SLOTS:
         QVERIFY(!launcher::read(m_dir.filePath(u"missing.desktop"_s), m_place));
     }
 
+    void findsTheProgramOfAWindow()
+    {
+        Program files;
+        files.id = u"org.kde.dolphin"_s;
+        Program browser;
+        browser.id = u"google-chrome"_s;
+        browser.windowClass = u"Google-chrome"_s;
+        const QList<Program> programs{files, browser};
+        QCOMPARE(launcher::match(programs, u"google-chrome"_s, u"something-else"_s), 1);
+        QCOMPARE(launcher::match(programs, u"Google-chrome"_s, u"Google-chrome"_s), 1);
+        QCOMPARE(launcher::match(programs, {}, u"dolphin"_s), 0);
+        QCOMPARE(launcher::match(programs, {}, u"org.kde.dolphin"_s), 0);
+        QCOMPARE(launcher::match(programs, {}, u"xterm"_s), -1);
+        QCOMPARE(launcher::match(programs, {}, {}), -1);
+    }
+
     void scansInOrderAndLetsUsersOverride()
     {
         const QByteArray head = "[Desktop Entry]\nType=Application\nExec=sh\n";

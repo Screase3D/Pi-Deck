@@ -108,6 +108,10 @@ fn inside() -> Result<()> {
             Ok(status) => eprintln!("pideck-shell ended: {status}"),
             Err(e) => break Err(anyhow::anyhow!("pideck-shell: {e}")),
         }
+        if wayland_client::Connection::connect_to_env().is_err() {
+            // The screen went first, there is nothing left to show.
+            return Ok(());
+        }
         brief = if begun.elapsed() < BRIEF {
             brief + 1
         } else {

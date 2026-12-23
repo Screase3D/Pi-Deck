@@ -10,7 +10,7 @@ Item {
         { key: "Enter", label: qsTr("Undo") },
         { key: "Esc", label: qsTr("Back") }
     ]
-    readonly property string note: qsTr("Every change can be undone")
+    readonly property string note: qsTr("Nearly every change can be undone")
 
     // Takes over what is new or different, so that the list can move instead
     // of being built again.
@@ -64,7 +64,9 @@ Item {
                 required property string text
                 required property int index
                 readonly property var modelData: JSON.parse(text)
-                readonly property bool active: modelData.status === "applied" && !modelData.undone_by
+                // Older versions of packages are usually no longer on offer.
+                readonly property bool forGood: modelData.after.key === "packages"
+                readonly property bool active: modelData.status === "applied" && !modelData.undone_by && !forGood
                 width: list.width
                 height: 82
 
@@ -96,7 +98,7 @@ Item {
                     }
                     DeckText {
                         width: parent.width
-                        text: qsTr("%1 to %2").arg(Fmt.settingValue(entry.modelData.before)).arg(Fmt.settingValue(entry.modelData.after))
+                        text: entry.forGood ? Fmt.settingValue(entry.modelData.after) : qsTr("%1 to %2").arg(Fmt.settingValue(entry.modelData.before)).arg(Fmt.settingValue(entry.modelData.after))
                               + (entry.modelData.undo_of ? qsTr(", undone") : "")
                         color: Theme.quiet
                     }
@@ -137,7 +139,7 @@ Item {
                         visible: !entry.active
                         text: {
                             switch (entry.modelData.status) {
-                            case "applied": return qsTr("Taken back");
+                            case "applied": return entry.forGood ? qsTr("Done") : qsTr("Taken back");
                             case "pending": return qsTr("Running …");
                             case "interrupted": return qsTr("Interrupted");
                             }

@@ -80,9 +80,16 @@ void Programs::show(const QList<Program> &programs)
             {u"comment"_s, p.comment},
             {u"icon"_s, p.icon.isEmpty() ? QUrl() : QUrl::fromLocalFile(p.icon)},
             {u"game"_s, p.game},
+            {u"windowClass"_s, p.windowClass},
         };
     }
     Q_EMIT listChanged();
+}
+
+QVariantMap Programs::of(const QString &program, const QString &app) const
+{
+    const auto at = launcher::match(m_programs, program, app);
+    return at < 0 ? QVariantMap() : m_list.at(at).toMap();
 }
 
 void Programs::start(const QString &id)
@@ -100,7 +107,7 @@ void Programs::start(const QString &id)
     const auto program = arguments.takeFirst();
     const auto directory = found->directory.isEmpty() ? QDir::homePath() : found->directory;
     if (QProcess::startDetached(program, arguments, directory)) {
-        Q_EMIT started(found->name);
+        Q_EMIT started(found->id, found->name);
     } else {
         Q_EMIT failed(found->name);
     }

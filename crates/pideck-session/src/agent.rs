@@ -108,8 +108,9 @@ impl Agent {
             let _ = done.send(authenticate(&desk, HELPER, &message, &user, &cookie));
         });
         match result.await {
-            Ok(Ok(true)) => Ok(()),
-            Ok(Ok(false)) => Err(Refusal::Failed("wrong password".into())),
+            Ok(Ok(Verdict::Right)) => Ok(()),
+            Ok(Ok(Verdict::Wrong)) => Err(Refusal::Failed("wrong password".into())),
+            Ok(Ok(Verdict::GivenUp)) => Err(Refusal::Cancelled("dismissed".into())),
             Ok(Err(e)) => Err(Refusal::Failed(format!("{e:#}"))),
             Err(_) => Err(Refusal::Cancelled("no answer".into())),
         }
@@ -137,9 +138,9 @@ fn authenticate(
     message: &str,
     user: &str,
     cookie: &str,
-) -> Result<bool> {
+) -> Result<Verdict> {
     let (id, answers) = desk.open(cookie);
-    let mut result = Ok(false);
+    let mut result = Ok(Verdict::Wrong);
     for attempt in 0..ATTEMPTS {
         let ask = || {
             tell(&News::Ask {
@@ -153,7 +154,7 @@ fn authenticate(
         match converse(helper, user, cookie, ask) {
             Ok(Verdict::Wrong) => {}
             Ok(verdict) => {
-                result = Ok(verdict == Verdict::Right);
+                result = Ok(verdict);
                 break;
             }
             Err(e) => {
@@ -162,7 +163,7 @@ fn authenticate(
             }
         }
     }
-    desk.close(id, matches!(result, Ok(true)));
+    desk.close(id, matches!(result, Ok(Verdict::Right)));
     result
 }
 
@@ -282,7 +283,8 @@ mod tests {
                 answers.answer(1, Some(text.into()));
             }
         });
-        assert!(authenticate(&desk, &helper, "Install", "me", "biscuit").unwrap());
+        let verdict = authenticate(&desk, &helper, "Install", "me", "biscuit").unwrap();
+        assert_eq!(verdict, Verdict::Right);
         user.join().unwrap();
 
         let answers = desk.clone();
@@ -290,7 +292,8 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(150));
             answers.cancel("biscuit");
         });
-        assert!(!authenticate(&desk, &helper, "Install", "me", "biscuit").unwrap());
+        let verdict = authenticate(&desk, &helper, "Install", "me", "biscuit").unwrap();
+        assert_eq!(verdict, Verdict::GivenUp);
         cancelled.join().unwrap();
     }
 

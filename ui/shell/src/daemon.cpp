@@ -175,6 +175,35 @@ void Daemon::previewApp(const QString &id)
         });
 }
 
+void Daemon::previewUpgrade()
+{
+    call(
+        "Apps", "PreviewUpgrade", {}, changeTimeout,
+        [this](const QVariantList &answer) { Q_EMIT upgradePreviewed(parse(answer).object().toVariantMap()); },
+        [this](const QDBusError &error) {
+            Q_EMIT failed(u"upgrade"_s, error.name().section(u'.', -1), error.message());
+        });
+}
+
+void Daemon::upgradeSystem()
+{
+    act(u"upgrade"_s, "Apps", "Upgrade", {u"ui"_s}, changeTimeout);
+}
+
+void Daemon::askTimezones()
+{
+    call("Settings", "Timezones", {}, readTimeout,
+         [this](const QVariantList &answer) { Q_EMIT timezonesFound(answer.value(0).toStringList()); });
+}
+
+void Daemon::loadHost()
+{
+    call("Settings", "Host", {}, readTimeout, [this](const QVariantList &answer) {
+        m_host = parse(answer).object().toVariantMap();
+        Q_EMIT hostChanged();
+    });
+}
+
 void Daemon::installApp(const QString &id)
 {
     act(u"app-install"_s, "Apps", "Install", {id, u"ui"_s}, changeTimeout);
@@ -326,6 +355,7 @@ void Daemon::loadAll()
     loadApps();
     loadAlerts();
     loadAssistant();
+    loadHost();
 }
 
 void Daemon::loadSettings()
@@ -351,8 +381,11 @@ void Daemon::loadUpdate()
          [this](const QVariantList &answer) { onUpdateStatus(answer.value(0).toString()); });
 }
 
-void Daemon::onSettingChanged(const QString &)
+void Daemon::onSettingChanged(const QString &key)
 {
+    if (QStringList{u"hostname"_s, u"timezone"_s, u"ssh"_s, u"session"_s}.contains(key)) {
+        loadHost();
+    }
     loadSettings();
     loadJournal();
     loadBoot();
@@ -451,6 +484,10 @@ void Daemon::onAppStatus(const QString &status)
     if (m_appStatus.value(u"phase"_s) == u"idle"_s && before != u"idle"_s) {
         loadApps();
         loadJournal();
+        if (before == u"upgrading"_s) {
+            Q_EMIT upgradeFinished(m_appStatus.value(u"fault"_s).toString());
+            return;
+        }
         Q_EMIT appFinished(m_appStatus.value(u"app"_s).toString(), before == u"installing"_s,
                            m_appStatus.value(u"fault"_s).toString());
     }

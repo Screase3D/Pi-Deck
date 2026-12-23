@@ -76,6 +76,7 @@ Prefs::Prefs(QObject *parent)
     take(stored);
     m_powerBank = qBound(5'000, m_powerBank, 40'000);
     m_dimAfter = qBound(0, m_dimAfter, 60);
+    m_backgroundCut = qBound(0.0, m_backgroundCut, 1.0);
     m_saved = values();
     connect(this, &Prefs::changed, this, &Prefs::save);
 }
@@ -91,11 +92,19 @@ QVariantHash Prefs::values() const
         {u"start-page"_s, m_startPage},
         {u"hide-pointer"_s, m_hidePointer},
         {u"edge-swipe"_s, m_edgeSwipe},
+        {u"edge-handle"_s, m_edgeHandle},
+        {u"background"_s, m_background},
+        {u"background-cut"_s, m_backgroundCut},
+        {u"start-card"_s, m_startCard},
+        {u"start-order"_s, m_startOrder},
+        {u"pinned"_s, m_pinned},
+        {u"recent"_s, m_recent},
         {u"dim-after"_s, m_dimAfter},
         {u"warn-outside"_s, m_warnOutside},
         {u"assistant-model"_s, m_assistantModel},
         {autostartKey, m_autostart},
         {u"setup-done"_s, m_setupDone},
+        {u"session-offered"_s, m_sessionOffered},
         {u"power-bank"_s, m_powerBank},
         {u"last-program"_s, m_lastProgram},
     };
@@ -111,11 +120,19 @@ void Prefs::take(const QVariantHash &values)
     m_startPage = values[u"start-page"_s].toString();
     m_hidePointer = values[u"hide-pointer"_s].toBool();
     m_edgeSwipe = values[u"edge-swipe"_s].toBool();
+    m_edgeHandle = values[u"edge-handle"_s].toBool();
+    m_background = values[u"background"_s].toString();
+    m_backgroundCut = values[u"background-cut"_s].toReal();
+    m_startCard = values[u"start-card"_s].toBool();
+    m_startOrder = values[u"start-order"_s].toString();
+    m_pinned = values[u"pinned"_s].toStringList();
+    m_recent = values[u"recent"_s].toStringList();
     m_dimAfter = values[u"dim-after"_s].toInt();
     m_warnOutside = values[u"warn-outside"_s].toBool();
     m_assistantModel = values[u"assistant-model"_s].toString();
     m_autostart = values[autostartKey].toBool();
     m_setupDone = values[u"setup-done"_s].toBool();
+    m_sessionOffered = values[u"session-offered"_s].toBool();
     m_powerBank = values[u"power-bank"_s].toInt();
     m_lastProgram = values[u"last-program"_s].toString();
 }
@@ -149,9 +166,26 @@ void Prefs::reset()
 {
     auto wanted = m_defaults;
     // Not a choice made on the settings page.
-    for (const auto &key : {u"setup-done"_s, u"power-bank"_s, u"last-program"_s}) {
+    for (const auto &key : {u"setup-done"_s, u"session-offered"_s, u"power-bank"_s, u"last-program"_s, u"pinned"_s, u"recent"_s}) {
         wanted[key] = values().value(key);
     }
     take(wanted);
+    Q_EMIT changed();
+}
+
+void Prefs::pin(const QString &program, bool pinned)
+{
+    m_pinned.removeAll(program);
+    if (pinned) {
+        m_pinned << program;
+    }
+    Q_EMIT changed();
+}
+
+void Prefs::used(const QString &program)
+{
+    m_recent.removeAll(program);
+    m_recent.prepend(program);
+    m_recent = m_recent.first(qMin(m_recent.size(), 30));
     Q_EMIT changed();
 }

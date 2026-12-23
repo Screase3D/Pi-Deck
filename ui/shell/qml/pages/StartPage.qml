@@ -7,9 +7,18 @@ Item {
     // Set by the host while this page is the open one.
     property bool shown: false
     signal openRequested(string id)
+    signal launchRequested(string id)
     property string chosen: Prefs.lastProgram
-    readonly property var programs: Programs.list.slice(0, 14)
+    // Pinned ones first, then the order the user has chosen.
+    readonly property var programs: {
+        const place = (list, id) => list.includes(id) ? list.indexOf(id) : list.length;
+        const recent = Prefs.startOrder === "recent" ? Prefs.recent : [];
+        return Programs.list.map((p, i) => ({ p, rank: [place(Prefs.pinned, p.id), place(recent, p.id), i] }))
+            .sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2])
+            .slice(0, 14).map(e => e.p);
+    }
     readonly property var program: programs.find(p => p.id === chosen) ?? programs[0]
+    readonly property var window: Desk.windows.find(w => w.program === program?.id)
     readonly property var snapshot: Daemon.snapshot
     readonly property var throttle: snapshot.throttle ?? {}
     readonly property string problem: {
@@ -23,96 +32,35 @@ Item {
     }
 
     readonly property var hints: [
-        { key: "Enter", label: qsTr("Start") },
+        { key: "Enter", label: window ? qsTr("Continue") : qsTr("Start") },
         { key: "← →", label: qsTr("Choose a program") },
         { key: "Tab", label: qsTr("Next area") }
     ]
     readonly property string note: snapshot.simulated ? qsTr("Simulated readings") : ""
 
-    onShownChanged: if (shown && Theme.motion) swell.restart()
-    onChosenChanged: if (shown && Theme.motion && !swell.running) swell.start()
+    onShownChanged: {
+        if (!shown)
+            return;
+        hero.day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+        hero.stir();
+    }
+    onChosenChanged: if (shown) hero.stir()
 
     function start(): void {
-        if (!program)
-            return;
-        Prefs.lastProgram = program.id;
-        Programs.start(program.id);
+        if (program)
+            launchRequested(program.id);
     }
 
-    Item {
+    Backdrop {
         id: hero
         width: parent.width
         height: 410
-        clip: true
-
-        // Drawn for 1024 wide, wider windows enlarge the whole picture.
-        Item {
-            id: scene
-            width: 1024
-            height: 410
-            scale: parent.width / width
-            transformOrigin: Item.TopLeft
-            Image { width: 1024; height: 410; source: "qrc:/images/hero.jpg"; asynchronous: true }
-            Image {
-                id: boat
-                x: 464; y: 60.7
-                width: 189.3; height: 204
-                source: "qrc:/images/boat.png"
-                asynchronous: true
-                smooth: true
-                transformOrigin: Item.Bottom
-            }
-            Image {
-                id: waves
-                x: -40; y: 277.3
-                width: 1104; height: 132.7
-                source: "qrc:/images/waves.png"
-                asynchronous: true
-            }
-        }
-        // The sea gets rough when the page opens or the choice changes and
-        // calms down again, so that nothing is drawn while the deck rests.
-        ParallelAnimation {
-            id: swell
-            SequentialAnimation {
-                RotationAnimator { target: boat; to: 2.2; duration: 480; easing.type: Easing.OutSine }
-                RotationAnimator { target: boat; to: -1.7; duration: 900; easing.type: Easing.InOutSine }
-                RotationAnimator { target: boat; to: 1; duration: 1000; easing.type: Easing.InOutSine }
-                RotationAnimator { target: boat; to: -0.4; duration: 1000; easing.type: Easing.InOutSine }
-                RotationAnimator { target: boat; to: 0; duration: 900; easing.type: Easing.InOutSine }
-            }
-            SequentialAnimation {
-                YAnimator { target: boat; to: 65.7; duration: 620; easing.type: Easing.OutSine }
-                YAnimator { target: boat; to: 57.2; duration: 1000; easing.type: Easing.InOutSine }
-                YAnimator { target: boat; to: 62.4; duration: 1100; easing.type: Easing.InOutSine }
-                YAnimator { target: boat; to: 60.7; duration: 1200; easing.type: Easing.InOutSine }
-            }
-            SequentialAnimation {
-                XAnimator { target: waves; to: -26; duration: 900; easing.type: Easing.OutSine }
-                XAnimator { target: waves; to: -48; duration: 1300; easing.type: Easing.InOutSine }
-                XAnimator { target: waves; to: -40; duration: 1700; easing.type: Easing.InOutSine }
-            }
-        }
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#E6141413" }
-                GradientStop { position: 0.55; color: "#00141413" }
-            }
-        }
-        Rectangle {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 130
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#00141413" }
-                GradientStop { position: 1; color: Theme.ground }
-            }
-        }
+        choice: Prefs.background
+        cut: Prefs.backgroundCut
     }
 
     Column {
-        anchors { left: parent.left; leftMargin: Theme.margin; right: status.left; rightMargin: 24; bottom: hero.bottom; bottomMargin: 28 }
+        anchors { left: parent.left; leftMargin: Theme.margin; right: status.visible ? status.left : parent.right; rightMargin: 24; bottom: hero.bottom; bottomMargin: 28 }
         spacing: 4
         DeckText {
             id: subtitle
@@ -154,8 +102,15 @@ Item {
                 fontSize: 19
                 primary: true
                 visible: !!page.program
-                text: qsTr("Start")
+                text: page.window ? qsTr("Continue") : qsTr("Start")
                 onClicked: page.start()
+            }
+            DeckButton {
+                height: 58
+                visible: !!page.window
+                text: qsTr("End")
+                fontSize: 16
+                onClicked: Desk.close(page.window.id)
             }
             DeckButton {
                 height: 58
@@ -168,6 +123,7 @@ Item {
 
     Rectangle {
         id: status
+        visible: Prefs.startCard || page.problem !== ""
         anchors { right: parent.right; rightMargin: Theme.margin; bottom: hero.bottom; bottomMargin: 28 }
         width: 300
         height: statusColumn.height + 32
@@ -237,10 +193,13 @@ Item {
             required property var modelData
             program: modelData
             selected: page.program?.id === modelData.id
+            running: Desk.windows.some(w => w.program === modelData.id)
+            pinned: Prefs.pinned.includes(modelData.id)
             width: selected ? 226 : 136
             height: row.height
             Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
             onActiveFocusChanged: if (activeFocus && Navigator.keyboard) page.chosen = modelData.id
+            onHeld: Prefs.pin(modelData.id, !pinned)
             onActivated: {
                 if (selected)
                     page.start();

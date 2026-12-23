@@ -4,8 +4,11 @@ set(qml_files
     qml/Fmt.qml
     qml/FocusFrame.qml
     qml/PageHost.qml
+    qml/Scenes.qml
     qml/Setup.qml
+    qml/Backdrop.qml
     qml/QuickMenu.qml
+    qml/controls/ActionRow.qml
     qml/controls/AppTile.qml
     qml/controls/Bubble.qml
     qml/controls/CatalogCard.qml
@@ -20,11 +23,17 @@ set(qml_files
     qml/controls/HeaderBar.qml
     qml/controls/Heading.qml
     qml/controls/HistoryGraph.qml
+    qml/controls/InputBox.qml
     qml/controls/KeyHint.qml
+    qml/controls/LaunchCover.qml
     qml/controls/Panel.qml
-    qml/controls/ProposalBanner.qml
+    qml/controls/PickBox.qml
+    qml/controls/PictureBox.qml
+    qml/controls/PictureTile.qml
     qml/controls/Pivot.qml
     qml/controls/ProfilePicker.qml
+    qml/controls/ProgramIcon.qml
+    qml/controls/ProposalBanner.qml
     qml/controls/QuickTile.qml
     qml/controls/Segmented.qml
     qml/controls/SignalIcon.qml
@@ -33,9 +42,11 @@ set(qml_files
     qml/controls/Stepper.qml
     qml/controls/SwitchRow.qml
     qml/controls/Tap.qml
+    qml/controls/TextField.qml
     qml/controls/Toast.qml
     qml/controls/TrialBanner.qml
     qml/controls/ValueRow.qml
+    qml/controls/WindowCard.qml
     qml/pages/AppsPage.qml
     qml/pages/CatalogPage.qml
     qml/pages/ChatPage.qml
@@ -44,13 +55,14 @@ set(qml_files
     qml/pages/FanPage.qml
     qml/pages/HistoryPage.qml
     qml/pages/MonitorPage.qml
+    qml/pages/NetworkPage.qml
     qml/pages/PowerPage.qml
     qml/pages/ProcessPage.qml
     qml/pages/SettingsPage.qml
     qml/pages/StartPage.qml
     qml/pages/UpdatePage.qml
 )
-set_source_files_properties(qml/Theme.qml qml/Fmt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/Scenes.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 if(PIDECK_QML_CACHE)
     set(cache_option "")
@@ -80,12 +92,14 @@ qt_add_qml_module(deckshell
         src/backlight.cpp src/backlight.h
         src/chat.cpp src/chat.h
         src/daemon.cpp src/daemon.h
+        src/desk.cpp src/desk.h
         src/framemeter.cpp src/framemeter.h
         src/idle.cpp src/idle.h
         src/lineshape.cpp src/lineshape.h
         src/meter.cpp src/meter.h
         src/navigator.cpp src/navigator.h
         src/network.cpp src/network.h
+        src/pictures.cpp src/pictures.h
         src/prefs.cpp src/prefs.h
         src/processes.cpp src/processes.h
         src/programs.cpp src/programs.h
@@ -114,7 +128,8 @@ endif()
 set_source_files_properties("${qm}" PROPERTIES QT_RESOURCE_ALIAS pideck_de.qm)
 qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
 
-file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" fonts/*.ttf)
-qt_add_resources(deckshell assets PREFIX / FILES ${fonts} images/hero.jpg images/boat.png images/waves.png)
+file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*.ttf)
+file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)
+qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images})
 
 install(TARGETS pideck-shell RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
