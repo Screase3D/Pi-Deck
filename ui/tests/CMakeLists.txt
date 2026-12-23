@@ -45,3 +45,7 @@ add_test(NAME streams COMMAND streams-test)
 qt_add_executable(phone-test phone_test.cpp)
 target_link_libraries(phone-test PRIVATE deckshell Qt6::Network Qt6::Test)
 add_test(NAME phone COMMAND phone-test)
+
+qt_add_executable(backup-test backup_test.cpp)
+target_link_libraries(backup-test PRIVATE deckshell Qt6::Test)
+add_test(NAME backup COMMAND backup-test)

@@ -2,6 +2,16 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.15.0
+
+Sicherung auf NAS oder USB-Stick.
+
+- Sichert Spielstände und Emulatoren, Projekte, Dokumente und Bilder, auf Wunsch jeden Tag von selbst. Die Einstellungen von Pi-Deck sind immer dabei
+- Jede Sicherung wird gleich gegengelesen und ist ein gewöhnliches Archiv, das jeder Rechner öffnet
+- Zurückholen als Ganzes oder in Teilen. Was dabei ersetzt wird, bleibt in einem eigenen Ordner erhalten
+- Die letzten zehn bleiben, dazu die erste aus jedem Monat
+- Freigaben, die mit `sudo pideckctl` angelegt werden, gehören jetzt dem Nutzer am Deck
+
 ## 0.14.0
 
 Vom Handy aufs Deck und zurück.

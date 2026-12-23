@@ -81,6 +81,7 @@ set(qml_files
     qml/pages/TransferPage.qml
     qml/pages/TweaksPage.qml
     qml/pages/UpdatePage.qml
+    qml/settings/BackupSettings.qml
     qml/settings/BluetoothSettings.qml
     qml/settings/InputSettings.qml
     qml/settings/ProgramSettings.qml
@@ -119,6 +120,7 @@ qt_add_qml_module(deckshell
     SOURCES
         src/audio.cpp src/audio.h
         src/backlight.cpp src/backlight.h
+        src/backup.cpp src/backup.h
         src/bluetooth.cpp src/bluetooth.h
         src/chat.cpp src/chat.h
         src/controllers.cpp src/controllers.h

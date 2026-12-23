@@ -113,8 +113,8 @@ impl Shares {
             host: wish.host.trim().to_owned(),
             name: wish.name.trim().trim_matches(['/', '\\']).to_owned(),
             user: wish.user.trim().to_owned(),
-            uid,
-            gid: group_of(uid),
+            uid: owner(uid),
+            gid: group_of(owner(uid)),
         };
         share.validate()?;
         if shares
@@ -326,6 +326,25 @@ async fn attach(connection: &Connection, share: &Share) -> Outcome<()> {
     .await
 }
 
+/// Whoever uses `sudo` wants the files to belong to the person at the deck.
+fn owner(uid: u32) -> u32 {
+    let accounts = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+    if uid == 0 {
+        first_person(&accounts).unwrap_or(0)
+    } else {
+        uid
+    }
+}
+
+/// The first account that is no part of the system.
+fn first_person(accounts: &str) -> Option<u32> {
+    accounts
+        .lines()
+        .filter_map(|line| line.split(':').nth(2)?.parse::<u32>().ok())
+        .filter(|uid| (1000..60_000).contains(uid))
+        .min()
+}
+
 fn group_of(uid: u32) -> u32 {
     std::fs::read_to_string("/etc/passwd")
         .unwrap_or_default()
@@ -349,4 +368,18 @@ fn pretend(dir: &Path, share: &Share) -> Outcome<()> {
         std::fs::write(folder.join("Example.iso"), vec![0; 300_000])
     };
     write().map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn root_acts_for_the_person_at_the_deck() {
+        let accounts = "root:x:0:0:root:/root:/bin/bash\nnobody:x:65534:65534::/:/bin/false\n\
+            guest:x:1001:1001::/home/guest:/bin/bash\ndeck:x:1000:1000::/home/deck:/bin/bash\n";
+        assert_eq!(first_person(accounts), Some(1000));
+        assert_eq!(first_person("root:x:0:0::/root:/bin/sh\n"), None);
+        assert_eq!(owner(1001), 1001);
+    }
 }

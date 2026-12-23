@@ -48,6 +48,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Auto-Tuner findet ein stabiles Limit und übersteht Abstürze
 - [ ] Takt, Spannung und GPU von Hand, PCIe-Generation, Kernelwechsel, alles mit Probestart
 - [ ] Schalter für WLAN, Speicher, Hintergrunddienste, Watchdog und Cloud-Einrichtung, Wirkung auf dem Deck gemessen
+- [ ] Täglich von selbst auf das NAS
 - [ ] Sicherung auf NAS oder USB, Wiederherstellung einmal wirklich durchgespielt
 - [ ] Updates mit Sicherung davor
 - [ ] Warnung bei Hitze und Unterspannung, auch über einem Spiel
