@@ -77,6 +77,19 @@ sleep 0.5
 wtype -k Return
 in_front foot "a program opens in front"
 picture program
+# No desktop, no bar and no frame: every corner has the colour of the program.
+corners=$(grim -t ppm - | python3 -c '
+import sys
+kind, width, height, _, pixels = sys.stdin.buffer.read().split(maxsplit=4)
+w, h = int(width), int(height)
+pixels = pixels[-w * h * 3:]
+at = lambda x, y: pixels[(y * w + x) * 3:][:3].hex()
+print(*{at(x, y) for x in (1, w - 2) for y in (1, h - 2)})')
+if [ "$corners" != 242424 ]; then
+    echo "the program does not fill the screen, its corners are $corners" >&2
+    exit 1
+fi
+echo "ok: it fills the whole screen"
 pideck-session home
 in_front "$own" "the key leads home"
 picture start
