@@ -232,14 +232,18 @@ QList<Games::Found> Games::scan(const QStringList &folders, const QString &cover
                 const auto key = QString::fromLatin1(
                     QCryptographicHash::hash(mark.toUtf8(), QCryptographicHash::Sha1).toHex());
                 const auto picture = covers + u'/' + key + u".png"_s;
-                const auto words = covers + u'/' + key + u".txt"_s;
+                const auto scene = covers + u'/' + key + u"-scene.png"_s;
+                const auto words = covers + u'/' + key + u".label"_s;
                 if (!QFileInfo::exists(words)) {
                     const auto label = discs::read(file.filePath());
-                    if (label && !label->picture.isEmpty()) {
-                        QFile out(picture);
-                        if (out.open(QIODevice::WriteOnly)) {
-                            out.write(label->picture);
+                    const auto keep = [](const QString &name, const QByteArray &data) {
+                        if (QFile out(name); !data.isEmpty() && out.open(QIODevice::WriteOnly)) {
+                            out.write(data);
                         }
+                    };
+                    if (label) {
+                        keep(picture, label->picture);
+                        keep(scene, label->scene);
                     }
                     // Also if there was nothing, so that it is not read again.
                     QFile out(words);
@@ -254,6 +258,9 @@ QList<Games::Found> Games::scan(const QStringList &folders, const QString &cover
                 }
                 if (game.cover.isEmpty() && QFileInfo::exists(picture)) {
                     game.cover = picture;
+                }
+                if (QFileInfo::exists(scene)) {
+                    game.scene = scene;
                 }
             }
             games << game;
@@ -307,9 +314,11 @@ void Games::show()
         map.insert(u"title"_s, game.title);
         map.insert(u"console"_s, game.console);
         map.insert(u"consoleName"_s, console ? console->name : QString());
-        map.insert(u"cover"_s, game.cover.isEmpty()          ? QUrl()
-                       : game.cover.startsWith("qrc:"_L1) ? QUrl(game.cover)
-                                                          : QUrl::fromLocalFile(game.cover));
+        const auto address = [](const QString &file) {
+            return file.isEmpty() ? QUrl() : file.startsWith("qrc:"_L1) ? QUrl(file) : QUrl::fromLocalFile(file);
+        };
+        map.insert(u"cover"_s, address(game.cover));
+        map.insert(u"scene"_s, address(game.scene));
         m_list << map;
     }
     for (const auto &console : ::consoles::all()) {

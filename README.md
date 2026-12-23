@@ -60,6 +60,7 @@ Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `p
 | Super + P oder Druck | Bildschirmfoto |
 | Super + O | Messwerte über dem Programm |
 | Alt + Tab | nächstes Fenster |
+| Super + ← oder → | Fenster in die linke oder rechte Hälfte, Super + ↑ füllt den Bildschirm wieder |
 | Alt + F4 | Fenster schließen |
 
 Nach dem Entfernen regelt wieder der Kernel den Lüfter, und der Takt steht nach dem nächsten Neustart auf dem Standard.

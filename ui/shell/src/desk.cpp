@@ -40,6 +40,16 @@ Desk::Desk(QObject *parent)
     m_patience.setSingleShot(true);
     m_patience.setInterval(25'000);
     connect(&m_patience, &QTimer::timeout, this, [this] { m_expected.clear(); });
+    m_rest.setSingleShot(true);
+    connect(&m_rest, &QTimer::timeout, this, [this] {
+        // Somebody may have used a controller in the meantime.
+        const qint64 left = m_lastUsed.isValid() ? m_restAfter * 1000LL - m_lastUsed.elapsed() : 0;
+        if (left > 0) {
+            m_rest.start(int(left));
+        } else {
+            screenOff();
+        }
+    });
     if (!isAlone()) {
         return;
     }
@@ -96,6 +106,27 @@ void Desk::sendAll()
     if (m_warmth > 0) {
         send(QJsonObject{{u"warmth"_s, m_warmth}});
     }
+    if (m_restAfter > 0) {
+        send(QJsonObject{{u"rest"_s, m_restAfter}});
+    }
+}
+
+void Desk::setRestAfter(int seconds)
+{
+    if (seconds != m_restAfter) {
+        m_restAfter = seconds;
+        m_rest.stop();
+        Q_EMIT restAfterChanged();
+        send(QJsonObject{{u"rest"_s, seconds}});
+    }
+}
+
+void Desk::used()
+{
+    m_lastUsed.start();
+    if (m_asleep) {
+        send(QJsonObject{{u"screen"_s, true}});
+    }
 }
 
 void Desk::send(const QJsonValue &order)
@@ -141,7 +172,15 @@ void Desk::take(const QJsonObject &news)
         m_keyboard = news["keyboard"_L1].toBool();
         Q_EMIT keyboardChanged();
     } else if (news.contains("asleep"_L1)) {
-        Q_EMIT asleepChanged(news["asleep"_L1].toBool());
+        m_asleep = news["asleep"_L1].toBool();
+        Q_EMIT asleepChanged(m_asleep);
+    } else if (news.contains("idle"_L1)) {
+        if (news["idle"_L1].toBool()) {
+            const qint64 since = m_lastUsed.isValid() ? m_lastUsed.elapsed() : m_restAfter * 1000LL;
+            m_rest.start(int(qMax(0LL, m_restAfter * 1000LL - since)));
+        } else {
+            m_rest.stop();
+        }
     } else if (news.contains("outputs"_L1)) {
         m_outputs = news["outputs"_L1].toArray().toVariantList();
         Q_EMIT outputsChanged();

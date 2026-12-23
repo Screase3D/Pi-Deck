@@ -109,11 +109,15 @@ class Prefs : public QObject
     Q_PROPERTY(bool startCard MEMBER m_startCard NOTIFY changed)
     /// Order of the programs there: `recent` or `name`. Pinned ones are first.
     Q_PROPERTY(QString startOrder MEMBER m_startOrder NOTIFY changed)
+    /// Games and streams are among them, their ids begin with `game:`.
+    Q_PROPERTY(bool startGames MEMBER m_startGames NOTIFY changed)
     Q_PROPERTY(QStringList pinned MEMBER m_pinned NOTIFY changed)
     /// Programs in the order they were used, the last one first.
     Q_PROPERTY(QStringList recent MEMBER m_recent NOTIFY changed)
     /// Minutes without input until the screen gets dark, 0 for never.
     Q_PROPERTY(int dimAfter MEMBER m_dimAfter NOTIFY changed)
+    /// Minutes until the screen goes off, also over other programs, 0 for never.
+    Q_PROPERTY(int offAfter MEMBER m_offAfter NOTIFY changed)
     /// Alias of the model the assistant uses, empty for the usual one.
     Q_PROPERTY(QString assistantModel MEMBER m_assistantModel NOTIFY changed)
     /// Warnings also show up over other programs.
@@ -202,7 +206,9 @@ private:
     bool m_startCard = true;
     QString m_startOrder = QStringLiteral("recent");
     QStringList m_pinned;
+    bool m_startGames = true;
     QStringList m_recent;
+    int m_offAfter = 0;
     int m_dimAfter = 5;
     bool m_warnOutside = true;
     QString m_assistantModel;

@@ -495,6 +495,9 @@ private Q_SLOTS:
             }
             return all;
         };
+        // What was played comes before what was never used.
+        QTRY_VERIFY(ids().first().startsWith("game:"_L1));
+        prefs->setProperty("startGames", false);
         prefs->used(u"Beta"_s);
         QTRY_COMPARE(ids().first(), u"Beta"_s);
         prefs->pin(u"Gamma"_s, true);

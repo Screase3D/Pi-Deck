@@ -277,6 +277,13 @@ Item {
             }
             SwitchRow {
                 width: parent.width
+                label: qsTr("Games on the start page")
+                detail: qsTr("What you have played last, here or from the PC")
+                on: Prefs.startGames
+                onToggled: Prefs.startGames = !Prefs.startGames
+            }
+            SwitchRow {
+                width: parent.width
                 label: qsTr("Card with readings")
                 detail: qsTr("Heat, clock, fan and profile. Problems always show up.")
                 on: Prefs.startCard
@@ -327,6 +334,20 @@ Item {
                 ]
                 current: Prefs.dimAfter
                 onPicked: value => Prefs.dimAfter = value
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone
+                label: qsTr("Switch the screen off")
+                detail: qsTr("Also over other programs. A video or a controller keeps it on")
+                options: [
+                    { value: 0, label: qsTr("Never") },
+                    { value: 5, label: qsTr("%1 min").arg(5) },
+                    { value: 15, label: qsTr("%1 min").arg(15) },
+                    { value: 30, label: qsTr("%1 min").arg(30) }
+                ]
+                current: Prefs.offAfter
+                onPicked: value => Prefs.offAfter = value
             }
             ChoiceRow {
                 width: parent.width

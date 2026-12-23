@@ -56,6 +56,9 @@ pub enum News {
     Keyboard(bool),
     /// The screen was switched off or on again.
     Asleep(bool),
+    /// Nobody has touched anything for as long as `Order::Rest` says, or
+    /// somebody has again. Videos that play count as somebody.
+    Idle(bool),
     /// A picture of the screen was saved, or not.
     Shot { path: String, ok: bool },
 }
@@ -159,6 +162,8 @@ pub enum Order {
     Handle(Grip),
     /// Switches the screen on or off. The next input switches it on again.
     Screen(bool),
+    /// Seconds without input after which `News::Idle` comes, 0 for never.
+    Rest(u32),
     /// Colours the handle, because the deck is hot or gets too little power.
     Alarm(bool),
     Look(Look),
@@ -233,6 +238,7 @@ mod tests {
             r#"{"handle":{"shown":false}}"#,
             r#"{"handle":{"side":"left","place":"top","width":34,"height":300,"way":"swipe"}}"#,
             r#"{"screen":false}"#,
+            r#"{"rest":600}"#,
             r##"{"look":{"accent":"#E8703A","quiet":true}}"##,
             r#"{"level":{"icon":"sound","value":0.4,"text":"40 %"}}"#,
             r#"{"values":{"corner":"top-left","readings":[{"text":"58 °C"},{"text":"2.4","tone":"accent"}]}}"#,

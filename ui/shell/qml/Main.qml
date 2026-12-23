@@ -805,6 +805,11 @@ Window {
     }
     Binding {
         target: Desk
+        property: "restAfter"
+        value: Prefs.offAfter * 60
+    }
+    Binding {
+        target: Desk
         property: "input"
         value: ({ layout: Prefs.keyLayout, variant: Prefs.keyVariant, repeatRate: Prefs.keyRate, repeatDelay: Prefs.keyDelay, speed: Prefs.pointerSpeed,
             steady: Prefs.pointerSteady, natural: Prefs.scrollNatural, scroll: Prefs.scrollSpeed, leftHanded: Prefs.leftHanded })
@@ -827,6 +832,8 @@ Window {
         target: Games
         function onStarted(game: var, entry: string): void {
             window.played = game;
+            Prefs.used("game:" + game.path);
+            Prefs.lastProgram = "game:" + game.path;
             const wanted = game.profile ?? Prefs.gameProfile, now = Daemon.snapshot.profile;
             if (wanted !== "keep" && wanted !== now && Daemon.connected) {
                 Prefs.profileBefore = Prefs.profileBefore || now;
@@ -883,7 +890,10 @@ Window {
     Binding { target: Controllers; property: "steering"; value: window.active && Prefs.controller }
     Connections {
         target: Controllers
-        function onUsed(): void { Idle.wake(); }
+        function onUsed(): void {
+            Idle.wake();
+            Desk.used();
+        }
         // Like the handle at the edge.
         function onHomePressed(): void {
             if (Prefs.controller)

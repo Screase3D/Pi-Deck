@@ -3,6 +3,7 @@
 // programs, shows a handle to come back and asks for passwords.
 #pragma once
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
 #include <QProcess>
@@ -49,6 +50,9 @@ class Desk : public QObject
     /// Touch buttons over a game, see `Layout` in crates/pideck-session/src/pad.rs.
     /// Empty to take them away.
     Q_PROPERTY(QVariantMap pad READ pad WRITE setPad NOTIFY padChanged)
+    /// Seconds without input until the screen goes off, also over other
+    /// programs. 0 for never. A video that plays or a controller keeps it on.
+    Q_PROPERTY(int restAfter READ restAfter WRITE setRestAfter NOTIFY restAfterChanged)
     /// Messages of programs, the newest first. Maps with `id`, `app`,
     /// `program`, `title`, `text`, `critical` and `time`.
     Q_PROPERTY(QVariantList notices READ notices NOTIFY noticesChanged)
@@ -79,6 +83,10 @@ public:
     void setInput(const QVariantMap &input);
     QVariantMap pad() const { return m_pad; }
     void setPad(const QVariantMap &pad);
+    int restAfter() const { return m_restAfter; }
+    void setRestAfter(int seconds);
+    /// Something the compositor does not see was used, such as a controller.
+    Q_INVOKABLE void used();
     /// To the front and to the quick menu.
     Q_INVOKABLE void openMenu();
     QVariantList notices() const { return m_notices; }
@@ -138,6 +146,7 @@ Q_SIGNALS:
     void outputsChanged();
     void inputChanged();
     void padChanged();
+    void restAfterChanged();
     /// A screen could not be changed.
     void arrangeFailed();
     void pictureTaken(const QString &path, bool saved);
@@ -178,6 +187,11 @@ private:
     QVariantList m_outputs;
     QVariantMap m_input;
     QVariantMap m_pad;
+    int m_restAfter = 0;
+    bool m_asleep = false;
+    /// Runs out when nobody has used a controller for long enough either.
+    QTimer m_rest;
+    QElapsedTimer m_lastUsed;
     QTimer m_holding;
     QVariantList m_notices;
     int m_unread = 0;
