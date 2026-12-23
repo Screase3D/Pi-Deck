@@ -21,7 +21,9 @@ set(qml_files
     qml/controls/DeckText.qml
     qml/controls/DeviceRow.qml
     qml/controls/FanIcon.qml
+    qml/controls/FilePane.qml
     qml/controls/FooterBar.qml
+    qml/controls/FormBox.qml
     qml/controls/Glyph.qml
     qml/controls/HeaderBar.qml
     qml/controls/Heading.qml
@@ -29,6 +31,7 @@ set(qml_files
     qml/controls/InputBox.qml
     qml/controls/KeyHint.qml
     qml/controls/LaunchCover.qml
+    qml/controls/MenuBox.qml
     qml/controls/NoticeRow.qml
     qml/controls/Panel.qml
     qml/controls/PickBox.qml
@@ -58,6 +61,7 @@ set(qml_files
     qml/pages/CheckPage.qml
     qml/pages/ClockPage.qml
     qml/pages/FanPage.qml
+    qml/pages/FilesPage.qml
     qml/pages/HistoryPage.qml
     qml/pages/MonitorPage.qml
     qml/pages/NetworkPage.qml
@@ -83,6 +87,7 @@ endif()
 
 # Everything but main, so that the tests can use it.
 qt_add_library(deckcore STATIC
+    src/fileops.cpp src/fileops.h
     src/launcher.cpp src/launcher.h
     src/mimeapps.cpp src/mimeapps.h
 )
@@ -106,6 +111,8 @@ qt_add_qml_module(deckshell
         src/chat.cpp src/chat.h
         src/daemon.cpp src/daemon.h
         src/desk.cpp src/desk.h
+        src/drives.cpp src/drives.h
+        src/folder.cpp src/folder.h
         src/framemeter.cpp src/framemeter.h
         src/glyphs.cpp src/glyphs.h
         src/idle.cpp src/idle.h
@@ -116,6 +123,7 @@ qt_add_qml_module(deckshell
         src/mixer.cpp src/mixer.h
         src/network.cpp src/network.h
         src/pictures.cpp src/pictures.h
+        src/places.cpp src/places.h
         src/player.cpp src/player.h
         src/prefs.cpp src/prefs.h
         src/processes.cpp src/processes.h
@@ -124,6 +132,7 @@ qt_add_qml_module(deckshell
         src/session.cpp src/session.h
         src/shell.cpp src/shell.h
         src/storage.cpp src/storage.h
+        src/transfers.cpp src/transfers.h
 )
 target_include_directories(deckshell PUBLIC src)
 target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")

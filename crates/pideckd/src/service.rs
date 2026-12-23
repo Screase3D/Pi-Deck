@@ -4,6 +4,7 @@
 use pideck_core::assistant::Request;
 use pideck_core::boot::{self, BootConfig};
 use pideck_core::setting::Source;
+use pideck_core::store::Config;
 use pideck_core::tuner::Limits;
 use pideck_core::{Error, FanCurve, Setting};
 use serde_json::json;
@@ -15,6 +16,7 @@ use crate::Shared;
 use crate::auth::{Action, Guard};
 use crate::hands::{Hands, action_for};
 use crate::packages::Packages;
+use crate::shares::Shares;
 use crate::updater::Updater;
 
 #[derive(Debug, zbus::DBusError)]
@@ -138,8 +140,13 @@ impl SettingsApi {
     async fn get(&self) -> Result<String, ApiError> {
         self.engine
             .with(|e| {
+                // They have an interface of their own.
+                let config = Config {
+                    shares: Vec::new(),
+                    ..e.config().clone()
+                };
                 to_json(&json!({
-                    "config": e.config(),
+                    "config": config,
                     "active_curve": e.active_curve(),
                     "presets": {
                         "quiet": FanCurve::quiet(),
@@ -438,6 +445,73 @@ impl AppsApi {
 // --------------------------------------------------------------- assistant
 
 /// The health check and the suggestions of the assistant.
+pub struct SharesApi {
+    shares: Shares,
+    guard: Guard,
+}
+
+impl SharesApi {
+    pub fn new(shares: Shares, guard: Guard) -> Self {
+        Self { shares, guard }
+    }
+}
+
+/// Shared folders of other computers.
+#[interface(name = "io.github.screase3d.PiDeck1.Shares")]
+impl SharesApi {
+    /// See `shares::Listed`. Never tells passwords.
+    async fn list(&self) -> Result<String, ApiError> {
+        to_json(&self.shares.list().await)
+    }
+
+    /// Takes `shares::Wish` and returns the id of the folder. Fails with
+    /// `password`, `missing`, `unreachable` or a message.
+    async fn add(
+        &self,
+        wish: String,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> Result<String, ApiError> {
+        // The error of the parser would quote what it has read.
+        let wish = serde_json::from_str(&wish)
+            .map_err(|_| ApiError::InvalidValue("not a shared folder".into()))?;
+        let source = person(&source)?;
+        let uid = self
+            .guard
+            .check(connection, &header, Action::System)
+            .await?;
+        let id = self.shares.add(connection, wish, source, uid).await?;
+        Self::changed(&emitter).await?;
+        Ok(id)
+    }
+
+    async fn remove(
+        &self,
+        id: String,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> Result<i64, ApiError> {
+        let source = person(&source)?;
+        let uid = self
+            .guard
+            .check(connection, &header, Action::System)
+            .await?;
+        let entry = self
+            .shares
+            .remove(connection, &id, source, uid, None)
+            .await?;
+        Self::changed(&emitter).await?;
+        Ok(entry)
+    }
+
+    #[zbus(signal)]
+    pub async fn changed(emitter: &SignalEmitter<'_>) -> zbus::Result<()>;
+}
+
 pub struct AssistantApi {
     engine: Shared,
     hands: Hands,

@@ -25,3 +25,7 @@ add_test(NAME devices COMMAND devices-test)
 # Needs a stand-in for BlueZ, see tests/bluetooth.py.
 qt_add_executable(bluetooth-test bluetooth_test.cpp)
 target_link_libraries(bluetooth-test PRIVATE deckshell Qt6::Test)
+
+qt_add_executable(files-test files_test.cpp)
+target_link_libraries(files-test PRIVATE deckshell Qt6::Test)
+add_test(NAME files COMMAND files-test)

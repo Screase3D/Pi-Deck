@@ -18,6 +18,7 @@ pub mod profile;
 pub mod redact;
 pub mod services;
 pub mod setting;
+pub mod share;
 pub mod sim;
 pub mod snapshot;
 pub mod store;

@@ -29,6 +29,7 @@ D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 |---|---|---|
 | `Sensors` | `Snapshot`, `History`, `Machine` | |
 | `Settings` | `Get`, `Set`, `Host`, `Timezones` | `Changed` |
+| `Shares` | `List`, `Add`, `Remove` | `Changed` |
 | `Apps` | `List`, `Preview`, `Install`, `Remove`, `PreviewUpgrade`, `Upgrade`, `Leftovers` | `StatusChanged` |
 | `Assistant` | `Status`, `Check`, `Propose`, `Decide`, `CarryOut` | `Changed` |
 | `Journal` | `List`, `Undo` | |
@@ -175,9 +176,12 @@ Das Overlay liegt per Layer-Shell über dem Spiel und erzeugt über `uinput` ein
 ## Dateien und NAS
 
 - SMB zuerst, NFS danach. Getestet wird gegen OpenMediaVault.
-- `pideckd` legt je Freigabe eine Mount- und eine Automount-Unit an: Verbindung erst beim Zugriff, Trennung bei Leerlauf, `soft`, damit nichts hängt, wenn das WLAN weg ist.
-- Zugangsdaten liegen in `/etc/pideck/credentials/`, nur für Root lesbar.
-- Kopieren schreibt in eine temporäre Datei, vergleicht die Prüfsumme und benennt erst dann um. Abgebrochene Übertragungen lassen sich fortsetzen.
+- `pideckd` lässt systemd je Freigabe eine vorübergehende Mount- und Automount-Unit anlegen (`/media/pideck/<name>`): Verbindung erst beim Zugriff, Trennung nach 15 Minuten Leerlauf, `soft`, damit nichts hängt, wenn das WLAN weg ist. Nach jedem Start legt der Dienst sie neu an, in `/etc/systemd` und `fstab` steht nichts davon.
+- Beim Hinzufügen wird einmal direkt verbunden, weil nur so der Grund eines Fehlers zurückkommt.
+- Zugangsdaten liegen in `/etc/pideck/credentials/`, nur für Root lesbar. Der Dienst gibt sie nie wieder heraus, auch nicht an die Oberfläche. Beim Entfernen einer Freigabe werden sie gelöscht, deshalb lässt sich das nicht zurücknehmen.
+- Kopieren schreibt in eine Datei `.<name>.pideck-part`, liest sie von der Platte zurück, vergleicht die Prüfsummen (BLAKE2b) und benennt erst dann um. Bricht es ab, setzt der nächste Versuch dort fort.
+- Alles Langsame läuft in eigenen Threads: Ordner lesen (`folder.cpp`), Aufträge nacheinander (`transfers.cpp`). Die Dateiarbeit selbst (`fileops.cpp`) kennt keine Oberfläche und ist einzeln getestet.
+- Sticks und Karten kommen über UDisks2, eingehängt mit den Rechten des Nutzers.
 - Verschieben löscht die Quelle erst nach bestandener Prüfung.
 - Löschen legt lokal in den Papierkorb, auf dem NAS in einen Ordner `.papierkorb` der Freigabe.
 - Spiele lassen sich vom NAS in die Bibliothek aufnehmen. Vor dem Start werden sie auf die SSD kopiert, damit ein WLAN-Aussetzer das Spiel nicht beendet.

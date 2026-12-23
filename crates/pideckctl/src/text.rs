@@ -116,6 +116,17 @@ pub fn describe(setting: &Setting) -> String {
                 say("entfernt", "removed")
             }
         ),
+        Setting::Share(share) => format!(
+            "{} //{}/{} {}",
+            say("Freigabe", "shared folder"),
+            share.host,
+            share.name,
+            if share.connected {
+                say("verbunden", "connected")
+            } else {
+                say("getrennt", "disconnected")
+            }
+        ),
         Setting::Packages(list) if list.is_empty() => {
             say("Ungenutzte Pakete entfernt", "unused packages removed").into()
         }

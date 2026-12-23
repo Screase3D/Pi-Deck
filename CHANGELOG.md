@@ -2,6 +2,17 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.8.0
+
+Dateien: ein eigener Datei-Explorer mit zwei Seiten.
+
+- Kopieren und Verschieben im Hintergrund, mit Fortschritt, Tempo und Restzeit. Jede Kopie wird mit dem Original verglichen, bevor sie ihren Namen bekommt, und setzt nach einem Abbruch dort fort
+- NAS: Freigaben (SMB) verbinden sich von selbst, sobald du hineinschaust. Ist das NAS weg, bleibt die Oberfläche flüssig
+- Sticks und Karten öffnen sich beim Einstecken und lassen sich auswerfen
+- Papierkorb mit Zurücklegen, Umbenennen, Zip packen und entpacken, Öffnen mit, Terminal im Ordner
+- Alles auch mit Tastatur: F2, F5, F6, F7, Entf, Leertaste, Tab
+- `pideckctl share` verbindet und trennt Freigaben
+
 ## 0.7.0
 
 Geräte und Einstellungen, für die man bisher den Desktop brauchte.
