@@ -25,12 +25,23 @@ Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Han
 
 ## Installieren
 
-Voraussetzung ist ein Raspberry Pi 5 mit Debian 13 oder Raspberry Pi OS „Trixie“, 64 Bit. Das Paket liegt bei den [Releases](https://github.com/Screase3D/Pi-Deck/releases).
+Voraussetzung ist ein Raspberry Pi 5 mit Debian 13 oder Raspberry Pi OS „Trixie“, 64 Bit.
 
 ```bash
-sudo apt install ./pideck_*_arm64.deb
-pideckctl status
+curl -fsSL https://raw.githubusercontent.com/Screase3D/Pi-Deck/main/install.sh | bash
 ```
+
+Das Skript lädt das neueste Release, vergleicht die Prüfsumme und installiert das Paket mit `apt`. Es läuft ohne Root und fragt selbst nach dem Passwort. Wer vorher hineinsehen will, lädt es herunter, liest es und startet es dann mit `bash install.sh`.
+
+| Option | Wirkung |
+|---|---|
+| `--version 0.3.0` | eine bestimmte Version |
+| `--uninstall` | Pi-Deck samt Einstellungen entfernen |
+| `--yes` | keine Rückfragen |
+
+Von Hand geht es auch: Paket bei den [Releases](https://github.com/Screase3D/Pi-Deck/releases) laden und `sudo apt install ./pideck_*_arm64.deb` ausführen.
+
+Solange das Repo privat ist, funktioniert der Befehl oben nicht. Dann `install.sh` von Hand auf das Deck kopieren und vorher `gh auth login` ausführen.
 
 Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `pideck-shell`.
 
@@ -40,7 +51,7 @@ Danach holt `pideckctl update install` neue Versionen. Solange das Repo privat i
 gh auth token | sudo install -m 600 /dev/stdin /etc/pideck/credentials/github-token
 ```
 
-Entfernen mit `sudo apt purge pideck`. Danach regelt wieder der Kernel den Lüfter, und der Takt steht nach dem nächsten Neustart auf dem Standard.
+Nach dem Entfernen regelt wieder der Kernel den Lüfter, und der Takt steht nach dem nächsten Neustart auf dem Standard.
 
 ## Ausprobieren ohne Pi
 
