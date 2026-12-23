@@ -64,7 +64,7 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 ### Updates
 
 - Quelle sind die Releases dieses Repos. Die Adresse steht fest im Programm, weil das Paket als Root installiert wird.
-- Ein Release entsteht automatisch, sobald auf `main` eine neue Versionsnummer in `Cargo.toml` steht. Der Text kommt aus `CHANGELOG.md`.
+- Ein Release entsteht automatisch, sobald auf `main` eine neue Versionsnummer in `Cargo.toml` steht und `CHANGELOG.md` einen Abschnitt dafür hat. Dieser Abschnitt wird der Text des Releases.
 - Geladen wird nur, was zu Architektur und Versionsnummer passt. Vor der Installation prüft der Dienst die SHA-256-Summe und ob das Paket wirklich `pideck` in der erwarteten Version ist.
 - `apt` läuft in einer eigenen Unit (`pideck-update`), weil das Paket den Dienst selbst austauscht. Ob es geklappt hat, stellt der neue Dienst beim Start fest.
 - Zurücknehmen im Verlauf installiert die vorige Version.
