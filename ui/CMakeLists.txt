@@ -19,6 +19,10 @@ include(CTest)
 include(GNUInstallDirs)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core DBus Gui Qml Quick)
 qt_standard_project_setup()
+if(QT_KNOWN_POLICY_QTP0004)
+    # Every QML file imports the module, so directories need no qmldir.
+    qt_policy(SET QTP0004 OLD)
+endif()
 add_compile_options(-Wall -Wextra)
 add_compile_definitions(QT_NO_CAST_FROM_ASCII QT_NO_KEYWORDS)
 

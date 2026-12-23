@@ -49,7 +49,7 @@ cargo build --workspace
 target/debug/pideckd --simulate &
 target/debug/pideckctl --simulate status --watch
 
-cmake -S ui -B build/ui && cmake --build build/ui --parallel
+cmake -S ui -B build/ui && cmake --build build/ui --parallel "$(nproc)"
 PATH=$PWD/target/debug:$PATH build/ui/shell/pideck-shell --simulate
 ```
 

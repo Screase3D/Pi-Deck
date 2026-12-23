@@ -31,7 +31,8 @@ if [ -z "${SKIP_BUILD:-}" ]; then
         options+=(-DCMAKE_TOOLCHAIN_FILE="$PWD/ui/cmake/aarch64.cmake" -DPIDECK_QML_CACHE=OFF)
     fi
     cmake -S ui -B "$ui" "${options[@]}" >/dev/null
-    cmake --build "$ui" --parallel
+    # Without a number make starts everything at once and runs out of memory.
+    cmake --build "$ui" --parallel "$(nproc)"
 fi
 
 root=$(mktemp -d)
