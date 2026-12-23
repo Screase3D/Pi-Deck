@@ -90,6 +90,22 @@ pub fn describe(setting: &Setting) -> String {
                 say("startet nicht mehr mit", "no longer starts by itself")
             }
         ),
+        Setting::Hostname(name) => format!("{} {name}", say("Rechnername", "Host name")),
+        Setting::Timezone(zone) => format!("{} {zone}", say("Zeitzone", "Time zone")),
+        Setting::Ssh(on) => format!(
+            "SSH {}",
+            if *on {
+                say("an", "on")
+            } else {
+                say("aus", "off")
+            }
+        ),
+        Setting::Session(id) => {
+            format!(
+                "{} {id}",
+                say("Nach dem Einschalten:", "After switching on:")
+            )
+        }
         Setting::Boot(config) => boot(config),
         Setting::App(app) => format!(
             "{} {}",
@@ -99,6 +115,11 @@ pub fn describe(setting: &Setting) -> String {
             } else {
                 say("entfernt", "removed")
             }
+        ),
+        Setting::Packages(list) => format!(
+            "{} {}",
+            list.len(),
+            say("Systempakete aktualisiert", "system packages updated")
         ),
         Setting::Version(v) => format!("Pi-Deck {v}"),
     }

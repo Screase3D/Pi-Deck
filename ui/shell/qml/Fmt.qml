@@ -128,6 +128,11 @@ QtObject {
         case "assistant": return qsTr("Assistant");
         case "service": return qsTr("Service");
         case "version": return qsTr("Pi-Deck");
+        case "hostname": return qsTr("Name of the deck");
+        case "timezone": return qsTr("Time zone");
+        case "ssh": return qsTr("Access over SSH");
+        case "session": return qsTr("After switching on");
+        case "packages": return qsTr("Updates of the system");
         }
         return key;
     }
@@ -148,9 +153,20 @@ QtObject {
         case "app": return value.installed ? qsTr("installed") : qsTr("not installed");
         case "assistant": return level(value);
         case "service": return (value.enabled ? qsTr("%1 starts by itself") : qsTr("%1 no longer starts by itself")).arg(unitName(value.unit));
-        case "version": return value;
+        case "version":
+        case "hostname": return value;
+        case "timezone": return zone(value);
+        case "ssh": return value ? qsTr("On") : qsTr("Off");
+        case "session": return session(value);
+        case "packages": return qsTr("%n package(s)", "", Object.keys(value).length);
         }
         return JSON.stringify(value);
+    }
+
+    function zone(name: var): string { return String(name ?? none).replace(/_/g, " "); }
+    // What the login screen starts.
+    function session(id: var): string {
+        return Daemon.host.sessions?.find(s => s.id === id)?.name ?? id ?? none;
     }
 
     function source(name: string): string {
@@ -190,6 +206,7 @@ QtObject {
         case "remove": return qsTr("Remove %1").arg(appName(request.id));
         case "undo": return qsTr("Take back change %1").arg(request.entry);
         case "restart": return qsTr("Start %1 again").arg(unitName(request.unit));
+        case "upgrade": return qsTr("Update the system");
         case "stress-test": return qsTr("Stress test for %1 min").arg(Math.round(request.seconds / 60));
         }
         return JSON.stringify(request);

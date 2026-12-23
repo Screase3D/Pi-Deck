@@ -300,6 +300,32 @@ pub struct AppState {
     pub packages: Vec<String>,
 }
 
+/// Names of packages with their versions, for the journal.
+pub type Versions = std::collections::BTreeMap<String, String>;
+
+/// Versions before and after, from the output of `apt-get --simulate upgrade`.
+/// Something that is new has no version before.
+pub fn upgrade_versions(text: &str) -> (Versions, Versions) {
+    let mut before = Versions::new();
+    let mut after = Versions::new();
+    for line in text.lines() {
+        // "Inst name [old version] (new version …)"
+        let Some((name, rest)) = line.strip_prefix("Inst ").and_then(|l| l.split_once(' ')) else {
+            continue;
+        };
+        let rest = match rest.strip_prefix('[').and_then(|r| r.split_once("] ")) {
+            Some((old, rest)) => {
+                before.insert(name.into(), old.into());
+                rest
+            }
+            None => rest,
+        };
+        let new = rest.trim_start_matches('(').split([' ', ')']).next();
+        after.insert(name.into(), new.unwrap_or_default().into());
+    }
+    (before, after)
+}
+
 /// What apt would do.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Plan {
@@ -436,6 +462,17 @@ mod tests {
         assert_eq!(plan.remove, ["old-thing"]);
         assert_eq!(plan.collateral(&["foo".into()]), ["old-thing"]);
         assert!(plan.collateral(&["old-thing".into()]).is_empty());
+    }
+
+    #[test]
+    fn notes_the_versions_of_an_upgrade() {
+        let (before, after) = upgrade_versions(
+            "Inst bash [5.2-1] (5.2-2 Debian:13.3/stable [arm64])\n\
+             Inst linux-image-new (6.18-1 Debian [arm64])\nConf bash (5.2-2 Debian)\n",
+        );
+        assert_eq!(before.len(), 1);
+        assert_eq!((&*before["bash"], &*after["bash"]), ("5.2-1", "5.2-2"));
+        assert_eq!(after["linux-image-new"], "6.18-1");
     }
 
     #[test]

@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::assistant::Level;
 use crate::boot::BootConfig;
-use crate::catalog::AppState;
+use crate::catalog::{AppState, Versions};
 use crate::services::{self, ServiceState};
 use crate::update::Channel;
-use crate::{Error, FanCurve, Profile, Result};
+use crate::{Error, FanCurve, Profile, Result, host};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "kebab-case")]
@@ -37,10 +37,18 @@ pub enum Setting {
     Assistant(Level),
     /// Whether a dispensable service starts by itself.
     Service(ServiceState),
+    Hostname(String),
+    Timezone(String),
+    /// Access over SSH.
+    Ssh(bool),
+    /// What the login screen starts.
+    Session(String),
     /// Clock, voltage and other settings in `config.txt`.
     Boot(BootConfig),
     /// A program of the catalogue.
     App(AppState),
+    /// Packages of the system that got a new version. Cannot be taken back.
+    Packages(Versions),
     /// Installed version of Pi-Deck itself.
     Version(String),
 }
@@ -56,8 +64,13 @@ impl Setting {
             Self::WarnTemp(_) => "warn-temp",
             Self::Assistant(_) => "assistant",
             Self::Service(_) => "service",
+            Self::Hostname(_) => "hostname",
+            Self::Timezone(_) => "timezone",
+            Self::Ssh(_) => "ssh",
+            Self::Session(_) => "session",
             Self::Boot(_) => "boot",
             Self::App(_) => "app",
+            Self::Packages(_) => "packages",
             Self::Version(_) => "version",
         }
     }
@@ -66,6 +79,9 @@ impl Setting {
         match self {
             Self::Fan(FanSetting::Custom { curve }) => curve.validate(),
             Self::Boot(config) => config.validate(),
+            Self::Hostname(name) => host::check_hostname(name),
+            Self::Timezone(zone) => host::check_timezone(zone),
+            Self::Session(id) => host::check_session(id),
             Self::Service(service) => services::check_optional(&service.unit),
             Self::BaseWatts(w) if !(0.0..=30.0).contains(w) => {
                 Err(Error::invalid("the estimate must be 0 to 30 W"))

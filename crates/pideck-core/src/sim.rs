@@ -9,6 +9,7 @@ use crate::board::{
     StressRunner,
 };
 use crate::boot::{self, BootConfig, STOCK_ARM_MHZ};
+use crate::host::{Host, HostState, Session};
 use crate::power::PmicReading;
 use crate::profile::ClockRange;
 use crate::services::{FailedUnit, Services, StartTime, SystemFacts};
@@ -52,6 +53,7 @@ pub struct SimState {
     pub failed_unit: bool,
     /// The start waits for the network.
     pub waits_for_network: bool,
+    pub host: HostState,
 }
 
 /// Handle to look into the simulation and to change it.
@@ -84,6 +86,19 @@ pub fn board() -> (Board, SimHandle) {
         since_boot: 3 * 3600,
         failed_unit: true,
         waits_for_network: true,
+        host: HostState {
+            hostname: "deck".into(),
+            timezone: "Europe/Berlin".into(),
+            ssh: Some(true),
+            sessions: [("pideck", "Pi-Deck"), ("plasma", "Plasma (Wayland)")]
+                .map(|(id, name)| Session {
+                    id: id.into(),
+                    name: name.into(),
+                })
+                .into(),
+            session: Some("plasma".into()),
+            autologin: true,
+        },
     })));
     (state.board(), state)
 }
@@ -98,6 +113,7 @@ impl SimHandle {
             boot: Box::new(self.clone()),
             stress: Box::new(self.clone()),
             services: Arc::new(self.clone()),
+            host: Arc::new(self.clone()),
             simulated: true,
         }
     }
@@ -411,6 +427,42 @@ impl Services for SimHandle {
         let mut s = self.lock();
         s.check()?;
         s.failed_unit = false;
+        Ok(())
+    }
+}
+
+impl Host for SimHandle {
+    fn state(&self) -> HostState {
+        self.lock().host.clone()
+    }
+
+    fn timezones(&self) -> Vec<String> {
+        ["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "Etc/UTC"]
+            .map(String::from)
+            .into()
+    }
+
+    fn set_hostname(&self, name: &str) -> Result<()> {
+        self.lock().check()?;
+        self.lock().host.hostname = name.into();
+        Ok(())
+    }
+
+    fn set_timezone(&self, zone: &str) -> Result<()> {
+        self.lock().check()?;
+        self.lock().host.timezone = zone.into();
+        Ok(())
+    }
+
+    fn set_ssh(&self, on: bool) -> Result<()> {
+        self.lock().check()?;
+        self.lock().host.ssh = Some(on);
+        Ok(())
+    }
+
+    fn set_session(&self, id: &str) -> Result<()> {
+        self.lock().check()?;
+        self.lock().host.session = Some(id.into());
         Ok(())
     }
 }

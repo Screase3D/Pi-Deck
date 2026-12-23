@@ -4,6 +4,11 @@ set -e
 if [ "$1" = configure ]; then
     # Holds the token for a private repository and later the logins of a NAS.
     install -d -m 0700 -o root -g root /etc/pideck/credentials
+    # Where the choice of the session goes. Has to be there before the daemon
+    # starts, it may not write anywhere else.
+    if [ -x /usr/bin/sddm ]; then
+        install -d -m 0755 -o root -g root /etc/sddm.conf.d
+    fi
 
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload

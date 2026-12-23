@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantHash>
 #include <QtQml/qqmlregistration.h>
 
@@ -30,6 +31,19 @@ class Prefs : public QObject
     Q_PROPERTY(bool hidePointer MEMBER m_hidePointer NOTIFY changed)
     /// The quick menu can be pulled in from the right edge.
     Q_PROPERTY(bool edgeSwipe MEMBER m_edgeSwipe NOTIFY changed)
+    /// A handle at the right edge of other programs leads back.
+    Q_PROPERTY(bool edgeHandle MEMBER m_edgeHandle NOTIFY changed)
+    /// Name of a scene, `daily`, `plain` or `own:` and the name of a picture.
+    Q_PROPERTY(QString background MEMBER m_background NOTIFY changed)
+    /// Which part of a tall picture is visible, 0 is the top and 1 the bottom.
+    Q_PROPERTY(qreal backgroundCut MEMBER m_backgroundCut NOTIFY changed)
+    /// Card with readings on the start page.
+    Q_PROPERTY(bool startCard MEMBER m_startCard NOTIFY changed)
+    /// Order of the programs there: `recent` or `name`. Pinned ones are first.
+    Q_PROPERTY(QString startOrder MEMBER m_startOrder NOTIFY changed)
+    Q_PROPERTY(QStringList pinned MEMBER m_pinned NOTIFY changed)
+    /// Programs in the order they were used, the last one first.
+    Q_PROPERTY(QStringList recent MEMBER m_recent NOTIFY changed)
     /// Minutes without input until the screen gets dark, 0 for never.
     Q_PROPERTY(int dimAfter MEMBER m_dimAfter NOTIFY changed)
     /// Alias of the model the assistant uses, empty for the usual one.
@@ -38,6 +52,8 @@ class Prefs : public QObject
     Q_PROPERTY(bool warnOutside MEMBER m_warnOutside NOTIFY changed)
     /// Open Pi-Deck after logging in.
     Q_PROPERTY(bool autostart MEMBER m_autostart NOTIFY changed)
+    /// The way without a desktop was offered once.
+    Q_PROPERTY(bool sessionOffered MEMBER m_sessionOffered NOTIFY changed)
     Q_PROPERTY(bool setupDone MEMBER m_setupDone NOTIFY changed)
     /// Capacity printed on the power bank in mAh.
     Q_PROPERTY(int powerBank MEMBER m_powerBank NOTIFY changed)
@@ -50,6 +66,9 @@ public:
     static QString storedLanguage();
     /// Everything on the settings page as it was in the beginning.
     Q_INVOKABLE void reset();
+    Q_INVOKABLE void pin(const QString &program, bool pinned);
+    /// Remembers what was used last.
+    Q_INVOKABLE void used(const QString &program);
 
 Q_SIGNALS:
     void changed();
@@ -68,11 +87,19 @@ private:
     QString m_startPage = QStringLiteral("start");
     bool m_hidePointer = true;
     bool m_edgeSwipe = true;
+    bool m_edgeHandle = true;
+    QString m_background = QStringLiteral("sea");
+    qreal m_backgroundCut = 0.5;
+    bool m_startCard = true;
+    QString m_startOrder = QStringLiteral("recent");
+    QStringList m_pinned;
+    QStringList m_recent;
     int m_dimAfter = 5;
     bool m_warnOutside = true;
     QString m_assistantModel;
     bool m_autostart = false;
     bool m_setupDone = false;
+    bool m_sessionOffered = false;
     int m_powerBank = 20'000;
     QString m_lastProgram;
 

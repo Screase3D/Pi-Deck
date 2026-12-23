@@ -44,6 +44,8 @@ struct State {
     trial: Option<Trial>,
     tuner: Option<Tuner>,
     last: Option<Report>,
+    /// Up to 0.4 lines of the user in `config.txt` did not count.
+    own_lines: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -167,9 +169,10 @@ impl Trials {
             }
             return;
         }
-        if !same_start {
+        if !same_start || !self.state.own_lines {
             self.state.running = self.saved();
         }
+        self.state.own_lines = true;
     }
 
     /// A trial is over without being kept.

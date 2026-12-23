@@ -37,6 +37,8 @@ class Daemon : public QObject
     /// The catalogue: maps with `id`, `name`, `group`, `de`, `en`, `origin` and
     /// `installed`.
     Q_PROPERTY(QVariantList apps READ apps NOTIFY appsChanged)
+    /// Name, time and start of the computer, see `pideck_core::host::HostState`.
+    Q_PROPERTY(QVariantMap host READ host NOTIFY hostChanged)
     /// The running job with `phase`, `app`, `progress` and `fault`.
     Q_PROPERTY(QVariantMap appStatus READ appStatus NOTIFY appStatusChanged)
     /// Clock, trial, stress test and search, see `pideck_core::trial::BootStatus`.
@@ -67,6 +69,7 @@ public:
     bool checking() const { return m_checking; }
     QVariantList alerts() const { return m_alerts; }
     QVariantList apps() const { return m_apps; }
+    QVariantMap host() const { return m_host; }
     QVariantMap appStatus() const { return m_appStatus; }
     QVariantMap boot() const { return m_boot; }
     QVariantMap bootLimits() const { return m_bootLimits; }
@@ -85,6 +88,12 @@ public:
     Q_INVOKABLE void retry();
     /// Asks how much an installation would bring, the answer is `previewed`.
     Q_INVOKABLE void previewApp(const QString &id);
+    /// Looks for updates of the system, the answer is `upgradePreviewed`.
+    Q_INVOKABLE void previewUpgrade();
+    Q_INVOKABLE void upgradeSystem();
+    /// The answer is `timezonesFound`.
+    Q_INVOKABLE void askTimezones();
+    Q_INVOKABLE void loadHost();
     Q_INVOKABLE void installApp(const QString &id);
     Q_INVOKABLE void removeApp(const QString &id);
     /// Looks for troubles, the result is in `assistant`.
@@ -117,6 +126,11 @@ Q_SIGNALS:
     /// Also comes while another program is in front.
     void alerted(const QString &kind, const QVariant &temperature);
     void appsChanged();
+    void hostChanged();
+    /// The updates of the system are through, `fault` is empty if they worked.
+    void upgradeFinished(const QString &fault);
+    void timezonesFound(const QStringList &zones);
+    void upgradePreviewed(const QVariantMap &preview);
     void appStatusChanged();
     /// A job is over, `fault` is empty if it went well.
     void appFinished(const QString &id, bool installed, const QString &fault);
@@ -127,7 +141,7 @@ Q_SIGNALS:
     void pausedChanged();
     /// `action` names the call: `change`, `undo`, `check`, `install`, `try`,
     /// `keep`, `cancel`, `search`, `test`, `app-install`, `app-remove`,
-    /// `decide`, `refuse` or `remedy`. `entry` is 0 if nothing had to
+    /// `decide`, `refuse`, `remedy` or `upgrade`. `entry` is 0 if nothing had to
     /// change.
     void done(const QString &action, qint64 entry);
     /// `kind` is the last part of the D-Bus error name.
@@ -177,6 +191,7 @@ private:
     QVariantMap m_assistant;
     int m_lastProposal = 0;
     bool m_checking = false;
+    QVariantMap m_host;
     QVariantMap m_appStatus;
     QVariantMap m_bootLimits;
     int m_historyPoints = 0;

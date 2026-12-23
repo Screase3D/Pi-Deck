@@ -15,6 +15,8 @@ struct Program
     QString comment;
     /// Path of the picture, empty if none was found.
     QString icon;
+    /// What its windows call themselves, if that differs from the id.
+    QString windowClass;
     QStringList command;
     QString directory;
     bool terminal = false;
@@ -43,6 +45,10 @@ QStringList splitExec(const QString &exec, const QString &name, const QString &f
 
 /// Path of an icon by its name.
 QString findIcon(const QString &name, const QStringList &dataDirs);
+
+/// Position of the program a window belongs to or -1. `started` is what was
+/// started for it, `app` how the window calls itself.
+qsizetype match(const QList<Program> &programs, const QString &started, const QString &app);
 
 /// All programs, those that matter most on a handheld first.
 QList<Program> scan(const Place &place);

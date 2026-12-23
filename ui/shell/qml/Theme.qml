@@ -24,6 +24,15 @@ QtObject {
     ]
     readonly property color accent: (accents.find(a => a.value === accentName) ?? accents[1]).color
 
+    // A calm colour of its own for every program.
+    readonly property var tones: ["#35505F", "#6B4030", "#4A5238", "#5B3B45", "#3B4660", "#665230"]
+    function tone(name: string): color {
+        let sum = 7;
+        for (let i = 0; i < name.length; ++i)
+            sum = (sum * 33 + name.charCodeAt(i)) % 65521;
+        return tones[sum % tones.length];
+    }
+
     readonly property string display: "JetBrains Mono"
     readonly property string body: "Inter"
 

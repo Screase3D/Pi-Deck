@@ -16,6 +16,7 @@
 | `crates/pideck-core` | Datentypen, Regeln, Simulation | keine |
 | `crates/pideckd` | Systemdienst, einzige Stelle mit Root | Root, mit systemd eingegrenzt |
 | `crates/pideckctl` | Kommandozeile für alles, was der Dienst kann, `doctor` für die Vorprüfung und `mcp` für den KI-Assistenten | Benutzer |
+| `crates/pideck-session` | Eigene Sitzung ohne Desktop: startet labwc und die Oberfläche, kennt fremde Fenster, fragt nach Passwörtern | Benutzer |
 | `ui/shell` | Oberfläche, als eigene Sitzung oder als Fenster | Benutzer |
 | `ui/overlay` | Schnellmenü, Leistungsanzeige und Touch-Tasten über dem Spiel | Benutzer, Zugriff auf `uinput` |
 | `packaging/` | `.deb`, systemd-Units, polkit-Regeln, Sitzungsdateien | |
@@ -27,7 +28,9 @@ D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 | Interface | Methoden | Signale |
 |---|---|---|
 | `Sensors` | `Snapshot`, `History`, `Machine` | |
-| `Settings` | `Get`, `Set` | `Changed` |
+| `Settings` | `Get`, `Set`, `Host`, `Timezones` | `Changed` |
+| `Apps` | `List`, `Preview`, `Install`, `Remove`, `PreviewUpgrade`, `Upgrade` | `StatusChanged` |
+| `Assistant` | `Status`, `Check`, `Propose`, `Decide`, `CarryOut` | `Changed` |
 | `Journal` | `List`, `Undo` | |
 | `Boot` | `Status`, `TryOut`, `Keep`, `Cancel`, `Search`, `Test` | |
 | `Updates` | `Status`, `Check`, `Install` | `StatusChanged` |
@@ -46,7 +49,8 @@ Startet der Dienst und findet einen Eintrag, der nie fertig wurde, war der Strom
 
 ### Bootconfig und Auto-Tuner
 
-- Pi-Deck schreibt nur in einen markierten Block am Ende der `config.txt` und lässt den Rest in Ruhe. Die erste Fassung bleibt als `config.txt.before-pideck` liegen. Eigene Zeilen des Nutzers, die dasselbe einstellen, zeigt die Oberfläche an.
+- Pi-Deck schreibt nur in einen markierten Block am Ende der `config.txt` und lässt den Rest in Ruhe. Die erste Fassung bleibt als `config.txt.before-pideck` liegen.
+- **Eigene Zeilen des Nutzers** (`arm_freq`, `gpu_freq`, `over_voltage_delta` und so weiter) sind der Ausgangspunkt. Der Block enthält nur, was davon abweicht, und „Zurück auf Standard“ heißt: zurück zu diesen Zeilen. Bedingte Abschnitte wie `[pi4]` zählen nicht mit.
 - **Ein Block statt `include`:** Für den Probestart entsteht `tryboot.txt` als vollständige Kopie der `config.txt` mit dem neuen Block. Übernommen wird danach derselbe Text. So gilt genau das, was ausprobiert wurde.
 - `SetRebootParameter("0 tryboot")` über logind lädt `tryboot.txt` genau einmal. Nach jedem weiteren Neustart gilt wieder die normale `config.txt`.
 - Direkt in die `config.txt` kommen nur die Werte eines laufenden Probestarts und die Standardwerte. Alles andere lehnt der Dienst ab, auch beim Zurücknehmen aus dem Verlauf.
@@ -75,8 +79,8 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 - `apt` läuft in einer eigenen Unit (`pideck-update`), weil das Paket den Dienst selbst austauscht. Ob es geklappt hat, stellt der neue Dienst beim Start fest.
 - Zurücknehmen im Verlauf installiert die vorige Version.
 - Der Dienst sieht einmal am Tag nach, installiert aber nie von selbst.
-- **Privates Repo:** Solange es privat ist, braucht der Dienst einen Token mit Lesezugriff in `/etc/pideck/credentials/github-token`. Öffentlich geht es ohne.
-- **Offen:** Die Prüfsumme schützt vor Übertragungsfehlern, aber nicht vor einem übernommenen GitHub-Konto. Vor der Veröffentlichung kommt eine Signatur mit eigenem Schlüssel dazu.
+- Liegt ein Token in `/etc/pideck/credentials/github-token`, benutzt ihn der Dienst. Nötig ist er nur für ein privates Repo.
+- **Offen:** Die Prüfsumme schützt vor Übertragungsfehlern, aber nicht vor einem übernommenen GitHub-Konto. Als Nächstes kommt eine Signatur mit eigenem Schlüssel dazu.
 
 ### Programme
 
@@ -96,6 +100,13 @@ Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`)
 
 Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und haben keinen Rückweg, den der Dienst garantieren könnte.
 
+### System
+
+Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie alle anderen: mit Prüfung, Journal und Rückweg (`crates/pideck-core/src/host.rs`). Sie verlangen das Passwort eines Administrators.
+
+- **Sitzung:** Bei SDDM steht die Wahl in `/etc/sddm.conf.d/zz-pideck.conf` und in `state.conf`, bei LightDM in dessen Konfiguration. Fremde Dateien ändert der Dienst nur an dieser einen Stelle. Andere Anmeldebildschirme erkennt er und lässt die Wahl dann weg.
+- **Updates:** `apt-get upgrade` mit `--with-new-pkgs`, geänderte Konfigurationsdateien bleiben. Entfernt wird dabei nichts. Es gibt keinen Rückweg, weil ältere Pakete meist nicht mehr angeboten werden. Deshalb fragt die Oberfläche vorher, und das Journal hält fest, was sich geändert hat.
+
 ### Warnungen
 
 Der Dienst warnt, wenn die Temperatur fünf Sekunden über der eingestellten Grenze liegt, wenn die Spannung einbricht und wenn die Firmware drosselt. Kurze Einbrüche zwischen zwei Messungen erkennt er am Gedächtnis der Firmware (`get_throttled`). Das D-Bus-Signal `Sensors.Alert` kommt auch, während ein anderes Programm vorn ist, dann als Benachrichtigung des Desktops. Die letzten 50 Warnungen bleiben in `alerts.json`. Während eines Belastungstests schweigt er.
@@ -108,20 +119,38 @@ Der Dienst warnt, wenn die Temperatur fünf Sekunden über der eingestellten Gre
 
 `pideck-shell` ist ein normales Programm ohne besondere Rechte. Alles am System läuft über `pideckd`.
 
-- Der C++-Teil unter `ui/shell/src` ist klein: Verbindung zum Dienst (`Daemon`), installierte Programme (`Programs`, `launcher`), Einstellungen der Oberfläche (`Prefs`), Abmelden und Ausschalten über logind (`Session`), Fokus mit den Pfeiltasten (`Navigator`), Abdunkeln und Mauszeiger (`Idle`) und zwei gezeichnete Elemente (`LineShape`, `Meter`). Alles Sichtbare ist QML.
+- Der C++-Teil unter `ui/shell/src` ist klein: Verbindung zum Dienst (`Daemon`), installierte Programme (`Programs`, `launcher`), Sitzung und offene Fenster (`Desk`), WLAN (`Network`), eigene Hintergründe (`Pictures`), Einstellungen der Oberfläche (`Prefs`), Abmelden und Ausschalten über logind (`Session`), Fokus mit den Pfeiltasten (`Navigator`), Abdunkeln und Mauszeiger (`Idle`) und zwei gezeichnete Elemente (`LineShape`, `Meter`). Alles Sichtbare ist QML.
 - `Theme.qml` enthält als einzige Datei Farben und Maße, `Fmt.qml` macht aus Werten Text.
 - Alle Aufrufe an den Dienst sind asynchron. Dateien liest und schreibt ein eigener Thread. Einzige Ausnahme sind die Einstellungen der Oberfläche, die einmal vor dem ersten Bild geladen werden.
 - Gezeichnet wird für 1024 × 600, größere Bildschirme vergrößern das Ganze.
 - Liegt ein anderes Programm davor, fragt die Oberfläche keine Messwerte ab.
 - Antwortet der Dienst nicht, verschwinden die Messwerte. Alte Zahlen sehen nie aus wie aktuelle.
+- Hintergründe der Startseite bestehen aus einem Bild und Teilen davor, die sich kurz bewegen und dann ruhen. `docs/design/hintergruende/zeichnen.py` erzeugt sie. Eigene Bilder werden verkleinert nach `~/.local/share/pideck/backgrounds` kopiert.
 - Nach einem Update läuft das Fenster noch mit der alten Version und bietet den Neustart an.
 - `tests/interface.sh` öffnet jede Seite mit simuliertem Pi, speichert Bilder und schlägt bei jeder QML-Warnung fehl.
 
-## Sitzung und Overlay
+## Eigene Sitzung
 
-Im Handheld-Modus startet eine eigene Wayland-Sitzung mit der Shell im Vollbild. KDE bleibt daneben installiert. Das Overlay liegt per Layer-Shell über dem Spiel und erzeugt über `uinput` ein virtuelles Gamepad. So gilt ein Touch-Layout für PPSSPP, RetroArch und Moonlight gleichermaßen.
+Der Anmeldebildschirm startet `pideck-session`. Das ruft labwc mit eigener Konfiguration auf (`packaging/session/rc.xml`), und labwc startet die Oberfläche. KDE bleibt daneben installiert.
 
-**Offen:** labwc oder KWin als Compositor. Entscheidung in Meilenstein 0 nach Latenz, Vollbildverhalten und Speicherbedarf.
+```
+SDDM → pideck-session → labwc → pideck-session inside → pideck-shell
+                                                           └─ pideck-session helper
+```
+
+- **Warum labwc:** Es ist klein, liegt in Trixie und ist auf Raspberry Pi OS der Standard. Es bietet die Protokolle für fremde Fenster und für Flächen über allem anderen. KWin bietet das erste nicht. Fenster füllen den Bildschirm ohne Rahmen, Dialoge bleiben klein in der Mitte.
+- **Fremde Fenster:** Der Helfer meldet sie der Oberfläche über Standardein- und -ausgabe als JSON-Zeilen und führt Wünsche aus: nach vorn holen, schließen. Welches Programm zu einem Fenster gehört, ergibt sich aus dem, was zuletzt gestartet wurde, sonst aus dem Namen.
+- **Rückweg:** Ein schmaler Griff am rechten Rand liegt über jedem Programm. Eine Berührung öffnet das Schnellmenü, Schließen führt zurück ins Programm. Bei Hitze, Unterspannung und wartenden Vorschlägen wird er rot. Auf der Tastatur geht es mit der Super-Taste, und noch einmal gedrückt zurück.
+- **Passwörter:** Der Helfer meldet sich bei polkit als Agent an. Die Frage erscheint in der Oberfläche, die Antwort geht an das Prüfprogramm von polkit und wird nirgends gespeichert.
+- **Absturz:** Stürzt die Oberfläche ab, startet sie neu, offene Programme laufen weiter. Nach vier schnellen Abstürzen endet die Sitzung, und auf dem Anmeldebildschirm lässt sich der Desktop wählen.
+- **WLAN:** Unter KDE liegt das Passwort oft in KWallet, das es ohne Desktop nicht gibt. Die Oberfläche erkennt das am Verbindungsprofil und fragt vor dem Umschalten danach. NetworkManager speichert es dann selbst.
+- `tests/session.sh` startet die ganze Sitzung ohne Bildschirm und prüft den Weg in ein Programm und zurück.
+
+Ohne eigene Sitzung läuft Pi-Deck als normales Programm auf dem Desktop. Dann gibt es keine Liste offener Programme und keinen Griff.
+
+## Overlay
+
+Das Overlay liegt per Layer-Shell über dem Spiel und erzeugt über `uinput` ein virtuelles Gamepad. So gilt ein Touch-Layout für PPSSPP, RetroArch und Moonlight gleichermaßen.
 
 ## Dateien und NAS
 
@@ -143,7 +172,7 @@ Drei Teile, die unabhängig voneinander nützen:
 
 ### Wer entscheidet
 
-Jeder Wunsch des Assistenten kommt als eine von sieben festen Anfragen (`assistant::Request`) über `Assistant.Propose` beim Dienst an. Alle anderen D-Bus-Aufrufe weisen den Assistenten ab.
+Jeder Wunsch des Assistenten kommt als eine von acht festen Anfragen (`assistant::Request`) über `Assistant.Propose` beim Dienst an. Alle anderen D-Bus-Aufrufe weisen den Assistenten ab.
 
 | Stufe | Bedeutung |
 |---|---|
@@ -156,6 +185,7 @@ Jeder Wunsch des Assistenten kommt als eine von sieben festen Anfragen (`assista
 - „Kleines selbst beheben“ gilt nur für den Benutzer, der die Stufe gewählt hat.
 - Neu starten kann er nur Dienste, die ausgefallen sind. Abschalten kann er nur Dienste aus einer festen Liste entbehrlicher (`services::OPTIONAL`), nie Netzwerk oder SSH.
 - Takt und Spannung laufen immer über den Probestart, Programme nur aus dem Katalog.
+- Name, Zeitzone, SSH, Sitzung und System-Updates kann er vorschlagen, aber nie selbst ausführen, auch nicht auf der höchsten Stufe.
 - Im Banner beschreibt die erste Zeile die Änderung in den Worten von Pi-Deck. Nur die Begründung stammt vom Modell und bleibt einzeilig, damit sie sich nicht als Teil der Oberfläche ausgeben kann.
 - **Grenze:** Ein Programm mit Shell-Zugriff im Namen des Benutzers könnte `pideckctl ai allow` selbst aufrufen. Das Gespräch in der Oberfläche hat keine Shell. Für Sitzungen vom Handy verbietet `pideckctl ai remote` den Befehl in den Regeln von Claude Code.
 

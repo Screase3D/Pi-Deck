@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use crate::Result;
 use crate::boot::BootConfig;
+use crate::host::Host;
 use crate::profile::ClockRange;
 use crate::services::Services;
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
@@ -103,5 +104,6 @@ pub struct Board {
     pub stress: Box<dyn StressRunner>,
     /// Shared, because collecting the facts takes too long for the engine.
     pub services: Arc<dyn Services>,
+    pub host: Arc<dyn Host>,
     pub simulated: bool,
 }

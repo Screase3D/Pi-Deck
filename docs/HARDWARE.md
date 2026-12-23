@@ -16,25 +16,25 @@ Andere Pi-5-Geräte sollen ebenfalls laufen. Fehlende Teile blendet die Ersteinr
 
 ## Zuerst auf dem Deck prüfen
 
-`pideckctl doctor` sammelt die meisten Antworten auf einmal und gibt sie als Tabelle aus. Es liest nur und lässt Namen und Adressen weg. Die einzelnen Befehle dahinter:
+Die Ergebnisse stammen vom Bezugsgerät am 23. Dezember 2026 mit Pi-Deck 0.4.0. `pideckctl doctor` sammelt die meisten Antworten auf einmal und gibt sie als Tabelle aus. Es liest nur und lässt Namen und Adressen weg. Die einzelnen Befehle dahinter:
 
 | Frage | Befehl | Ergebnis |
 |---|---|---|
-| Raspberry Pi OS oder reines Debian? | `cat /etc/os-release; ls /etc/rpi-issue` | offen |
-| Kernel und Seitengröße | `uname -r; getconf PAGESIZE` | offen |
+| Raspberry Pi OS oder reines Debian? | `cat /etc/os-release; ls /etc/rpi-issue` | Debian 13, KDE Plasma unter Wayland |
+| Kernel und Seitengröße | `uname -r; getconf PAGESIZE` | 6.18.65+rpt-rpi-2712, Seitengröße offen |
 | Bootloader | `vcgencmd bootloader_version` | offen |
 | Auflösung und Skalierung | `kscreen-doctor -o` | offen |
 | Erkennt der Pi 5 A? | `vcgencmd get_config usb_max_current_enable` | offen |
-| Eingangsspannung | `vcgencmd pmic_read_adc EXT5V_V` | offen |
-| Drosselung bisher | `vcgencmd get_throttled` | offen |
-| Lüfter im Kernel | `grep . /sys/class/hwmon/hwmon*/name` | offen |
+| Eingangsspannung | `vcgencmd pmic_read_adc EXT5V_V` | 5,13 V |
+| Drosselung bisher | `vcgencmd get_throttled` | keine, `0x0` |
+| Lüfter im Kernel | `grep . /sys/class/hwmon/hwmon*/name` | regelbar und mit Drehzahl, 5797 U/min bei 46 °C |
 | Welcher Lüfter hängt am FAN-Anschluss? | nachsehen | der hintere 4010, drei Adern: 5 V, Masse, PWM |
-| Touch-Gerät | `libinput list-devices` (als Root) | offen |
-| SSD und PCIe | `lspci -vv` (als Root), `LnkSta` | offen |
+| Touch-Gerät | `libinput list-devices` (als Root) | erkannt |
+| SSD und PCIe | `lspci -vv` (als Root), `LnkSta` | erkannt, PCIe Gen 2 |
 
 ## Bekannte Stolperstellen
 
-- **Lüfter ohne Tachosignal:** Der 4010 hat keine vierte Ader. Der Pi kann ihn regeln, aber nicht messen, ob er sich dreht. Drehzahlen zeigt Pi-Deck deshalb nicht an, und ein blockierter Lüfter fällt nur an der Temperatur auf. Außerdem laufen kleine Lüfter bei wenig PWM oft nicht an, darum gibt der Dienst aus dem Stillstand kurz mehr.
+- **Lüfter:** Erwartet war ein 4010 ohne Tachosignal, das Deck meldet aber eine Drehzahl. Bei Lüftern ohne vierte Ader zeigt Pi-Deck keine an, und ein blockierter Lüfter fällt nur an der Temperatur auf. Kleine Lüfter laufen bei wenig PWM oft nicht an, darum gibt der Dienst aus dem Stillstand kurz mehr.
 - **5 A:** Ohne erkannte 5-A-Quelle sind die USB-Ports zusammen auf 600 mA begrenzt. Bei Versorgung über Adapterplatine oder GPIO geht die Aushandlung verloren. Dann hilft `PSU_MAX_CURRENT=5000` im Bootloader, aber nur, wenn Modul und Netzteil 5 A wirklich liefern.
 - **Suspend-to-RAM** ist eine Vorschau (Dezember 2026). Nötig sind Raspberry Pi OS 64 Bit, der Vorab-Kernel und ein komplett neu geschriebener Bootloader. Wecken geht über Power-Taster und Uhr, nicht über USB, also nicht über die Rii.
 - **Seitengröße:** Manche Emulatoren brauchen den 4K-Kernel (`kernel8.img`), Suspend setzt den Standardkernel voraus. Beides zusammen ist vorerst nicht eingeplant.

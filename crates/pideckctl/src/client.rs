@@ -4,6 +4,7 @@ use anyhow::{Context, Result, anyhow};
 use pideck_core::alert::Alert;
 use pideck_core::assistant::{Level, Proposal, Request};
 use pideck_core::boot::BootConfig;
+use pideck_core::host::Session;
 use pideck_core::journal::Entry;
 use pideck_core::snapshot::Machine;
 use pideck_core::trial::BootStatus;
@@ -51,6 +52,24 @@ pub struct Finding {
     pub severity: String,
     pub text: String,
     pub remedy: Option<Request>,
+}
+
+/// See `pideck_core::host::HostState`.
+#[derive(Deserialize)]
+pub struct Host {
+    pub hostname: String,
+    pub timezone: String,
+    pub ssh: Option<bool>,
+    pub session: Option<String>,
+    pub sessions: Vec<Session>,
+}
+
+/// See `packages::Preview` of the daemon.
+#[derive(Deserialize)]
+pub struct UpgradePlan {
+    pub install: Vec<String>,
+    pub upgrade: Vec<String>,
+    pub download: u64,
 }
 
 /// See `packages::Listed` of the daemon.
@@ -177,6 +196,23 @@ impl Client {
 
     pub fn apps(&self) -> Result<Vec<App>> {
         self.json("Apps", "List", &())
+    }
+
+    pub fn host(&self) -> Result<Host> {
+        self.json("Settings", "Host", &())
+    }
+
+    /// As the daemon tells it.
+    pub fn host_details(&self) -> Result<serde_json::Value> {
+        self.json("Settings", "Host", &())
+    }
+
+    pub fn preview_upgrade(&self) -> Result<UpgradePlan> {
+        self.json("Apps", "PreviewUpgrade", &())
+    }
+
+    pub fn upgrade(&self) -> Result<i64> {
+        self.call("Apps", "Upgrade", &("cli",))
     }
 
     pub fn app_status(&self) -> Result<AppStatus> {

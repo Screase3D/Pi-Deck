@@ -30,6 +30,8 @@ pub enum Phase {
     Idle,
     Installing,
     Removing,
+    /// Updates of the system.
+    Upgrading,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -186,7 +188,79 @@ impl Packages {
         .map_err(ApiError::Failed)
     }
 
-    fn claim(&self, phase: Phase, app: &App) -> Result<(), ApiError> {
+    /// Asks the sources for updates of the system.
+    pub async fn preview_upgrade(&self) -> Result<Preview, ApiError> {
+        if self.0.simulated.is_some() {
+            tokio::time::sleep(Duration::from_millis(900)).await;
+            return Ok(Preview {
+                plan: Plan {
+                    upgrade: vec!["bash".into(), "linux-image-rpi-2712".into()],
+                    ..Plan::default()
+                },
+                download: 34_000_000,
+                exact: true,
+            });
+        }
+        blocking(|| {
+            run(&["apt-get", "update", "-qq"], &|_| {})?;
+            Ok(Preview {
+                plan: Plan::parse(&upgrade_text(&["--simulate"])?),
+                download: catalog::download_size(&upgrade_text(&["--print-uris", "-qq"])?),
+                exact: true,
+            })
+        })
+        .await
+        .map_err(ApiError::Failed)
+    }
+
+    /// Updates the system in the background. Returns the journal entry.
+    pub async fn upgrade(&self, source: Source, uid: Option<u32>) -> Result<i64, ApiError> {
+        self.claim(Phase::Upgrading, None)?;
+        self.set(|_| {}).await;
+        let begun = async {
+            let (before, after) = if self.0.simulated.is_some() {
+                let one = |v: &str| catalog::Versions::from([("bash".into(), v.into())]);
+                (one("5.2.37-2"), one("5.2.37-3"))
+            } else {
+                blocking(|| Ok(catalog::upgrade_versions(&upgrade_text(&["--simulate"])?))).await?
+            };
+            if after.is_empty() {
+                return Err("nothing to update".to_owned());
+            }
+            let engine = &self.0.engine;
+            engine
+                .with(move |e| e.begin_upgrade(before, after, source, uid))
+                .await
+                .map_err(|e| e.to_string())
+        };
+        match begun.await {
+            Ok(entry) => {
+                let this = self.clone();
+                self.follow(entry, "updates", async move {
+                    this.with_reports(None, |report| {
+                        let mut command = APT.to_vec();
+                        command.extend(["Dpkg::Options::=--force-confold", "--with-new-pkgs"]);
+                        command.push("upgrade");
+                        run(&command, report)
+                    })
+                    .await
+                });
+                Ok(entry)
+            }
+            Err(message) => Err(self.give_up(message).await),
+        }
+    }
+
+    async fn give_up(&self, message: String) -> ApiError {
+        self.set(|s| {
+            s.phase = Phase::Idle;
+            s.fault = Some(message.clone());
+        })
+        .await;
+        ApiError::Failed(message)
+    }
+
+    fn claim(&self, phase: Phase, app: Option<&App>) -> Result<(), ApiError> {
         let mut status = self.lock();
         if status.phase != Phase::Idle {
             return Err(ApiError::Busy(format!(
@@ -196,7 +270,7 @@ impl Packages {
         }
         *status = Status {
             phase,
-            app: Some(app.id.into()),
+            app: app.map(|a| a.id.into()),
             progress: None,
             fault: None,
         };
@@ -219,19 +293,12 @@ impl Packages {
             } else {
                 Phase::Removing
             },
-            app,
+            Some(app),
         )?;
         self.set(|_| {}).await;
         match self.prepare(app, installed, source, uid, undo_of).await {
             Ok(entry) => Ok(entry),
-            Err(message) => {
-                self.set(|s| {
-                    s.phase = Phase::Idle;
-                    s.fault = Some(message.clone());
-                })
-                .await;
-                Err(ApiError::Failed(message))
-            }
+            Err(message) => Err(self.give_up(message).await),
         }
     }
 
@@ -268,11 +335,32 @@ impl Packages {
             .map_err(|e| e.to_string())?;
 
         let this = self.clone();
+        self.follow(entry, app.id, async move {
+            let cache = this.0.cache.clone();
+            this.with_reports(Some((app.id, installed)), move |report| {
+                if installed {
+                    install(app, &cache, report)
+                } else {
+                    remove(app, &packages, report)
+                }
+            })
+            .await
+        });
+        Ok(entry)
+    }
+
+    /// Lets a job run in the background and writes down how it ended.
+    fn follow(
+        &self,
+        entry: i64,
+        name: &'static str,
+        job: impl Future<Output = Outcome<()>> + Send + 'static,
+    ) {
+        let this = self.clone();
         tokio::spawn(async move {
-            let result = this.work(app, installed, packages).await;
-            let fault = result.err();
+            let fault = job.await.err();
             if let Some(message) = &fault {
-                tracing::warn!("{}: {message}", app.id);
+                tracing::warn!("{name}: {message}");
             }
             let for_journal = fault.clone();
             if let Err(e) = this
@@ -290,19 +378,26 @@ impl Packages {
             })
             .await;
         });
-        Ok(entry)
     }
 
-    async fn work(&self, app: &'static App, installed: bool, packages: Vec<String>) -> Outcome<()> {
+    /// Runs something that blocks and passes its progress on. The simulation
+    /// only pretends, `change` is an app and whether it will be there.
+    async fn with_reports(
+        &self,
+        change: Option<(&'static str, bool)>,
+        work: impl FnOnce(&dyn Fn(Option<u8>)) -> Outcome<()> + Send + 'static,
+    ) -> Outcome<()> {
         if let Some(list) = &self.0.simulated {
             for progress in (0..=100).step_by(4) {
                 self.set(|s| s.progress = Some(progress)).await;
                 tokio::time::sleep(Duration::from_millis(110)).await;
             }
-            let mut list = list.lock().unwrap_or_else(PoisonError::into_inner);
-            list.retain(|id| *id != app.id);
-            if installed {
-                list.push(app.id);
+            if let Some((id, installed)) = change {
+                let mut list = list.lock().unwrap_or_else(PoisonError::into_inner);
+                list.retain(|other| *other != id);
+                if installed {
+                    list.push(id);
+                }
             }
             return Ok(());
         }
@@ -314,21 +409,30 @@ impl Packages {
                 watcher.set(|s| s.progress = percent).await;
             }
         });
-        let cache = self.0.cache.clone();
         let result = blocking(move || {
-            let report = |percent| {
+            work(&|percent| {
                 let _ = report.send_if_modified(|p| std::mem::replace(p, percent) != percent);
-            };
-            if installed {
-                install(app, &cache, &report)
-            } else {
-                remove(app, &packages, &report)
-            }
+            })
         })
         .await;
         let _ = reporter.await;
         result
     }
+}
+
+/// Never removes anything.
+fn upgrade_text(options: &[&str]) -> Outcome<String> {
+    let output = Command::new("apt-get")
+        .env("LC_ALL", "C")
+        .args(options)
+        .args(["-y", "--with-new-pkgs", "upgrade"])
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("apt-get: {e}"))?;
+    if output.status.success() {
+        return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
+    }
+    Err(last_error(&String::from_utf8_lossy(&output.stderr)))
 }
 
 fn known(id: &str) -> Result<&'static App, ApiError> {

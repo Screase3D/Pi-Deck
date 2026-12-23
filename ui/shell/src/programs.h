@@ -23,13 +23,16 @@ class Programs : public QObject
 public:
     static Programs *create(QQmlEngine *, QJSEngine *);
     QVariantList list() const { return m_list; }
+    /// The entry a window belongs to, empty if there is none. `program` is what
+    /// was started, `app` how the window calls itself.
+    Q_INVOKABLE QVariantMap of(const QString &program, const QString &app) const;
     Q_INVOKABLE void start(const QString &id);
     /// Looks again, also in directories that did not exist before.
     Q_INVOKABLE void refresh();
 
 Q_SIGNALS:
     void listChanged();
-    void started(const QString &name);
+    void started(const QString &id, const QString &name);
     void failed(const QString &name);
 
 private:

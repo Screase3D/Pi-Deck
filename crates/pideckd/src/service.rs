@@ -178,6 +178,17 @@ impl SettingsApi {
         Ok(id.unwrap_or(0))
     }
 
+    /// The computer itself, see `pideck_core::host::HostState`.
+    async fn host(&self) -> Result<String, ApiError> {
+        let host = self.engine.with(|e| e.host()).await;
+        let state = tokio::task::spawn_blocking(move || host.state()).await;
+        to_json(&state.map_err(|e| ApiError::Failed(e.to_string()))?)
+    }
+
+    async fn timezones(&self) -> Vec<String> {
+        self.engine.with(|e| e.host().timezones()).await
+    }
+
     #[zbus(signal)]
     pub async fn changed(emitter: &SignalEmitter<'_>, key: &str) -> zbus::Result<()>;
 }
@@ -366,6 +377,28 @@ impl AppsApi {
     /// How much would be downloaded and installed, see `packages::Preview`.
     async fn preview(&self, id: String) -> Result<String, ApiError> {
         to_json(&self.packages.preview(&id).await?)
+    }
+
+    /// Asks for updates of the system, takes a while.
+    async fn preview_upgrade(
+        &self,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<String, ApiError> {
+        self.guard.check(connection, &header, Action::Tune).await?;
+        to_json(&self.packages.preview_upgrade().await?)
+    }
+
+    /// Installs all updates of the system. Cannot be taken back.
+    async fn upgrade(
+        &self,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<i64, ApiError> {
+        let source = person(&source)?;
+        let uid = self.guard.check(connection, &header, Action::Apps).await?;
+        self.packages.upgrade(source, uid).await
     }
 
     /// Returns the journal entry once the job has begun.

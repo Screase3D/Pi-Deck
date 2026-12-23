@@ -130,6 +130,18 @@ def run():
     failed, text = a.use("install_program", program="vlc", reason="Videos")
     check("level auto: programs still wait", "waits for the user" in text, text)
 
+
+    failed, text = a.use("set_system", timezone="Europe/Vienna", reason="You are in Vienna")
+    check("level auto: the system still waits", "waits for the user" in text, text)
+    number = ctl("ai").rsplit("Europe/Vienna", 1)[0].split()
+    ctl("ai", "allow", next(w.strip(":#") for w in reversed(number) if w.strip(":#").isdigit()))
+    check("the user allows a setting of the system", "Vienna" in ctl("system"), ctl("system"))
+    check("one setting at a time", a.use("set_system", ssh=False, name="deck", reason="x")[0])
+    failed, text = a.use("list_updates")
+    check("finds updates of the system", not failed and "linux-image" in text, text)
+    failed, text = a.use("update_system", reason="Security")
+    check("updates wait for the user", "waits for the user" in text, text)
+
     ctl("ai", "level", "off")
     check("level off: no access", a.use("overview")[0] and a.use("read_logs")[0])
     a.process.stdin.close()

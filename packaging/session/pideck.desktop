@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Pi-Deck
+Comment=The deck as a handheld, without a desktop
+Comment[de]=Das Deck als Handheld, ohne Desktop
+Exec=systemd-cat --identifier=pideck-session pideck-session
+TryExec=pideck-session
+Type=Application
+DesktopNames=PiDeck;wlroots

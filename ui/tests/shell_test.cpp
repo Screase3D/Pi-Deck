@@ -3,6 +3,8 @@
 #include "chat.h"
 #include "daemon.h"
 #include "idle.h"
+#include "network.h"
+#include "prefs.h"
 #include "session.h"
 #include "shell.h"
 
@@ -24,6 +26,20 @@ class ShellTest : public QObject
     QObject *item(const char *name) const { return m_window->findChild<QObject *>(QString::fromLatin1(name)); }
     QQuickItem *page() const { return item("host")->property("page").value<QQuickItem *>(); }
     QQuickItem *focus() const { return m_window->activeFocusItem(); }
+    /// Finds by name what a loader has built.
+    static QQuickItem *below(QQuickItem *item, const char *name)
+    {
+        if (item->objectName() == QLatin1StringView(name)) {
+            return item;
+        }
+        const auto children = item->childItems();
+        for (auto *child : children) {
+            if (auto *found = below(child, name)) {
+                return found;
+            }
+        }
+        return nullptr;
+    }
     /// The focus is on something of the open page.
     bool focusOnPage() const { return focus() && focus()->activeFocusOnTab() && page()->isAncestorOf(focus()); }
     void key(Qt::Key key, int times = 1)
@@ -31,6 +47,12 @@ class ShellTest : public QObject
         for (int i = 0; i < times; ++i) {
             QTest::keyClick(m_window, key);
             QTest::qWait(30);
+        }
+    }
+    void type(const char *text)
+    {
+        for (const char *c = text; *c; ++c) {
+            QTest::keyClick(m_window, *c);
         }
     }
     void open(const char *name)
@@ -188,6 +210,21 @@ private Q_SLOTS:
         QCOMPARE(phase(), u"idle"_s);
     }
 
+    void areasOpenWhereTheUserLeftThem()
+    {
+        const QPoint start{180, 30};
+        const QPoint system{428, 30};
+        open("history");
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, start);
+        QTRY_COMPARE(route(), u"start"_s);
+        QTest::qWait(400);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, system);
+        QTRY_COMPARE(route(), u"history"_s);
+        QTest::qWait(400);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, system);
+        QTRY_COMPARE(route(), u"monitor"_s);
+    }
+
     void quickMenuKeepsTheKeysToItself()
     {
         open("apps");
@@ -325,6 +362,74 @@ private Q_SLOTS:
         QTest::qWait(400);
         key(Qt::Key_Tab);
         QTRY_VERIFY(route() != "start"_L1);
+    }
+
+    void aWrongPasswordIsAskedForAgain()
+    {
+        auto *network = Network::create(nullptr, nullptr);
+        open("network");
+        QTRY_VERIFY(!network->scanning());
+        const auto target = network->networks().at(1).toMap();
+        QVERIFY(!target.value(u"known"_s).toBool());
+        QMetaObject::invokeMethod(page(), "choose", Q_ARG(QVariant, target));
+        auto *input = item("input");
+        QTRY_VERIFY(input->property("shown").toBool());
+        type("short");
+        key(Qt::Key_Return);
+        QVERIFY(input->property("shown").toBool());
+        QVERIFY(!input->property("problem").toString().isEmpty());
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!input->property("shown").toBool());
+        // The simulation refuses exactly one password.
+        network->connectTo(target.value(u"name"_s).toString(), u"wrong"_s);
+        QTRY_VERIFY(input->property("shown").toBool());
+        type("long enough");
+        key(Qt::Key_Return);
+        QTRY_COMPARE(network->name(), target.value(u"name"_s).toString());
+        QVERIFY(!input->property("shown").toBool());
+    }
+
+    void pinnedProgramsComeFirst()
+    {
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        open("start");
+        const auto ids = [this] {
+            QStringList all;
+            const auto programs = page()->property("programs").toList();
+            for (const auto &program : programs) {
+                all << program.toMap().value(u"id"_s).toString();
+            }
+            return all;
+        };
+        prefs->used(u"Beta"_s);
+        QTRY_COMPARE(ids().first(), u"Beta"_s);
+        prefs->pin(u"Gamma"_s, true);
+        QTRY_COMPARE(ids().mid(0, 2), (QStringList{u"Gamma"_s, u"Beta"_s}));
+        prefs->setProperty("startOrder", u"name"_s);
+        QTRY_COMPARE(ids(), (QStringList{u"Gamma"_s, u"Alpha"_s, u"Beta"_s, u"Delta"_s}));
+        prefs->pin(u"Gamma"_s, false);
+        QTRY_COMPARE(ids().first(), u"Alpha"_s);
+    }
+
+    void theDesktopCanBeLeftOut()
+    {
+        open("settings");
+        page()->setProperty("group", u"deck"_s);
+        QTRY_COMPARE(Daemon::instance()->host().value(u"session"_s).toString(), u"plasma"_s);
+        auto *choice = below(page(), "desktopSwitch");
+        QVERIFY(choice);
+        choice->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_COMPARE(Daemon::instance()->host().value(u"session"_s).toString(), u"pideck"_s);
+        // Only counts from the next start on, so it offers one.
+        QTRY_VERIFY(item("confirm")->property("shown").toBool());
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!item("confirm")->property("shown").toBool());
+        choice->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_COMPARE(Daemon::instance()->host().value(u"session"_s).toString(), u"plasma"_s);
+        QTRY_VERIFY(item("confirm")->property("shown").toBool());
+        key(Qt::Key_Escape);
     }
 
     void switchingOffAsksFirst()

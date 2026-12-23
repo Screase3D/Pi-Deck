@@ -18,6 +18,8 @@ So hilft Claude live auf dem Deck, während du woanders sitzt, zum Beispiel wenn
 
 Diese Sitzung ist ein vollständiges Claude Code auf dem Deck. Die Werkzeuge des Decks darf es ohne Rückfrage benutzen, denn die lesen nur und machen Vorschläge. Befehle in der Shell und Änderungen an Dateien musst du in der App einzeln erlauben. Sie endet mit dem Terminal.
 
+Braucht ein Befehl Root-Rechte, benutzt Claude `pkexec`. Dann fragt das Deck selbst nach dem Passwort, sowohl auf dem Desktop als auch in der eigenen Sitzung. So läuft nichts als Root, was du nicht freigegeben hast.
+
 Vorschläge gibst du am Deck frei. Über SSH geht es mit `pideckctl ai` und `sudo pideckctl ai allow NUMMER`.
 
 ## Mit einem anderen Programm
@@ -38,6 +40,6 @@ Von einem anderen Rechner aus über SSH mit Schlüssel:
 
 | Lesen | Vorschlagen |
 |---|---|
-| `overview`, `check_health`, `read_logs`, `list_services`, `top_processes`, `storage`, `network`, `read_boot_config`, `list_changes`, `list_programs`, `list_suggestions`, `wait_for_decision` | `set_profile`, `set_fan`, `try_clock`, `run_stress_test`, `restart_failed_service`, `set_service_autostart`, `install_program`, `remove_program`, `undo_change` |
+| `overview`, `check_health`, `read_logs`, `list_services`, `top_processes`, `storage`, `network`, `read_boot_config`, `list_changes`, `list_programs`, `system_settings`, `list_updates`, `list_suggestions`, `wait_for_decision` | `set_profile`, `set_fan`, `try_clock`, `run_stress_test`, `restart_failed_service`, `set_service_autostart`, `install_program`, `remove_program`, `set_system`, `update_system`, `undo_change` |
 
 Protokolle des Systems sieht nur, wer zur Gruppe `adm` oder `systemd-journal` gehört. Beim ersten Benutzer von Raspberry Pi OS ist das der Fall.

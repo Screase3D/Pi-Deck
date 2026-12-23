@@ -24,7 +24,7 @@ bin=$target_dir/$triple/release
 ui=$target_dir/ui-$arch
 
 if [ -z "${SKIP_BUILD:-}" ]; then
-    "$cargo" build --release --locked --target "$triple" -p pideckd -p pideckctl
+    "$cargo" build --release --locked --target "$triple" -p pideckd -p pideckctl -p pideck-session
     options=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF)
     if [ "$arch" != "$host" ]; then
         # Usually another Qt version than on the target, so no compiled QML.
@@ -39,7 +39,10 @@ root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"
 
-install -Dm755 -t "$root/usr/bin" "$bin/pideckd" "$bin/pideckctl"
+install -Dm755 -t "$root/usr/bin" "$bin/pideckd" "$bin/pideckctl" "$bin/pideck-session"
+install -Dm644 -t "$root/usr/share/pideck/session" packaging/session/rc.xml
+install -Dm644 -t "$root/usr/share/wayland-sessions" packaging/session/pideck.desktop
+install -Dm644 -t "$root/usr/share/xdg-desktop-portal" packaging/session/pideck-portals.conf
 install -Dm644 -t "$root/usr/lib/systemd/system" packaging/files/pideckd.service
 install -Dm644 -t "$root/usr/share/dbus-1/system-services" \
     packaging/files/io.github.screase3d.PiDeck1.service
@@ -61,6 +64,8 @@ depends="libc6 (>= 2.39), libgcc-s1, libstdc++6, dbus, polkitd, systemd"
 depends+=", libqt6core6t64 (>= 6.4), libqt6dbus6 | libqt6dbus6t64, libqt6gui6 | libqt6gui6t64"
 depends+=", libqt6qml6, libqt6quick6, qml6-module-qtquick, qml6-module-qtquick-window"
 depends+=", qt6-svg-plugins | libqt6svg6, qt6-wayland"
+# The ground of the session without a desktop.
+depends+=", labwc, xwayland, dbus-user-session"
 
 install -d "$root/DEBIAN"
 install -m755 -t "$root/DEBIAN" packaging/debian/{postinst,prerm,postrm}

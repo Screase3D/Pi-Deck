@@ -1,0 +1,142 @@
+//! Turns Pi-Deck into the whole user interface.
+//!
+//! `pideck-session` is what the login screen starts. It runs the compositor
+//! labwc, which in turn runs `pideck-session inside` with the interface. The
+//! interface keeps `pideck-session helper` at its side for everything that is
+//! about other windows.
+
+mod agent;
+mod helper;
+mod keyboard;
+mod link;
+mod windows;
+
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, bail};
+
+const CONFIG: &str = "/usr/share/pideck/session";
+/// A program that ends this quickly this often will not get better.
+const BRIEF: Duration = Duration::from_secs(20);
+const ATTEMPTS: u32 = 4;
+
+fn main() -> ExitCode {
+    let task = std::env::args().nth(1);
+    let result = match task.as_deref() {
+        None => start(),
+        Some("inside") => inside(),
+        Some("helper") => helper::run(),
+        Some("home") => home(),
+        Some("--version") => {
+            println!("pideck-session {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        Some(other) => Err(anyhow::anyhow!("unknown task: {other}")),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("pideck-session: {e:#}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Replaces itself with the compositor.
+fn start() -> Result<()> {
+    let config = std::env::var_os("PIDECK_SESSION_CONFIG")
+        .map_or_else(|| PathBuf::from(CONFIG), PathBuf::from);
+    let this = std::env::current_exe().context("own path")?;
+    let mut labwc = Command::new("labwc");
+    labwc
+        .arg("--config-dir")
+        .arg(config)
+        .arg("--startup")
+        .arg(format!("{} inside", this.display()))
+        .env("XDG_CURRENT_DESKTOP", "PiDeck:wlroots")
+        .env("XDG_SESSION_DESKTOP", "pideck")
+        .env("XDG_SESSION_TYPE", "wayland")
+        // Firefox and Electron still have to be asked.
+        .env("MOZ_ENABLE_WAYLAND", "1")
+        .env("ELECTRON_OZONE_PLATFORM_HINT", "auto");
+    for (key, value) in keyboard::settings() {
+        labwc.env(key, value);
+    }
+    // Programs of KDE look like they do on the desktop.
+    let plugins = ["aarch64-linux-gnu", "x86_64-linux-gnu"]
+        .map(|triple| format!("/usr/lib/{triple}/qt6/plugins/platformthemes"));
+    if std::env::var_os("QT_QPA_PLATFORMTHEME").is_none()
+        && plugins
+            .iter()
+            .any(|dir| Path::new(dir).join("KDEPlasmaPlatformTheme6.so").exists())
+    {
+        labwc.env("QT_QPA_PLATFORMTHEME", "kde");
+    }
+    bail!("labwc: {}", labwc.exec())
+}
+
+/// Runs the interface and starts it again if it crashes. When it ends by
+/// itself, the session is over.
+fn inside() -> Result<()> {
+    // Programs started through D-Bus or systemd need to find the screen.
+    let _ = Command::new("dbus-update-activation-environment")
+        .args(["--systemd", "WAYLAND_DISPLAY", "DISPLAY"])
+        .args([
+            "XDG_CURRENT_DESKTOP",
+            "XDG_SESSION_TYPE",
+            "QT_QPA_PLATFORMTHEME",
+        ])
+        .status();
+    let extra: Vec<String> = std::env::var("PIDECK_SHELL_ARGUMENTS")
+        .map(|text| text.split_whitespace().map(str::to_owned).collect())
+        .unwrap_or_default();
+    let mut brief = 0;
+    let result = loop {
+        let begun = Instant::now();
+        let end = Command::new("pideck-shell")
+            .args(&extra)
+            .env("PIDECK_SESSION", "1")
+            .env("QT_QPA_PLATFORM", "wayland")
+            // The theme of KDE is only for its own programs.
+            .env_remove("QT_QPA_PLATFORMTHEME")
+            .status();
+        match end {
+            Ok(status) if status.success() => break Ok(()),
+            Ok(status) => eprintln!("pideck-shell ended: {status}"),
+            Err(e) => break Err(anyhow::anyhow!("pideck-shell: {e}")),
+        }
+        if wayland_client::Connection::connect_to_env().is_err() {
+            // The screen went first, there is nothing left to show.
+            return Ok(());
+        }
+        brief = if begun.elapsed() < BRIEF {
+            brief + 1
+        } else {
+            1
+        };
+        if brief >= ATTEMPTS {
+            break Err(anyhow::anyhow!("pideck-shell crashes again and again"));
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    };
+    // Back to the login screen, from where the desktop is one step away.
+    let _ = Command::new("labwc").arg("--exit").status();
+    result
+}
+
+/// Asks the interface to come to the front. Bound to a key in `rc.xml`.
+fn home() -> Result<()> {
+    let bus = zbus::blocking::Connection::session().context("session bus")?;
+    bus.call_method(
+        Some("io.github.screase3d.PiDeck.Shell"),
+        "/io/github/screase3d/PiDeck/Shell",
+        Some("io.github.screase3d.PiDeck.Shell"),
+        "Home",
+        &(),
+    )
+    .context("the interface does not answer")?;
+    Ok(())
+}

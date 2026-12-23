@@ -11,7 +11,7 @@ Reihenfolge nach Risiko: Erst klären, was die Hardware wirklich kann, dann den 
 - [ ] Verhalten bei einem Hänger geklärt: startet der Watchdog neu?
 - [ ] Testfenster per Layer-Shell liegt über PPSSPP im Vollbild, mit labwc und mit KWin
 - [ ] Virtuelles Gamepad über `uinput` steuert PPSSPP, zwei Finger gleichzeitig, Verzögerung gemessen
-- [ ] Entscheidung für den Compositor in `ARCHITEKTUR.md` eingetragen
+- [x] Entscheidung für den Compositor in `ARCHITEKTUR.md` eingetragen: labwc
 
 ## Meilenstein 1: Systemdienst
 
@@ -34,6 +34,9 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Übergänge laufen auf dem Deck mit 60 Bildern pro Sekunde
 - [ ] Start, Monitor, Strom, Lüfter, Verlauf, Updates, Ersteinrichtung mit echten Werten
 - [ ] Eigene Sitzung neben KDE und Fenstermodus
+- [ ] Offene Programme wechseln, Griff über fremden Programmen, Passwortfragen
+- [ ] Startseite anpassen: Hintergründe, eigene Bilder, angeheftete Programme
+- [ ] WLAN, Name, Zeitzone, SSH und Updates des Systems
 - [ ] Deutsch und Englisch, umschaltbar in den Einstellungen
 - [ ] Bildschirm dunkelt ab, die weckende Berührung löst nichts aus
 - [ ] Ziel im Leerlauf auf dem Deck: unter 2 % CPU und unter 200 MB RAM
@@ -76,13 +79,14 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 - [ ] Installation und Deinstallation mit `install.sh` auf frischem System geprüft
 - [ ] Anleitung auf Deutsch und Englisch, APT-Quelle, Link auf MakerWorld
-- [ ] Repo auf private Angaben geprüft und öffentlich gestellt
+- [x] Repo auf private Angaben geprüft und öffentlich gestellt
 
 ## Noch zu entscheiden
 
-- Lizenz, spätestens vor der Veröffentlichung
-- Signierte Pakete, spätestens vor der Veröffentlichung (siehe Architektur, Updates)
-- Compositor (Meilenstein 0)
+- Lizenz
+- Signierte Pakete (siehe Architektur, Updates)
+- Bildschirmtastatur in der eigenen Sitzung
+- Mitteilungen anderer Programme in der eigenen Sitzung
 - Suspend-to-RAM, sobald es die Vorschau verlässt
 
 ## Bewusst nicht dabei

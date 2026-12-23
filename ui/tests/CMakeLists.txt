@@ -9,3 +9,7 @@ add_test(NAME processes COMMAND processes-test)
 # Needs the simulated daemon, see tests/interface.sh.
 qt_add_executable(shell-test shell_test.cpp)
 target_link_libraries(shell-test PRIVATE deckshell Qt6::Test)
+
+# Needs a stand-in for NetworkManager, see tests/network.py.
+qt_add_executable(network-test network_test.cpp)
+target_link_libraries(network-test PRIVATE deckshell Qt6::Test)
