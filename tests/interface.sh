@@ -15,6 +15,15 @@ XDG_CONFIG_HOME=$(mktemp -d)
 export XDG_CONFIG_HOME
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 
+# A few programs, whatever this computer has installed.
+programs=$(mktemp -d)
+mkdir -p "$programs/applications"
+for name in Alpha Beta Gamma Delta; do
+    printf '[Desktop Entry]\nType=Application\nName=%s\nExec=sh\n' "$name" \
+        > "$programs/applications/$name.desktop"
+done
+export XDG_DATA_HOME=$programs XDG_DATA_DIRS=$programs
+
 "$daemon_dir/pideckd" --simulate --state-dir "$state" --cache-dir "$state/cache" &
 daemon=$!
 trap 'kill "$daemon"' EXIT
