@@ -49,6 +49,8 @@ pub enum Request {
     StressTest {
         seconds: u32,
     },
+    /// Installs all updates of the system. Cannot be taken back.
+    Upgrade,
 }
 
 impl Request {
@@ -58,7 +60,11 @@ impl Request {
                 Setting::Profile(_)
                 | Setting::Fan(_)
                 | Setting::BaseWatts(_)
-                | Setting::Service(_) => setting.validate(),
+                | Setting::Service(_)
+                | Setting::Hostname(_)
+                | Setting::Timezone(_)
+                | Setting::Ssh(_)
+                | Setting::Session(_) => setting.validate(),
                 other => Err(Error::invalid(format!(
                     "{} is for the user alone",
                     other.key()
@@ -68,7 +74,7 @@ impl Request {
             Self::Install { id } | Self::Remove { id } => catalog::find(id)
                 .map(|_| ())
                 .ok_or_else(|| Error::NotFound(format!("not in the catalogue: {id}"))),
-            Self::Undo { .. } => Ok(()),
+            Self::Undo { .. } | Self::Upgrade => Ok(()),
             Self::Restart { unit } => {
                 let plain = !unit.starts_with('-')
                     && unit.len() < 256
@@ -260,6 +266,18 @@ mod tests {
     fn only_gentle_requests_run_by_themselves() {
         assert!(set(Setting::Fan(FanSetting::FollowProfile)).harmless(None));
         assert!(!Request::Install { id: "vlc".into() }.harmless(None));
+        assert!(!Request::Upgrade.harmless(None));
+        // Opens a door or changes what the user sees next.
+        for setting in [
+            Setting::Ssh(true),
+            Setting::Session("pideck".into()),
+            Setting::Hostname("deck".into()),
+            Setting::Timezone("Europe/Berlin".into()),
+        ] {
+            assert!(set(setting.clone()).validate().is_ok());
+            assert!(!set(setting).harmless(None));
+        }
+        assert!(set(Setting::Hostname("a b".into())).validate().is_err());
         assert!(
             !Request::Restart {
                 unit: "foo.service".into()

@@ -147,6 +147,11 @@ impl Server<'_> {
                     .map(|a| json!({"id": a.id, "name": a.name, "what": a.en, "installed": a.installed}))
                     .collect::<Vec<_>>()
             )),
+            "system_settings" => pretty(&self.client.host_details()?),
+            "list_updates" => {
+                let plan = self.client.preview_upgrade()?;
+                pretty(&json!({"update": plan.upgrade, "new": plan.install, "download_bytes": plan.download}))
+            }
             "list_suggestions" => pretty(&self.client.assistant()?.proposals),
             "wait_for_decision" => {
                 let id = number(args, "suggestion")?.context("suggestion is missing")?;
@@ -242,6 +247,8 @@ impl Server<'_> {
             "remove_program" => Request::Remove {
                 id: need("program")?.into(),
             },
+            "set_system" => set(system(args)?),
+            "update_system" => Request::Upgrade,
             "undo_change" => Request::Undo {
                 entry: number(args, "change")?.context("change is missing")? as i64,
             },
@@ -327,6 +334,23 @@ fn fan(args: &Args) -> Result<FanSetting> {
         _ => bail!("mode is follow-profile, quiet, normal, cool, custom or kernel"),
     };
     Ok(FanSetting::Custom { curve })
+}
+
+/// One setting of the system per suggestion, so that the user decides about
+/// each of them.
+fn system(args: &Args) -> Result<Setting> {
+    let flag = args.get("ssh").and_then(Value::as_bool);
+    let given = [
+        text(args, "name").map(|v| Setting::Hostname(v.into())),
+        text(args, "timezone").map(|v| Setting::Timezone(v.into())),
+        text(args, "session").map(|v| Setting::Session(v.into())),
+        flag.map(Setting::Ssh),
+    ];
+    let mut given = given.into_iter().flatten();
+    match (given.next(), given.next()) {
+        (Some(setting), None) => Ok(setting),
+        _ => bail!("give exactly one of name, timezone, session and ssh"),
+    }
 }
 
 /// What is not mentioned stays as it is.
@@ -460,6 +484,20 @@ fn tools() -> Vec<Value> {
             json!([]),
         ),
         look(
+            "system_settings",
+            "System settings",
+            "Time zone, access over SSH and what starts after switching on. The name of the deck is hidden.",
+            json!({}),
+            json!([]),
+        ),
+        look(
+            "list_updates",
+            "Updates of the system",
+            "Asks the sources of the system for updates, takes up to a minute.",
+            json!({}),
+            json!([]),
+        ),
+        look(
             "list_suggestions",
             "Suggestions",
             "Your earlier suggestions and what became of them.",
@@ -549,6 +587,25 @@ fn tools() -> Vec<Value> {
             vec!["program"],
         ),
         change(
+            "set_system",
+            "Setting of the system",
+            "Changes exactly one of these.",
+            json!({
+                "name": {"type": "string", "description": "Name in the network: small letters, digits and hyphens"},
+                "timezone": {"type": "string", "description": "For example Europe/Berlin"},
+                "ssh": {"type": "boolean", "description": "Access over SSH with the password of the user"},
+                "session": {"type": "string", "description": "What starts after switching on, an id from system_settings"},
+            }),
+            vec![],
+        ),
+        change(
+            "update_system",
+            "Update the system",
+            "Installs all updates of the operating system. This cannot be taken back, so say what list_updates has found.",
+            json!({}),
+            vec![],
+        ),
+        change(
             "undo_change",
             "Take back a change",
             "Brings back the value from before a change of the history.",
@@ -592,6 +649,18 @@ mod tests {
         );
         assert!(fan(&args(json!({"mode": "custom"}))).is_err());
         assert!(fan(&args(json!({"mode": "off"}))).is_err());
+    }
+
+    #[test]
+    fn changes_one_system_setting_at_a_time() {
+        let setting = system(&args(json!({"timezone": "Europe/Berlin"}))).unwrap();
+        assert_eq!(setting, Setting::Timezone("Europe/Berlin".into()));
+        assert_eq!(
+            system(&args(json!({"ssh": false}))).unwrap(),
+            Setting::Ssh(false)
+        );
+        assert!(system(&args(json!({"ssh": true, "name": "deck"}))).is_err());
+        assert!(system(&args(json!({}))).is_err());
     }
 
     #[test]

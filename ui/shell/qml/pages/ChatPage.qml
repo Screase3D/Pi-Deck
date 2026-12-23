@@ -34,6 +34,7 @@ Item {
         case "check_health": return qsTr("checks the deck …");
         case "read_logs": return qsTr("reads the logs …");
         case "top_processes": return qsTr("looks at the processes …");
+        case "list_updates": return qsTr("looks for updates …");
         case "network": return qsTr("looks at the network …");
         case "wait_for_decision": return qsTr("waits for your answer …");
         }

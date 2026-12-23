@@ -287,6 +287,10 @@
         <source>Stop</source>
         <translation>Stopp</translation>
     </message>
+    <message>
+        <source>looks for updates …</source>
+        <translation>sucht nach Updates …</translation>
+    </message>
 </context>
 <context>
     <name>CheckPage</name>
@@ -1088,6 +1092,10 @@
             <numerusform>%n Paket</numerusform>
             <numerusform>%n Pakete</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Update the system</source>
+        <translation>System aktualisieren</translation>
     </message>
 </context>
 <context>

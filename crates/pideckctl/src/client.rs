@@ -67,6 +67,7 @@ pub struct Host {
 /// See `packages::Preview` of the daemon.
 #[derive(Deserialize)]
 pub struct UpgradePlan {
+    pub install: Vec<String>,
     pub upgrade: Vec<String>,
     pub download: u64,
 }
@@ -198,6 +199,11 @@ impl Client {
     }
 
     pub fn host(&self) -> Result<Host> {
+        self.json("Settings", "Host", &())
+    }
+
+    /// As the daemon tells it.
+    pub fn host_details(&self) -> Result<serde_json::Value> {
         self.json("Settings", "Host", &())
     }
 

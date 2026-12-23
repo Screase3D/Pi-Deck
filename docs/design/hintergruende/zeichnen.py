@@ -102,7 +102,7 @@ def mountains():
     defs = grad("sky", (0, "#2B3245"), (0.35, "#6A4450"), (0.68, "#D07A55"), (1, "#F2B47E"))
     defs += grad("mist", (0, "#F2B47E", 0), (1, "#F2B47E", 0.5))
     back = rect(0, 0, W, H, "url(#sky)")
-    back += circle(560, 128, 74, "#FDE3BC")
+    back += circle(556, 146, 70, "#FDE3BC")
     far = [(-20, 250), (70, 196), (120, 214), (205, 142), (262, 190), (330, 168), (400, 226), (470, 196),
            (560, 236), (650, 170), (712, 204), (800, 120), (866, 178), (930, 150), (1050, 216)]
     back += poly(closed(far), "#A5614F")
@@ -205,11 +205,11 @@ def space():
         back += circle(rnd.uniform(0, W), rnd.uniform(0, H), rnd.choice([0.7, 0.9, 1.2, 1.7]), rnd.choice(["#FAF9F5", "#F2C29A", "#8FB4CE"]), opacity=f"{rnd.uniform(0.25, 0.95):.2f}")
     for x, y, s in [(262, 134, 7), (890, 60, 6), (470, 230, 5)]:
         back += path(f"M{x} {y - s}Q{x} {y} {x + s} {y}Q{x} {y} {x} {y + s}Q{x} {y} {x - s} {y}Q{x} {y} {x} {y - s}Z", "#FAF9F5")
-    cx, cy, r = 690, 142, 92
+    cx, cy, r = 690, 160, 84
     ring = f'<g transform="rotate(-16 {cx} {cy})">'
     back += ring + "".join(
         f'<ellipse cx="{cx}" cy="{cy}" rx="{a}" ry="{a * 0.2:.1f}" fill="none" stroke="{c}" stroke-width="{w}"/>'
-        for a, c, w in [(168, "#8C6A58", 9), (146, "#C99A74", 14)]) + "</g>"
+        for a, c, w in [(158, "#8C6A58", 9), (137, "#C99A74", 13)]) + "</g>"
     back += f'<clipPath id="ball"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath><g clip-path="url(#ball)">'
     back += circle(cx, cy, r, "url(#planet)")
     for y, h, c in [(-58, 13, "#FBD09C"), (-26, 9, "#C9562F"), (4, 20, "#F29A5C"), (44, 11, "#B34A2E")]:
@@ -220,7 +220,7 @@ def space():
     back += f'<clipPath id="near"><rect x="{cx - 200}" y="{cy}" width="400" height="80"/></clipPath>'
     back += f'<g transform="rotate(-16 {cx} {cy})"><g clip-path="url(#near)">' + "".join(
         f'<ellipse cx="{cx}" cy="{cy}" rx="{a}" ry="{a * 0.2:.1f}" fill="none" stroke="{c}" stroke-width="{w}"/>'
-        for a, c, w in [(168, "#A67E68", 9), (146, "#EBBE92", 14)]) + "</g></g>"
+        for a, c, w in [(158, "#A67E68", 9), (137, "#EBBE92", 13)]) + "</g></g>"
     back += circle(352, 92, 20, "url(#moon)") + circle(346, 87, 4, "#8C877F") + circle(358, 98, 3, "#6E6A66") + circle(355, 84, 2, "#6E6A66")
     ground = path(smooth([(0, 70), (260, 34), (552, 22), (840, 34), (1104, 70)], 130), "#3B2A33")
     ground += path(smooth([(0, 86), (260, 52), (552, 41), (840, 52), (1104, 86)], 130), "#2A2029")

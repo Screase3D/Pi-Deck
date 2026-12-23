@@ -45,6 +45,7 @@ pub fn request(request: &Request) -> String {
             )
         }
         Request::Restart { unit } => format!("{} {unit}", say("Neu starten:", "Start again:")),
+        Request::Upgrade => say("System aktualisieren", "Update the system").into(),
         Request::StressTest { seconds } => {
             format!(
                 "{} {} min",

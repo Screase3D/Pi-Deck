@@ -206,6 +206,7 @@ QtObject {
         case "remove": return qsTr("Remove %1").arg(appName(request.id));
         case "undo": return qsTr("Take back change %1").arg(request.entry);
         case "restart": return qsTr("Start %1 again").arg(unitName(request.unit));
+        case "upgrade": return qsTr("Update the system");
         case "stress-test": return qsTr("Stress test for %1 min").arg(Math.round(request.seconds / 60));
         }
         return JSON.stringify(request);

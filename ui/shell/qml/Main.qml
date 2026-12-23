@@ -54,6 +54,11 @@ Window {
         if (target !== route)
             route = target;
     }
+    // An area opens where the user has left it, a second touch leads to its
+    // first page.
+    property var left: ({})
+    onRouteChanged: left[area.id] = route
+    function openArea(id: string): void { open(id === area.id ? id : left[id] ?? id); }
     function step(by: int): void {
         const all = areas.reduce((ids, a) => ids.concat(a.pages.map(p => p.id)), []);
         open(all[(all.indexOf(route) + by + all.length) % all.length]);
@@ -267,7 +272,7 @@ Window {
             tabs: window.areas
             current: window.area.id
             overPicture: window.route === "start"
-            onOpened: id => window.open(id)
+            onOpened: id => window.openArea(id)
             onUpdateRequested: window.open("updates")
         }
         Pivot {
