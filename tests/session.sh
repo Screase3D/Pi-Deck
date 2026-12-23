@@ -21,7 +21,7 @@ export PIDECK_SESSION_CONFIG=$PWD/packaging/session PIDECK_SHELL_ARGUMENTS=--sim
 unset WAYLAND_DISPLAY DISPLAY
 mkdir -m 700 "$XDG_RUNTIME_DIR"
 mkdir -p "$XDG_CONFIG_HOME/pideck" "$XDG_DATA_HOME/applications"
-printf '[General]\nsetup-done=true\n' > "$XDG_CONFIG_HOME/pideck/shell.ini"
+printf '[General]\nsetup-done=true\nstart-games=false\n' > "$XDG_CONFIG_HOME/pideck/shell.ini"
 printf '[Desktop Entry]\nType=Application\nName=Foot\nExec=foot --title=Test\n' > "$XDG_DATA_HOME/applications/foot.desktop"
 
 pideckd --simulate --state-dir "$work/state" --cache-dir "$work/cache" > "$work/daemon.log" 2>&1 &
