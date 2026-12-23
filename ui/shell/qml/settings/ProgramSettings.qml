@@ -28,6 +28,37 @@ Column {
             }
         }
     }
+    ChoiceRow {
+        width: parent.width
+        label: qsTr("Searching the web")
+        options: [
+            { value: "duckduckgo", label: "DuckDuckGo" },
+            { value: "startpage", label: "Startpage" },
+            { value: "google", label: "Google" },
+            { value: "wikipedia", label: "Wikipedia" }
+        ]
+        current: Prefs.webSearch
+        onPicked: value => Prefs.webSearch = value
+    }
+    Heading { text: qsTr("Projects"); height: 30 }
+    ActionRow {
+        width: parent.width
+        height: 62
+        label: qsTr("Where projects are")
+        value: Prefs.projectFolders.length === 0 ? qsTr("the usual places") : Prefs.projectFolders.join(", ")
+        onRequested: programs.owner.inputRequested({
+            title: qsTr("Where projects are"), text: qsTr("One or more folders, separated by commas. A single hyphen brings back the usual places."),
+            action: qsTr("Save"), value: Prefs.projectFolders.join(", "), placeholder: Places.home + "/Projects"
+        }, text => Prefs.projectFolders = text.trim() === "-" ? [] : text.split(",").map(t => t.trim().replace(/^~/, Places.home).replace(/\/+$/, "")).filter(t => t.startsWith("/")))
+    }
+    ChoiceRow {
+        width: parent.width
+        label: qsTr("Serial monitor")
+        detail: qsTr("Bits per second")
+        options: [9600, 74880, 115200, 460800, 921600].map(n => ({ value: n, label: String(n) }))
+        current: Prefs.serialSpeed
+        onPicked: value => Prefs.serialSpeed = value
+    }
     SwitchRow {
         width: parent.width
         visible: Desk.alone

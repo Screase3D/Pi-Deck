@@ -61,6 +61,18 @@
     <keybind key="Print">
       <action name="Execute" command="pideck-session key picture"/>
     </keybind>
+    <keybind key="W-space">
+      <action name="Execute" command="pideck-session key search"/>
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="pideck-session key files"/>
+    </keybind>
+    <keybind key="W-c">
+      <action name="Execute" command="pideck-session key code"/>
+    </keybind>
+    <keybind key="W-t">
+      <action name="Execute" command="x-terminal-emulator"/>
+    </keybind>
     <keybind key="W-k">
       <action name="Execute" command="pideck-session key keyboard"/>
     </keybind>

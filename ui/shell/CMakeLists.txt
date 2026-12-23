@@ -46,6 +46,7 @@ set(qml_files
     qml/controls/ProgramIcon.qml
     qml/controls/ProposalBanner.qml
     qml/controls/QuickTile.qml
+    qml/controls/SearchBox.qml
     qml/controls/Segmented.qml
     qml/controls/SignalIcon.qml
     qml/controls/SlashMeter.qml
@@ -71,6 +72,7 @@ set(qml_files
     qml/pages/MonitorPage.qml
     qml/pages/NetworkPage.qml
     qml/pages/PowerPage.qml
+    qml/pages/ProjectsPage.qml
     qml/pages/ProcessPage.qml
     qml/pages/SettingsPage.qml
     qml/pages/StartPage.qml
@@ -120,6 +122,7 @@ qt_add_qml_module(deckshell
         src/daemon.cpp src/daemon.h
         src/desk.cpp src/desk.h
         src/drives.cpp src/drives.h
+        src/finder.cpp src/finder.h
         src/folder.cpp src/folder.h
         src/framemeter.cpp src/framemeter.h
         src/games.cpp src/games.h
@@ -137,6 +140,7 @@ qt_add_qml_module(deckshell
         src/prefs.cpp src/prefs.h
         src/processes.cpp src/processes.h
         src/programs.cpp src/programs.h
+        src/projects.cpp src/projects.h
         src/sections.h
         src/session.cpp src/session.h
         src/shell.cpp src/shell.h

@@ -12,6 +12,7 @@ pub enum Group {
     Games,
     Web,
     Media,
+    Code,
     Tools,
     Desktops,
 }
@@ -66,7 +67,7 @@ const fn app(
 
 pub const FLATHUB: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 
-use Group::{Desktops, Games, Media, Tools, Web};
+use Group::{Code, Desktops, Games, Media, Tools, Web};
 use Origin::{Apt, Download, Flatpak, Repository};
 
 pub const APPS: &[App] = &[
@@ -194,6 +195,79 @@ pub const APPS: &[App] = &[
         "Lean video player",
     ),
     app(
+        "code",
+        "VS Code",
+        Code,
+        // From the sources of Raspberry Pi OS.
+        Apt(&["code"]),
+        "Editor mit Erweiterungen",
+        "Editor with extensions",
+    ),
+    app(
+        "geany",
+        "Geany",
+        Code,
+        Apt(&["geany"]),
+        "Schlanke Entwicklungsumgebung",
+        "Lean development environment",
+    ),
+    app(
+        "thonny",
+        "Thonny",
+        Code,
+        Apt(&["thonny"]),
+        "Python und MicroPython, auch für ESP32",
+        "Python and MicroPython, also for ESP32",
+    ),
+    app(
+        "neovim",
+        "Neovim",
+        Code,
+        Apt(&["neovim"]),
+        "Editor im Terminal",
+        "Editor in the terminal",
+    ),
+    app(
+        "lazygit",
+        "lazygit",
+        Code,
+        Apt(&["lazygit"]),
+        "Git bequem im Terminal",
+        "Git made easy in the terminal",
+    ),
+    app(
+        "gh",
+        "GitHub CLI",
+        Code,
+        Apt(&["gh"]),
+        "Anmelden und Pull Requests bei GitHub",
+        "Signing in and pull requests on GitHub",
+    ),
+    app(
+        "picocom",
+        "picocom",
+        Code,
+        Apt(&["picocom"]),
+        "Serieller Monitor für ESP32 und Arduino",
+        "Serial monitor for ESP32 and Arduino",
+    ),
+    app(
+        "esptool",
+        "esptool",
+        Code,
+        Apt(&["esptool"]),
+        "Firmware auf ESP32 und ESP8266 laden",
+        "Load firmware onto ESP32 and ESP8266",
+    ),
+    app(
+        "tmux",
+        "tmux",
+        Code,
+        Apt(&["tmux"]),
+        "Mehrere Terminals in einem",
+        "Several terminals in one",
+    ),
+    app(
         "btop",
         "btop",
         Tools,
@@ -204,7 +278,7 @@ pub const APPS: &[App] = &[
     app(
         "kate",
         "Kate",
-        Tools,
+        Code,
         Apt(&["kate"]),
         "Editor für Text und Code",
         "Editor for text and code",
@@ -236,7 +310,7 @@ pub const APPS: &[App] = &[
     app(
         "claude-code",
         "Claude Code",
-        Tools,
+        Code,
         // https://code.claude.com/docs/en/setup
         Repository {
             package: "claude-code",
@@ -475,6 +549,22 @@ mod tests {
             }
         }
         assert!(find("ppsspp").is_some() && find("nonsense").is_none());
+    }
+
+    /// Needs the package lists of Debian 13, so only the build server runs it.
+    #[test]
+    #[ignore = "needs Debian 13"]
+    fn debian_has_every_package() {
+        const RASPBERRY_ONLY: &[&str] = &["code"];
+        for app in APPS {
+            let Apt(packages) = app.origin else { continue };
+            for package in packages.iter().filter(|p| !RASPBERRY_ONLY.contains(p)) {
+                let found = std::process::Command::new("apt-cache")
+                    .args(["show", package])
+                    .output();
+                assert!(found.unwrap().status.success(), "there is no {package}");
+            }
+        }
     }
 
     #[test]

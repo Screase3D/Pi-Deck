@@ -2,6 +2,18 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.10.0
+
+Code und Suche.
+
+- Suche über alles mit Super + Leertaste oder der Lupe: Programme, offene Fenster, Spiele, Seiten, Einstellungen, Projekte und Dateien. Rechnet auch, und `> befehl` läuft im Terminal
+- Bereich „Code“: findet Ordner mit Git von selbst und zeigt Branch, geänderte Dateien und was noch hochzuladen ist. Von dort in den Editor, ins Terminal, zu Claude Code oder lazygit, dazu Pull und Push
+- Projekte von GitHub holen oder neu anlegen
+- Angesteckte ESP32 und andere Boards erscheinen mit Namen, ein Tipp öffnet den seriellen Monitor
+- Werkzeuge zum Coden unter „Entdecken“: VS Code, Geany, Thonny, Neovim, lazygit, GitHub CLI, picocom, esptool und tmux
+- Neue Tasten: Super + E für Dateien, Super + C für Code, Super + T für ein Terminal
+- Der Assistent ist jetzt das Zeichen oben rechts, ein Punkt zeigt offene Befunde
+
 ## 0.9.0
 
 Spiele: Bibliothek, Touch-Tasten und Controller.

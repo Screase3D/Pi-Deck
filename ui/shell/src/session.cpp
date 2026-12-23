@@ -1,5 +1,7 @@
 #include "session.h"
 
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -15,6 +17,11 @@ namespace {
 bool simulation = false;
 /// `pideck-session` knows it too.
 constexpr int again = 75;
+}
+
+void Session::copy(const QString &text)
+{
+    QGuiApplication::clipboard()->setText(text);
 }
 
 void Session::setSimulated()
