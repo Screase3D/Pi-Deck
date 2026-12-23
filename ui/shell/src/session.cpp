@@ -20,6 +20,11 @@ void Session::setSimulated()
     simulation = true;
 }
 
+bool Session::isSimulated()
+{
+    return simulation;
+}
+
 Session *Session::create(QQmlEngine *, QJSEngine *)
 {
     static auto *session = new Session(QCoreApplication::instance());

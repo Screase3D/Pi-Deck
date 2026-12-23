@@ -39,6 +39,8 @@ Rectangle {
             width: menuLabel.implicitWidth + 20
             height: parent.height
             activeFocusOnTab: true
+            readonly property int focusMargin: -4
+            readonly property int radius: 2
             Accessible.role: Accessible.Button
             Accessible.name: menuLabel.text
             Keys.onReturnPressed: footer.menuRequested()
@@ -51,7 +53,6 @@ Rectangle {
                 font.weight: Font.DemiBold
             }
             TapHandler { onTapped: footer.menuRequested() }
-            FocusRing { anchors.margins: 4; radius: 6 }
         }
     }
 }

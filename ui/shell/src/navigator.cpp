@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QKeyEvent>
+#include <QPropertyAnimation>
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <algorithm>
@@ -29,8 +30,7 @@ QRectF area(const QQuickItem *item)
     return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
 }
 
-/// The closest list or scroll area around an item.
-QQuickItem *scrollArea(const QQuickItem *item)
+QQuickItem *flickableAround(const QQuickItem *item)
 {
     auto *parent = item->parentItem();
     while (parent && !parent->inherits("QQuickFlickable")) {
@@ -43,40 +43,6 @@ QQuickItem *scrollArea(const QQuickItem *item)
 qreal gap(qreal a1, qreal a2, qreal b1, qreal b2)
 {
     return qMax(0.0, qMax(b1 - a2, a1 - b2));
-}
-
-/// Scrolls every list around the item so far that it can be seen.
-void reveal(QQuickItem *item)
-{
-    // As wide as the margin of the pages.
-    constexpr qreal margin = 24;
-    for (auto *parent = item->parentItem(); parent; parent = parent->parentItem()) {
-        if (!parent->inherits("QQuickFlickable")) {
-            continue;
-        }
-        const QRectF rect = item->mapRectToItem(parent, QRectF(0, 0, item->width(), item->height()));
-        const auto scroll = [parent](const char *position, qreal start, qreal end, qreal size) {
-            const qreal now = parent->property(position).toReal();
-            if (start < margin) {
-                parent->setProperty(position, now + start - margin);
-            } else if (end > size - margin) {
-                parent->setProperty(position, now + end - size + margin);
-            }
-            QMetaObject::invokeMethod(parent, "returnToBounds");
-        };
-        if (parent->property("contentWidth").toReal() > parent->width()) {
-            scroll("contentX", rect.left(), rect.right(), parent->width());
-        }
-        if (parent->property("contentHeight").toReal() > parent->height()) {
-            scroll("contentY", rect.top(), rect.bottom(), parent->height());
-        }
-    }
-}
-
-void focus(QQuickItem *item)
-{
-    item->forceActiveFocus(Qt::TabFocusReason);
-    reveal(item);
 }
 
 /// The item to go to from `current`, nothing if there is none that way.
@@ -152,6 +118,81 @@ void Navigator::watch(QQuickWindow *window)
     window->installEventFilter(this);
 }
 
+QQuickItem *Navigator::scrollArea(const QQuickItem *item) const
+{
+    return item ? flickableAround(item) : nullptr;
+}
+
+bool Navigator::contains(const QQuickItem *scope, const QQuickItem *item) const
+{
+    return scope && item && scope->isAncestorOf(item);
+}
+
+void Navigator::focus(QQuickItem *item)
+{
+    item->forceActiveFocus(Qt::TabFocusReason);
+    reveal(item);
+}
+
+/// Scrolls every list around the item so far that it can be seen.
+void Navigator::reveal(QQuickItem *item)
+{
+    for (auto *area = flickableAround(item); area; area = flickableAround(area)) {
+        const QRectF rect = item->mapRectToItem(area, QRectF(0, 0, item->width(), item->height()));
+        if (area->property("contentWidth").toReal() > area->width()) {
+            scroll(area, "X", rect.left(), rect.right(), area->width());
+        }
+        if (area->property("contentHeight").toReal() > area->height()) {
+            scroll(area, "Y", rect.top(), rect.bottom(), area->height());
+        }
+    }
+}
+
+void Navigator::scroll(QQuickItem *area, const char *axis, qreal start, qreal end, qreal size)
+{
+    // As wide as the margin of the pages.
+    constexpr qreal margin = 24;
+    const bool sideways = *axis == 'X';
+    const QByteArray position = QByteArray("content") + axis;
+    const auto name = QStringLiteral("scroll") + QLatin1Char(*axis);
+
+    // With the key held down the last movement is still running. Go on from
+    // where it was heading.
+    auto *running = area->findChild<QPropertyAnimation *>(name, Qt::FindDirectChildrenOnly);
+    const qreal now = area->property(position).toReal();
+    const qreal heading = running ? running->endValue().toReal() : now;
+    start -= heading - now;
+    end -= heading - now;
+
+    qreal wanted = heading;
+    if (start < margin) {
+        wanted += start - margin;
+    } else if (end > size - margin) {
+        wanted += end - size + margin;
+    }
+    const qreal origin = area->property(sideways ? "originX" : "originY").toReal();
+    const qreal length = area->property(sideways ? "contentWidth" : "contentHeight").toReal();
+    const qreal first = origin - area->property(sideways ? "leftMargin" : "topMargin").toReal();
+    const qreal last = origin + length + area->property(sideways ? "rightMargin" : "bottomMargin").toReal() - size;
+    wanted = qBound(first, wanted, qMax(first, last));
+    if (qFuzzyCompare(wanted + 1, heading + 1)) {
+        return;
+    }
+    delete running;
+    if (!m_smooth) {
+        area->setProperty(position, wanted);
+        return;
+    }
+    auto *animation = new QPropertyAnimation(area, position, area);
+    animation->setObjectName(name);
+    animation->setDuration(220);
+    animation->setEasingCurve(QEasingCurve::OutCubic);
+    animation->setEndValue(wanted);
+    // A finger on the list takes over.
+    connect(area, SIGNAL(dragStarted()), animation, SLOT(stop()));
+    animation->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
 void Navigator::setKeyboard(bool keyboard)
 {
     if (keyboard != m_keyboard) {
@@ -206,18 +247,18 @@ bool Navigator::move(QQuickItem *scope, int key)
 
     // Lists come first: their next entry may be hidden below the edge, where
     // something outside of the list would be closer.
-    const auto *list = scrollArea(current);
+    const auto *list = flickableAround(current);
     if (list) {
         QList<QQuickItem *> inside;
         std::copy_if(items.cbegin(), items.cend(), std::back_inserter(inside),
-                     [list](const QQuickItem *item) { return scrollArea(item) == list; });
+                     [list](const QQuickItem *item) { return flickableAround(item) == list; });
         if (auto *next = closest(current, inside, key)) {
             focus(next);
             return true;
         }
     }
     items.removeIf([list](const QQuickItem *item) {
-        const auto *own = scrollArea(item);
+        const auto *own = flickableAround(item);
         return own && (own == list || !area(own).contains(area(item).center()));
     });
     auto *next = closest(current, items, key);

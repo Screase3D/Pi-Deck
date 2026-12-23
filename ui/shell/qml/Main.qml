@@ -17,11 +17,11 @@ Window {
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Programs") }] },
-        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] }
+        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }, { id: "settings", label: qsTr("Settings") }] }
     ]
     readonly property var pages: ({
         start: "pages/StartPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml",
-        monitor: "pages/MonitorPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
+        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", settings: "pages/SettingsPage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     property string route: "start"
     readonly property var area: areas.find(a => a.pages.some(p => p.id === route))
@@ -35,31 +35,45 @@ Window {
         const all = areas.reduce((ids, a) => ids.concat(a.pages.map(p => p.id)), []);
         open(all[(all.indexOf(route) + by + all.length) % all.length]);
     }
+    // Where the user was on each page.
+    property var remembered: ({})
     function refocus(): void {
         if (setup.active)
             return;
-        // A page can name the item to begin with.
-        if (page.item?.entry)
-            page.item.entry.forceActiveFocus();
-        else if (!Navigator.enter(page.item))
+        const last = remembered[route];
+        const entry = host.page?.entry;
+        if (last && last.visible && last.enabled)
+            last.forceActiveFocus();
+        else if (entry)
+            entry.forceActiveFocus();
+        else if (!Navigator.enter(host.page))
             stage.forceActiveFocus();
     }
 
     // The focused item can disappear, for example with the entry it belongs to.
     // Looked at a moment later, because every change passes through this state.
-    readonly property bool focusLost: [null, stage, contentItem].includes(activeFocusItem)
-    function recoverFocus(): void {
-        if (focusLost && active && Navigator.keyboard && !confirm.visible && !quickMenu.visible)
-            refocus();
+    readonly property bool focusLost: !activeFocusItem || !activeFocusItem.activeFocusOnTab
+    function settleFocus(): void {
+        if (confirm.shown || quickMenu.shown || setup.active)
+            return;
+        if (focusLost) {
+            if (active && Navigator.keyboard)
+                refocus();
+        } else if (Navigator.contains(host.page, activeFocusItem)) {
+            remembered[route] = activeFocusItem;
+        }
     }
-    onActiveFocusItemChanged: Qt.callLater(recoverFocus)
+    onActiveFocusItemChanged: Qt.callLater(settleFocus)
 
     // For the test that looks at every page.
     function screenshotPages(): var {
         return Object.keys(pages).concat(["quickmenu", "setup"]);
     }
     function showForScreenshot(name: string): void {
-        quickMenu.visible = name === "quickmenu";
+        if (name === "quickmenu")
+            quickMenu.open();
+        else
+            quickMenu.close();
         setup.active = name === "setup";
         if (pages[name])
             open(name);
@@ -72,6 +86,21 @@ Window {
         target: Theme
         property: "accentName"
         value: Prefs.accent
+    }
+    Binding {
+        target: Theme
+        property: "motion"
+        value: Prefs.motion
+    }
+    Binding {
+        target: Navigator
+        property: "smooth"
+        value: Prefs.motion
+    }
+    Binding {
+        target: Daemon
+        property: "historyPoints"
+        value: host.page?.historyPoints ?? 0
     }
     Binding {
         target: Theme
@@ -88,7 +117,7 @@ Window {
         transformOrigin: Item.TopLeft
         focus: true
 
-        readonly property Item scope: confirm.visible ? confirm : quickMenu.visible ? quickMenu : setup.active ? setup.item : stage
+        readonly property Item scope: confirm.shown ? confirm : quickMenu.shown ? quickMenu : setup.active ? setup.item : stage
 
         Keys.onPressed: event => {
             switch (event.key) {
@@ -102,18 +131,18 @@ Window {
             case Qt.Key_Back:
                 if (event.isAutoRepeat)
                     break;
-                if (confirm.visible)
+                if (confirm.shown)
                     confirm.close();
-                else if (quickMenu.visible)
+                else if (quickMenu.shown)
                     quickMenu.close();
                 else if (!setup.active)
                     window.open("start");
                 break;
             case Qt.Key_M:
             case Qt.Key_Menu:
-                if (setup.active || confirm.visible || event.isAutoRepeat)
+                if (setup.active || confirm.shown || event.isAutoRepeat)
                     break;
-                if (quickMenu.visible)
+                if (quickMenu.shown)
                     quickMenu.close();
                 else
                     quickMenu.open();
@@ -127,16 +156,21 @@ Window {
             event.accepted = true;
         }
 
-        Loader {
-            id: page
-            anchors { left: parent.left; right: parent.right; top: window.route === "start" ? parent.top : header.bottom; bottom: footer.top }
-            source: window.pages[window.route]
-            onLoaded: Qt.callLater(window.refocus)
+        PageHost {
+            id: host
+            objectName: "host"
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: footer.top }
+            headerHeight: header.height
+            sources: window.pages
+            order: window.areas.reduce((ids, a) => ids.concat(a.pages.map(p => p.id)), [])
+            route: window.route
+            onArrived: Qt.callLater(window.refocus)
         }
         Connections {
-            target: page.item
+            target: host.page
             ignoreUnknownSignals: true
             function onOpenRequested(id: string): void { window.open(id); }
+            function onSetupRequested(): void { setup.active = true; }
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {
                 confirm.ask(title, text, action, callback);
             }
@@ -153,16 +187,23 @@ Window {
         Pivot {
             x: Theme.margin
             y: header.height + 10
-            visible: window.area.pages.length > 1
-            pages: window.area.pages
+            // Keeps its entries while it fades out.
+            readonly property bool needed: window.area.pages.length > 1
+            property var last: []
+            onNeededChanged: if (needed) last = window.area.pages
+            opacity: needed ? 1 : 0
+            visible: opacity > 0
+            enabled: needed
+            Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+            pages: needed ? window.area.pages : last
             current: window.route
             onOpened: id => window.open(id)
         }
         FooterBar {
             id: footer
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            hints: page.item?.hints ?? []
-            note: page.item?.note ?? ""
+            hints: host.page?.hints ?? []
+            note: host.page?.note ?? ""
             onMenuRequested: quickMenu.open()
         }
 
@@ -189,6 +230,7 @@ Window {
 
         Loader {
             id: setup
+            objectName: "setup"
             anchors.fill: parent
             active: !Prefs.setupDone
             source: "Setup.qml"
@@ -203,14 +245,53 @@ Window {
         }
         QuickMenu {
             id: quickMenu
+            objectName: "quickMenu"
             anchors.fill: parent
             onClosed: window.refocus()
             onConfirmRequested: (title, text, action, callback) => confirm.ask(title, text, action, callback)
         }
         ConfirmBox {
             id: confirm
+            objectName: "confirm"
             anchors.fill: parent
             onClosed: window.refocus()
+        }
+        // Pulling at the right edge brings the quick menu in with the finger.
+        Item {
+            anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
+            width: 18
+            enabled: !quickMenu.shown && !setup.active && !confirm.shown
+            DragHandler {
+                target: null
+                xAxis.enabled: true
+                yAxis.enabled: false
+                onActiveChanged: active ? quickMenu.grab() : quickMenu.release(-centroid.velocity.x)
+                onActiveTranslationChanged: if (active) quickMenu.pull(-activeTranslation.x)
+            }
+        }
+        FocusFrame {
+            id: frame
+            target: window.activeFocusItem
+            scene: window.route + stage.scope
+        }
+        // How smooth it really is, for everybody who wants to know.
+        Rectangle {
+            visible: Prefs.frameRate
+            anchors { left: parent.left; leftMargin: 8; bottom: footer.top; bottomMargin: 8 }
+            width: rate.implicitWidth + 20
+            height: 28
+            radius: 6
+            color: Theme.ground
+            border.color: Theme.line
+            z: 50
+            FrameMeter { id: meter; window: Prefs.frameRate ? window : null }
+            DeckText {
+                id: rate
+                anchors.centerIn: parent
+                text: meter.rate > 0 ? qsTr("%1 fps, longest %2 ms").arg(meter.rate).arg(meter.longest) : qsTr("At rest")
+                font.family: Theme.display
+                font.pixelSize: 13
+            }
         }
         Toast {
             id: toast
@@ -221,7 +302,7 @@ Window {
     Connections {
         target: Navigator
         function onTabPressed(back: bool): void {
-            if (!setup.active && !quickMenu.visible && !confirm.visible)
+            if (!setup.active && !quickMenu.shown && !confirm.shown)
                 window.step(back ? -1 : 1);
             else
                 Navigator.move(stage.scope, back ? Qt.Key_Up : Qt.Key_Down);
@@ -241,8 +322,14 @@ Window {
             toast.show(Fmt.failure(kind, message), true);
         }
     }
+    // A page that was empty gets something to choose.
+    Connections {
+        target: Daemon
+        function onJournalChanged(): void { Qt.callLater(window.settleFocus); }
+    }
     Connections {
         target: Programs
+        function onListChanged(): void { Qt.callLater(window.settleFocus); }
         function onStarted(name: string): void { toast.show(qsTr("%1 is starting …").arg(name), false); }
         function onFailed(name: string): void { toast.show(qsTr("%1 could not be started").arg(name), true); }
     }

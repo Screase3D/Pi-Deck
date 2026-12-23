@@ -23,6 +23,7 @@ Rectangle {
     border.color: selected ? Theme.text : "transparent"
     border.width: 3
     activeFocusOnTab: true
+    readonly property int focusMargin: 5
     Accessible.role: Accessible.Button
     Accessible.name: program.name ?? ""
     Accessible.onPressAction: tile.activated()
@@ -66,5 +67,4 @@ Rectangle {
             tile.activated();
         }
     }
-    FocusRing { anchors.margins: -5; border.color: Theme.accent }
 }

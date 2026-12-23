@@ -1,0 +1,179 @@
+// Operates the real interface with keys and the mouse. The daemon has to run
+// as a simulation on the session bus, see tests/interface.sh.
+#include "daemon.h"
+#include "session.h"
+#include "shell.h"
+
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTest>
+
+using namespace Qt::StringLiterals;
+
+class ShellTest : public QObject
+{
+    Q_OBJECT
+
+    QQmlApplicationEngine m_engine;
+    QQuickWindow *m_window = nullptr;
+
+    QString route() const { return m_window->property("route").toString(); }
+    QObject *item(const char *name) const { return m_window->findChild<QObject *>(QString::fromLatin1(name)); }
+    QQuickItem *page() const { return item("host")->property("page").value<QQuickItem *>(); }
+    QQuickItem *focus() const { return m_window->activeFocusItem(); }
+    /// The focus is on something of the open page.
+    bool focusOnPage() const { return focus() && focus()->activeFocusOnTab() && page()->isAncestorOf(focus()); }
+    void key(Qt::Key key, int times = 1)
+    {
+        for (int i = 0; i < times; ++i) {
+            QTest::keyClick(m_window, key);
+            QTest::qWait(30);
+        }
+    }
+    void open(const char *name)
+    {
+        QMetaObject::invokeMethod(m_window, "open", Q_ARG(QString, QString::fromLatin1(name)));
+        QTRY_COMPARE(route(), QString::fromLatin1(name));
+        QTest::qWait(400);
+    }
+    static QVariantMap config() { return Daemon::instance()->settings().value(u"config"_s).toMap(); }
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        Session::setSimulated();
+        Daemon::useSessionBus();
+        m_window = shell::open(m_engine);
+        QVERIFY(m_window);
+        m_window->show();
+        m_window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(m_window));
+        QTRY_VERIFY(Daemon::instance()->connected());
+        QTRY_VERIFY(!config().isEmpty());
+    }
+
+    void setupEndsWithEnter()
+    {
+        QVERIFY(item("setup")->property("active").toBool());
+        // The arrow keys must not reach the page behind it.
+        key(Qt::Key_Up, 3);
+        key(Qt::Key_Down, 3);
+        QCOMPARE(route(), u"start"_s);
+        for (int i = 0; i < 4; ++i) {
+            QMetaObject::invokeMethod(item("setup")->property("item").value<QObject *>(), "go", Q_ARG(int, i + 1));
+        }
+        QTRY_VERIFY(!item("setup")->property("active").toBool());
+        QTRY_VERIFY(focusOnPage());
+    }
+
+    void tabGoesThroughEveryPage()
+    {
+        open("start");
+        const auto pages = m_window->property("pages").toMap().keys();
+        QStringList seen;
+        for (qsizetype i = 0; i < pages.size(); ++i) {
+            seen << route();
+            // The monitor only shows, there is nothing to choose.
+            if (route() != "monitor"_L1 && route() != "history"_L1) {
+                QTRY_VERIFY2(focusOnPage(), qPrintable(route()));
+            }
+            key(Qt::Key_Tab);
+            QTest::qWait(350);
+        }
+        QCOMPARE(route(), u"start"_s);
+        seen.sort();
+        QCOMPARE(seen, pages);
+        key(Qt::Key_Backtab);
+        QVERIFY(route() != "start"_L1);
+        key(Qt::Key_Escape);
+        QCOMPARE(route(), u"start"_s);
+    }
+
+    void pagesRememberTheFocus()
+    {
+        open("power");
+        key(Qt::Key_Right);
+        auto *before = focus();
+        QVERIFY(focusOnPage());
+        open("fan");
+        QVERIFY(focus() != before);
+        open("power");
+        QTRY_COMPARE(focus(), before);
+    }
+
+    void curveIsEditedAndTakenBack()
+    {
+        open("fan");
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        key(Qt::Key_Up);
+        key(Qt::Key_Return);
+        QVERIFY(page()->property("dirty").toBool());
+        // An unsaved curve survives a look at another page.
+        open("monitor");
+        open("fan");
+        QVERIFY(page()->property("dirty").toBool());
+        QMetaObject::invokeMethod(page(), "apply");
+        QTRY_COMPARE(config().value(u"fan"_s).toMap().value(u"mode"_s).toString(), u"custom"_s);
+        QVERIFY(!page()->property("dirty").toBool());
+
+        open("history");
+        QTRY_VERIFY(focusOnPage());
+        key(Qt::Key_Return);
+        QTRY_COMPARE(config().value(u"fan"_s).toMap().value(u"mode"_s).toString(), u"follow-profile"_s);
+        // The entry can be taken back again without looking for it.
+        QTRY_VERIFY(focusOnPage());
+    }
+
+    void quickMenuKeepsTheKeysToItself()
+    {
+        open("apps");
+        QTRY_VERIFY(focusOnPage() || page()->findChild<QObject *>(u"none"_s) == nullptr);
+        auto *before = focus();
+        key(Qt::Key_M);
+        auto *menu = item("quickMenu");
+        QTRY_COMPARE(menu->property("progress").toReal(), 1.0);
+        key(Qt::Key_Down, 12);
+        QVERIFY(qobject_cast<QQuickItem *>(menu)->isAncestorOf(focus()));
+        key(Qt::Key_Escape);
+        QTRY_COMPARE(menu->property("progress").toReal(), 0.0);
+        QCOMPARE(route(), u"apps"_s);
+        QTRY_COMPARE(focus(), before);
+    }
+
+    void quickMenuFollowsTheFinger()
+    {
+        auto *menu = item("quickMenu");
+        QTest::mousePress(m_window, Qt::LeftButton, {}, {1020, 300});
+        for (int x = 1000; x >= 700; x -= 20) {
+            QTest::mouseMove(m_window, {x, 300}, 10);
+        }
+        QVERIFY(menu->property("progress").toReal() > 0.5);
+        QTest::mouseRelease(m_window, Qt::LeftButton, {}, {700, 300});
+        QTRY_VERIFY(menu->property("shown").toBool());
+        // Everything beside the sheet closes it.
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, {200, 300});
+        QTRY_COMPARE(menu->property("progress").toReal(), 0.0);
+    }
+
+    void switchingOffAsksFirst()
+    {
+        QMetaObject::invokeMethod(item("quickMenu"), "confirmRequested", Q_ARG(QString, u"?"_s), Q_ARG(QString, u"?"_s),
+                                  Q_ARG(QString, u"!"_s), Q_ARG(QVariant, QVariant()));
+        auto *box = item("confirm");
+        QTRY_VERIFY(box->property("shown").toBool());
+        // "Cancel" comes first, so Enter alone does no harm.
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!box->property("shown").toBool());
+    }
+};
+
+int main(int argc, char *argv[])
+{
+    QGuiApplication app(argc, argv);
+    QGuiApplication::setApplicationName(u"pideck-shell"_s);
+    ShellTest test;
+    return QTest::qExec(&test, argc, argv);
+}
+#include "shell_test.moc"

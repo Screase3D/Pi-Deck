@@ -4,13 +4,15 @@ import PiDeck
 Item {
     id: page
 
+    // Set by the host while this page is the open one.
+    property bool shown: false
     readonly property var hints: [
         { key: "Enter", label: qsTr("Choose") },
         { key: "Esc", label: qsTr("Back") }
     ]
     readonly property string note: Daemon.snapshot.simulated ? qsTr("Simulated readings") : qsTr("The last 10 minutes")
 
-    property string shown: "watts"
+    property string graph: "watts"
     readonly property var power: Daemon.snapshot.power ?? {}
     readonly property var throttle: Daemon.snapshot.throttle
     readonly property var totals: Daemon.history.map(p => p.total_w).filter(w => w !== undefined && w !== null)
@@ -43,16 +45,15 @@ Item {
         }
     }
 
-    Component.onCompleted: Daemon.historyPoints = 150
-    Component.onDestruction: Daemon.historyPoints = 0
+    readonly property int historyPoints: 150
 
     Segmented {
         anchors { right: parent.right; rightMargin: Theme.margin }
         y: 10
         padding: 18
         options: [{ value: "watts", label: qsTr("Power") }, { value: "volts", label: qsTr("Voltage") }]
-        current: page.shown
-        onPicked: value => page.shown = value
+        current: page.graph
+        onPicked: value => page.graph = value
     }
 
     Panel {
@@ -96,11 +97,11 @@ Item {
             anchors { left: numbers.left; right: numbers.right; top: numbers.bottom; topMargin: 14 }
             height: 126
             labelWidth: 52
-            values: page.shown === "watts" ? Daemon.history.map(p => p.total_w) : Daemon.history.map(p => p.input_v)
-            from: page.shown === "watts" ? 0 : 4.6
-            to: page.shown === "watts" ? page.ceiling : 5.2
-            color: page.shown === "watts" ? Theme.accent : Theme.cool
-            label: value => page.shown === "watts" ? Fmt.unit(value, 0, "W") : Fmt.unit(value, 1, "V")
+            values: page.graph === "watts" ? Daemon.history.map(p => p.total_w) : Daemon.history.map(p => p.input_v)
+            from: page.graph === "watts" ? 0 : 4.6
+            to: page.graph === "watts" ? page.ceiling : 5.2
+            color: page.graph === "watts" ? Theme.accent : Theme.cool
+            label: value => page.graph === "watts" ? Fmt.unit(value, 0, "W") : Fmt.unit(value, 1, "V")
         }
         Item {
             id: split

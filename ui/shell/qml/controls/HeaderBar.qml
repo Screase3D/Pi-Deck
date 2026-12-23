@@ -12,6 +12,7 @@ Rectangle {
     signal updateRequested
 
     height: 60
+    Behavior on color { ColorAnimation { duration: Theme.normal } }
     color: overPicture ? Qt.rgba(20 / 255, 20 / 255, 19 / 255, 0.78) : Theme.ground
 
     DeckText {
@@ -29,6 +30,7 @@ Rectangle {
         id: nav
         anchors { left: brand.right; leftMargin: 18; top: parent.top; bottom: parent.bottom }
         Repeater {
+            id: tabItems
             model: header.tabs
             Item {
                 id: tab
@@ -37,6 +39,8 @@ Rectangle {
                 width: label.implicitWidth + 28
                 height: nav.height
                 activeFocusOnTab: true
+                readonly property int focusMargin: -7
+                readonly property int radius: 10
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData.label
                 Accessible.selected: active
@@ -48,21 +52,28 @@ Rectangle {
                     anchors.centerIn: parent
                     text: tab.modelData.label
                     color: tab.active ? Theme.text : Theme.quiet
+                    Behavior on color { ColorAnimation { duration: Theme.normal } }
                     font.family: Theme.display
                     font.weight: Font.Medium
                     font.pixelSize: 15
                 }
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: 3
-                    color: Theme.accent
-                    visible: tab.active
-                }
                 TapHandler { onTapped: header.opened(tab.modelData.id) }
-                FocusRing { anchors.margins: 6; radius: 8 }
             }
         }
+    }
+    // One mark that slides from tab to tab.
+    Rectangle {
+        readonly property Item tab: {
+            header.tabs;
+            return tabItems.count > 0 ? tabItems.itemAt(Math.max(0, header.tabs.findIndex(t => t.id === header.current))) : null;
+        }
+        x: nav.x + (tab?.x ?? 0)
+        anchors.bottom: parent.bottom
+        width: tab?.width ?? 0
+        height: 3
+        color: Theme.accent
+        Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
     }
     Row {
         anchors { right: parent.right; rightMargin: Theme.margin; verticalCenter: parent.verticalCenter }
@@ -76,6 +87,7 @@ Rectangle {
             text: qsTr("Update %1").arg(Daemon.update.offered?.version ?? "")
             onClicked: header.updateRequested()
         }
+        SignalIcon { anchors.verticalCenter: parent.verticalCenter }
         DeckText {
             anchors.verticalCenter: parent.verticalCenter
             text: Daemon.connected ? Fmt.temperature(Daemon.snapshot.temp_c) : qsTr("No service")

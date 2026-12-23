@@ -1,0 +1,44 @@
+import QtQuick
+import PiDeck
+
+Item {
+    id: row
+
+    property string label
+    property string text
+    property real value: 0
+    property real from: 0
+    property real step: 0.05
+    signal moved(real value)
+
+    implicitHeight: 44
+    opacity: enabled ? 1 : 0.45
+
+    DeckText {
+        id: name
+        width: 96
+        anchors.verticalCenter: parent.verticalCenter
+        text: row.label
+        color: Theme.quiet
+        font.pixelSize: 15
+    }
+    DeckSlider {
+        anchors { left: name.right; right: number.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+        height: row.height
+        from: row.from
+        to: 1
+        step: row.step
+        value: row.value
+        Accessible.name: row.label
+        onMoved: value => row.moved(value)
+    }
+    DeckText {
+        id: number
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        width: 46
+        horizontalAlignment: Text.AlignRight
+        text: row.text
+        font.pixelSize: 15
+        font.weight: Font.DemiBold
+    }
+}

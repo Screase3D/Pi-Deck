@@ -2,6 +2,8 @@ set(qml_files
     qml/Main.qml
     qml/Theme.qml
     qml/Fmt.qml
+    qml/FocusFrame.qml
+    qml/PageHost.qml
     qml/Setup.qml
     qml/QuickMenu.qml
     qml/controls/AppTile.qml
@@ -10,7 +12,6 @@ set(qml_files
     qml/controls/DeckSlider.qml
     qml/controls/DeckText.qml
     qml/controls/FanIcon.qml
-    qml/controls/FocusRing.qml
     qml/controls/FooterBar.qml
     qml/controls/HeaderBar.qml
     qml/controls/Heading.qml
@@ -19,8 +20,11 @@ set(qml_files
     qml/controls/Panel.qml
     qml/controls/Pivot.qml
     qml/controls/ProfilePicker.qml
+    qml/controls/QuickTile.qml
     qml/controls/Segmented.qml
+    qml/controls/SignalIcon.qml
     qml/controls/SlashMeter.qml
+    qml/controls/SliderRow.qml
     qml/controls/Stepper.qml
     qml/controls/SwitchRow.qml
     qml/controls/Toast.qml
@@ -30,6 +34,8 @@ set(qml_files
     qml/pages/HistoryPage.qml
     qml/pages/MonitorPage.qml
     qml/pages/PowerPage.qml
+    qml/pages/ProcessPage.qml
+    qml/pages/SettingsPage.qml
     qml/pages/StartPage.qml
     qml/pages/UpdatePage.qml
 )
@@ -48,25 +54,37 @@ qt_add_library(deckcore STATIC
 target_link_libraries(deckcore PUBLIC Qt6::Core)
 target_include_directories(deckcore PUBLIC src)
 
-qt_add_executable(pideck-shell src/main.cpp)
-qt_add_qml_module(pideck-shell
+# The interface is a library too, so that a test can operate it.
+qt_add_library(deckshell STATIC)
+qt_add_qml_module(deckshell
     URI PiDeck
     VERSION 1.0
+    NO_PLUGIN
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/PiDeck"
     RESOURCE_PREFIX /qt/qml
     ${cache_option}
     QML_FILES ${qml_files}
     SOURCES
+        src/audio.cpp src/audio.h
+        src/backlight.cpp src/backlight.h
         src/daemon.cpp src/daemon.h
+        src/framemeter.cpp src/framemeter.h
         src/lineshape.cpp src/lineshape.h
         src/meter.cpp src/meter.h
         src/navigator.cpp src/navigator.h
+        src/network.cpp src/network.h
         src/prefs.cpp src/prefs.h
+        src/processes.cpp src/processes.h
         src/programs.cpp src/programs.h
         src/session.cpp src/session.h
+        src/shell.cpp src/shell.h
 )
-target_include_directories(pideck-shell PRIVATE src)
-target_compile_definitions(pideck-shell PRIVATE PIDECK_VERSION="${PIDECK_VERSION}")
-target_link_libraries(pideck-shell PRIVATE deckcore Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick)
+target_include_directories(deckshell PUBLIC src)
+target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")
+target_link_libraries(deckshell PUBLIC deckcore Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Quick)
+
+qt_add_executable(pideck-shell src/main.cpp)
+target_link_libraries(pideck-shell PRIVATE deckshell)
 
 # Translations. English is the source language.
 find_program(LRELEASE NAMES lrelease HINTS /usr/lib/qt6/bin REQUIRED)
@@ -81,9 +99,9 @@ if(LUPDATE)
         VERBATIM)
 endif()
 set_source_files_properties("${qm}" PROPERTIES QT_RESOURCE_ALIAS pideck_de.qm)
-qt_add_resources(pideck-shell translations PREFIX /i18n FILES "${qm}")
+qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
 
 file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" fonts/*.ttf)
-qt_add_resources(pideck-shell assets PREFIX / FILES ${fonts} images/hero.jpg)
+qt_add_resources(deckshell assets PREFIX / FILES ${fonts} images/hero.jpg images/boat.png images/waves.png)
 
 install(TARGETS pideck-shell RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

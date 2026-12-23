@@ -21,8 +21,9 @@ Rectangle {
     border.width: bad ? 2 : 1
     opacity: 0
     visible: opacity > 0
+    transform: Translate { y: (toast.opacity - 1) * 24 }
 
-    Behavior on opacity { NumberAnimation { duration: 160 } }
+    Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 
     DeckText {
         id: label

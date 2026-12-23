@@ -58,6 +58,8 @@ Prefs::Prefs(QObject *parent)
     m_accent = settings.value("accent"_L1, u"orange"_s).toString();
     m_setupDone = settings.value("setup-done"_L1, false).toBool();
     m_powerBank = qBound(5'000, settings.value("power-bank"_L1, 20'000).toInt(), 40'000);
+    m_motion = settings.value("motion"_L1, true).toBool();
+    m_frameRate = settings.value("frame-rate"_L1, false).toBool();
     m_lastProgram = settings.value("last-program"_L1).toString();
     m_autostart = QFile::exists(autostartFile());
 }
@@ -86,6 +88,24 @@ void Prefs::setPowerBank(int mAh)
         m_powerBank = mAh;
         save(u"power-bank"_s, mAh);
         Q_EMIT powerBankChanged();
+    }
+}
+
+void Prefs::setMotion(bool motion)
+{
+    if (motion != m_motion) {
+        m_motion = motion;
+        save(u"motion"_s, motion);
+        Q_EMIT motionChanged();
+    }
+}
+
+void Prefs::setFrameRate(bool shown)
+{
+    if (shown != m_frameRate) {
+        m_frameRate = shown;
+        save(u"frame-rate"_s, shown);
+        Q_EMIT frameRateChanged();
     }
 }
 

@@ -4,6 +4,8 @@ import PiDeck
 Item {
     id: page
 
+    // Set by the host while this page is the open one.
+    property bool shown: false
     signal openRequested(string id)
     readonly property var hints: [
         { key: "Enter", label: qsTr("Start") },

@@ -414,6 +414,22 @@
         <source>%1 could not be started</source>
         <translation>%1 ließ sich nicht starten</translation>
     </message>
+    <message>
+        <source>Processes</source>
+        <translation>Prozesse</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>%1 fps, longest %2 ms</source>
+        <translation>%1 Bilder/s, längstes %2 ms</translation>
+    </message>
+    <message>
+        <source>At rest</source>
+        <translation>In Ruhe</translation>
+    </message>
 </context>
 <context>
     <name>MonitorPage</name>
@@ -602,14 +618,41 @@
     </message>
 </context>
 <context>
+    <name>ProcessPage</name>
+    <message>
+        <source>Quit</source>
+        <translation>Beenden</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Only your own programs can be ended</source>
+        <translation>Beenden geht nur bei eigenen Programmen</translation>
+    </message>
+    <message>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <source>RAM</source>
+        <translation>RAM</translation>
+    </message>
+    <message>
+        <source>Quit %1?</source>
+        <translation>%1 beenden?</translation>
+    </message>
+    <message>
+        <source>Anything it has not saved is lost.</source>
+        <translation>Was dort nicht gespeichert ist, geht verloren.</translation>
+    </message>
+</context>
+<context>
     <name>QuickMenu</name>
     <message>
         <source>Quick menu</source>
         <translation>Schnellmenü</translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation>Profil</translation>
     </message>
     <message>
         <source>Extra cooling</source>
@@ -647,6 +690,46 @@
         <source>Close menu</source>
         <translation>Menü schließen</translation>
     </message>
+    <message>
+        <source>Fan %1</source>
+        <translation>Lüfter %1</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Stumm</translation>
+    </message>
+    <message>
+        <source>No output</source>
+        <translation>Keine Ausgabe</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>An</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>WLAN</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Nicht verbunden</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Lautstärke</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Helligkeit</translation>
+    </message>
 </context>
 <context>
     <name>Session</name>
@@ -657,6 +740,65 @@
     <message>
         <source>Could not start Pi-Deck again.</source>
         <translation>Pi-Deck ließ sich nicht neu starten.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>Aussehen</translation>
+    </message>
+    <message>
+        <source>Behaviour</source>
+        <translation>Verhalten</translation>
+    </message>
+    <message>
+        <source>Animations</source>
+        <translation>Animationen</translation>
+    </message>
+    <message>
+        <source>Open Pi-Deck after switching on</source>
+        <translation>Pi-Deck nach dem Einschalten öffnen</translation>
+    </message>
+    <message>
+        <source>Show the frame rate</source>
+        <translation>Bildrate anzeigen</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Über</translation>
+    </message>
+    <message>
+        <source>Pi-Deck</source>
+        <translation>Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Board</source>
+        <translation>Board</translation>
+    </message>
+    <message>
+        <source>Kernel</source>
+        <translation>Kernel</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Schriften</translation>
+    </message>
+    <message>
+        <source>With animations off, everything happens at once. That saves a little power and helps if movement makes you uncomfortable.</source>
+        <translation>Ohne Animationen passiert alles sofort. Das spart etwas Strom und hilft, wenn dir Bewegung unangenehm ist.</translation>
+    </message>
+    <message>
+        <source>Show the setup again</source>
+        <translation>Einrichtung noch einmal zeigen</translation>
     </message>
 </context>
 <context>
@@ -816,6 +958,21 @@
     <message>
         <source>Next</source>
         <translation>Weiter</translation>
+    </message>
+</context>
+<context>
+    <name>SignalIcon</name>
+    <message>
+        <source>Wi-Fi, %1 %</source>
+        <translation>WLAN, %1 %</translation>
+    </message>
+    <message>
+        <source>Network cable</source>
+        <translation>Netzwerkkabel</translation>
+    </message>
+    <message>
+        <source>No network</source>
+        <translation>Kein Netzwerk</translation>
     </message>
 </context>
 <context>

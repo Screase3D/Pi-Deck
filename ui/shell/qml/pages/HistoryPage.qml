@@ -4,22 +4,40 @@ import PiDeck
 Item {
     id: page
 
+    // Set by the host while this page is the open one.
+    property bool shown: false
     readonly property var hints: [
         { key: "Enter", label: qsTr("Undo") },
         { key: "Esc", label: qsTr("Back") }
     ]
-    readonly property string note: ""
-    property real scrolled: 0
-    signal confirmRequested(string title, string text, string action, var callback)
+    readonly property string note: qsTr("Every change can be undone")
 
-    DeckText {
-        anchors { right: parent.right; rightMargin: Theme.margin }
-        y: 10
-        height: Theme.touch
-        verticalAlignment: Text.AlignVCenter
-        text: qsTr("Every change can be undone")
-        color: Theme.quiet
+    // Takes over what is new or different, so that the list can move instead
+    // of being built again.
+    function sync(): void {
+        const wanted = Daemon.journal;
+        for (let i = 0; i < wanted.length; ++i) {
+            const text = JSON.stringify(wanted[i]);
+            if (i < entries.count && entries.get(i).entry === wanted[i].id) {
+                if (entries.get(i).text !== text)
+                    entries.setProperty(i, "text", text);
+            } else if (i < entries.count && entries.get(i).entry > wanted[i].id) {
+                entries.remove(i);
+                --i;
+            } else {
+                entries.insert(i, { entry: wanted[i].id, text: text });
+            }
+        }
+        if (entries.count > wanted.length)
+            entries.remove(wanted.length, entries.count - wanted.length);
     }
+    ListModel { id: entries }
+    Connections {
+        target: Daemon
+        function onJournalChanged(): void { page.sync(); }
+    }
+    Component.onCompleted: sync()
+    signal confirmRequested(string title, string text, string action, var callback)
 
     Panel {
         anchors { left: parent.left; right: parent.right; margins: Theme.margin; top: parent.top; topMargin: 68 }
@@ -32,14 +50,20 @@ Item {
             // The arrow keys belong to the navigator.
             keyNavigationEnabled: false
             cacheBuffer: 2000
-            model: Daemon.journal
-            // A new entry replaces the whole list. Stay where the user was.
-            onContentYChanged: if (moving || activeFocus) page.scrolled = contentY
-            onModelChanged: Qt.callLater(() => contentY = Math.max(0, Math.min(page.scrolled, contentHeight - height)))
+            model: entries
+            add: Transition {
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.slow }
+                NumberAnimation { property: "x"; from: -40; to: 0; duration: Theme.slow; easing.type: Easing.OutCubic }
+            }
+            displaced: Transition {
+                NumberAnimation { properties: "x,y"; duration: Theme.slow; easing.type: Easing.OutCubic }
+                NumberAnimation { property: "opacity"; to: 1; duration: Theme.normal }
+            }
             delegate: Item {
                 id: entry
-                required property var modelData
+                required property string text
                 required property int index
+                readonly property var modelData: JSON.parse(text)
                 readonly property bool active: modelData.status === "applied" && !modelData.undone_by
                 width: list.width
                 height: 82

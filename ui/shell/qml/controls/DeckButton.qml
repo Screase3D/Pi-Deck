@@ -22,9 +22,11 @@ Rectangle {
     border.width: filled ? 0 : 1
     opacity: enabled ? 1 : 0.45
     activeFocusOnTab: true
-    scale: tap.pressed ? 0.97 : 1
+    scale: tap.pressed ? 0.96 : 1
 
-    Behavior on scale { NumberAnimation { duration: 80 } }
+    Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
+    Behavior on color { ColorAnimation { duration: Theme.quick } }
+    Behavior on opacity { NumberAnimation { duration: Theme.normal } }
 
     Accessible.role: Accessible.Button
     Accessible.name: text
@@ -57,5 +59,4 @@ Rectangle {
             button.clicked();
         }
     }
-    FocusRing {}
 }
