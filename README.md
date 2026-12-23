@@ -4,25 +4,26 @@
 
 Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Handheld macht: Spiele, Tuning, Dateien, Systempflege und ein KI-Assistent, bedienbar mit Finger, Tastatur oder Controller.
 
-> **Stand: im Aufbau.** Systemdienst und Oberfläche mit Lüfterkurve, Übertakten, Strommonitor, Programmkatalog, Verlauf und Updates sind gebaut, aber noch nicht auf dem Gerät getestet. Die Bilder unten zeigen den Entwurf.
+> **Stand: im Aufbau.** Die Grundlagen laufen auf dem ersten Gerät. Was davon schon auf echter Hardware bestätigt ist, steht im [Projektplan](docs/PLAN.md).
 
-![Startseite](docs/design/bildschirme/01-start.png)
+![Startseite](docs/bilder/start.jpg)
 
-| Tuning | Leistungsmonitor |
+| Takt | Assistent |
 |---|---|
-| ![Auto-Tuner](docs/design/bildschirme/10-auto-tuner.png) | ![Leistungsmonitor](docs/design/bildschirme/12-strom.png) |
-| **Dateien und NAS** | **KI-Assistent** |
-| ![Dateien](docs/design/bildschirme/07-dateien.png) | ![KI-Assistent](docs/design/bildschirme/14-assistent.png) |
+| ![Takt](docs/bilder/takt.jpg) | ![Befunde](docs/bilder/befunde.jpg) |
+| **Offene Programme** | **Startseite anpassen** |
+| ![Schnellmenü](docs/bilder/schnellmenue.jpg) | ![Startseite anpassen](docs/bilder/startseite.jpg) |
 
-## Was es können soll
+## Was es kann
 
-- **Tuning:** Takt mit automatischer Grenzsuche, Lüfterkurve, Profile, Leistungsmonitor
-- **Spiele:** Bibliothek, Emulatoren, PC-Streaming, Schnellmenü, eigene Touch-Layouts
-- **Werkzeuge:** Datei-Explorer mit NAS, Terminal, Empfang vom Handy
-- **System:** Monitor, Sicherung, Updates, andere Desktops installieren
-- **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe, auch [vom Handy aus](docs/KI.md)
+- **Ganze Oberfläche:** eigene Sitzung ohne Desktop, offene Programme wechseln, Griff am Rand zurück. Oder als Programm auf dem Desktop
+- **Tuning:** Takt mit Probestart und automatischer Grenzsuche, Lüfterkurve, Profile, Leistungsmonitor
 - **Entdecken:** Emulatoren, Browser, Werkzeuge und andere Desktops mit einem Fingertipp
-- **Verlauf:** jede Änderung am System lässt sich zurücknehmen
+- **System:** Monitor, Prozesse, WLAN, Name, Zeitzone, SSH und Updates
+- **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe, auch [vom Handy aus](docs/KI.md)
+- **Verlauf:** fast jede Änderung am System lässt sich zurücknehmen
+
+Noch in Arbeit: Datei-Explorer mit NAS, Spielebibliothek und eigene Touch-Layouts, siehe [Projektplan](docs/PLAN.md).
 
 ## Installieren
 
@@ -42,15 +43,17 @@ Das Skript lädt das neueste Release, vergleicht die Prüfsumme und installiert 
 
 Von Hand geht es auch: Paket bei den [Releases](https://github.com/Screase3D/Pi-Deck/releases) laden und `sudo apt install ./pideck_*_arm64.deb` ausführen.
 
-Solange das Repo privat ist, funktioniert der Befehl oben nicht. Dann `install.sh` von Hand auf das Deck kopieren und vorher `gh auth login` ausführen.
+Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `pideck-shell`. Neue Versionen bietet sie unter „System“, „Updates“ an.
 
-Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `pideck-shell`.
+### Ohne Desktop
 
-Danach holt `pideckctl update install` neue Versionen. Solange das Repo privat ist, braucht der Dienst dafür einen Token mit Lesezugriff:
+„System“, „Einstellungen“, „Gerät“, „Pi-Deck statt Desktop“. Danach startet das Deck direkt in Pi-Deck, und Programme öffnen sich, ohne dass ein Desktop zu sehen ist. Zurück geht es an derselben Stelle, auf dem Anmeldebildschirm in der Auswahl der Sitzung oder per SSH mit `sudo pideckctl system session plasma`.
 
-```bash
-gh auth token | sudo install -m 600 /dev/stdin /etc/pideck/credentials/github-token
-```
+| Taste | Wirkung |
+|---|---|
+| Super | vom Programm zu Pi-Deck und wieder zurück |
+| Alt + Tab | nächstes Fenster |
+| Alt + F4 | Fenster schließen |
 
 Nach dem Entfernen regelt wieder der Kernel den Lüfter, und der Takt steht nach dem nächsten Neustart auf dem Standard.
 

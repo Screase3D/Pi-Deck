@@ -2,6 +2,21 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.5.0
+
+Pi-Deck kann jetzt die ganze Oberfläche sein.
+
+- Eigene Sitzung ohne Desktop: Programme öffnen sich direkt, der Desktop taucht nicht mehr auf. Einschalten unter System, Einstellungen, Gerät. Er bleibt installiert
+- Offene Programme im Schnellmenü wechseln und schließen. Die Super-Taste oder der Griff am rechten Rand führt zurück zu Pi-Deck
+- Passwortfragen erscheinen in Pi-Deck
+- Startseite: sieben Hintergründe, eigene Bilder, Programme anheften, Reihenfolge und Karte wählbar
+- Netzwerk: WLAN suchen, verbinden und vergessen
+- Gerät: Name, Zeitzone, SSH und was nach dem Einschalten startet
+- Updates für das ganze System
+- Der Assistent kann auch diese Einstellungen vorschlagen
+- Takt: eigene Zeilen in der `config.txt` sind jetzt der Ausgangspunkt, statt übergangen zu werden
+- Behoben: Meldungen des Dienstes stehen mit der richtigen Dringlichkeit im Protokoll
+
 ## 0.4.1
 
 - Behoben: Claude Code ließ sich nicht aus dem Katalog installieren, weil die Prüfung des Schlüssels abbrach
