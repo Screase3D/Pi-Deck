@@ -2,6 +2,8 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDateTime>
+#include <QDir>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QJsonArray>
@@ -72,8 +74,22 @@ void Desk::startHelper()
     const auto near = QStandardPaths::findExecutable(u"pideck-session"_s, {QCoreApplication::applicationDirPath()});
     m_buffer.clear();
     m_helper.start(near.isEmpty() ? u"pideck-session"_s : near, {u"helper"_s});
+    sendAll();
+}
+
+void Desk::sendAll()
+{
     send(QJsonObject{{u"handle"_s, QJsonObject::fromVariantMap(m_grip)}});
     send(QJsonObject{{u"alarm"_s, m_alarm}});
+    if (!m_look.isEmpty()) {
+        send(QJsonObject{{u"look"_s, QJsonObject::fromVariantMap(m_look)}});
+    }
+    if (!m_values.isEmpty()) {
+        send(QJsonObject{{u"values"_s, QJsonObject::fromVariantMap(m_values)}});
+    }
+    if (m_warmth > 0) {
+        send(QJsonObject{{u"warmth"_s, m_warmth}});
+    }
 }
 
 void Desk::send(const QJsonValue &order)
@@ -108,6 +124,16 @@ void Desk::take(const QJsonObject &news)
         takeWindows(news["windows"_L1].toArray());
     } else if (news.contains("front"_L1)) {
         m_front = news["front"_L1].toBool();
+    } else if (news.contains("notice"_L1)) {
+        takeNotice(news["notice"_L1].toObject().toVariantMap());
+    } else if (news.contains("keyboard"_L1)) {
+        m_keyboard = news["keyboard"_L1].toBool();
+        Q_EMIT keyboardChanged();
+    } else if (news.contains("asleep"_L1)) {
+        Q_EMIT asleepChanged(news["asleep"_L1].toBool());
+    } else if (news.contains("shot"_L1)) {
+        const auto shot = news["shot"_L1].toObject();
+        Q_EMIT pictureTaken(shot["path"_L1].toString(), shot["ok"_L1].toBool());
     } else if (news.contains("ask"_L1)) {
         m_question = news["ask"_L1].toObject().toVariantMap();
         Q_EMIT questionChanged();
@@ -212,6 +238,96 @@ void Desk::setAlarm(bool alarm)
         Q_EMIT alarmChanged();
         send(QJsonObject{{u"alarm"_s, alarm}});
     }
+}
+
+void Desk::setLook(const QVariantMap &look)
+{
+    if (look != m_look) {
+        m_look = look;
+        Q_EMIT lookChanged();
+        send(QJsonObject{{u"look"_s, QJsonObject::fromVariantMap(look)}});
+    }
+}
+
+void Desk::setValues(const QVariantMap &values)
+{
+    if (values != m_values) {
+        m_values = values;
+        Q_EMIT valuesChanged();
+        // The helper always wants to know where.
+        const auto none = QVariantMap{{u"corner"_s, u"top-left"_s}, {u"readings"_s, QVariantList()}};
+        send(QJsonObject{{u"values"_s, QJsonObject::fromVariantMap(values.isEmpty() ? none : values)}});
+    }
+}
+
+void Desk::setWarmth(int kelvin)
+{
+    if (kelvin != m_warmth) {
+        m_warmth = kelvin;
+        Q_EMIT warmthChanged();
+        send(QJsonObject{{u"warmth"_s, kelvin > 0 ? QJsonValue(kelvin) : QJsonValue()}});
+    }
+}
+
+void Desk::setKeyboard(bool shown)
+{
+    if (shown != m_keyboard) {
+        send(QJsonObject{{u"keyboard"_s, shown}});
+    }
+}
+
+void Desk::showLevel(const QString &icon, qreal value, const QString &text)
+{
+    send(QJsonObject{{u"level"_s, QJsonObject{{u"icon"_s, icon}, {u"value"_s, value}, {u"text"_s, text}}}});
+}
+
+void Desk::takePicture()
+{
+    const auto pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    const auto directory = pictures + u'/' + tr("Screenshots");
+    QDir().mkpath(directory);
+    const auto name = QDateTime::currentDateTime().toString(u"yyyy-MM-dd_HH-mm-ss"_s);
+    send(QJsonObject{{u"shot"_s, u"%1/%2.png"_s.arg(directory, name)}});
+}
+
+void Desk::takeNotice(QVariantMap notice)
+{
+    constexpr qsizetype most = 40;
+    notice.insert(u"time"_s, QDateTime::currentMSecsSinceEpoch());
+    const auto id = notice.value(u"id"_s);
+    // A program may change what it has said before.
+    m_notices.removeIf([&id](const QVariant &old) { return old.toMap().value(u"id"_s) == id; });
+    m_notices.prepend(notice);
+    m_notices = m_notices.first(qMin(m_notices.size(), most));
+    m_unread = qMin(m_unread + 1, int(m_notices.size()));
+    Q_EMIT noticesChanged();
+}
+
+void Desk::readNotices()
+{
+    if (m_unread != 0) {
+        m_unread = 0;
+        Q_EMIT noticesChanged();
+    }
+}
+
+void Desk::dropNotice(int id)
+{
+    m_notices.removeIf([id](const QVariant &old) { return old.toMap().value(u"id"_s).toInt() == id; });
+    m_unread = qMin(m_unread, int(m_notices.size()));
+    Q_EMIT noticesChanged();
+}
+
+void Desk::clearNotices()
+{
+    m_notices.clear();
+    m_unread = 0;
+    Q_EMIT noticesChanged();
+}
+
+void Desk::Key(const QString &name)
+{
+    Q_EMIT keyPressed(name);
 }
 
 void Desk::activate(int window)

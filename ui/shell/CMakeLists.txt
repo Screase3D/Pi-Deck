@@ -3,6 +3,7 @@ set(qml_files
     qml/Theme.qml
     qml/Fmt.qml
     qml/FocusFrame.qml
+    qml/OnTop.qml
     qml/PageHost.qml
     qml/Scenes.qml
     qml/Setup.qml
@@ -27,6 +28,7 @@ set(qml_files
     qml/controls/InputBox.qml
     qml/controls/KeyHint.qml
     qml/controls/LaunchCover.qml
+    qml/controls/NoticeRow.qml
     qml/controls/Panel.qml
     qml/controls/PickBox.qml
     qml/controls/PictureBox.qml
@@ -103,6 +105,7 @@ qt_add_qml_module(deckshell
         src/navigator.cpp src/navigator.h
         src/network.cpp src/network.h
         src/pictures.cpp src/pictures.h
+        src/player.cpp src/player.h
         src/prefs.cpp src/prefs.h
         src/processes.cpp src/processes.h
         src/programs.cpp src/programs.h

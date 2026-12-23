@@ -32,13 +32,43 @@
     <keybind key="A-Tab"><action name="NextWindow"/></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>
     <keybind key="XF86AudioRaiseVolume">
-      <action name="Execute" command="wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"/>
+      <action name="Execute" command="pideck-session key volume-up"/>
     </keybind>
     <keybind key="XF86AudioLowerVolume">
-      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"/>
+      <action name="Execute" command="pideck-session key volume-down"/>
     </keybind>
     <keybind key="XF86AudioMute">
-      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"/>
+      <action name="Execute" command="pideck-session key volume-mute"/>
+    </keybind>
+    <keybind key="XF86MonBrightnessUp">
+      <action name="Execute" command="pideck-session key brightness-up"/>
+    </keybind>
+    <keybind key="XF86MonBrightnessDown">
+      <action name="Execute" command="pideck-session key brightness-down"/>
+    </keybind>
+    <keybind key="XF86AudioPlay">
+      <action name="Execute" command="pideck-session key play"/>
+    </keybind>
+    <keybind key="XF86AudioPause">
+      <action name="Execute" command="pideck-session key play"/>
+    </keybind>
+    <keybind key="XF86AudioNext">
+      <action name="Execute" command="pideck-session key next"/>
+    </keybind>
+    <keybind key="XF86AudioPrev">
+      <action name="Execute" command="pideck-session key previous"/>
+    </keybind>
+    <keybind key="Print">
+      <action name="Execute" command="pideck-session key picture"/>
+    </keybind>
+    <keybind key="W-k">
+      <action name="Execute" command="pideck-session key keyboard"/>
+    </keybind>
+    <keybind key="W-p">
+      <action name="Execute" command="pideck-session key picture"/>
+    </keybind>
+    <keybind key="W-o">
+      <action name="Execute" command="pideck-session key values"/>
     </keybind>
   </keyboard>
 </labwc_config>

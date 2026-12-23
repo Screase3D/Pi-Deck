@@ -6,11 +6,17 @@
 //! about other windows.
 
 mod agent;
+mod handle;
 mod helper;
 mod keyboard;
+mod keys;
+mod levels;
 mod link;
+mod notices;
+mod paint;
 mod power;
-mod windows;
+mod screen;
+mod server;
 
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -34,6 +40,7 @@ fn main() -> ExitCode {
         Some("helper") => helper::run(),
         Some("home") => call("Home"),
         Some("power") => power::pressed(),
+        Some("key") => key(),
         Some("--version") => {
             println!("pideck-session {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -135,15 +142,28 @@ fn inside() -> Result<()> {
     result
 }
 
+/// A key that concerns the whole deck, such as `volume-up`.
+fn key() -> Result<()> {
+    let name = std::env::args().nth(2).context("which key?")?;
+    call_with("Key", &(name,))
+}
+
 /// Tells the interface about a key. They are bound in `rc.xml`.
 fn call(method: &str) -> Result<()> {
+    call_with(method, &())
+}
+
+fn call_with(
+    method: &str,
+    body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
+) -> Result<()> {
     let bus = zbus::blocking::Connection::session().context("session bus")?;
     bus.call_method(
         Some("io.github.screase3d.PiDeck.Shell"),
         "/io/github/screase3d/PiDeck/Shell",
         Some("io.github.screase3d.PiDeck.Shell"),
         method,
-        &(),
+        body,
     )
     .context("the interface does not answer")?;
     Ok(())

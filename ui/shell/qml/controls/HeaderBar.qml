@@ -10,6 +10,7 @@ Rectangle {
     property bool overPicture: false
     signal opened(string id)
     signal updateRequested
+    signal menuRequested
 
     height: 60
     Behavior on color { ColorAnimation { duration: Theme.normal } }
@@ -86,6 +87,15 @@ Rectangle {
             visible: !!Daemon.update.offered && Daemon.update.phase === "idle"
             text: qsTr("Update %1").arg(Daemon.update.offered?.version ?? "")
             onClicked: header.updateRequested()
+        }
+        // Messages nobody has seen yet.
+        Item {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24; height: 24
+            visible: Desk.unread > 0
+            Glyph { anchors.centerIn: parent; name: "bell"; size: 21 }
+            Rectangle { x: 15; y: 1; width: 8; height: 8; radius: 4; color: Theme.accent }
+            Tap { margin: 10; onHit: header.menuRequested() }
         }
         SignalIcon { anchors.verticalCenter: parent.verticalCenter }
         DeckText {

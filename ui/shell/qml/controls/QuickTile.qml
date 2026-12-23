@@ -1,29 +1,32 @@
 import QtQuick
 import PiDeck
 
-// A switch with its state in words, for the quick menu.
+// A switch with an icon and its state in words, for the quick menu.
 Rectangle {
     id: tile
 
+    property string icon
     property string label
+    // Replaces the label as long as there is something to say.
     property string stateText
     property bool on: false
     signal toggled
+    signal held
 
-    implicitHeight: 60
+    implicitHeight: 64
     radius: Theme.radius
     color: on ? Theme.accent : Theme.raised
     border.color: Theme.line
     border.width: on ? 0 : 1
     opacity: enabled ? 1 : 0.45
-    scale: tap.down ? 0.96 : 1
+    scale: tap.down ? 0.95 : 1
     activeFocusOnTab: true
 
     Behavior on color { ColorAnimation { duration: Theme.normal } }
     Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
 
     Accessible.role: Accessible.CheckBox
-    Accessible.name: label + ", " + stateText
+    Accessible.name: label + (stateText ? ", " + stateText : "")
     Accessible.checked: on
     Accessible.onToggleAction: tile.toggled()
 
@@ -33,25 +36,23 @@ Rectangle {
             tile.toggled();
         }
     }
-    Column {
-        anchors { left: parent.left; right: parent.right; margins: 12; verticalCenter: parent.verticalCenter }
-        spacing: 1
-        DeckText {
-            width: parent.width
-            text: tile.label
-            color: tile.on ? Theme.accentText : Theme.text
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
-        }
-        DeckText {
-            width: parent.width
-            text: tile.stateText
-            color: tile.on ? Theme.accentText : Theme.quiet
-            font.pixelSize: 13
-        }
+    Glyph {
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 10 }
+        size: 24
+        name: tile.icon
+        tone: tile.on ? Theme.accentText : Theme.text
+    }
+    DeckText {
+        anchors { left: parent.left; right: parent.right; margins: 5; bottom: parent.bottom; bottomMargin: 7 }
+        horizontalAlignment: Text.AlignHCenter
+        text: tile.stateText || tile.label
+        color: tile.on ? Theme.accentText : Theme.text
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
     }
     Tap {
         id: tap
+        onLongPressed: if (reached) tile.held()
         onHit: {
             tile.forceActiveFocus();
             tile.toggled();

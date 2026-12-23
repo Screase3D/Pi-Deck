@@ -25,8 +25,10 @@ Item {
     readonly property var groups: [
         { id: "look", icon: "palette", label: qsTr("Look"), content: look },
         { id: "start", icon: "home", label: qsTr("Start page"), content: start },
+        { id: "display", icon: "display", label: qsTr("Display"), content: display },
         { id: "control", icon: "keyboard", label: qsTr("Controls"), content: control },
         { id: "edge", icon: "touch", label: qsTr("Edge and button"), content: edge },
+        { id: "messages", icon: "bell", label: qsTr("Messages"), content: messages },
         { id: "warnings", icon: "warning", label: qsTr("Warnings"), content: warnings },
         { id: "assistant", icon: "assistant", label: qsTr("Assistant"), content: assistant },
         { id: "deck", icon: "deck", label: qsTr("Deck"), content: deck },
@@ -275,6 +277,156 @@ Item {
         }
     }
     Component {
+        id: display
+        Column {
+            spacing: 8
+            SliderRow {
+                width: parent.width
+                visible: Backlight.available
+                label: qsTr("Brightness")
+                from: 0.05
+                value: Backlight.level
+                text: Fmt.percent(Backlight.level * 100)
+                onMoved: value => Backlight.level = value
+            }
+            ChoiceRow {
+                width: parent.width
+                label: qsTr("Darken the screen")
+                detail: qsTr("The next touch only wakes it up")
+                options: [
+                    { value: 0, label: qsTr("Never") },
+                    { value: 2, label: qsTr("%1 min").arg(2) },
+                    { value: 5, label: qsTr("%1 min").arg(5) },
+                    { value: 10, label: qsTr("%1 min").arg(10) }
+                ]
+                current: Prefs.dimAfter
+                onPicked: value => Prefs.dimAfter = value
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone
+                label: qsTr("Night light")
+                detail: Prefs.nightLight === "evening" ? qsTr("Warmer colours from %1 to %2").arg(Prefs.nightFrom + ":00").arg(Prefs.nightUntil + ":00") : qsTr("Warmer colours, easier on the eyes")
+                options: [
+                    { value: "off", label: qsTr("Off") },
+                    { value: "evening", label: qsTr("In the evening") },
+                    { value: "on", label: qsTr("Always") }
+                ]
+                current: Prefs.nightLight
+                onPicked: value => Prefs.nightLight = value
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone && Prefs.nightLight === "evening"
+                label: qsTr("Begins")
+                options: [17, 18, 19, 20, 21, 22].map(h => ({ value: h, label: h + ":00" }))
+                current: Prefs.nightFrom
+                onPicked: value => Prefs.nightFrom = value
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone && Prefs.nightLight === "evening"
+                label: qsTr("Ends")
+                options: [5, 6, 7, 8, 9, 10].map(h => ({ value: h, label: h + ":00" }))
+                current: Prefs.nightUntil
+                onPicked: value => Prefs.nightUntil = value
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone && Prefs.nightLight !== "off"
+                label: qsTr("Strength of the night light")
+                options: [
+                    { value: 4800, label: qsTr("Slight") },
+                    { value: 3800, label: qsTr("Medium") },
+                    { value: 2900, label: qsTr("Strong") }
+                ]
+                current: Prefs.nightWarmth
+                onPicked: value => Prefs.nightWarmth = value
+            }
+            SwitchRow {
+                width: parent.width
+                visible: Desk.alone
+                label: qsTr("Readings over other programs")
+                detail: qsTr("A slim line in a corner, also over games. Super + O switches it.")
+                on: Prefs.overlay
+                onToggled: Prefs.overlay = !Prefs.overlay
+            }
+            Panel {
+                width: parent.width
+                visible: Desk.alone && Prefs.overlay
+                height: items.height + 56
+                DeckText { x: 14; y: 12; text: qsTr("What is shown"); font.pixelSize: 15; font.weight: Font.Medium }
+                Flow {
+                    id: items
+                    x: 14; y: 42
+                    width: parent.width - 28
+                    spacing: 6
+                    Repeater {
+                        model: [
+                            { value: "clock", label: qsTr("Clock") }, { value: "temperature", label: qsTr("Heat") },
+                            { value: "cpu", label: "CPU" }, { value: "gpu", label: "GPU" }, { value: "memory", label: "RAM" },
+                            { value: "power", label: qsTr("Power") }, { value: "fan", label: qsTr("Fan") }, { value: "time", label: qsTr("Time") }
+                        ]
+                        DeckButton {
+                            required property var modelData
+                            text: modelData.label
+                            selected: Prefs.overlayItems.includes(modelData.value)
+                            Accessible.role: Accessible.CheckBox
+                            onClicked: Prefs.overlayItems = selected ? Prefs.overlayItems.filter(i => i !== modelData.value) : Prefs.overlayItems.concat([modelData.value])
+                        }
+                    }
+                }
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Desk.alone && Prefs.overlay
+                label: qsTr("Corner")
+                options: [
+                    { value: "top-left", label: "↖" }, { value: "top-right", label: "↗" },
+                    { value: "bottom-left", label: "↙" }, { value: "bottom-right", label: "↘" }
+                ]
+                current: Prefs.overlayCorner
+                onPicked: value => Prefs.overlayCorner = value
+            }
+        }
+    }
+    Component {
+        id: messages
+        Column {
+            spacing: 8
+            SwitchRow {
+                width: parent.width
+                enabled: Desk.alone
+                label: qsTr("Quiet")
+                detail: qsTr("Messages only go to the quick menu, important ones still appear")
+                on: Prefs.quiet
+                onToggled: Prefs.quiet = !Prefs.quiet
+            }
+            SwitchRow {
+                width: parent.width
+                label: qsTr("Warn over other programs")
+                detail: qsTr("Heat and low voltage also while you play")
+                on: Prefs.warnOutside
+                onToggled: Prefs.warnOutside = !Prefs.warnOutside
+            }
+            DeckButton {
+                visible: Desk.alone
+                height: 52
+                icon: "bell"
+                text: qsTr("Send a message to try it")
+                onClicked: Session.notify(qsTr("Hello from Pi-Deck"), qsTr("This is what messages look like. A touch leads to the program, the cross takes them away."))
+            }
+            DeckText {
+                width: parent.width
+                visible: !Desk.alone
+                wrapMode: Text.Wrap
+                elide: Text.ElideNone
+                color: Theme.quiet
+                text: qsTr("On the desktop the messages come from the desktop itself.")
+            }
+        }
+    }
+    Component {
         id: control
         Column {
             spacing: 8
@@ -289,19 +441,6 @@ Item {
                 ]
                 current: Prefs.startPage
                 onPicked: value => Prefs.startPage = value
-            }
-            ChoiceRow {
-                width: parent.width
-                label: qsTr("Darken the screen")
-                detail: qsTr("The next touch only wakes it up")
-                options: [
-                    { value: 0, label: qsTr("Never") },
-                    { value: 2, label: qsTr("%1 min").arg(2) },
-                    { value: 5, label: qsTr("%1 min").arg(5) },
-                    { value: 10, label: qsTr("%1 min").arg(10) }
-                ]
-                current: Prefs.dimAfter
-                onPicked: value => Prefs.dimAfter = value
             }
             SwitchRow {
                 width: parent.width
@@ -318,6 +457,10 @@ Item {
                 KeyHint { key: "Tab"; label: qsTr("Next area") }
                 KeyHint { key: "F11"; label: qsTr("Full screen") }
                 KeyHint { key: "F"; label: qsTr("Pin") }
+                KeyHint { visible: Desk.alone; key: "Super"; label: qsTr("Pi-Deck and back") }
+                KeyHint { visible: Desk.alone; key: "Super P"; label: qsTr("Picture of the screen") }
+                KeyHint { visible: Desk.alone; key: "Super K"; label: qsTr("Keyboard on the screen") }
+                KeyHint { visible: Desk.alone; key: "Super O"; label: qsTr("Readings") }
                 KeyHint { key: "Esc"; label: qsTr("Back") }
             }
         }
@@ -433,13 +576,6 @@ Item {
                 ]
                 current: page.config.warn_temp
                 onPicked: value => Daemon.change("warn-temp", value)
-            }
-            SwitchRow {
-                width: parent.width
-                label: qsTr("Warn over other programs")
-                detail: qsTr("Heat and low voltage also while you play")
-                on: Prefs.warnOutside
-                onToggled: Prefs.warnOutside = !Prefs.warnOutside
             }
             Panel {
                 width: parent.width

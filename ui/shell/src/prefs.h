@@ -45,6 +45,20 @@ class Prefs : public QObject
     Q_PROPERTY(QString edgeWay MEMBER m_edgeWay NOTIFY changed)
     /// What the power button does: `ask`, `off` or `screen`.
     Q_PROPERTY(QString powerButton MEMBER m_powerButton NOTIFY changed)
+    /// Messages of programs only go to the list.
+    Q_PROPERTY(bool quiet MEMBER m_quiet NOTIFY changed)
+    /// Readings on top of other programs.
+    Q_PROPERTY(bool overlay MEMBER m_overlay NOTIFY changed)
+    Q_PROPERTY(QStringList overlayItems MEMBER m_overlayItems NOTIFY changed)
+    /// `top-left`, `top-right`, `bottom-left` or `bottom-right`.
+    Q_PROPERTY(QString overlayCorner MEMBER m_overlayCorner NOTIFY changed)
+    /// Warmer colours: `off`, `on` or `evening`.
+    Q_PROPERTY(QString nightLight MEMBER m_nightLight NOTIFY changed)
+    /// In Kelvin.
+    Q_PROPERTY(int nightWarmth MEMBER m_nightWarmth NOTIFY changed)
+    /// Hours of the day.
+    Q_PROPERTY(int nightFrom MEMBER m_nightFrom NOTIFY changed)
+    Q_PROPERTY(int nightUntil MEMBER m_nightUntil NOTIFY changed)
     /// Name of a scene, `daily`, `plain` or `own:` and the name of a picture.
     Q_PROPERTY(QString background MEMBER m_background NOTIFY changed)
     /// Which part of a tall picture is visible, 0 is the top and 1 the bottom.
@@ -106,6 +120,15 @@ private:
     int m_edgeLength = 150;
     QString m_edgeWay = QStringLiteral("tap");
     QString m_powerButton = QStringLiteral("ask");
+    bool m_quiet = false;
+    bool m_overlay = false;
+    QStringList m_overlayItems{QStringLiteral("clock"), QStringLiteral("temperature"), QStringLiteral("cpu"),
+                               QStringLiteral("power")};
+    QString m_overlayCorner = QStringLiteral("top-left");
+    QString m_nightLight = QStringLiteral("off");
+    int m_nightWarmth = 3800;
+    int m_nightFrom = 20;
+    int m_nightUntil = 7;
     QString m_background = QStringLiteral("sea");
     qreal m_backgroundCut = 0.5;
     bool m_startCard = true;

@@ -109,6 +109,11 @@ Window {
     // The one in front that wants an answer.
     readonly property Item dialog: powerMenu.shown ? powerMenu : cover.shown ? cover : password.shown ? password : input.shown ? input : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
 
+    function openSettings(group: string): void {
+        open("settings");
+        host.page.group = group;
+    }
+
     // Once for everybody who still runs Pi-Deck on top of a desktop.
     function offerSession(): void {
         if (Prefs.sessionOffered || Desk.alone || setup.active || dialog || !Prefs.setupDone)
@@ -120,8 +125,7 @@ Window {
         confirm.ask(qsTr("New: Pi-Deck without the desktop"),
             qsTr("Pi-Deck can now be the whole interface. The deck starts straight into it and programs open without the desktop showing up. The desktop stays installed."),
             qsTr("Set it up"), () => {
-                window.open("settings");
-                host.page.group = "deck";
+                window.openSettings("deck");
             }, true);
     }
 
@@ -143,11 +147,19 @@ Window {
     property bool missedAlert: false
     // Nothing to do while another program is in front.
     onActiveChanged: {
-        Daemon.paused = !active && visibility !== Window.Windowed;
         if (active)
             missedAlert = false;
     }
 
+    Binding {
+        target: Daemon
+        property: "paused"
+        value: !window.active && window.visibility !== Window.Windowed && !Prefs.overlay
+    }
+    OnTop {
+        id: onTop
+        onSaid: (text, bad) => toast.show(text, bad)
+    }
     Binding {
         target: Theme
         property: "accentName"
@@ -286,6 +298,7 @@ Window {
             overPicture: window.route === "start"
             onOpened: id => window.openArea(id)
             onUpdateRequested: window.open("updates")
+            onMenuRequested: quickMenu.open()
         }
         Pivot {
             x: Theme.margin
@@ -368,6 +381,9 @@ Window {
             anchors.fill: parent
             onClosed: window.refocus()
             onPowerRequested: powerMenu.open()
+            onSettingsRequested: group => window.openSettings(group)
+            onLaunchRequested: id => window.launch(id)
+            onPictureRequested: onTop.takePicture()
             onHomeRequested: window.open("start")
             onOpenRequested: id => window.open(id)
         }
