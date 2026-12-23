@@ -447,12 +447,11 @@ impl State {
             }
             sheet.layer.set_size(w, h);
             match place.corner {
-                Some((x, y)) => sheet.layer.set_margin(
-                    shown(y as f32) as i32,
-                    0,
-                    0,
-                    shown(x as f32) as i32,
-                ),
+                Some((x, y)) => {
+                    sheet
+                        .layer
+                        .set_margin(shown(y as f32) as i32, 0, 0, shown(x as f32) as i32)
+                }
                 None => sheet.layer.set_margin(m, m, m, m),
             }
             sheet

@@ -221,7 +221,12 @@ impl Part {
         let k = self.size;
         let mut c = Canvas::new(w * k, h * k, scale);
         let see = |t: Tone, share: f32| {
-            Tone(t.0, t.1, t.2, (f32::from(t.3) * layout.opacity.clamp(0.15, 1.0) * share) as u8)
+            Tone(
+                t.0,
+                t.1,
+                t.2,
+                (f32::from(t.3) * layout.opacity.clamp(0.15, 1.0) * share) as u8,
+            )
         };
         let ink = see(Tone(250, 249, 245, 255), 0.92);
         let ground = see(Tone(20, 20, 19, 255), 0.5);
@@ -229,7 +234,14 @@ impl Part {
         let round = |c: &mut Canvas, x: f32, y: f32, r: f32, tone: Tone, line: Tone| {
             c.fill(x - r, y - r, 2.0 * r, 2.0 * r, r, tone);
             c.frame(x - r, y - r, 2.0 * r, 2.0 * r, r, line);
-            c.frame(x - r + 1.0, y - r + 1.0, 2.0 * r - 2.0, 2.0 * r - 2.0, r - 1.0, line);
+            c.frame(
+                x - r + 1.0,
+                y - r + 1.0,
+                2.0 * r - 2.0,
+                2.0 * r - 2.0,
+                r - 1.0,
+                line,
+            );
         };
         match self.kind {
             Kind::Cross => {
@@ -277,7 +289,8 @@ impl Part {
                         shape(&mut c, *key, x, y, 13.0 * k, ink);
                     } else {
                         let letter = match (*key, self.kind) {
-                            (KeyCode::BTN_SOUTH, Kind::Pair) | (KeyCode::BTN_EAST, Kind::Buttons) => "B",
+                            (KeyCode::BTN_SOUTH, Kind::Pair)
+                            | (KeyCode::BTN_EAST, Kind::Buttons) => "B",
                             (KeyCode::BTN_SOUTH, _) | (KeyCode::BTN_EAST, _) => "A",
                             (KeyCode::BTN_NORTH, _) => "X",
                             _ => "Y",
@@ -289,11 +302,25 @@ impl Part {
             _ => {
                 let on = !holds.is_empty();
                 let (w, h) = (w * k, h * k);
-                c.fill(1.0, 1.0, w - 2.0, h - 2.0, 14.0 * k, if on { lit } else { ground });
+                c.fill(
+                    1.0,
+                    1.0,
+                    w - 2.0,
+                    h - 2.0,
+                    14.0 * k,
+                    if on { lit } else { ground },
+                );
                 c.frame(1.0, 1.0, w - 2.0, h - 2.0, 14.0 * k, ink);
                 c.frame(2.0, 2.0, w - 4.0, h - 4.0, 13.0 * k, ink);
                 let size = if h > 50.0 * k { 21.0 } else { 17.0 } * k;
-                c.text_middle(Face::Strong, size, w / 2.0, h / 2.0 + size * 0.36, ink, self.kind.label());
+                c.text_middle(
+                    Face::Strong,
+                    size,
+                    w / 2.0,
+                    h / 2.0 + size * 0.36,
+                    ink,
+                    self.kind.label(),
+                );
             }
         }
         c
@@ -532,8 +559,12 @@ impl State {
         }
         let scale = self.scale();
         let accent = self.accent;
-        let Some(layout) = &self.pad.layout else { return };
-        let Some(part) = layout.parts.get(at) else { return };
+        let Some(layout) = &self.pad.layout else {
+            return;
+        };
+        let Some(part) = layout.parts.get(at) else {
+            return;
+        };
         let (w, h) = part.kind.extent();
         // The whole screen counts, even if it is wider than the usual one.
         let (sw, sh) = self.size();
@@ -631,7 +662,10 @@ mod tests {
         assert_eq!(four.touch(196.0, 330.0).key, Some(KeyCode::BTN_SOUTH));
         assert_eq!(four.touch(330.0, 196.0).key, Some(KeyCode::BTN_EAST));
         assert_eq!(four.touch(0.0, 0.0).key, None);
-        assert_eq!(part(Kind::Pair).touch(144.0, 48.0).key, Some(KeyCode::BTN_EAST));
+        assert_eq!(
+            part(Kind::Pair).touch(144.0, 48.0).key,
+            Some(KeyCode::BTN_EAST)
+        );
     }
 
     #[test]
@@ -690,7 +724,12 @@ mod tests {
         )
         .unwrap();
         for one in &layout.parts {
-            let canvas = one.draw(&[one.touch(10.0, 10.0)], &layout, Tone(232, 112, 58, 255), 1.0);
+            let canvas = one.draw(
+                &[one.touch(10.0, 10.0)],
+                &layout,
+                Tone(232, 112, 58, 255),
+                1.0,
+            );
             assert!(canvas.into_bytes().iter().any(|b| *b > 0), "{:?}", one.kind);
         }
     }
