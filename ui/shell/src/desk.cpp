@@ -90,6 +90,9 @@ void Desk::sendAll()
     if (!m_input.isEmpty()) {
         send(QJsonObject{{u"input"_s, QJsonObject::fromVariantMap(m_input)}});
     }
+    if (!m_pad.isEmpty()) {
+        send(QJsonObject{{u"pad"_s, QJsonObject::fromVariantMap(m_pad)}});
+    }
     if (m_warmth > 0) {
         send(QJsonObject{{u"warmth"_s, m_warmth}});
     }
@@ -294,6 +297,23 @@ void Desk::setInput(const QVariantMap &input)
         Q_EMIT inputChanged();
         send(QJsonObject{{u"input"_s, QJsonObject::fromVariantMap(input)}});
     }
+}
+
+void Desk::setPad(const QVariantMap &pad)
+{
+    if (pad != m_pad) {
+        m_pad = pad;
+        Q_EMIT padChanged();
+        send(QJsonObject{{u"pad"_s, pad.isEmpty() ? QJsonValue() : QJsonValue(QJsonObject::fromVariantMap(pad))}});
+    }
+}
+
+void Desk::openMenu()
+{
+    if (!m_front) {
+        send(u"home"_s);
+    }
+    Q_EMIT handleTouched();
 }
 
 void Desk::arrange(const QString &name, const QVariantMap &wish, bool keep)

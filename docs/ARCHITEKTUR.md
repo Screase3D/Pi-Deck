@@ -173,6 +173,15 @@ Alles, was über Programmen liegt, zeichnet der Helfer selbst (`paint.rs`, Layer
 
 Das Overlay liegt per Layer-Shell über dem Spiel und erzeugt über `uinput` ein virtuelles Gamepad. So gilt ein Touch-Layout für PPSSPP, RetroArch und Moonlight gleichermaßen.
 
+Der Helfer der Sitzung zeichnet jede Taste als eigene kleine Fläche (`pad.rs`). Berührungen daneben erreichen das Spiel. Der Kernel stellt daraus einen Controller bereit, den alle Programme kennen (Kennung eines Xbox-360-Controllers). Das Recht auf `/dev/uinput` hat nur, wer am Deck angemeldet ist (`70-pideck.rules`, `uaccess`). Ist ein echter Controller verbunden, bleiben die Touch-Tasten weg.
+
+## Spiele
+
+- **Bibliothek** (`games.cpp`): Ordner nach Konsolen, dazu Endungen, wenn sie eindeutig sind. Titel und Bild von PSP-Spielen kommen aus der Datei selbst (`discs.cpp`, ISO, CSO und PBP). Aus dem Netz holt Pi-Deck nichts.
+- **Emulatoren** (`consoles.cpp`): Zuerst der eigene Emulator einer Konsole, dann RetroArch mit passendem Kern. Programme von Flathub bekommen den Ordner des Spiels nur lesend gezeigt.
+- **Ende eines Spiels** meldet der Kernel über `pidfd`. Danach gilt wieder das vorige Profil. Startet die Oberfläche mitten im Spiel neu, stellt sie das Profil sofort zurück und zählt die Zeit nicht weiter.
+- **Controller** (`controllers.cpp`) liest die Oberfläche selbst und macht daraus Tasten, solange sie vorn ist. Über einem Spiel zählt nur die mittlere Taste.
+
 ## Dateien und NAS
 
 - SMB zuerst, NFS danach. Getestet wird gegen OpenMediaVault.

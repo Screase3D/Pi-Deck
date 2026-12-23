@@ -46,6 +46,9 @@ class Desk : public QObject
     Q_PROPERTY(QVariantList outputs READ outputs NOTIFY outputsChanged)
     /// Keyboard and pointer, see `Input` in crates/pideck-session/src/input.rs.
     Q_PROPERTY(QVariantMap input READ input WRITE setInput NOTIFY inputChanged)
+    /// Touch buttons over a game, see `Layout` in crates/pideck-session/src/pad.rs.
+    /// Empty to take them away.
+    Q_PROPERTY(QVariantMap pad READ pad WRITE setPad NOTIFY padChanged)
     /// Messages of programs, the newest first. Maps with `id`, `app`,
     /// `program`, `title`, `text`, `critical` and `time`.
     Q_PROPERTY(QVariantList notices READ notices NOTIFY noticesChanged)
@@ -74,6 +77,10 @@ public:
     QVariantList outputs() const { return m_outputs; }
     QVariantMap input() const { return m_input; }
     void setInput(const QVariantMap &input);
+    QVariantMap pad() const { return m_pad; }
+    void setPad(const QVariantMap &pad);
+    /// To the front and to the quick menu.
+    Q_INVOKABLE void openMenu();
     QVariantList notices() const { return m_notices; }
     int unread() const { return m_unread; }
 
@@ -130,6 +137,7 @@ Q_SIGNALS:
     void noticesChanged();
     void outputsChanged();
     void inputChanged();
+    void padChanged();
     /// A screen could not be changed.
     void arrangeFailed();
     void pictureTaken(const QString &path, bool saved);
@@ -169,6 +177,7 @@ private:
     bool m_keyboard = false;
     QVariantList m_outputs;
     QVariantMap m_input;
+    QVariantMap m_pad;
     QTimer m_holding;
     QVariantList m_notices;
     int m_unread = 0;

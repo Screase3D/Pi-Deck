@@ -44,6 +44,8 @@ install -Dm644 -t "$root/usr/share/pideck/session" packaging/session/rc.xml
 install -Dm644 -t "$root/usr/share/wayland-sessions" packaging/session/pideck.desktop
 install -Dm644 -t "$root/usr/share/xdg-desktop-portal" packaging/session/pideck-portals.conf
 install -Dm644 -t "$root/usr/lib/systemd/system" packaging/files/pideckd.service
+install -Dm644 -t "$root/usr/lib/udev/rules.d" packaging/files/70-pideck.rules
+install -Dm644 -t "$root/usr/lib/modules-load.d" packaging/files/pideck.conf
 install -Dm644 -t "$root/usr/share/dbus-1/system-services" \
     packaging/files/io.github.screase3d.PiDeck1.service
 install -Dm644 -t "$root/usr/share/dbus-1/system.d" \
@@ -59,7 +61,7 @@ install -Dm644 ui/shell/fonts/Inter-LICENSE.txt "$root/usr/share/doc/pideck/Inte
 install -Dm644 ui/shell/fonts/JetBrainsMono-LICENSE.txt "$root/usr/share/doc/pideck/JetBrainsMono-LICENSE.txt"
 install -Dm644 README.md "$root/usr/share/doc/pideck/README.md"
 
-depends="libc6 (>= 2.39), libgcc-s1, libstdc++6, dbus, polkitd, systemd"
+depends="libc6 (>= 2.39), libgcc-s1, libstdc++6, zlib1g, dbus, polkitd, systemd"
 # The names in Debian 13, then those in Ubuntu 24.04. There the plugin for SVG
 # is part of the library, in Debian the library alone draws no icons.
 depends+=", libqt6core6t64 (>= 6.4), libqt6dbus6 | libqt6dbus6t64, libqt6gui6 | libqt6gui6t64"

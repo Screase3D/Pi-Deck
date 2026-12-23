@@ -15,6 +15,7 @@ mod levels;
 mod link;
 mod notices;
 mod outputs;
+mod pad;
 mod paint;
 mod power;
 mod screen;

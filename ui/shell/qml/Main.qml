@@ -15,6 +15,7 @@ Window {
 
     readonly property var areas: [
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
+        { id: "games", label: qsTr("Games"), pages: [{ id: "games", label: qsTr("Library") }, { id: "layouts", label: qsTr("Touch buttons") }] },
         { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }] },
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }] },
@@ -36,7 +37,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
-        files: "pages/FilesPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
+        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", files: "pages/FilesPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
@@ -64,6 +65,13 @@ Window {
         for (const id of Prefs.companions)
             Programs.start(id);
         bringing = false;
+    }
+    // Also reaches somebody who is in another program right now.
+    function tell(text: string, bad: bool): void {
+        if (active || Session.simulated)
+            toast.show(text, bad);
+        else
+            Session.notify("Pi-Deck", text, bad);
     }
     function power(id: string): void {
         switch (id) {
@@ -103,7 +111,7 @@ Window {
         const entry = host.page?.entry;
         if (last && last.visible && last.enabled)
             last.forceActiveFocus();
-        else if (entry)
+        else if (entry && entry.visible && entry.enabled)
             entry.forceActiveFocus();
         else if (!Navigator.enter(host.page))
             stage.forceActiveFocus();
@@ -296,6 +304,8 @@ Window {
         Connections {
             target: host.page
             ignoreUnknownSignals: true
+            // Lists may take a moment until there is something to choose.
+            function onEntryChanged(): void { Qt.callLater(window.settleFocus); }
             function onOpenRequested(id: string): void { window.open(id); }
             function onSetupRequested(): void { setup.active = true; }
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {
@@ -713,13 +723,75 @@ Window {
         target: Pictures
         function onFailed(): void { toast.show(qsTr("The picture could not be read"), true); }
     }
+    // --------------------------------------------------------- games
+    property var played: ({})
+    // Also after a crash or an update in the middle of a game.
+    function restoreProfile(): void {
+        if (Prefs.profileBefore === "" || !Daemon.connected || Games.running.path)
+            return;
+        Daemon.change("profile", Prefs.profileBefore);
+        Prefs.profileBefore = "";
+    }
+    Connections { target: Daemon; function onConnectedChanged(): void { window.restoreProfile(); } }
+    Connections {
+        target: Games
+        function onStarted(game: var, entry: string): void {
+            window.played = game;
+            const wanted = game.profile ?? Prefs.gameProfile, now = Daemon.snapshot.profile;
+            if (wanted !== "keep" && wanted !== now && Daemon.connected) {
+                Prefs.profileBefore = Prefs.profileBefore || now;
+                Daemon.change("profile", wanted);
+            }
+            if (Desk.alone) {
+                Desk.expect(entry);
+                cover.show({ id: entry, name: game.title, icon: game.cover });
+            } else {
+                toast.show(qsTr("%1 is starting …").arg(game.title), false);
+            }
+        }
+        function onFinished(game: var, seconds: int): void {
+            window.played = ({});
+            cover.close();
+            window.restoreProfile();
+            if (seconds < 5)
+                toast.show(qsTr("%1 ended right away").arg(game.title), true);
+        }
+        function onFailed(title: string): void { toast.show(qsTr("%1 could not be started").arg(title), true); }
+        function onMissing(game: var, player: string, cores: var): void {
+            const name = { ppsspp: "PPSSPP", mgba: "mGBA", dolphin: "Dolphin", scummvm: "ScummVM" }[player] ?? "RetroArch";
+            const retro = name === "RetroArch" ? " " + qsTr("In RetroArch, load the core %1 under Online Updater.").arg(cores[0]) : "";
+            confirm.ask(qsTr("Nothing here plays %1").arg(game.consoleName), qsTr("%1 can do it, you find it among the programs.").arg(name) + retro, qsTr("Show"), () => window.open("catalog"), true);
+        }
+    }
+    Binding { target: Games; property: "folders"; value: Prefs.gameFolders }
+    Binding {
+        target: Desk
+        property: "pad"
+        value: {
+            const game = window.played;
+            if (!game.path)
+                return ({});
+            const wish = game.pad ?? "auto";
+            return wish === "on" || (wish === "auto" && Controllers.names.length === 0) ? PadLayouts.of(game, Games.pads) : ({});
+        }
+    }
+    Binding { target: Controllers; property: "steering"; value: window.active && Prefs.controller }
+    Connections {
+        target: Controllers
+        function onUsed(): void { Idle.wake(); }
+        // Like the handle at the edge.
+        function onHomePressed(): void {
+            if (Prefs.controller)
+                Desk.alone ? Desk.openMenu() : window.active ? quickMenu.shown ? quickMenu.close() : quickMenu.open() : undefined;
+        }
+    }
     Connections {
         target: Drives
         function onMounted(id: string, name: string, path: string, asked: bool): void {
             if (!asked)
-                toast.show(qsTr("%1 is there, see Files").arg(name), false);
+                window.tell(qsTr("%1 is there, see Files").arg(name), false);
         }
-        function onEjected(name: string): void { toast.show(qsTr("%1 can be pulled out now").arg(name), false); }
+        function onEjected(name: string): void { window.tell(qsTr("%1 can be pulled out now").arg(name), false); }
         function onFailed(name: string, error: string): void { toast.show(name + ": " + error, true); }
     }
     Binding { target: Drives; property: "eager"; value: Desk.alone && Prefs.mountDrives }
@@ -730,10 +802,7 @@ Window {
             const text = job.state === "failed" ? (job.file ? job.file + ": " : "") + job.error : job.state === "done" && slow ? qsTr("Done: %1").arg(job.count > 1 ? qsTr("%n thing(s)", "", job.count) : job.name) : "";
             if (!text)
                 return;
-            if (window.active || Session.simulated)
-                toast.show(text, job.state === "failed");
-            else
-                Session.notify(qsTr("Files"), text, job.state === "failed");
+            window.tell(text, job.state === "failed");
         }
         function onFailed(file: string, error: string): void { toast.show(file + ": " + error, true); }
     }

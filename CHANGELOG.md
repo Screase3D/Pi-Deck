@@ -2,6 +2,16 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.9.0
+
+Spiele: Bibliothek, Touch-Tasten und Controller.
+
+- Bibliothek aus Ordnern wie `Roms/PSP`. PSP-Spiele bringen Titel und Bild selbst mit, für andere zählt ein Bild mit gleichem Namen
+- Startet PPSSPP, mGBA, RetroArch, Dolphin und andere, je nachdem, was installiert ist. Spielzeit und Favoriten merkt sich das Deck
+- Eigenes Leistungsprofil pro Spiel, danach gilt wieder das vorige
+- Touch-Tasten über dem Spiel, die für jedes Programm wie ein Controller aussehen, mit Editor für Lage, Größe, Deckkraft und Dauerfeuer. Je Konsole oder je Spiel
+- Controller bedienen Pi-Deck: Steuerkreuz, A und B, Schultertasten für die Bereiche, die mittlere Taste öffnet überall das Schnellmenü
+
 ## 0.8.0
 
 Dateien: ein eigener Datei-Explorer mit zwei Seiten.

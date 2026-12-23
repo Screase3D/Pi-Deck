@@ -256,6 +256,7 @@ impl State {
         let place = Place {
             anchor: Anchor::Top | Anchor::Right,
             margin: 12,
+            corner: None,
             exclusive: false,
             touch: true,
         };

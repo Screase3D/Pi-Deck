@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::input::Input;
 use crate::outputs::{Output, Wish};
+use crate::pad::Layout;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Window {
@@ -184,6 +185,8 @@ pub enum Order {
     },
     /// Keyboard and pointer.
     Input(Input),
+    /// Buttons for games, nothing to take them away.
+    Pad(Option<Layout>),
     /// Warmer colours, in Kelvin. Nothing for the usual ones.
     Warmth(Option<u32>),
     /// The user sees the messages in the interface now.
@@ -236,6 +239,8 @@ mod tests {
             r#"{"warmth":null}"#,
             r#"{"warmth":3400}"#,
             r#"{"keyboard":true}"#,
+            r#"{"pad":null}"#,
+            r#"{"pad":{"parts":[{"kind":"stick","x":120,"y":450}]}}"#,
             r#"{"input":{"layout":"de","speed":0.2}}"#,
             r#"{"arrange":{"name":"HDMI-A-1","keep":true,"on":true,"scale":0.8,"turn":180}}"#,
         ] {

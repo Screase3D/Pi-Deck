@@ -244,7 +244,6 @@ pub fn register(desk: Desk) -> Result<Connection> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
     /// Behaves like the helper of polkit, the password is `right`.
     fn helper(dir: &tempfile::TempDir) -> String {
@@ -252,8 +251,14 @@ mod tests {
         let script = "#!/bin/sh\nread cookie\n[ \"$cookie\" = biscuit ] || exit 2\n\
             echo 'PAM_TEXT_INFO hello'\necho 'PAM_PROMPT_ECHO_OFF Password: '\nread answer\n\
             if [ \"$1:$answer\" = 'me:right' ]; then echo SUCCESS; else echo FAILURE; exit 1; fi\n";
-        std::fs::write(&path, script).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Written by another process: a test that starts a program at the same
+        // time would keep the file open, and then nobody could run it.
+        let written = Command::new("sh")
+            .args(["-c", "printf %s \"$1\" > \"$2\" && chmod 755 \"$2\"", "sh"])
+            .arg(script)
+            .arg(&path)
+            .status();
+        assert!(written.unwrap().success());
         path.to_string_lossy().into_owned()
     }
 

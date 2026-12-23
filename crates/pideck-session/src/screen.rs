@@ -62,6 +62,7 @@ use crate::levels::{Level, Values};
 use crate::link::{News, Window, tell};
 use crate::notices::Notices;
 use crate::outputs::Outputs;
+use crate::pad::Pad;
 use crate::paint::{Canvas, Tone};
 
 /// The interface itself.
@@ -80,6 +81,8 @@ pub enum Role {
     /// Readings in a corner.
     Values,
     Keys,
+    /// One of the buttons for games.
+    Pad(u8),
 }
 
 /// Where something lies.
@@ -88,6 +91,8 @@ pub struct Place {
     pub anchor: Anchor,
     /// Distance to the edges it is anchored to.
     pub margin: i32,
+    /// Exactly here instead, from the upper left corner in pixels.
+    pub corner: Option<(i32, i32)>,
     /// Other windows make room.
     pub exclusive: bool,
     /// Without it, touches go through.
@@ -161,6 +166,9 @@ pub struct State {
     pub level: Option<Level>,
     pub values: Option<Values>,
     pub keys: Keys,
+    pub pad: Pad,
+    /// Whether another program was in front the last time.
+    pad_seen: bool,
 }
 
 pub struct Screen {
@@ -212,6 +220,8 @@ impl Screen {
             level: None,
             values: None,
             keys: Keys::default(),
+            pad: Pad::default(),
+            pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
         queue.roundtrip(&mut state)?;
@@ -292,7 +302,7 @@ impl State {
     }
 
     /// Whether another program is in front.
-    fn covered(&self) -> bool {
+    pub fn covered(&self) -> bool {
         let front = |k: &Known| k.window.app == OWN && k.window.active;
         !self.windows.iter().any(front) && self.windows.iter().any(|k| k.window.app != OWN)
     }
@@ -311,6 +321,11 @@ impl State {
             .any(|k| k.window.app == OWN && k.window.active);
         self.show_handle();
         self.show_values();
+        let over = self.covered();
+        if self.pad_seen != over {
+            self.pad_seen = over;
+            self.draw_pad();
+        }
         let now = (others, front);
         if self.told.as_ref() != Some(&now) {
             tell(&News::Windows(now.0.clone()));
@@ -368,6 +383,7 @@ impl State {
         self.show_values();
         self.show_notices();
         self.draw_keys();
+        self.draw_pad();
     }
 
     pub fn put(&mut self, role: Role, place: Place, canvas: Canvas) {
@@ -430,7 +446,14 @@ impl State {
                 view.set_destination(w as i32, h as i32);
             }
             sheet.layer.set_size(w, h);
-            sheet.layer.set_margin(m, m, m, m);
+            match place.corner {
+                Some((x, y)) => {
+                    sheet
+                        .layer
+                        .set_margin(shown(y as f32) as i32, 0, 0, shown(x as f32) as i32)
+                }
+                None => sheet.layer.set_margin(m, m, m, m),
+            }
             sheet
                 .layer
                 .set_exclusive_zone(if place.exclusive { h as i32 } else { -1 });
@@ -467,6 +490,7 @@ impl State {
         match role {
             Role::Handle => self.handle.press(x),
             Role::Keys => self.key_down(finger, x as f32, y as f32),
+            Role::Pad(part) => self.pad_touched(part, finger, x, y),
             _ => {}
         }
         // Everything else counts when the finger leaves.
@@ -474,9 +498,13 @@ impl State {
         self.under = Some((role, x, y));
     }
 
-    fn moved(&mut self, role: Role, x: f64, y: f64) {
+    fn moved(&mut self, role: Role, finger: i32, x: f64, y: f64) {
         let k = self.pace();
         let (x, y) = (x / k, y / k);
+        if let (Role::Pad(part), true) = (role, self.fingers.contains_key(&finger)) {
+            self.pad_touched(part, finger, x, y);
+            return;
+        }
         self.under = Some((role, x, y));
         if role == Role::Handle && self.handle.drag(x) {
             self.touched();
@@ -490,6 +518,7 @@ impl State {
         match role {
             Role::Handle if self.handle.release() => self.touched(),
             Role::Keys => self.key_up(finger),
+            Role::Pad(_) => self.pad_released(finger),
             Role::Notices => {
                 if let Some((_, x, y)) = self.under {
                     self.touch_notice(x as f32, y as f32);
@@ -558,6 +587,7 @@ impl State {
             .into_iter()
             .chain(self.notices.next())
             .chain(self.hidden)
+            .chain(self.pad.next())
             .min()
     }
 
@@ -571,6 +601,7 @@ impl State {
             self.hidden = None;
             self.show_handle();
         }
+        self.pad_tick(now);
         if self.notices.expire(now) {
             self.show_notices();
         }
@@ -841,7 +872,7 @@ impl Dispatch<WlPointer, ()> for State {
                 ..
             } => {
                 if let Some(role) = state.role_of(&surface) {
-                    state.moved(role, surface_x, surface_y);
+                    state.moved(role, -1, surface_x, surface_y);
                 }
             }
             wl_pointer::Event::Motion {
@@ -850,7 +881,7 @@ impl Dispatch<WlPointer, ()> for State {
                 ..
             } => {
                 if let Some((role, ..)) = state.under {
-                    state.moved(role, surface_x, surface_y);
+                    state.moved(role, -1, surface_x, surface_y);
                 }
             }
             wl_pointer::Event::Leave { .. } => state.under = None,
@@ -888,7 +919,7 @@ impl Dispatch<WlTouch, ()> for State {
             }
             wl_touch::Event::Motion { id, x, y, .. } => {
                 if let Some(role) = state.fingers.get(&id).copied() {
-                    state.moved(role, x, y);
+                    state.moved(role, id, x, y);
                 }
             }
             wl_touch::Event::Up { id, .. } => state.up(id),
@@ -896,6 +927,7 @@ impl Dispatch<WlTouch, ()> for State {
                 state.handle.forget();
                 for finger in state.fingers.keys().copied().collect::<Vec<_>>() {
                     state.key_up(finger);
+                    state.pad_released(finger);
                 }
                 state.fingers.clear();
             }

@@ -58,6 +58,14 @@ class Prefs : public QObject
     Q_PROPERTY(bool leftHanded MEMBER m_leftHanded NOTIFY changed)
     Q_PROPERTY(bool scrollNatural MEMBER m_scrollNatural NOTIFY changed)
     Q_PROPERTY(qreal scrollSpeed MEMBER m_scrollSpeed NOTIFY changed)
+    /// A profile, or `keep`. Every game can have its own.
+    Q_PROPERTY(QString gameProfile MEMBER m_gameProfile NOTIFY changed)
+    /// What it was before the game that runs now.
+    Q_PROPERTY(QString profileBefore MEMBER m_profileBefore NOTIFY changed)
+    /// Where games are, empty for the usual places.
+    Q_PROPERTY(QStringList gameFolders MEMBER m_gameFolders NOTIFY changed)
+    /// A controller operates the interface.
+    Q_PROPERTY(bool controller MEMBER m_controller NOTIFY changed)
     /// Mounts sticks and cards that are plugged in.
     Q_PROPERTY(bool mountDrives MEMBER m_mountDrives NOTIFY changed)
     /// What both sides of the file manager show.
@@ -151,6 +159,10 @@ private:
     qreal m_scrollSpeed = 1;
     QStringList m_companions;
     bool m_mountDrives = true;
+    QString m_gameProfile = QStringLiteral("turbo");
+    QString m_profileBefore;
+    QStringList m_gameFolders;
+    bool m_controller = true;
     QString m_paneLeft;
     QString m_paneRight;
     bool m_quiet = false;
