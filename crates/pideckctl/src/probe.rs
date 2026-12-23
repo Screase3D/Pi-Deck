@@ -40,6 +40,8 @@ pub struct Process {
 
 pub trait Probe {
     fn logs(&self, query: &LogQuery) -> Result<Vec<LogLine>>;
+    fn sees_system_logs(&self) -> bool;
+    /// Units of the system and of the user.
     fn services(&self, failed_only: bool) -> Result<Value>;
     fn processes(&self) -> Result<Vec<Process>>;
     fn storage(&self) -> Result<String>;
@@ -131,7 +133,25 @@ impl Probe for System {
         } else {
             "--state=running,failed,activating"
         });
-        Ok(serde_json::from_str(&output("systemctl", &args)?)?)
+        let mut all: Vec<Value> = serde_json::from_str(&output("systemctl", &args)?)?;
+        // Programs of the desktop, their manager may be missing over SSH.
+        args.insert(0, "--user");
+        if let Ok(text) = output("systemctl", &args) {
+            let own: Vec<Value> = serde_json::from_str(&text)?;
+            all.extend(own.into_iter().map(|mut unit| {
+                unit["of"] = "user".into();
+                unit
+            }));
+        }
+        Ok(all.into())
+    }
+
+    fn sees_system_logs(&self) -> bool {
+        output(
+            "journalctl",
+            &["--system", "--quiet", "--lines=1", "--output=cat"],
+        )
+        .is_ok_and(|text| !text.is_empty())
     }
 
     fn processes(&self) -> Result<Vec<Process>> {
@@ -341,6 +361,10 @@ impl Probe for Sample {
             .filter(|l| query.priority.is_none_or(|p| l.priority <= p))
             .filter(|l| matches(l, query))
             .collect())
+    }
+
+    fn sees_system_logs(&self) -> bool {
+        true
     }
 
     fn services(&self, _failed_only: bool) -> Result<Value> {

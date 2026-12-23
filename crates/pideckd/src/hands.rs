@@ -45,6 +45,11 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 pub fn action_for(setting: &Setting) -> Action {
     match setting {
         Setting::UpdateChannel(_) | Setting::UpdateCheck(_) | Setting::Version(_) => Action::Update,
+        Setting::Hostname(_)
+        | Setting::Timezone(_)
+        | Setting::Ssh(_)
+        | Setting::Session(_)
+        | Setting::Service(_) => Action::System,
         _ => Action::Tune,
     }
 }

@@ -34,6 +34,8 @@ ProtectKernelModules=yes
 ProtectSystem=strict
 # config.txt, see docs/ARCHITEKTUR.md.
 ReadWritePaths=-/boot/firmware
+# The name of the deck and what the login screen starts, see host.rs.
+ReadWritePaths=-/etc/hosts -/etc/sddm.conf.d -/var/lib/sddm -/etc/lightdm
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=yes
 RestrictRealtime=yes

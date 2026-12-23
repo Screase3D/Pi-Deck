@@ -64,6 +64,11 @@ enum Command {
         #[command(subcommand)]
         action: Option<ClockAction>,
     },
+    /// Name, time zone, SSH and what starts after switching on
+    System {
+        #[command(subcommand)]
+        action: Option<SystemAction>,
+    },
     /// Look for the usual troubles
     Check {
         /// Carry out what the entry with this number suggests
@@ -188,6 +193,31 @@ enum ClockAction {
 }
 
 #[derive(Subcommand)]
+enum SystemAction {
+    /// Show the settings
+    Show,
+    /// Name of the deck in the network
+    Name { name: String },
+    /// Such as Europe/Berlin
+    Timezone { zone: String },
+    /// Access over SSH
+    Ssh { state: Switch },
+    /// What the login screen starts, `pideck` for the deck without a desktop
+    Session { id: String },
+    /// Show updates of the system, or install them
+    Upgrade {
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+enum Switch {
+    On,
+    Off,
+}
+
+#[derive(Subcommand)]
 enum AiAction {
     /// Show the level and the suggestions
     Show,
@@ -298,6 +328,7 @@ fn run(args: Args) -> Result<()> {
         }
         Command::Fan { action } => fan(&client, action)?,
         Command::Warn { limit } => warn(&client, limit)?,
+        Command::System { action } => system(&client, action)?,
         Command::Check { fix } => check(&client, fix)?,
         Command::Mcp => mcp::serve(&client, args.simulate)?,
         Command::Ai { action } => match action {
@@ -381,6 +412,52 @@ fn warn(client: &Client, limit: Option<String>) -> Result<()> {
     Ok(())
 }
 
+fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
+    match action {
+        None | Some(SystemAction::Show) => {
+            let host = client.host()?;
+            for setting in [
+                Setting::Hostname(host.hostname),
+                Setting::Timezone(host.timezone),
+            ]
+            .into_iter()
+            .chain(host.ssh.map(Setting::Ssh))
+            .chain(host.session.map(Setting::Session))
+            {
+                println!("{}", describe(&setting));
+            }
+            let ids: Vec<_> = host.sessions.iter().map(|s| s.id.as_str()).collect();
+            println!("{} {}", say("Zur Wahl:", "Available:"), ids.join(", "));
+            Ok(())
+        }
+        Some(SystemAction::Name { name }) => change(client, &Setting::Hostname(name)),
+        Some(SystemAction::Timezone { zone }) => change(client, &Setting::Timezone(zone)),
+        Some(SystemAction::Ssh { state }) => change(client, &Setting::Ssh(state == Switch::On)),
+        Some(SystemAction::Session { id }) => change(client, &Setting::Session(id)),
+        Some(SystemAction::Upgrade { yes }) => {
+            if yes {
+                client.upgrade()?;
+                return follow_job(client, "apt");
+            }
+            let plan = client.preview_upgrade()?;
+            for name in &plan.upgrade {
+                println!("{name}");
+            }
+            println!(
+                "{} {}, {} MB. {}",
+                plan.upgrade.len(),
+                say("Pakete", "packages"),
+                plan.download / 1_000_000,
+                say(
+                    "Installieren mit --yes, zurücknehmen geht nicht.",
+                    "Install them with --yes, there is no way back."
+                )
+            );
+            Ok(())
+        }
+    }
+}
+
 fn app(client: &Client, action: Option<AppAction>) -> Result<()> {
     let (id, install) = match action {
         None | Some(AppAction::List) => {
@@ -403,6 +480,10 @@ fn app(client: &Client, action: Option<AppAction>) -> Result<()> {
         Some(AppAction::Remove { id }) => (id, false),
     };
     client.change_app(&id, install)?;
+    follow_job(client, &id)
+}
+
+fn follow_job(client: &Client, name: &str) -> Result<()> {
     loop {
         std::thread::sleep(Duration::from_millis(400));
         let status = client.app_status()?;
@@ -417,7 +498,7 @@ fn app(client: &Client, action: Option<AppAction>) -> Result<()> {
         let progress = status
             .progress
             .map_or_else(|| "…".into(), |p| format!("{p} %"));
-        print!("\r{id}: {progress:<8}");
+        print!("\r{name}: {progress:<8}");
         std::io::stdout().flush()?;
     }
 }

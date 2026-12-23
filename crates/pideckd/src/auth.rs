@@ -16,6 +16,8 @@ pub enum Action {
     Boot,
     /// Installing and removing programs of the catalogue.
     Apps,
+    /// Settings of the computer itself.
+    System,
     /// Installing another version of Pi-Deck.
     Update,
 }
@@ -26,6 +28,7 @@ impl Action {
             Self::Tune => "io.github.screase3d.pideck.tune",
             Self::Boot => "io.github.screase3d.pideck.boot",
             Self::Apps => "io.github.screase3d.pideck.apps",
+            Self::System => "io.github.screase3d.pideck.system",
             Self::Update => "io.github.screase3d.pideck.update",
         }
     }

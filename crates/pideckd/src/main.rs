@@ -2,6 +2,7 @@
 
 mod auth;
 mod hands;
+mod log;
 mod notify;
 mod packages;
 mod power;
@@ -87,7 +88,7 @@ fn main() -> Result<()> {
             tracing_subscriber::EnvFilter::try_from_env("PIDECK_LOG")
                 .unwrap_or_else(|_| "info".into()),
         )
-        .with_writer(std::io::stderr)
+        .with_writer(log::Priorities(to_journal))
         .with_ansi(!to_journal)
         .with_target(false);
     if to_journal {

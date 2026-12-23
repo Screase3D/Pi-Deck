@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/pideck-core", "crates/pideckd", "crates/pideckctl"]
+members = ["crates/pideck-core", "crates/pideckd", "crates/pideckctl", "crates/pideck-session"]
 
 [workspace.package]
 version = "0.4.1"

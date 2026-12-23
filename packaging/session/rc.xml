@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!-- labwc as the ground below Pi-Deck: every program fills the screen, there
+     is no desktop and nothing to decorate. -->
+<labwc_config>
+  <core>
+    <decoration>client</decoration>
+    <gap>0</gap>
+    <reuseOutputMode>yes</reuseOutputMode>
+  </core>
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+  <windowRules>
+    <!-- Questions stay small and in the middle. -->
+    <windowRule identifier="*" type="normal" serverDecoration="no">
+      <action name="Maximize"/>
+    </windowRule>
+    <windowRule identifier="*" type="dialog" serverDecoration="no"/>
+  </windowRules>
+  <keyboard>
+    <!-- Back to Pi-Deck and from there to the last program again. -->
+    <keybind key="Super_L" onRelease="yes">
+      <action name="Execute" command="pideck-session home"/>
+    </keybind>
+    <keybind key="XF86HomePage">
+      <action name="Execute" command="pideck-session home"/>
+    </keybind>
+    <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="A-F4"><action name="Close"/></keybind>
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"/>
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"/>
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"/>
+    </keybind>
+  </keyboard>
+</labwc_config>

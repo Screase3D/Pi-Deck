@@ -8,9 +8,10 @@ use std::sync::Arc;
 use crate::alert::{Alert, Alerts};
 use crate::board::{Board, ClockControl, FanDevice, Sensors, SlowReading};
 use crate::boot::BootConfig;
-use crate::catalog::AppState;
+use crate::catalog::{AppState, Versions};
 use crate::curve::FanController;
 use crate::health::{self, Finding, Situation};
+use crate::host::Host;
 use crate::journal::{Entry, Journal, Status};
 use crate::services::{ServiceState, Services, SystemFacts};
 use crate::setting::Source;
@@ -47,6 +48,7 @@ pub struct Engine {
     journal: Journal,
     alerts: Alerts,
     services: Arc<dyn Services>,
+    host: Arc<dyn Host>,
     controller: FanController,
     history: VecDeque<HistoryPoint>,
     snapshot: Snapshot,
@@ -84,6 +86,7 @@ impl Engine {
             journal,
             alerts: Alerts::open(directory),
             services: board.services,
+            host: board.host,
             controller: FanController::default(),
             history: VecDeque::with_capacity(HISTORY_LENGTH),
             snapshot: Snapshot::default(),
@@ -114,7 +117,7 @@ impl Engine {
                 }
                 continue;
             }
-            if matches!(entry.after, Setting::App(_)) {
+            if matches!(entry.after, Setting::App(_) | Setting::Packages(_)) {
                 // apt finishes or repairs itself, the list shows what is there.
                 self.journal.finish(entry.id, Status::Interrupted, None)?;
                 continue;
@@ -124,9 +127,14 @@ impl Engine {
             self.store.save(&self.config)?;
             match entry.before {
                 Setting::Boot(before) => self.trials.commit(before)?,
-                Setting::Service(before) => {
-                    if let Err(e) = self.services.set_enabled(&before.unit, before.enabled) {
-                        tracing::warn!("{} not restored: {e}", before.unit);
+                // The daemon has to come up even if one of them fails.
+                before @ (Setting::Service(_)
+                | Setting::Hostname(_)
+                | Setting::Timezone(_)
+                | Setting::Ssh(_)
+                | Setting::Session(_)) => {
+                    if let Err(e) = self.apply(&before) {
+                        tracing::warn!("{} not restored: {e}", before.key());
                     }
                 }
                 _ => {}
@@ -252,6 +260,10 @@ impl Engine {
         self.services.clone()
     }
 
+    pub fn host(&self) -> Arc<dyn Host> {
+        self.host.clone()
+    }
+
     /// Compares readings, settings and facts with what a healthy deck shows.
     pub fn check_health(&self, facts: &SystemFacts) -> Vec<Finding> {
         health::check(&Situation {
@@ -363,7 +375,12 @@ impl Engine {
                     .enabled(&wanted.unit)
                     .unwrap_or(!wanted.enabled),
             }),
+            Setting::Hostname(_) => Setting::Hostname(self.host.state().hostname),
+            Setting::Timezone(_) => Setting::Timezone(self.host.state().timezone),
+            Setting::Ssh(wanted) => Setting::Ssh(self.host.state().ssh.unwrap_or(!wanted)),
+            Setting::Session(_) => Setting::Session(self.host.state().session.unwrap_or_default()),
             Setting::Boot(_) => Setting::Boot(self.trials.saved()),
+            Setting::Packages(_) => setting.clone(),
             Setting::App(app) => Setting::App(AppState {
                 installed: !app.installed,
                 ..app.clone()
@@ -383,7 +400,15 @@ impl Engine {
             Setting::WarnTemp(limit) => self.config.warn_temp = *limit,
             Setting::Assistant(level) => self.config.assistant = *level,
             // Kept elsewhere, not in the settings of the daemon.
-            Setting::Service(_) | Setting::Boot(_) | Setting::App(_) | Setting::Version(_) => {}
+            Setting::Service(_)
+            | Setting::Hostname(_)
+            | Setting::Timezone(_)
+            | Setting::Ssh(_)
+            | Setting::Session(_)
+            | Setting::Boot(_)
+            | Setting::App(_)
+            | Setting::Packages(_)
+            | Setting::Version(_) => {}
         }
     }
 
@@ -407,8 +432,14 @@ impl Engine {
             | Setting::Assistant(_)
             | Setting::WarnTemp(_) => Ok(()),
             Setting::Service(service) => self.services.set_enabled(&service.unit, service.enabled),
+            Setting::Hostname(name) => self.host.set_hostname(name),
+            Setting::Timezone(zone) => self.host.set_timezone(zone),
+            Setting::Ssh(on) => self.host.set_ssh(*on),
+            Setting::Session(id) => self.host.set_session(id),
             Setting::Boot(config) => self.trials.commit(*config),
-            Setting::App(_) => Err(Error::invalid("programs are installed as a job")),
+            Setting::App(_) | Setting::Packages(_) => {
+                Err(Error::invalid("programs are installed as a job"))
+            }
             Setting::Version(_) => Err(Error::invalid("versions change through an update")),
         }
     }
@@ -450,7 +481,10 @@ impl Engine {
         undo_of: Option<i64>,
     ) -> Result<Option<i64>> {
         setting.validate()?;
-        if matches!(setting, Setting::Version(_) | Setting::App(_)) {
+        if matches!(
+            setting,
+            Setting::Version(_) | Setting::App(_) | Setting::Packages(_)
+        ) {
             return Err(Error::invalid("this needs a job of its own"));
         }
         let setting = match setting {
@@ -516,6 +550,11 @@ impl Engine {
         if entry.status != Status::Applied {
             return Err(Error::invalid(format!("entry {id} never took effect")));
         }
+        if matches!(entry.after, Setting::Packages(_)) {
+            return Err(Error::Unsupported(
+                "updates of the system cannot be taken back".into(),
+            ));
+        }
         if entry.undone_by.is_some() {
             return Err(Error::invalid(format!("entry {id} is already undone")));
         }
@@ -541,6 +580,18 @@ impl Engine {
         let after = Setting::App(app);
         let before = self.current(&after);
         self.journal.begin(source, uid, &before, &after, undo_of)
+    }
+
+    /// Writes down which packages of the system are about to change.
+    pub fn begin_upgrade(
+        &mut self,
+        before: Versions,
+        after: Versions,
+        source: Source,
+        uid: Option<u32>,
+    ) -> Result<i64> {
+        let (before, after) = (Setting::Packages(before), Setting::Packages(after));
+        self.journal.begin(source, uid, &before, &after, None)
     }
 
     pub fn finish_app(&mut self, entry: i64, fault: Option<&str>) -> Result<()> {

@@ -73,6 +73,14 @@ expect "After restart Regular settings" ctl clock
 
 expect "Warning from 75 °C" ctl warn 75
 expect "expected: 60 to 85" ctl warn hot
+expect "plasma" ctl system
+expect "After switching on: pideck" ctl system session pideck
+expect "small letters" ctl system name "My Deck"
+expect "Host name pi-deck" ctl system name pi-deck
+expect "2 packages, 34 MB" ctl system upgrade
+expect "Done" ctl system upgrade --yes
+expect "1 system packages updated" ctl journal
+expect "cannot be taken back" ctl undo "$(ctl journal | grep -m1 "system packages" | awk '{print $1}')"
 expect "PSP emulator" ctl app
 expect "Done" ctl app install ppsspp
 expect "PPSSPP installed" ctl journal

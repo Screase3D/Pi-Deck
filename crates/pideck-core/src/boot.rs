@@ -1,5 +1,6 @@
 //! Settings the firmware reads at boot. Pi-Deck keeps them in one marked
 //! block at the end of `config.txt` and never touches the rest of the file.
+//! What the user wrote there before counts as the starting point.
 //!
 //! New values are first written to `tryboot.txt`, a complete copy of the file
 //! with the new block. The firmware uses it for exactly one start. What gets
@@ -76,32 +77,67 @@ impl BootConfig {
         Ok(())
     }
 
-    fn lines(&self) -> Vec<String> {
+    /// Lines that turn the settings the user wrote into the file into these.
+    /// The last line for a setting counts, so a regular value is only written
+    /// where it has to overrule another one.
+    fn lines(&self, own: &Self) -> Vec<String> {
         let mut lines = Vec::new();
-        if let Some(mhz) = self.arm_mhz {
+        if self.arm_mhz != own.arm_mhz {
+            let mhz = self.arm_mhz.unwrap_or(STOCK_ARM_MHZ);
             lines.push(format!("arm_freq={mhz}"));
         }
-        if self.voltage_mv > 0 {
-            lines.push(format!(
-                "over_voltage_delta={}",
-                u32::from(self.voltage_mv) * 1000
-            ));
+        if self.voltage_mv != own.voltage_mv {
+            let microvolts = u32::from(self.voltage_mv) * 1000;
+            lines.push(format!("over_voltage_delta={microvolts}"));
         }
-        if let Some(mhz) = self.gpu_mhz {
+        if self.gpu_mhz != own.gpu_mhz {
+            let mhz = self.gpu_mhz.unwrap_or(STOCK_GPU_MHZ);
             lines.push(format!("v3d_freq={mhz}"));
         }
-        if self.pcie_gen3 {
-            lines.push("dtparam=pciex1_gen=3".into());
+        if self.pcie_gen3 != own.pcie_gen3 {
+            let generation = if self.pcie_gen3 { 3 } else { 2 };
+            lines.push(format!("dtparam=pciex1_gen={generation}"));
         }
-        if self.usb_full_current {
-            lines.push("usb_max_current_enable=1".into());
+        if self.usb_full_current != own.usb_full_current {
+            let on = u8::from(self.usb_full_current);
+            lines.push(format!("usb_max_current_enable={on}"));
         }
-        if self.small_pages {
-            lines.push("kernel=kernel8.img".into());
+        if self.small_pages != own.small_pages {
+            let kernel = if self.small_pages {
+                SMALL_PAGES
+            } else {
+                "kernel_2712.img"
+            };
+            lines.push(format!("kernel={kernel}"));
         }
         lines
     }
+
+    fn take(&mut self, line: &str) {
+        let Some((key, value)) = line.trim().split_once('=') else {
+            return;
+        };
+        let value = value.trim();
+        match key.trim() {
+            "arm_freq" => self.arm_mhz = value.parse().ok(),
+            "over_voltage_delta" => {
+                self.voltage_mv = value
+                    .parse::<u32>()
+                    .map_or(0, |uv| (uv / 1000).min(255) as u8);
+            }
+            // The first one sets the clock of all parts of the GPU.
+            "gpu_freq" | "v3d_freq" => self.gpu_mhz = value.parse().ok(),
+            "dtparam" if value.starts_with("pciex1_gen=") => {
+                self.pcie_gen3 = value == "pciex1_gen=3";
+            }
+            "usb_max_current_enable" => self.usb_full_current = value == "1",
+            "kernel" => self.small_pages = value == SMALL_PAGES,
+            _ => {}
+        }
+    }
 }
+
+const SMALL_PAGES: &str = "kernel8.img";
 
 /// Splits the file into the text before the block, the block and what follows.
 /// A block without its end is treated as damaged and reaches to its last line
@@ -140,44 +176,50 @@ fn is_ours(line: &str) -> bool {
             .is_some_and(|(key, _)| KEYS.contains(&key.trim()))
 }
 
-/// The settings in the block of Pi-Deck.
-pub fn parse(text: &str) -> BootConfig {
-    let mut config = BootConfig::default();
-    for line in split(text).1 {
-        let Some((key, value)) = line.trim().split_once('=') else {
-            continue;
-        };
-        let value = value.trim();
-        match key.trim() {
-            "arm_freq" => config.arm_mhz = value.parse().ok(),
-            "over_voltage_delta" => {
-                config.voltage_mv = value
-                    .parse::<u32>()
-                    .map_or(0, |uv| (uv / 1000).min(255) as u8);
-            }
-            "v3d_freq" => config.gpu_mhz = value.parse().ok(),
-            "dtparam" => config.pcie_gen3 |= value == "pciex1_gen=3",
-            "usb_max_current_enable" => config.usb_full_current = value == "1",
-            "kernel" => config.small_pages = value == "kernel8.img",
-            _ => {}
+/// Lines that count on a Pi 5. Sections for other boards are left out.
+fn effective<'a>(lines: impl IntoIterator<Item = &'a str>) -> impl Iterator<Item = &'a str> {
+    let mut counts = true;
+    lines.into_iter().map(str::trim).filter(move |line| {
+        if let Some(section) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            counts = matches!(section, "all" | "pi5");
+            return false;
         }
-    }
+        counts && !line.starts_with('#')
+    })
+}
+
+/// What the user has written outside of the block.
+fn own(text: &str) -> BootConfig {
+    let (before, _, after) = split(text);
+    let mut config = BootConfig::default();
+    effective(before.into_iter().chain(after)).for_each(|l| config.take(l));
     config.normalized()
 }
 
-/// Names of settings outside of the block that Pi-Deck would override.
+/// The settings the next start uses, own lines of the user included.
+pub fn parse(text: &str) -> BootConfig {
+    let mut config = own(text);
+    effective(split(text).1).for_each(|l| config.take(l));
+    config.normalized()
+}
+
+/// Settings outside of the block that have to do with clock and voltage.
 pub fn foreign(text: &str) -> Vec<String> {
+    const RELATED: [&str; 6] = [
+        "gpu_freq",
+        "core_freq",
+        "over_voltage",
+        "arm_boost",
+        "force_turbo",
+        "arm_freq_min",
+    ];
     let (before, _, after) = split(text);
     let mut found = Vec::new();
-    for line in before.iter().chain(&after) {
-        let line = line.trim();
-        if line.starts_with('#') || line == "[all]" || !is_ours(line) {
-            continue;
-        }
+    for line in effective(before.into_iter().chain(after)) {
         let name = match line.split_once('=') {
-            Some(("dtparam", value)) => value.split('=').next().unwrap_or_default(),
-            Some((key, _)) => key.trim(),
-            None => continue,
+            Some(("dtparam", value)) if is_ours(line) => value.split('=').next().unwrap_or(value),
+            Some((key, _)) if is_ours(line) || RELATED.contains(&key.trim()) => key.trim(),
+            _ => continue,
         };
         if !found.iter().any(|f| f == name) {
             found.push(name.to_owned());
@@ -199,7 +241,7 @@ pub fn merge(text: &str, config: &BootConfig) -> String {
     if !out.is_empty() {
         out.push('\n');
     }
-    let lines = config.normalized().lines();
+    let lines = config.normalized().lines(&own(text));
     if !lines.is_empty() {
         out.push('\n');
         for line in [BEGIN, "[all]"]
@@ -259,8 +301,47 @@ mod tests {
     fn stock_leaves_no_trace() {
         let text = merge(ORIGINAL, &tuned());
         let back = merge(&text, &BootConfig::default());
-        assert_eq!(back.trim_end(), ORIGINAL.trim_end());
         assert!(parse(&back).is_stock());
+        // Only the clock the user had set has to be overruled.
+        assert_eq!(
+            back.lines().filter(|l| l.starts_with("arm_freq")).count(),
+            2
+        );
+        assert!(!back.contains("over_voltage") && !back.contains("v3d_freq"));
+        let plain = ORIGINAL.replace("arm_freq=2500\n", "");
+        let back = merge(&merge(&plain, &tuned()), &BootConfig::default());
+        assert_eq!(back.trim_end(), plain.trim_end());
+    }
+
+    #[test]
+    fn starts_from_what_the_user_wrote() {
+        // From a real deck.
+        let text = "dtparam=audio=on\n[pi4]\narm_boost=1\narm_freq=1900\n[all]\n\
+            arm_freq=2800\nover_voltage_delta=35000\ngpu_freq=900\n#arm_freq=3000\n";
+        let own = BootConfig {
+            arm_mhz: Some(2800),
+            voltage_mv: 35,
+            gpu_mhz: Some(900),
+            ..Default::default()
+        };
+        assert_eq!(parse(text), own);
+        assert_eq!(
+            foreign(text),
+            ["arm_freq", "over_voltage_delta", "gpu_freq"]
+        );
+        // Nothing to write as long as nothing changes.
+        assert_eq!(merge(text, &own), text);
+        let calmer = BootConfig {
+            arm_mhz: Some(2600),
+            gpu_mhz: None,
+            ..own
+        };
+        let changed = merge(text, &calmer);
+        assert_eq!(parse(&changed), calmer);
+        assert!(changed.starts_with(text) && changed.contains("v3d_freq=960"));
+        assert!(!changed.contains("delta=0"));
+        assert_eq!(merge(&changed, &own), text);
+        assert!(parse(&merge(text, &BootConfig::default())).is_stock());
     }
 
     #[test]
@@ -277,8 +358,8 @@ mod tests {
         let text = merge(ORIGINAL, &tuned()).replace(END, "dtoverlay=mine");
         let text = merge(&text, &BootConfig::default());
         assert!(text.contains("dtoverlay=mine"));
-        assert!(!text.contains("arm_freq=2800") && !text.contains(BEGIN));
-        assert!(text.contains("arm_freq=2500"));
+        assert!(!text.contains("arm_freq=2800"));
+        assert!(text.contains("arm_freq=2500") && parse(&text).is_stock());
     }
 
     #[test]

@@ -9,6 +9,7 @@ pub mod catalog;
 pub mod curve;
 pub mod engine;
 pub mod health;
+pub mod host;
 pub mod journal;
 pub mod pi;
 pub mod pi_boot;

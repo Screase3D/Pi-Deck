@@ -5,6 +5,19 @@ use std::sync::OnceLock;
 
 use regex_lite::{Captures, Regex};
 
+const UNITS: [&str; 10] = [
+    "service",
+    "socket",
+    "timer",
+    "mount",
+    "automount",
+    "swap",
+    "path",
+    "scope",
+    "slice",
+    "target",
+];
+
 struct Rules {
     secret: Regex,
     login: Regex,
@@ -79,7 +92,15 @@ impl Redactor {
         let text = r.login.replace_all(text, "://<login>@");
         let text = r.token.replace_all(&text, "<token>");
         let text = r.secret.replace_all(&text, "$1$2<removed>");
-        let text = r.mail.replace_all(&text, "<mail>");
+        let text = r.mail.replace_all(&text, |c: &Captures| {
+            // Units of systemd can look the same.
+            let last = c[0].rsplit('.').next().unwrap_or_default();
+            if UNITS.contains(&last) {
+                c[0].to_owned()
+            } else {
+                "<mail>".to_owned()
+            }
+        });
         let text = r.wifi.replace_all(&text, "$1$2<name>");
         let text = r.home.replace_all(&text, "/home/<user>");
         let text = r
@@ -187,6 +208,7 @@ mod tests {
             "pci 0001:01:00.0: BAR 0",
             "overdecks are not hosts",
             "std::sync::Mutex poisoned",
+            "app-pulseaudio@autostart.service: Failed with result 'exit-code'.",
         ] {
             assert_eq!(clean(text), text);
         }

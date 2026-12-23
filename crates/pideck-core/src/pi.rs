@@ -103,6 +103,7 @@ fn board_at(root: PathBuf, firmware: Box<dyn Firmware>) -> Board {
     let root = Root(root);
     Board {
         services: std::sync::Arc::new(crate::services::Systemd),
+        host: std::sync::Arc::new(crate::host::Linux::default()),
         boot: Box::new(FirmwareFiles::find(&root.0)),
         stress: Box::new(StressProcess::default()),
         fan: Box::new(PwmFan::find(&root)),
