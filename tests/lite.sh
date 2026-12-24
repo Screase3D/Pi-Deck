@@ -28,9 +28,7 @@ ssh-keygen -q -t ed25519 -N '' -f "$work/key"
 cat > "$work/meta-data" <<< $'instance-id: lite\nlocal-hostname: lite'
 cat > "$work/user-data" <<CLOUD
 #cloud-config
-locale: de_DE.UTF-8
 timezone: Europe/Berlin
-keyboard: { layout: de }
 ssh_pwauth: false
 users:
   - name: deck
@@ -41,6 +39,10 @@ users:
     sudo: ALL=(ALL) NOPASSWD:ALL
     ssh_authorized_keys: [ "$(cat "$work/key.pub")" ]
 runcmd:
+  # The way install.sh does it, cloud-init stumbles over it.
+  - sed -i 's/^# *\(de_DE.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+  - locale-gen
+  - update-locale LANG=de_DE.UTF-8
   - systemctl set-default multi-user.target
 CLOUD
 genisoimage -quiet -output "$work/seed.iso" -volid cidata -joliet -rock "$work/user-data" "$work/meta-data"
@@ -100,7 +102,8 @@ trap 'collect last; kill $machine $site_server 2>/dev/null || true' ERR
 
 echo "== the machine starts"
 wait_for 240 test -e /var/lib/cloud/instance/boot-finished || { tail -n 40 "$pictures/serial.log"; exit 1; }
-in_deck "cloud-init status --long" || true
+in_deck "cloud-init status --long; locale; ls -l /etc/default/locale /etc/locale.conf" || true
+in_deck "locale | grep -q LANG=de_DE.UTF-8"
 in_deck "sudo sh -c 'printf \"WLR_RENDERER_ALLOW_SOFTWARE=1\nWLR_NO_HARDWARE_CURSORS=1\n\" >> /etc/environment'"
 
 echo "== the script"
@@ -114,7 +117,7 @@ wait_for 90 "pgrep -f sddm-greeter"
 sleep 12
 collect greeter
 in_deck "ps -eo user,args | grep -E 'sddm|labwc|Xorg' | grep -v grep" | tee "$pictures/greeter.txt"
-look greeter Anmelden || { grep -iE 'sddm|labwc|greeter' "$pictures/greeter.log" | tail -n 40; exit 1; }
+look greeter Anmelden Pi-Deck || { grep -iE 'sddm|labwc|greeter' "$pictures/greeter.log" | tail -n 40; exit 1; }
 grep -q 'labwc.*greeter' "$pictures/greeter.txt"
 
 echo "== logging in"
