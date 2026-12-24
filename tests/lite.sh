@@ -117,7 +117,8 @@ wait_for 90 "pgrep -f sddm-greeter"
 sleep 12
 collect greeter
 in_deck "ps -eo user,args | grep -E 'sddm|labwc|Xorg' | grep -v grep" | tee "$pictures/greeter.txt"
-look greeter Anmelden Pi-Deck || { grep -iE 'sddm|labwc|greeter' "$pictures/greeter.log" | tail -n 40; exit 1; }
+# The session that is chosen, and the month in the language of the system.
+look greeter Pi-Deck "$(in_deck "date +%B")" || { grep -iE 'sddm|labwc|greeter' "$pictures/greeter.log" | tail -n 40; exit 1; }
 grep -q 'labwc.*greeter' "$pictures/greeter.txt"
 
 echo "== logging in"
