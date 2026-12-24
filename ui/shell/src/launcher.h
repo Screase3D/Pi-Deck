@@ -26,6 +26,9 @@ struct Program
     QString directory;
     bool terminal = false;
     bool game = false;
+    /// What it is good for: `games`, `code`, `web`, `media`, `office`,
+    /// `system` or `tools`.
+    QString kind;
 };
 
 namespace launcher {

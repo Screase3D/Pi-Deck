@@ -197,7 +197,12 @@ impl State {
             return;
         };
         self.glance.count += 1;
-        let name = format!("{}-{}.ppm", pending.window, self.glance.count);
+        let count = self.glance.count;
+        // Both that share the screen are in the picture.
+        let windows = match self.pair {
+            Some((a, b)) if a == pending.window || b == pending.window => vec![a, b],
+            _ => vec![pending.window],
+        };
         // The interface comes up meanwhile.
         std::thread::spawn(move || {
             let mut bytes = vec![0; (shape.stride * shape.height) as usize];
@@ -207,17 +212,17 @@ impl State {
                 .and_then(|()| {
                     let (w, h, pixels) =
                         shrink(&bytes, shape, pending.upside_down).context("unknown colours")?;
-                    forget(Some(pending.window));
-                    let path = directory()?.join(name);
-                    save(&path, w, h, &pixels)?;
-                    Ok(path)
+                    for id in windows {
+                        forget(Some(id));
+                        let path = directory()?.join(format!("{id}-{count}.ppm"));
+                        save(&path, w, h, &pixels)?;
+                        let path = path.display().to_string();
+                        tell(&News::Look { id, path });
+                    }
+                    Ok(())
                 });
-            match result {
-                Ok(path) => tell(&News::Look {
-                    id: pending.window,
-                    path: path.display().to_string(),
-                }),
-                Err(e) => eprintln!("no picture of a window: {e:#}"),
+            if let Err(e) = result {
+                eprintln!("no picture of a window: {e:#}");
             }
         });
     }

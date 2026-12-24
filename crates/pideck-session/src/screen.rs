@@ -181,7 +181,7 @@ pub struct State {
     pub pad: Pad,
     pub glance: Glance,
     /// Two windows that share the screen, left and right.
-    pair: Option<(u32, u32)>,
+    pub pair: Option<(u32, u32)>,
     /// Whether another program was in front the last time.
     pad_seen: bool,
 }
@@ -334,7 +334,7 @@ impl State {
     }
 
     /// Two programs next to each other. The compositor knows how, but only
-    /// listens to keys.
+    /// listens to keys, see `packaging/session/rc.xml`.
     pub fn split(&mut self, left: u32, right: u32) {
         const LEFT: u32 = 105;
         const RIGHT: u32 = 106;
@@ -344,9 +344,9 @@ impl State {
         }
         self.pair = None;
         self.raise(right);
-        self.press_with_super(RIGHT);
+        self.press_for_compositor(RIGHT);
         self.raise(left);
-        self.press_with_super(LEFT);
+        self.press_for_compositor(LEFT);
         self.pair = Some((left, right));
     }
 
@@ -357,17 +357,17 @@ impl State {
             for one in [a, b] {
                 if one != id {
                     self.raise(one);
-                    self.press_with_super(UP);
+                    self.press_for_compositor(UP);
                 }
             }
         }
         self.raise(id);
-        self.press_with_super(UP);
+        self.press_for_compositor(UP);
     }
 
-    fn press_with_super(&self, code: u32) {
-        /// Where every keymap has it.
-        const SUPER: u32 = 1 << 6;
+    fn press_for_compositor(&self, code: u32) {
+        /// Super and Control, where every keymap has them.
+        const HELD: u32 = (1 << 6) | (1 << 2);
         let Some(keyboard) = self.virtual_keyboard() else {
             return;
         };
@@ -375,7 +375,7 @@ impl State {
         text.push(0);
         if let Ok(file) = memory("pideck-keymap", &text) {
             keyboard.keymap(1, file.as_fd(), text.len() as u32);
-            keyboard.modifiers(SUPER, 0, 0, 0);
+            keyboard.modifiers(HELD, 0, 0, 0);
             keyboard.key(0, code, 1);
             keyboard.key(1, code, 0);
             keyboard.modifiers(0, 0, 0, 0);

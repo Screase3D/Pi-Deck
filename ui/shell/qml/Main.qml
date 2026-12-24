@@ -74,6 +74,34 @@ Window {
         if (!Desk.resume(id))
             Programs.start(id);
     }
+    // The window a program shall share the screen with as soon as it is there.
+    property int beside: 0
+    function launchBeside(id: string): void {
+        beside = Desk.windows.find(w => w.program !== id)?.id ?? 0;
+        if (openWindow(id))
+            putBeside(id);
+        else
+            launch(id);
+    }
+    function putBeside(program: string): void {
+        const left = beside, right = openWindow(program)?.id ?? 0;
+        beside = 0;
+        if (left && right && Desk.windows.some(w => w.id === left))
+            Desk.split(left, right);
+    }
+    // The one in front goes to a side, the one before it takes the other.
+    function arrangeFront(where: string): void {
+        const front = Desk.windows[0]?.id ?? 0;
+        const mate = Desk.pair.find(id => id !== front && Desk.pair.includes(front)) ?? Desk.windows[1]?.id ?? 0;
+        if (!front)
+            return;
+        if (where === "fill")
+            Desk.fill(front);
+        else if (mate)
+            Desk.split(where === "left" ? front : mate, where === "left" ? mate : front);
+        else
+            Session.notify("Pi-Deck", qsTr("Open a second program first"), false);
+    }
     // Programs the user always wants, once when the session begins.
     property bool companionsDue: Session.firstStart
     property bool bringing: false
@@ -478,6 +506,7 @@ Window {
             }
             function onPictureRequested(callback: var): void { pictures.ask(callback); }
             function onLaunchRequested(id: string): void { window.launch(id); }
+            function onBesideRequested(id: string): void { window.launchBeside(id); }
             function onInstallRequested(id: string): void { window.enqueue([id]); }
             function onToolsRequested(): void {
                 window.open("catalog");
@@ -840,7 +869,11 @@ Window {
     }
     Connections {
         target: Desk
-        function onAppeared(program: string): void { cover.close(); }
+        function onAppeared(program: string): void {
+            cover.close();
+            if (window.beside > 0)
+                Qt.callLater(window.putBeside, program);
+        }
         function onAsleepChanged(asleep: bool): void {
             if (asleep && Prefs.lockAsleep && Session.canLock())
                 Session.lock(Theme.accent);
@@ -857,6 +890,12 @@ Window {
                     window.lock();
                 else if (Session.canLock())
                     window.tell(qsTr("Lock once from the power menu first"), false);
+                break;
+            case "left": case "right": case "fill":
+                // Only from inside of a program.
+                if (quickMenu.shown || window.active)
+                    break;
+                window.arrangeFront(name);
                 break;
             case "files": case "code":
                 if (quickMenu.shown)

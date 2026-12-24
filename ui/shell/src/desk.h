@@ -26,6 +26,11 @@ class Desk : public QObject
     /// Maps with `id`, `app`, `title`, `active` and `program`, the last used
     /// one first.
     Q_PROPERTY(QVariantList windows READ windows NOTIFY windowsChanged)
+    /// Small pictures of the windows from when they were last in front, a file
+    /// for every id.
+    Q_PROPERTY(QVariantMap pictures READ pictures NOTIFY picturesChanged)
+    /// Ids of the two windows that share the screen, left and right, or empty.
+    Q_PROPERTY(QVariantList pair READ pair NOTIFY pairChanged)
     /// `id`, `message`, `user` and `again` while somebody needs a password.
     Q_PROPERTY(QVariantMap question READ question NOTIFY questionChanged)
     /// The handle at the edge that leads back from other programs, see `Grip`
@@ -74,6 +79,8 @@ public:
     static bool isAlone();
     bool alone() const { return isAlone(); }
     QVariantList windows() const { return m_windows; }
+    QVariantMap pictures() const { return m_pictures; }
+    QVariantList pair() const { return m_pair; }
     QVariantMap question() const { return m_question; }
     QVariantMap grip() const { return m_grip; }
     void setGrip(const QVariantMap &grip);
@@ -110,6 +117,9 @@ public:
     /// Brings the window of a program back that is already open.
     Q_INVOKABLE bool resume(const QString &program);
     Q_INVOKABLE void close(int window);
+    /// Two windows next to each other, and one on the whole screen again.
+    Q_INVOKABLE void split(int left, int right);
+    Q_INVOKABLE void fill(int window);
     /// The next new window belongs to this program.
     Q_INVOKABLE void expect(const QString &program);
     Q_INVOKABLE void answer(const QString &password);
@@ -145,6 +155,8 @@ public Q_SLOTS:
 
 Q_SIGNALS:
     void windowsChanged();
+    void picturesChanged();
+    void pairChanged();
     void questionChanged();
     void gripChanged();
     void alarmChanged();
@@ -185,11 +197,14 @@ private:
     void sendAll();
     void takeNotice(QVariantMap notice);
     void takeWindows(const QJsonArray &windows);
+    void setPair(const QVariantList &pair);
 
     QProcess m_helper;
     QByteArray m_buffer;
     QTimer m_again;
     QVariantList m_windows;
+    QVariantMap m_pictures;
+    QVariantList m_pair;
     QVariantMap m_question;
     QHash<int, QString> m_programs;
     QString m_expected;

@@ -45,6 +45,7 @@ set(qml_files
     qml/controls/PickBox.qml
     qml/controls/PictureBox.qml
     qml/controls/PictureTile.qml
+    qml/controls/RoundPicture.qml
     qml/controls/PickRow.qml
     qml/controls/Pivot.qml
     qml/controls/PowerMenu.qml

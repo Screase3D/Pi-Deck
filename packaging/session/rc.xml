@@ -64,10 +64,20 @@
     <keybind key="Print">
       <action name="Execute" command="pideck-session key picture"/>
     </keybind>
-    <!-- Two programs next to each other, most useful on a bigger screen. -->
-    <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
-    <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
-    <keybind key="W-Up"><action name="Maximize"/></keybind>
+    <!-- Two programs next to each other. Pi-Deck picks the second one and
+         answers with the keys that carry Control as well. -->
+    <keybind key="W-Left">
+      <action name="Execute" command="pideck-session key left"/>
+    </keybind>
+    <keybind key="W-Right">
+      <action name="Execute" command="pideck-session key right"/>
+    </keybind>
+    <keybind key="W-Up">
+      <action name="Execute" command="pideck-session key fill"/>
+    </keybind>
+    <keybind key="W-C-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-C-Right"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="W-C-Up"><action name="Maximize"/></keybind>
     <keybind key="W-space">
       <action name="Execute" command="pideck-session key search"/>
     </keybind>

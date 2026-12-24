@@ -86,6 +86,31 @@ bool isTrue(const Entry &entry, const QString &key)
     return entry.value(key) == "true"_L1;
 }
 
+/// What a program is good for, by the categories of its desktop file. The
+/// first one that fits counts.
+QString kindOf(const QStringList &categories)
+{
+    struct Kind
+    {
+        QString name;
+        QStringList categories;
+    };
+    static const QList<Kind> kinds{
+        {u"games"_s, {u"Game"_s}},
+        {u"code"_s, {u"Development"_s, u"Electronics"_s, u"IDE"_s}},
+        {u"web"_s, {u"Network"_s, u"WebBrowser"_s, u"Email"_s}},
+        {u"media"_s, {u"AudioVideo"_s, u"Audio"_s, u"Video"_s, u"Graphics"_s, u"Photography"_s}},
+        {u"system"_s, {u"System"_s, u"Settings"_s}},
+        {u"office"_s, {u"Office"_s, u"Education"_s, u"Science"_s}},
+    };
+    for (const auto &kind : kinds) {
+        if (std::ranges::any_of(kind.categories, [&](const auto &c) { return categories.contains(c); })) {
+            return kind.name;
+        }
+    }
+    return u"tools"_s;
+}
+
 /// A list such as `OnlyShowIn` contains one of the desktops.
 bool names(const Entry &entry, const QString &key, const QStringList &desktops)
 {
@@ -232,7 +257,8 @@ std::optional<Program> launcher::read(const QString &file, const Place &place)
     program.directory = entry.value(u"Path"_s);
     program.terminal = isTrue(entry, u"Terminal"_s);
     program.windowClass = entry.value(u"StartupWMClass"_s);
-    program.game = entry.value(u"Categories"_s).split(u';').contains("Game"_L1);
+    program.kind = kindOf(entry.value(u"Categories"_s).split(u';', Qt::SkipEmptyParts));
+    program.game = program.kind == "games"_L1;
     if (program.name.isEmpty() || program.command.isEmpty() || !installed(program.command.first())) {
         return {};
     }

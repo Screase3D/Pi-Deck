@@ -11,6 +11,8 @@
 #include <QJsonObject>
 #include <QQmlEngine>
 #include <QStandardPaths>
+#include <QUrl>
+#include <algorithm>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -169,6 +171,13 @@ void Desk::take(const QJsonObject &news)
         if (!m_front && m_holding.isActive()) {
             send(u"home"_s);
         }
+    } else if (news.contains("look"_L1)) {
+        const auto look = news["look"_L1].toObject();
+        const int id = look["id"_L1].toInt();
+        if (m_programs.contains(id)) {
+            m_pictures.insert(QString::number(id), QUrl::fromLocalFile(look["path"_L1].toString()));
+            Q_EMIT picturesChanged();
+        }
     } else if (news.contains("notice"_L1)) {
         takeNotice(news["notice"_L1].toObject().toVariantMap());
     } else if (news.contains("keyboard"_L1)) {
@@ -264,6 +273,12 @@ void Desk::takeWindows(const QJsonArray &windows)
         now.insert(id, window);
     }
     m_programs.removeIf([&now](const auto &it) { return !now.contains(it.key()); });
+    if (m_pictures.removeIf([&now](const auto &it) { return !now.contains(it.key().toInt()); }) > 0) {
+        Q_EMIT picturesChanged();
+    }
+    if (std::ranges::any_of(m_pair, [&now](const auto &id) { return !now.contains(id.toInt()); })) {
+        setPair({});
+    }
 
     // Keeps the order of use: known ones stay where they are, new ones and
     // the active one go to the front.
@@ -475,6 +490,26 @@ void Desk::close(int window)
 {
     Q_EMIT closing(window);
     send(QJsonObject{{u"close"_s, window}});
+}
+
+void Desk::split(int left, int right)
+{
+    send(QJsonObject{{u"split"_s, QJsonObject{{u"left"_s, left}, {u"right"_s, right}}}});
+    setPair({left, right});
+}
+
+void Desk::fill(int window)
+{
+    send(QJsonObject{{u"fill"_s, window}});
+    setPair({});
+}
+
+void Desk::setPair(const QVariantList &pair)
+{
+    if (pair != m_pair) {
+        m_pair = pair;
+        Q_EMIT pairChanged();
+    }
 }
 
 void Desk::expect(const QString &program)

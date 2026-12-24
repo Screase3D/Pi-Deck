@@ -49,6 +49,18 @@ Item {
         leave();
         Desk.activate(window);
     }
+    // Next to the one that was used last.
+    function beside(window: int): void {
+        const other = Desk.windows.find(w => w.id !== window);
+        if (!other)
+            return;
+        leave();
+        Desk.split(other.id, window);
+    }
+    function fill(window: int): void {
+        leave();
+        Desk.fill(window);
+    }
     function close(): void {
         if (!shown && progress === 0)
             return;
@@ -111,21 +123,33 @@ Item {
                     text: qsTr("No other program is open.")
                     color: Theme.quiet
                 }
-                Repeater {
-                    model: Desk.windows
-                    WindowCard {
-                        required property var modelData
-                        width: both.width
-                        window: modelData
-                        game: Games.running.entry && modelData.program === Games.running.entry ? Games.running : null
-                        paused: game !== null && Games.paused
-                        // A finger would reach the area that closes the menu as well.
-                        MouseArea { anchors.fill: parent; z: -1 }
-                        onChosen: menu.show(modelData.id)
-                        onCloseRequested: {
-                            if (menu.origin === modelData.id)
-                                menu.origin = 0;
-                            Desk.close(modelData.id);
+                Grid {
+                    id: windows
+                    objectName: "windows"
+                    width: parent.width
+                    columns: 2
+                    spacing: 10
+                    visible: Desk.windows.length > 0
+                    Repeater {
+                        model: Desk.windows
+                        WindowCard {
+                            required property var modelData
+                            width: (windows.width - windows.spacing) / 2
+                            window: modelData
+                            current: menu.origin === modelData.id
+                            company: Desk.windows.length > 1
+                            game: Games.running.entry && modelData.program === Games.running.entry ? Games.running : null
+                            paused: game !== null && Games.paused
+                            // A finger would reach the area that closes the menu as well.
+                            MouseArea { anchors.fill: parent; z: -1 }
+                            onChosen: menu.show(modelData.id)
+                            onBesideRequested: menu.beside(modelData.id)
+                            onFillRequested: menu.fill(modelData.id)
+                            onCloseRequested: {
+                                if (menu.origin === modelData.id)
+                                    menu.origin = 0;
+                                Desk.close(modelData.id);
+                            }
                         }
                     }
                 }
