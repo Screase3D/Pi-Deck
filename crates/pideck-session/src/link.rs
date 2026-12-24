@@ -78,6 +78,8 @@ pub enum News {
     /// Nobody has touched anything for as long as `Order::Rest` says, or
     /// somebody has again. Videos that play count as somebody.
     Idle(bool),
+    /// A small picture of a window, from the last time it was in front.
+    Look { id: u32, path: String },
     /// A picture of the screen was saved, or not.
     Shot { path: String, ok: bool },
 }
@@ -175,6 +177,13 @@ pub struct Look {
 pub enum Order {
     Activate(u32),
     Close(u32),
+    /// Two windows next to each other.
+    Split {
+        left: u32,
+        right: u32,
+    },
+    /// The whole screen for this window.
+    Fill(u32),
     /// Brings the interface to the front.
     Home,
     /// How the handle at the edge looks and reacts.
