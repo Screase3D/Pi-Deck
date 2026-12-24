@@ -139,6 +139,7 @@ QtObject {
         case "timezone": return qsTr("Time zone");
         case "ssh": return qsTr("Access over SSH");
         case "session": return qsTr("After switching on");
+        case "autologin": return qsTr("Start without a password");
         case "packages": return qsTr("Updates of the system");
         case "share": return qsTr("Shared folder");
         }
@@ -169,6 +170,7 @@ QtObject {
         case "timezone": return zone(value);
         case "ssh": return value ? qsTr("On") : qsTr("Off");
         case "session": return session(value);
+        case "autologin": return value || qsTr("Off");
         case "share": return value.name + " (" + value.host + "), " + (value.connected ? qsTr("connected") : qsTr("removed"));
         case "packages": {
             const count = Object.keys(value).length;

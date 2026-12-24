@@ -13,7 +13,8 @@ if [ "$1" = configure ]; then
     fi
 
     if [ -d /run/systemd/system ]; then
-        systemctl daemon-reload
+        # Not in a container, where the directory is there but nobody listens.
+        systemctl daemon-reload || true
         # Picks up the bus policy before the daemon asks for its name.
         systemctl reload dbus.service || true
         # The touch buttons work right away, not only after a restart.

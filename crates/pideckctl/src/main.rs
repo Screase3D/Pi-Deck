@@ -225,6 +225,13 @@ enum SystemAction {
     Ssh { state: Switch },
     /// What the login screen starts, `pideck` for the deck without a desktop
     Session { id: String },
+    /// Log in after switching on without asking for the password
+    Autologin {
+        state: Switch,
+        /// Somebody else than you
+        #[arg(long)]
+        user: Option<String>,
+    },
     /// Show the switches that make the system fit better, or use one
     Tweak {
         /// Such as wifi-awake
@@ -608,7 +615,10 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
             .into_iter()
             .chain(host.ssh.map(Setting::Ssh))
             .chain(host.session.map(Setting::Session))
-            {
+            .chain(
+                host.login_screen
+                    .map(|_| Setting::Autologin(host.autologin_user.unwrap_or_default())),
+            ) {
                 println!("{}", describe(&setting));
             }
             let ids: Vec<_> = host.sessions.iter().map(|s| s.id.as_str()).collect();
@@ -674,6 +684,22 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
             Ok(())
         }
         Some(SystemAction::Session { id }) => change(client, &Setting::Session(id)),
+        Some(SystemAction::Autologin { state, user }) => {
+            // With sudo it is about who has asked, not about root.
+            let me = || {
+                ["SUDO_USER", "USER"]
+                    .iter()
+                    .find_map(|name| std::env::var(name).ok())
+            };
+            let user = match state {
+                Switch::Off => String::new(),
+                Switch::On => user
+                    .or_else(me)
+                    .filter(|name| !name.is_empty())
+                    .context(say("Für wen? --user", "For whom? --user"))?,
+            };
+            change(client, &Setting::Autologin(user))
+        }
         Some(SystemAction::Clean { what: Some(what) }) => {
             let what = match what {
                 Clean::Downloads => Rubbish::Downloads,

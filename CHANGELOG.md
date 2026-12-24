@@ -2,6 +2,19 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.31.0
+
+Pi-Deck braucht keinen Desktop mehr.
+
+- Der Installationsbefehl erkennt, ob ein Desktop und ein Login-Manager da sind, und holt nur, was fehlt. Auf Raspberry Pi OS Lite richtet er alles ein: Anmeldebildschirm, Ton, Netzwerk und ein paar schlanke Programme (Browser, Bilder, Videos, PDF, Texte, Terminal). Mit Desktop kommt nur Pi-Deck dazu
+- `--check` zeigt vorher, was passieren würde, `--minimal` lässt die Programme weg. Deinstallieren stellt den alten Zustand her
+- Neue Ersteinrichtung: WLAN, Aussehen, Startseite, Programme und die Besonderheiten des Decks in wenigen Schritten. Sie lässt sich unter Einstellungen jederzeit wiederholen
+- Programme installieren sich nacheinander. Du kannst mehrere auswählen und weitermachen, statt auf jedes zu warten
+- Neue Gruppe „Alltag“ unter Entdecken: LibreOffice, Thunderbird, Notizen mit Stift, Taschenrechner, GIMP und mehr
+- Auf Wunsch startet das Deck ohne Passwort (Einstellungen, Gerät)
+- Acht Farben statt vier
+- Das Readme ist jetzt kurz und auf Englisch
+
 ## 0.30.0
 
 Das Deck prüft sich selbst.

@@ -8,6 +8,8 @@ Rectangle {
     property var app: ({})
     readonly property var job: Daemon.appStatus
     readonly property bool working: job.app === app.id && job.phase !== undefined && job.phase !== "idle"
+    // Another one is installed before.
+    property bool waiting: false
     signal activated
 
     radius: Theme.radius
@@ -48,7 +50,7 @@ Rectangle {
         id: mark
         anchors { left: parent.left; leftMargin: 16; bottom: parent.bottom; bottomMargin: 12 }
         visible: !card.working
-        text: card.app.installed ? "✓ " + qsTr("Installed") : qsTr("Install")
+        text: card.app.installed ? "✓ " + qsTr("Installed") : card.waiting ? qsTr("Waits for its turn") : qsTr("Install")
         color: card.app.installed ? Theme.quiet : Theme.accent
         font.pixelSize: 14
         font.weight: Font.DemiBold

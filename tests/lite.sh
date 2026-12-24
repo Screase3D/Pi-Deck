@@ -1,0 +1,145 @@
+#!/bin/bash
+# Installs Pi-Deck in a fresh virtual Debian without a desktop, the way
+# Raspberry Pi OS Lite comes, and looks whether it starts into Pi-Deck.
+#
+#   tests/lite.sh dist/pideck_*_amd64.deb pictures
+#
+# Needs qemu-system-x86, genisoimage, python3 and access to /dev/kvm. A virtual
+# machine has another graphics card, another kernel and no fan, so this says
+# nothing about a real Pi.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+package=$(realpath "$1")
+pictures=$(mkdir -p "$2" && realpath "$2")
+image=${DEBIAN_IMAGE:-debian-13-generic-amd64.qcow2}
+site=https://cloud.debian.org/images/cloud/trixie/latest
+work=$(mktemp -d)
+password=deckdeck
+
+if [ ! -e "$image" ]; then
+    curl -fsSL --retry 3 -o "$image" "$site/$(basename "$image")"
+    sum=$(curl -fsSL --retry 3 "$site/SHA512SUMS" | awk -v f="$(basename "$image")" '$2 == f { print $1 }')
+    echo "$sum  $image" | sha512sum --check --strict
+fi
+qemu-img create -q -f qcow2 -b "$(realpath "$image")" -F qcow2 "$work/disk.qcow2" 14G
+
+ssh-keygen -q -t ed25519 -N '' -f "$work/key"
+cat > "$work/meta-data" <<< $'instance-id: lite\nlocal-hostname: lite'
+cat > "$work/user-data" <<CLOUD
+#cloud-config
+timezone: Europe/Berlin
+ssh_pwauth: false
+users:
+  - name: deck
+    gecos: Deck
+    shell: /bin/bash
+    lock_passwd: false
+    plain_text_passwd: $password
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys: [ "$(cat "$work/key.pub")" ]
+runcmd:
+  # The way install.sh does it, cloud-init stumbles over it.
+  - sed -i 's/^# *\(de_DE.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+  - locale-gen
+  - update-locale LANG=de_DE.UTF-8
+  - systemctl set-default multi-user.target
+CLOUD
+genisoimage -quiet -output "$work/seed.iso" -volid cidata -joliet -rock "$work/user-data" "$work/meta-data"
+
+# The release as the script expects it.
+mkdir -p "$work/site/latest/download"
+cp install.sh "$work/site/"
+cp "$package" "$work/site/latest/download/"
+(cd "$work/site/latest/download" && sha256sum ./*.deb | sed 's# \./# #' > SHA256SUMS)
+python3 -m http.server --bind 127.0.0.1 --directory "$work/site" 8642 > "$work/site.log" 2>&1 &
+site_server=$!
+
+qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 \
+    -drive "file=$work/disk.qcow2,if=virtio" -drive "file=$work/seed.iso,media=cdrom" \
+    -netdev user,id=n,hostfwd=tcp:127.0.0.1:2242-:22 -device virtio-net,netdev=n \
+    -vga none -device virtio-vga,xres=1024,yres=600 -device virtio-tablet -device virtio-keyboard \
+    -audiodev none,id=a -device intel-hda -device hda-duplex,audiodev=a \
+    -display none -serial "file:$pictures/serial.log" -qmp "unix:$work/qmp,server,nowait" &
+machine=$!
+trap 'kill $machine $site_server 2>/dev/null || true' EXIT
+
+in_deck() {
+    ssh -q -i "$work/key" -p 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o ConnectTimeout=5 deck@127.0.0.1 "$@"
+}
+wait_for() { # seconds, command in the machine
+    local until=$((SECONDS + $1))
+    shift
+    until in_deck "$@" >/dev/null 2>&1; do
+        [ $SECONDS -lt $until ] || { echo "waited in vain for: $*" >&2; return 1; }
+        sleep 2
+    done
+}
+qmp() { python3 tests/qmp.py "$work/qmp" "$@"; }
+# Takes a picture and reads what is written on it.
+look() { # name, words that have to be there …
+    local name=$1 word text
+    shift
+    qmp shot "$pictures/$name.png"
+    convert "$pictures/$name.png" -resize 300% -colorspace gray "$work/large.png"
+    text=$(tesseract "$work/large.png" - -l deu+eng --psm 11 2>/dev/null | sed '/^[[:space:]]*$/d')
+    printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
+    echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
+    for word in "$@"; do
+        grep -qi -- "$word" <<< "$text" || { echo "there is no \"$word\" on the picture $name" >&2; return 1; }
+    done
+}
+restart() {
+    in_deck sudo systemctl reboot || true
+    sleep 8
+    wait_for 180 true
+}
+collect() {
+    in_deck "sudo journalctl -b --no-pager" > "$pictures/$1.log" 2>&1 || true
+}
+trap 'collect last; kill $machine $site_server 2>/dev/null || true' ERR
+
+echo "== the machine starts"
+wait_for 240 test -e /var/lib/cloud/instance/boot-finished || { tail -n 40 "$pictures/serial.log"; exit 1; }
+in_deck "cloud-init status --long; locale; ls -l /etc/default/locale /etc/locale.conf" || true
+in_deck "locale | grep -q LANG=de_DE.UTF-8"
+in_deck "sudo sh -c 'printf \"WLR_RENDERER_ALLOW_SOFTWARE=1\nWLR_NO_HARDWARE_CURSORS=1\n\" >> /etc/environment'"
+
+echo "== the script"
+in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 PIDECK_DOWNLOAD=http://10.0.2.2:8642 bash -s -- --yes" 2>&1 | tee "$pictures/install.log" | grep -v '^\(Get\|Selecting\|Preparing\|Unpacking\|Setting\|Processing\):\?'
+in_deck "systemctl get-default; cat /etc/sddm.conf.d/*.conf; sudo pideckctl system" | tee "$pictures/state.txt"
+grep -qx graphical.target "$pictures/state.txt"
+
+echo "== the login screen"
+restart
+wait_for 90 "pgrep -f sddm-greeter"
+sleep 12
+collect greeter
+in_deck "ps -eo user,args | grep -E 'sddm|labwc|Xorg' | grep -v grep" | tee "$pictures/greeter.txt"
+# The session that is chosen, and the month in the language of the system.
+look greeter Pi-Deck "$(in_deck "date +%B")" || { grep -iE 'sddm|labwc|greeter' "$pictures/greeter.log" | tail -n 40; exit 1; }
+grep -q 'labwc.*greeter' "$pictures/greeter.txt"
+
+echo "== logging in"
+qmp text "$password"
+qmp key ret
+wait_for 60 "pgrep -u deck -f pideck-shell" || { collect session; grep -iE 'sddm|labwc|pideck' "$pictures/session.log" | tail -n 40; exit 1; }
+sleep 20
+# Letters on coloured buttons are not recognised.
+look session Hallo Willkommen Programme Fertig
+in_deck "sudo pideckctl selftest" | tee "$pictures/selftest.txt" || true
+
+echo "== without a password"
+in_deck "sudo pideckctl system autologin on"
+restart
+wait_for 90 "pgrep -u deck -f pideck-shell"
+sleep 15
+collect autologin
+look autologin Hallo
+
+echo "== and away again"
+in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5
+[ "$(in_deck systemctl get-default)" = multi-user.target ]
+in_deck "ls /etc/sddm.conf.d" | tee "$pictures/left.txt"
+echo "all good"

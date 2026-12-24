@@ -18,6 +18,7 @@ set(qml_files
     qml/controls/CatalogCard.qml
     qml/controls/ChoiceRow.qml
     qml/controls/ClockBar.qml
+    qml/controls/ColourPicker.qml
     qml/controls/ConfirmBox.qml
     qml/controls/DeckButton.qml
     qml/controls/DeckSlider.qml
@@ -56,6 +57,7 @@ set(qml_files
     qml/controls/SignalIcon.qml
     qml/controls/SlashMeter.qml
     qml/controls/SliderRow.qml
+    qml/controls/StartTile.qml
     qml/controls/Stepper.qml
     qml/controls/SwitchRow.qml
     qml/controls/Tap.qml
@@ -63,6 +65,7 @@ set(qml_files
     qml/controls/Toast.qml
     qml/controls/TrialBanner.qml
     qml/controls/ValueRow.qml
+    qml/controls/WifiList.qml
     qml/controls/WindowCard.qml
     qml/pages/AppsPage.qml
     qml/pages/CatalogPage.qml

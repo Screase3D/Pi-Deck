@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 pub enum Group {
     Games,
     Web,
+    /// Letters, documents, pictures: what every computer needs.
+    Office,
     Media,
     Code,
     Tools,
@@ -69,7 +71,7 @@ const fn app(
 
 pub const FLATHUB: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 
-use Group::{Code, Desktops, Games, Media, Services, Tools, Web};
+use Group::{Code, Desktops, Games, Media, Office, Services, Tools, Web};
 use Origin::{Apt, Download, Flatpak, Repository};
 
 pub const APPS: &[App] = &[
@@ -173,6 +175,92 @@ pub const APPS: &[App] = &[
         "Connects to your phone",
     ),
     app(
+        "telegram",
+        "Telegram",
+        Web,
+        Flatpak("org.telegram.desktop"),
+        "Nachrichten und Gruppen",
+        "Messages and groups",
+    ),
+    app(
+        "libreoffice",
+        "LibreOffice",
+        Office,
+        Apt(&[
+            "libreoffice-writer",
+            "libreoffice-calc",
+            "libreoffice-impress",
+            "libreoffice-gtk3",
+            "libreoffice-l10n-de",
+        ]),
+        "Texte, Tabellen und Folien",
+        "Texts, tables and slides",
+    ),
+    app(
+        "thunderbird",
+        "Thunderbird",
+        Office,
+        Apt(&["thunderbird", "thunderbird-l10n-de"]),
+        "E-Mail und Kalender",
+        "Mail and calendar",
+    ),
+    app(
+        "evince",
+        "Evince",
+        Office,
+        Apt(&["evince"]),
+        "PDF lesen, blättert mit dem Finger",
+        "Reads PDF, turns pages by touch",
+    ),
+    app(
+        "xournalpp",
+        "Xournal++",
+        Office,
+        Apt(&["xournalpp"]),
+        "Notizen von Hand, auch auf PDF",
+        "Notes by hand, on PDF too",
+    ),
+    app(
+        "mousepad",
+        "Mousepad",
+        Office,
+        Apt(&["mousepad"]),
+        "Schlanker Texteditor",
+        "Small text editor",
+    ),
+    app(
+        "calculator",
+        "GNOME Calculator",
+        Office,
+        Apt(&["gnome-calculator"]),
+        "Taschenrechner, rechnet auch um",
+        "Calculator, converts units too",
+    ),
+    app(
+        "qimgv",
+        "qimgv",
+        Office,
+        Apt(&["qimgv"]),
+        "Bilder ansehen",
+        "Shows pictures",
+    ),
+    app(
+        "gimp",
+        "GIMP",
+        Office,
+        Apt(&["gimp"]),
+        "Bilder bearbeiten",
+        "Edits pictures",
+    ),
+    app(
+        "celluloid",
+        "Celluloid",
+        Media,
+        Apt(&["celluloid"]),
+        "Videos und Musik, schlicht",
+        "Films and music, plain",
+    ),
+    app(
         "kodi",
         "Kodi",
         Media,
@@ -268,6 +356,14 @@ pub const APPS: &[App] = &[
         Apt(&["tmux"]),
         "Mehrere Terminals in einem",
         "Several terminals in one",
+    ),
+    app(
+        "foot",
+        "foot",
+        Tools,
+        Apt(&["foot"]),
+        "Schnelles Terminal",
+        "Quick terminal",
     ),
     app(
         "btop",
@@ -678,15 +774,19 @@ mod tests {
     #[ignore = "needs Debian 13"]
     fn debian_has_every_package() {
         const RASPBERRY_ONLY: &[&str] = &["code"];
+        let mut missing = Vec::new();
         for app in APPS {
             let Apt(packages) = app.origin else { continue };
             for package in packages.iter().filter(|p| !RASPBERRY_ONLY.contains(p)) {
                 let found = std::process::Command::new("apt-cache")
                     .args(["show", package])
                     .output();
-                assert!(found.unwrap().status.success(), "there is no {package}");
+                if !found.unwrap().status.success() {
+                    missing.push(*package);
+                }
             }
         }
+        assert!(missing.is_empty(), "not in Debian: {missing:?}");
     }
 
     #[test]

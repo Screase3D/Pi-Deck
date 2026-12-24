@@ -5,18 +5,32 @@
 #
 # Options (after "bash -s --" when piped):
 #   --version 0.3.0   a certain version instead of the newest one
+#   --check           only say what is here and what would be installed
+#   --minimal         on a system without a desktop: no programs besides Pi-Deck
 #   --uninstall       remove Pi-Deck, the kernel controls the fan again
 #   --yes             ask nothing
 #
-# The script downloads the package of the newest release, compares its
-# checksum and hands it to apt. It needs root only for apt and asks for the
-# password itself, so do not start it with sudo.
+# The script looks which desktop and which login screen there are. With a
+# desktop it only adds the package. On Raspberry Pi OS Lite, where there is
+# none, it also installs what a desktop would bring along: a login screen,
+# sound, file dialogs, fonts and a few programs. Whatever is already there
+# stays as it is.
 #
-# PIDECK_DOWNLOAD can point to a mirror with the layout of a GitHub release.
+# It downloads the package of the newest release, compares its checksum and
+# hands it to apt. It needs root only for the system and asks for the password
+# itself, so do not start it with sudo.
+#
+# For tests: PIDECK_DOWNLOAD can point to a mirror with the layout of a GitHub
+# release, PIDECK_ARCH allows another architecture, PIDECK_ROOT is where the
+# script looks for desktops.
 # shellcheck disable=SC1111 # German quotation marks
 set -euo pipefail
 
 readonly REPO="Screase3D/Pi-Deck"
+readonly wanted_arch=${PIDECK_ARCH:-arm64}
+readonly root=${PIDECK_ROOT:-}
+# Says that Pi-Deck is the only interface here, and what started before.
+readonly NOTE=$root/var/lib/pideck/without-desktop
 
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
     de*) german=1 ;;
@@ -42,8 +56,10 @@ confirm() {
     case "$answer" in [jJyY]*) return 0 ;; *) return 1 ;; esac
 }
 
+have_terminal() { { : < /dev/tty; } 2>/dev/null; }
+
 as_root() {
-    if [ "$(id -u)" -eq 0 ]; then
+    if [ "$(id -u)" -eq 0 ] && [ -z "$root" ]; then
         "$@"
     elif command -v sudo >/dev/null; then
         sudo "$@"
@@ -55,7 +71,7 @@ as_root() {
 check_system() {
     command -v apt-get >/dev/null || fail "Pi-Deck braucht Debian oder Raspberry Pi OS." "Pi-Deck needs Debian or Raspberry Pi OS."
     arch=$(dpkg --print-architecture)
-    [ "$arch" = arm64 ] || fail "Pi-Deck gibt es nur für 64-Bit-ARM, hier läuft $arch." "Pi-Deck only exists for 64-bit ARM, this is $arch."
+    [ "$arch" = "$wanted_arch" ] || fail "Pi-Deck gibt es nur für 64-Bit-ARM, hier läuft $arch." "Pi-Deck only exists for 64-bit ARM, this is $arch."
 
     local id='' version_id='' name=''
     # shellcheck disable=SC1091
@@ -77,6 +93,115 @@ check_system() {
     esac
 }
 
+# --------------------------------------------------------- what is here
+
+# Whether one of these packages is installed.
+have() {
+    dpkg-query -W -f '${db:Status-Status}\n' "$@" 2>/dev/null | grep -qx installed
+}
+
+# Names of the desktops the login screen offers. Pi-Deck is none, and labwc
+# comes along with it.
+find_desktops() {
+    local file
+    for file in "$root"/usr/share/wayland-sessions/*.desktop "$root"/usr/share/xsessions/*.desktop; do
+        [ -e "$file" ] || continue
+        case "${file##*/}" in pideck.desktop | labwc.desktop | lightdm-xsession.desktop) continue ;; esac
+        grep -qE '^(Hidden|NoDisplay)=true' "$file" && continue
+        sed -n 's/^Name=//p' "$file" | head -n 1
+    done | sort -u
+}
+
+# The login screen that starts with the system, otherwise one that is there.
+find_login() {
+    local unit name
+    unit=$(readlink "$root/etc/systemd/system/display-manager.service" 2>/dev/null) || unit=
+    unit=${unit##*/}
+    if [ -n "$unit" ]; then
+        echo "${unit%.service}"
+        return
+    fi
+    for name in sddm lightdm gdm3 greetd lxdm; do
+        if have "$name"; then echo "$name"; return; fi
+    done
+}
+
+login_name() {
+    case "$1" in
+        sddm) echo SDDM ;;
+        lightdm) echo LightDM ;;
+        gdm | gdm3) echo GDM ;;
+        *) echo "$1" ;;
+    esac
+}
+
+# Adds a package unless one that does the same is there already.
+need() { # package, instead …
+    have "$@" || extra+=("$1")
+}
+
+look_around() {
+    mapfile -t desktops < <(find_desktops)
+    login=$(find_login)
+    extra=() programs=()
+    local list=''
+    [ ${#desktops[@]} -eq 0 ] || list=$(printf ', %s' "${desktops[@]}") && list=${list#, }
+
+    if [ -n "$list" ]; then
+        step "Desktop: $list" "Desktop: $list"
+    else
+        step "Kein Desktop gefunden, Pi-Deck wird die Oberfläche." "No desktop found, Pi-Deck becomes the interface."
+    fi
+    if [ -n "$login" ]; then
+        step "Anmeldebildschirm: $(login_name "$login")" "Login screen: $(login_name "$login")"
+    else
+        step "Kein Anmeldebildschirm gefunden, SDDM kommt dazu." "No login screen found, SDDM will be added."
+        extra+=(sddm)
+    fi
+
+    # What every interface needs, a desktop usually has it.
+    need pipewire-audio pipewire-pulse pulseaudio
+    need xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-desktop-portal-gnome xdg-desktop-portal-lxqt
+    need network-manager
+    need xdg-utils
+    need xdg-user-dirs
+    [ ${#desktops[@]} -eq 0 ] || return 0
+
+    need mesa-vulkan-drivers
+    need libgl1-mesa-dri
+    need rtkit
+    need plymouth
+    need adwaita-icon-theme breeze-icon-theme papirus-icon-theme
+    need fonts-inter
+    need fonts-jetbrains-mono
+    need fonts-dejavu-core fonts-noto-core
+    need fonts-noto-color-emoji
+    [ -z "$minimal" ] || return 0
+
+    # Terminal, texts, pictures, films and PDF.
+    local before=("${extra[@]}")
+    extra=()
+    need foot konsole gnome-terminal lxterminal xfce4-terminal kitty alacritty
+    need mousepad kate kwrite gedit gnome-text-editor featherpad geany
+    need qimgv gwenview eog loupe ristretto
+    need celluloid vlc mpv haruna
+    need evince okular atril papers qpdfview
+    need chromium chromium-browser firefox-esr firefox google-chrome-stable
+    programs=("${extra[@]}")
+    extra=("${before[@]}")
+}
+
+show_plan() {
+    if [ ${#extra[@]} -gt 0 ]; then
+        step "Dazu kommen:" "These are added:"
+        printf '%s\n' "${extra[*]}" | fold -s -w 70 | sed 's/^/   /'
+    fi
+    if [ ${#programs[@]} -gt 0 ]; then
+        step "Programme für den Alltag:" "Programs for every day:"
+        printf '%s\n' "${programs[*]}" | fold -s -w 70 | sed 's/^/   /'
+    fi
+}
+
 fetch() { # address, file
     if command -v curl >/dev/null; then
         curl -fsSL --proto '=https,http' --retry 3 -o "$2" "$1"
@@ -92,16 +217,16 @@ download() { # directory
     if [ -n "$version" ]; then base=$base/download/v$version; else base=$base/latest/download; fi
 
     if fetch "$base/SHA256SUMS" "$1/SHA256SUMS" 2>/dev/null; then
-        package=$(awk '$2 ~ /^\*?pideck_[0-9][0-9A-Za-z.~-]*_arm64\.deb$/ { sub(/^\*/, "", $2); print $2; exit }' "$1/SHA256SUMS")
+        package=$(awk '$2 ~ /^\*?pideck_[0-9][0-9A-Za-z.~-]*_'"$wanted_arch"'\.deb$/ { sub(/^\*/, "", $2); print $2; exit }' "$1/SHA256SUMS")
         [ -n "$package" ] || fail "Zu dieser Version gibt es kein Paket." "There is no package for this version."
         step "Lade $package" "Downloading $package"
         fetch "$base/$package" "$1/$package" || fail "Der Download ist abgebrochen." "The download broke off."
     elif [ -z "${PIDECK_DOWNLOAD:-}" ] && command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
         # A private repository is only visible to somebody who is signed in.
         step "Lade über deine GitHub-Anmeldung" "Downloading with your GitHub login"
-        gh release download ${version:+"v$version"} --repo "$REPO" --dir "$1" --pattern 'pideck_*_arm64.deb' --pattern SHA256SUMS \
+        gh release download ${version:+"v$version"} --repo "$REPO" --dir "$1" --pattern "pideck_*_$wanted_arch.deb" --pattern SHA256SUMS \
             || fail "Es gibt noch kein Release." "There is no release yet."
-        package=$(cd "$1" && ls pideck_*_arm64.deb)
+        package=$(cd "$1" && ls pideck_*_"$wanted_arch".deb)
     else
         fail "Kein Release gefunden. Ist das Netz verbunden? Ist das Repo öffentlich, oder bist du mit gh angemeldet?" \
             "No release found. Is the network connected? Is the repository public, or are you signed in with gh?"
@@ -116,8 +241,105 @@ verify() { # directory
         || fail "Das ist nicht das Paket pideck." "This is not the package pideck."
 }
 
+# What comes along with Pi-Deck may leave with it. apt keeps it as long as
+# Pi-Deck is there, because the package suggests it.
+add_parts() {
+    mapfile -t extra < <(printf '%s\n' "${extra[@]}" | sed '/^$/d')
+    [ ${#extra[@]} -gt 0 ] || return 0
+    if [ -z "$login" ]; then
+        # Should not take over the screen in the middle of all this.
+        as_root systemctl mask --runtime sddm.service >/dev/null 2>&1 || true
+    fi
+    step "Installiere, was ein Desktop mitbringen würde" "Installing what a desktop would bring along"
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${extra[@]}" \
+        || fail "apt konnte nicht alles installieren. Pi-Deck fehlt noch." "apt could not install everything. Pi-Deck is still missing."
+    as_root apt-mark auto "${extra[@]}" >/dev/null || true
+}
+
+add_programs() {
+    [ ${#programs[@]} -gt 0 ] || return 0
+    confirm "Programme für den Alltag dazu?" "Add the programs for every day?" || return 0
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${programs[@]}" \
+        || warn "Nicht alle Programme ließen sich installieren. Unter „Entdecken“ geht es später." \
+            "Not all programs could be installed. \"Discover\" has them later."
+}
+
+# A login screen that was not there before, and the start that leads to it.
+set_up_login() {
+    as_root systemctl unmask --runtime sddm.service >/dev/null 2>&1 || true
+    as_root install -d -m 755 /etc/sddm.conf.d
+    as_root install -m 644 /usr/share/pideck/greeter/sddm.conf /etc/sddm.conf.d/10-pideck-greeter.conf
+    [ -e "$root/etc/systemd/system/display-manager.service" ] || as_root systemctl --quiet enable sddm.service || true
+    login=sddm
+}
+
+start_graphical() {
+    local before
+    before=$(systemctl get-default 2>/dev/null) || before=
+    [ "$before" != graphical.target ] || return 0
+    # The service makes this directory, but it may not have run yet.
+    as_root install -d -m 755 "${NOTE%/*}"
+    # shellcheck disable=SC2016 # for the other shell
+    as_root sh -c 'printf "%s\n" "$1" > "$2"' sh "${before:-multi-user.target}" "$NOTE"
+    as_root systemctl --quiet set-default graphical.target || true
+}
+
+# The Raspberry Pi Imager sets the time zone, but leaves the language English.
+offer_german() {
+    [ -z "$german" ] && [ -z "$yes" ] || return 0
+    case "$(readlink "$root/etc/localtime" 2>/dev/null)" in
+        */Europe/Berlin | */Europe/Vienna | */Europe/Zurich) ;;
+        *) return 0 ;;
+    esac
+    confirm "" "Switch the system to German? / Das System auf Deutsch umstellen?" || return 0
+    as_root sed -i 's/^# *\(de_DE.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+    as_root locale-gen >/dev/null || return 0
+    as_root update-locale LANG=de_DE.UTF-8 && german=1
+}
+
+# Makes the deck start into Pi-Deck. Everything goes through the service, so
+# the history of Pi-Deck can take it back.
+become_interface() {
+    step "Richte den Start ein" "Setting up the start"
+    # Sees the directories of the login screen only after a new start.
+    as_root systemctl restart pideckd.service || true
+    as_root pideckctl system session pideck \
+        || warn "Bitte auf dem Anmeldebildschirm die Sitzung „Pi-Deck“ wählen." "Please choose the session \"Pi-Deck\" on the login screen."
+    if [ "$login" = sddm ]; then
+        as_root pideckctl system tweak login-screen on || true
+    fi
+    # Never without being asked, whoever finds the deck would be in.
+    if [ -z "$yes" ] && [ "$(id -u)" -ne 0 ] \
+        && confirm "Nach dem Einschalten ohne Passwort starten?" "Start without a password after switching on?"; then
+        as_root pideckctl system autologin on --user "$(id -un)" || true
+    fi
+    start_graphical
+}
+
 install_deck() {
     check_system
+    look_around
+    show_plan
+    if [ -n "$check" ]; then exit 0; fi
+    local lite=''
+    if [ ${#desktops[@]} -eq 0 ]; then
+        lite=1
+        # Without a terminal nobody can say no, and without all this there
+        # would be nothing to see.
+        if [ -z "$yes" ] && have_terminal && ! confirm "So einrichten?" "Set it up like this?"; then
+            say "   Nichts geändert." "   Nothing changed."
+            exit 0
+        fi
+    fi
+    local new_login=''
+    if [ -z "$login" ]; then
+        new_login=1
+        # Whoever starts the desktop by hand may want to keep it that way.
+        if [ -z "$lite" ] && ! confirm "SDDM als Anmeldebildschirm installieren?" "Install SDDM as the login screen?"; then
+            new_login=''
+            extra=("${extra[@]/#sddm/}")
+        fi
+    fi
     local dir
     dir=$(mktemp -d)
     # shellcheck disable=SC2064
@@ -130,17 +352,36 @@ install_deck() {
     chmod 644 "$dir/$package"
     step "Installiere, dafür fragt sudo nach deinem Passwort" "Installing, sudo will ask for your password"
     as_root apt-get update -qq || warn "Die Paketlisten ließen sich nicht erneuern." "The package lists could not be refreshed."
+    add_parts
     as_root apt-get install -y "$dir/$package"
+    [ -z "$lite" ] || add_programs
+    [ -z "$new_login" ] || set_up_login
+    if [ -n "$lite" ]; then
+        offer_german
+        become_interface
+    elif [ -n "$new_login" ]; then
+        start_graphical
+    fi
 
     echo
     step "${bold}Pi-Deck $(dpkg-query -W -f '${Version}' pideck) ist installiert.${plain}" \
         "${bold}Pi-Deck $(dpkg-query -W -f '${Version}' pideck) is installed.${plain}"
-    say "   Öffnen:      „Pi-Deck“ im Startmenü oder pideck-shell" "   Open:        \"Pi-Deck\" in the menu or pideck-shell"
+    if [ -n "$lite" ]; then
+        say "   Öffnen:      neu starten, dann ist es da" "   Open:        restart, then it is there"
+        say "   Notausgang:  Strg + Alt + F2 führt zur Textkonsole" "   Way out:     Ctrl + Alt + F2 leads to the text console"
+    else
+        say "   Öffnen:      „Pi-Deck“ im Startmenü oder pideck-shell" "   Open:        \"Pi-Deck\" in the menu or pideck-shell"
+        say "   Statt Desktop: in Pi-Deck unter Einstellungen, Gerät" "   Instead of the desktop: in Pi-Deck under Settings, Device"
+    fi
     say "   Messwerte:   pideckctl status" "   Readings:    pideckctl status"
     say "   Vorprüfung:  pideckctl doctor" "   Check-up:    pideckctl doctor"
     say "   Updates holt Pi-Deck ab jetzt selbst, unter System." "   From now on Pi-Deck fetches updates itself, under System."
 
-    if [ "$(id -u)" -ne 0 ] && [ -n "${WAYLAND_DISPLAY:-${DISPLAY:-}}" ] && [ -z "$yes" ] \
+    if [ -n "$lite" ]; then
+        if [ -z "$yes" ] && confirm "Jetzt neu starten?" "Restart now?"; then
+            as_root systemctl reboot
+        fi
+    elif [ "$(id -u)" -ne 0 ] && [ -n "${WAYLAND_DISPLAY:-${DISPLAY:-}}" ] && [ -z "$yes" ] \
         && confirm "Jetzt öffnen?" "Open it now?"; then
         setsid pideck-shell >/dev/null 2>&1 < /dev/null &
     fi
@@ -150,7 +391,15 @@ uninstall_deck() {
     dpkg-query -W pideck >/dev/null 2>&1 || fail "Pi-Deck ist nicht installiert." "Pi-Deck is not installed."
     confirm "Pi-Deck mit Einstellungen und Verlauf entfernen?" "Remove Pi-Deck with its settings and history?" \
         || { say "   Nichts geändert." "   Nothing changed."; exit 0; }
+    local before=''
+    before=$(as_root cat "$NOTE" 2>/dev/null) || before=
     as_root apt-get purge -y pideck
+    if [ -n "$before" ] && [ -z "$(find_desktops)" ]; then
+        # Nothing is left that a login screen could start.
+        as_root systemctl set-default "$before" >/dev/null 2>&1 || true
+        say "   Das System startet wieder in die Textkonsole. Was nur für Pi-Deck da war, entfernt „sudo apt autoremove“." \
+            "   The system starts into the text console again. \"sudo apt autoremove\" removes what was only there for Pi-Deck."
+    fi
     local config=${XDG_CONFIG_HOME:-$HOME/.config}
     rm -f "$config/autostart/io.github.screase3d.PiDeck.desktop" "$config/pideck/shell.ini"
     rmdir "$config/pideck" 2>/dev/null || true
@@ -158,13 +407,15 @@ uninstall_deck() {
 }
 
 main() {
-    version='' yes='' package=''
+    version='' yes='' package='' check='' minimal=''
     local action=install_deck
     while [ $# -gt 0 ]; do
         case "$1" in
             --version) version=${2:-}; version=${version#v}; shift ;;
             --version=*) version=${1#*=}; version=${version#v} ;;
             --uninstall) action=uninstall_deck ;;
+            --check) check=1 ;;
+            --minimal) minimal=1 ;;
             -y | --yes) yes=1 ;;
             -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" 2>/dev/null; exit 0 ;;
             *) fail "Unbekannte Option: $1" "Unknown option: $1" ;;

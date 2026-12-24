@@ -78,7 +78,12 @@ QtObject {
     readonly property var colours: [
         { value: "ember", label: qsTr("Ember"), color: "#F2603C", day: "#C93E1E" },
         { value: "orange", label: qsTr("Orange"), color: "#E8703A", day: "#C5500F" },
-        { value: "amber", label: qsTr("Amber"), color: "#F0A03C", day: "#96610A" }
+        { value: "amber", label: qsTr("Amber"), color: "#F0A03C", day: "#96610A" },
+        { value: "moss", label: qsTr("Moss"), color: "#8DBB6A", day: "#4A7729" },
+        { value: "teal", label: qsTr("Teal"), color: "#4DBDAB", day: "#1C766A" },
+        { value: "sky", label: qsTr("Sky"), color: "#6DB1EC", day: "#1D6CAE" },
+        { value: "violet", label: qsTr("Violet"), color: "#AE97F5", day: "#6A4DC2" },
+        { value: "rose", label: qsTr("Rose"), color: "#EC84AC", day: "#B4366D" }
     ]
     readonly property var chosen: colours.find(a => a.value === accentName) ?? colours[1]
     // For a choice, in the colours of now.

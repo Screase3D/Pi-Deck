@@ -89,7 +89,8 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 ## Meilenstein 7: Veröffentlichung
 
-- [ ] Installation und Deinstallation mit `install.sh` auf frischem System geprüft
+- [ ] Installation und Deinstallation mit `install.sh` auf frischem Raspberry Pi OS Lite und mit Desktop geprüft
+- [ ] Ersteinrichtung auf dem Deck durchgespielt
 - [ ] Anleitung auf Deutsch und Englisch, APT-Quelle, Link auf MakerWorld
 - [x] Repo auf private Angaben geprüft und öffentlich gestellt
 

@@ -9,6 +9,9 @@ Item {
     signal confirmRequested(string title, string text, string action, var callback)
     signal offerRequested(string title, string text, string action, var callback)
     signal noticeRequested(string text)
+    signal installRequested(string id)
+    // Set by the window: what waits for its turn.
+    property var queue: []
 
     readonly property var hints: [
         { key: "Enter", label: qsTr("Install or remove") },
@@ -23,7 +26,7 @@ Item {
     property string asked
 
     function choose(app: var): void {
-        if (working)
+        if (queue.includes(app.id) || (working && (app.installed || job.app === app.id)))
             return;
         if (app.installed) {
             confirmRequested(qsTr("Remove %1?").arg(app.name),
@@ -54,7 +57,7 @@ Item {
                 text = qsTr("Comes from Flathub. The first program from there also brings a runtime of several hundred megabytes.");
             else
                 text = qsTr("Comes straight from the maker, who also adds a source for updates.");
-            page.offerRequested(qsTr("Install %1?").arg(Fmt.appName(id)), text, qsTr("Install"), () => Daemon.installApp(id));
+            page.offerRequested(qsTr("Install %1?").arg(Fmt.appName(id)), text, qsTr("Install"), () => page.installRequested(id));
         }
         function onFailed(action: string): void { page.asked = ""; }
     }
@@ -65,6 +68,7 @@ Item {
         options: [
             { value: "games", label: qsTr("Games") },
             { value: "web", label: qsTr("Internet") },
+            { value: "office", label: qsTr("Everyday") },
             { value: "media", label: qsTr("Media") },
             { value: "code", label: qsTr("Code") },
             { value: "tools", label: qsTr("Tools") },
@@ -97,6 +101,7 @@ Item {
             CatalogCard {
                 anchors { fill: parent; rightMargin: 12; bottomMargin: 12 }
                 app: parent.modelData
+                waiting: page.queue.includes(app.id)
                 opacity: page.asked === app.id ? 0.6 : 1
                 onActivated: page.choose(app)
             }

@@ -147,7 +147,8 @@ impl Engine {
                 | Setting::Hostname(_)
                 | Setting::Timezone(_)
                 | Setting::Ssh(_)
-                | Setting::Session(_)) => {
+                | Setting::Session(_)
+                | Setting::Autologin(_)) => {
                     if let Err(e) = self.apply(&before) {
                         tracing::warn!("{} not restored: {e}", before.key());
                     }
@@ -462,6 +463,9 @@ impl Engine {
             Setting::Timezone(_) => Setting::Timezone(self.host.state().timezone),
             Setting::Ssh(wanted) => Setting::Ssh(self.host.state().ssh.unwrap_or(!wanted)),
             Setting::Session(_) => Setting::Session(self.host.state().session.unwrap_or_default()),
+            Setting::Autologin(_) => {
+                Setting::Autologin(self.host.state().autologin_user.unwrap_or_default())
+            }
             Setting::Boot(_) => Setting::Boot(self.trials.saved()),
             Setting::Packages(_) => setting.clone(),
             Setting::Share(share) => Setting::Share(ShareState {
@@ -505,6 +509,7 @@ impl Engine {
             | Setting::Timezone(_)
             | Setting::Ssh(_)
             | Setting::Session(_)
+            | Setting::Autologin(_)
             | Setting::Boot(_)
             | Setting::App(_)
             | Setting::Programs(_)
@@ -548,6 +553,7 @@ impl Engine {
             Setting::Timezone(zone) => self.host.set_timezone(zone),
             Setting::Ssh(on) => self.host.set_ssh(*on),
             Setting::Session(id) => self.host.set_session(id),
+            Setting::Autologin(user) => self.host.set_autologin(user),
             Setting::Boot(config) => self.trials.commit(*config),
             Setting::App(_) | Setting::Programs(_) | Setting::Packages(_) | Setting::Share(_) => {
                 Err(Error::invalid("this needs a job of its own"))

@@ -43,7 +43,18 @@ STUB
 #!/bin/sh
 echo "$version"
 STUB
-    printf '#!/bin/sh\nexec "$@"\n' > "$work/bin/sudo"
+    # Only apt may do something, everything else is written down.
+    cat > "$work/bin/sudo" <<STUB
+#!/bin/sh
+echo "sudo \$*" >> "$work/calls"
+case \$1 in apt-get | env) exec "\$@" ;; esac
+STUB
+    # A system with a desktop, and one without.
+    mkdir -p "$work/kde/usr/share/wayland-sessions" "$work/kde/etc/systemd/system" "$work/lite/usr/share/wayland-sessions"
+    printf '[Desktop Entry]\nName=Plasma (Wayland)\n' > "$work/kde/usr/share/wayland-sessions/plasma.desktop"
+    printf '[Desktop Entry]\nName=labwc\n' > "$work/lite/usr/share/wayland-sessions/labwc.desktop"
+    ln -s /usr/lib/systemd/system/sddm.service "$work/kde/etc/systemd/system/display-manager.service"
+    export PIDECK_ROOT=$work/kde
     chmod +x "$work/bin/"*
     export PATH=$work/bin:$PATH
 fi
@@ -65,7 +76,12 @@ if [ "$mode" = --real ]; then
     # The way it is meant to be used: through a pipe.
     bash < install.sh
     check "pideckctl $version" pideckctl --version
-    check "is installed" bash install.sh --version "v$version" --yes
+    # Without a desktop, so it brings along what is missing.
+    check "is installed" bash install.sh --version "v$version" --yes --minimal
+    dpkg-query -W sddm pipewire-audio xdg-desktop-portal-gtk
+    # Installing them all would take long, they only have to exist.
+    apt-get install --simulate --no-install-recommends foot mousepad qimgv celluloid evince chromium > "$work/programs"
+    check "Inst chromium" cat "$work/programs"
     bash install.sh --uninstall --yes
     check "is not installed" bash install.sh --uninstall --yes
     echo "all good"
@@ -80,6 +96,29 @@ check "is installed" bash install.sh --version "$version"
 check "No release found" bash install.sh --version 9.9.9
 check "Not a version" bash install.sh --version '../../etc'
 check "Nothing changed" bash -c 'setsid bash install.sh --uninstall < /dev/null'
+
+# Which desktop, and what is missing.
+check "Desktop: Plasma (Wayland)" bash install.sh --check
+check "Login screen: SDDM" bash install.sh --check
+check "No desktop found" env PIDECK_ROOT="$work/lite" bash install.sh --check
+check "mousepad" env PIDECK_ROOT="$work/lite" bash install.sh --check
+if PIDECK_ROOT=$work/lite bash install.sh --check --minimal | grep -q mousepad; then
+    echo "--minimal still wants programs" >&2
+    exit 1
+fi
+if grep -q "session pideck" "$work/calls"; then
+    echo "the desktop was replaced without being asked" >&2
+    exit 1
+fi
+: > "$work/calls"
+check "is installed" env PIDECK_ROOT="$work/lite" setsid bash install.sh --yes
+for wanted in "sddm" "pipewire-audio" "foot" "pideckctl system session pideck" "10-pideck-greeter.conf" "set-default graphical.target"; do
+    check "$wanted" cat "$work/calls"
+done
+if grep -q autologin "$work/calls"; then
+    echo "nobody was asked about the password" >&2
+    exit 1
+fi
 
 calls=$(wc -l < "$work/calls")
 printf 'x' >> "$site/latest/download/$file"

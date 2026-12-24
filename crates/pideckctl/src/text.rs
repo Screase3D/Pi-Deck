@@ -124,6 +124,15 @@ pub fn describe(setting: &Setting) -> String {
                 say("Nach dem Einschalten:", "After switching on:")
             )
         }
+        Setting::Autologin(user) if user.is_empty() => say(
+            "Nach dem Einschalten wird nach dem Passwort gefragt",
+            "Asks for the password after switching on",
+        )
+        .into(),
+        Setting::Autologin(user) => format!(
+            "{} {user}",
+            say("Ohne Passwort angemeldet:", "Logged in without a password:")
+        ),
         Setting::Boot(config) => boot(config),
         Setting::App(app) => format!(
             "{} {}",

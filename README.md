@@ -2,97 +2,68 @@
 
 # Pi-Deck
 
-Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Handheld macht: Spiele, Tuning, Dateien, Systempflege und ein KI-Assistent, bedienbar mit Finger, Tastatur oder Controller.
+Turns a Raspberry Pi 5 with a small touch screen into a handheld with an interface of its own: games, files, tuning, system care and an AI assistant, for finger, keyboard or controller.
 
-> **Stand: im Aufbau.** Die Grundlagen laufen auf dem ersten Gerät. Was davon schon auf echter Hardware bestätigt ist, steht im [Projektplan](docs/PLAN.md).
+![Start page](docs/bilder/start.jpg)
 
-![Startseite](docs/bilder/start.jpg)
-
-| Spiele | Streaming |
+| Games | Streaming |
 |---|---|
-| ![Bibliothek](docs/bilder/spiele.jpg) | ![Streaming](docs/bilder/streaming.jpg) |
-| **Takt** | **Assistent** |
-| ![Takt](docs/bilder/takt.jpg) | ![Befunde](docs/bilder/befunde.jpg) |
-| **Helles Aussehen** | **Anmelden** |
-| ![Helles Aussehen](docs/bilder/hell.jpg) | ![Anmelden](docs/bilder/anmeldung.jpg) |
+| ![Library](docs/bilder/spiele.jpg) | ![Streaming](docs/bilder/streaming.jpg) |
+| **Clock** | **Assistant** |
+| ![Clock](docs/bilder/takt.jpg) | ![Findings](docs/bilder/befunde.jpg) |
+| **Bright look** | **Login** |
+| ![Bright look](docs/bilder/hell.jpg) | ![Login](docs/bilder/anmeldung.jpg) |
 
-Die Bilder stammen aus der Simulation, die Spiele darin sind erfunden.
+*Pictures from the simulation, the games are made up. Pi-Deck speaks English and German.*
 
-## Was es kann
+## What it does
 
-- **Ganze Oberfläche:** eigene Sitzung ohne Desktop, offene Programme wechseln, Griff am Rand zurück. Oder als Programm auf dem Desktop
-- **Spiele:** Bibliothek nach Konsolen, eigene Touch-Tasten, Controller, Profil pro Spiel, anhalten beim Verlassen, Streaming vom PC mit Moonlight
-- **Dateien:** zwei Seiten nebeneinander, NAS über SMB, USB, Austausch mit dem Handy per QR-Code
-- **Code:** Projekte mit Stand aus Git, Editor, Terminal, Claude Code und serieller Monitor
-- **Kamera:** Fotos und Videos mit der Kamera am Flachbandkabel, mit Drehung, Zoom und Selbstauslöser
-- **Tuning:** Takt mit Probestart und automatischer Grenzsuche, Lüfterkurve, Profile, Leistungsmonitor, Schalter fürs System
-- **Entdecken:** Emulatoren, Browser, Werkzeuge, Dienste und andere Desktops mit einem Fingertipp
-- **Aufräumen:** entfernt, was auf einem Handheld nur Platz kostet, und schaltet unnötige Dienste ab. Der Verlauf holt alles zurück
-- **System:** Monitor, Prozesse, WLAN, Bluetooth, Ton, Bildschirme, SSH, Updates und tägliche Sicherung
-- **Unterwegs:** Tunnel mit WireGuard nach Hause, auf Wunsch in fremden Netzen von selbst
-- **Suche:** Super + Leertaste findet Programme, Spiele, Dateien, Projekte und Einstellungen
-- **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe, auch [vom Handy aus](docs/KI.md)
-- **Selbsttest:** prüft Messwerte, Lüfter, SSD, Bildschirm, Touch, Ton und Kamera und schreibt einen Bericht
-- **Verlauf:** fast jede Änderung am System lässt sich zurücknehmen
+- **The whole interface:** no desktop needed, or a program on top of yours
+- **Games:** library by console, touch buttons, controllers, a profile per game, streaming with Moonlight
+- **Files:** two panes, NAS, USB, exchange with the phone by QR code
+- **Tuning:** overclocking with a trial start, fan curve, power monitor, switches for the system
+- **Programs:** install and remove, tidy up, switch services
+- **System:** Wi-Fi, Bluetooth, sound, screens, WireGuard, updates, backup, camera, self test
+- **Assistant:** finds problems and fixes them after you agree, [also from the phone](docs/KI.md)
+- **History:** nearly every change can be taken back
 
-## Installieren
+## Install
 
-Voraussetzung ist ein Raspberry Pi 5 mit Debian 13 oder Raspberry Pi OS „Trixie“, 64 Bit.
+Needs a Raspberry Pi 5 with 64-bit Raspberry Pi OS or Debian 13 "Trixie".
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Screase3D/Pi-Deck/main/install.sh | bash
 ```
 
-Das Skript lädt das neueste Release, vergleicht die Prüfsumme und installiert das Paket mit `apt`. Es läuft ohne Root und fragt selbst nach dem Passwort. Wer vorher hineinsehen will, lädt es herunter, liest es und startet es dann mit `bash install.sh`.
+The script looks which desktop and login screen are there and only adds what is missing:
 
-| Option | Wirkung |
+| System | What happens |
 |---|---|
-| `--version 0.3.0` | eine bestimmte Version |
-| `--uninstall` | Pi-Deck samt Einstellungen entfernen |
-| `--yes` | keine Rückfragen |
+| Raspberry Pi OS **Lite** | Pi-Deck becomes the interface, with a login screen, sound and a few programs |
+| With a desktop | Pi-Deck is added, the desktop stays. *Settings, Device* makes it the interface |
 
-Von Hand geht es auch: Paket bei den [Releases](https://github.com/Screase3D/Pi-Deck/releases) laden und `sudo apt install ./pideck_*_arm64.deb` ausführen.
+Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 0.31.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
 
-Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `pideck-shell`. Neue Versionen bietet sie unter „System“, „Updates“ an.
+## Keys
 
-### Ohne Desktop
-
-„System“, „Einstellungen“, „Gerät“, „Pi-Deck statt Desktop“. Danach startet das Deck direkt in Pi-Deck, und Programme öffnen sich, ohne dass ein Desktop zu sehen ist. Zurück geht es an derselben Stelle, auf dem Anmeldebildschirm in der Auswahl der Sitzung oder per SSH mit `sudo pideckctl system session plasma`.
-
-| Taste | Wirkung |
+| Key | |
 |---|---|
-| Super | vom Programm zu Pi-Deck und wieder zurück |
-| Super + Leertaste | Suche über alles, rechnet auch und führt mit `>` Befehle aus |
-| Super + E | Dateien |
-| Super + C | Code |
-| Super + T | Terminal |
-| Super + K | Bildschirmtastatur |
-| Super + P oder Druck | Bildschirmfoto |
-| Super + L | Sperren |
-| Super + R | Bildschirm aufnehmen, noch einmal gedrückt endet die Aufnahme |
-| Super + O | Messwerte über dem Programm |
-| Alt + Tab | nächstes Fenster |
-| Super + ← oder → | Fenster in die linke oder rechte Hälfte, Super + ↑ füllt den Bildschirm wieder |
-| Alt + F4 | Fenster schließen |
+| Super | between Pi-Deck and the last program |
+| Super + Space | search for everything |
+| Super + E, C, T | files, code, terminal |
+| Super + K, L, P, R, O | on-screen keyboard, lock, screenshot, record, readings |
+| Super + ← → ↑ | window to the left or right half, or full size |
+| Alt + Tab, Alt + F4 | next window, close |
 
-Nach dem Entfernen regelt wieder der Kernel den Lüfter, und der Takt steht nach dem nächsten Neustart auf dem Standard.
-
-## Ausprobieren ohne Pi
+## Without a Pi
 
 ```bash
 cargo build --workspace
-target/debug/pideckd --simulate &
-target/debug/pideckctl --simulate status --watch
-
 cmake -S ui -B build/ui && cmake --build build/ui --parallel "$(nproc)"
+target/debug/pideckd --simulate &
 PATH=$PWD/target/debug:$PATH build/ui/shell/pideck-shell --simulate
 ```
 
-## Unterlagen
+More (in German): [plan](docs/PLAN.md), [architecture](docs/ARCHITEKTUR.md), [hardware](docs/HARDWARE.md), [design](docs/design/README.md).
 
-- [Projektplan](docs/PLAN.md)
-- [Architektur](docs/ARCHITEKTUR.md)
-- [Hardware und Vorprüfung](docs/HARDWARE.md)
-- [Design](docs/design/README.md)
-
-Pi-Deck ist ein privates Projekt und steht in keiner Verbindung zu Raspberry Pi, Valve oder Anthropic.
+Pi-Deck is a private project and not connected to Raspberry Pi, Valve or Anthropic.
