@@ -2,6 +2,13 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.23.1
+
+Kleinigkeiten.
+
+- Nach einem Update steht im Protokoll keine falsche Meldung mehr über eine fehlende Freigabe
+- Neue Bilder in der Beschreibung auf GitHub
+
 ## 0.23.0
 
 Was ist neu.

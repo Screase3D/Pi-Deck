@@ -89,8 +89,10 @@ impl Shares {
 
     /// After every start, nothing of it is kept by systemd.
     pub async fn restore(&self, connection: &Connection) {
+        let table = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
         for share in self.all().await {
-            if self.0.simulated.is_none() {
+            // They stay when only this service starts again, after an update.
+            if self.0.simulated.is_none() && share::mounted(&table, &share.path()).is_none() {
                 if let Err(e) = attach(connection, &share).await {
                     tracing::warn!("the shared folder {} is missing: {e}", share.id);
                 }

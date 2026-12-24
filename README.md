@@ -8,11 +8,13 @@ Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Han
 
 ![Startseite](docs/bilder/start.jpg)
 
-| Takt | Assistent |
+| Spiele | Streaming |
 |---|---|
+| ![Bibliothek](docs/bilder/spiele.jpg) | ![Streaming](docs/bilder/streaming.jpg) |
+| **Takt** | **Assistent** |
 | ![Takt](docs/bilder/takt.jpg) | ![Befunde](docs/bilder/befunde.jpg) |
-| **Offene Programme** | **Startseite anpassen** |
-| ![Schnellmenü](docs/bilder/schnellmenue.jpg) | ![Startseite anpassen](docs/bilder/startseite.jpg) |
+
+Die Bilder stammen aus der Simulation, die Spiele darin sind erfunden.
 
 ## Was es kann
 
