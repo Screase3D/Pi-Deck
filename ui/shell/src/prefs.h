@@ -74,6 +74,8 @@ class Prefs : public QObject
     Q_PROPERTY(int streamRate MEMBER m_streamRate NOTIFY changed)
     Q_PROPERTY(QString streamCodec MEMBER m_streamCodec NOTIFY changed)
     Q_PROPERTY(QString streamHost MEMBER m_streamHost NOTIFY changed)
+    /// `dark`, `bright` or `day`, which is bright from 7 to 19 o'clock.
+    Q_PROPERTY(QString look MEMBER m_look NOTIFY changed)
     /// Asks for the password after the screen was off.
     Q_PROPERTY(bool lockAsleep MEMBER m_lockAsleep NOTIFY changed)
     /// The user knows what it takes to come back.
@@ -206,6 +208,7 @@ private:
     int m_streamRate = 20;
     QString m_streamCodec = QStringLiteral("auto");
     QString m_streamHost;
+    QString m_look = QStringLiteral("dark");
     bool m_lockAsleep = false;
     bool m_lockKnown = false;
     QString m_tunnelAway;

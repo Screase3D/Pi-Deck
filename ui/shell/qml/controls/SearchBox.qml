@@ -73,7 +73,8 @@ Item {
         { kind: "profile", value: "turbo", icon: "gauge", label: qsTr("Profile %1").arg(Fmt.profile("turbo")), words: qsTr("fast power performance"), quiet: true },
         { kind: "power", value: "off", icon: "power", label: qsTr("Switch off"), words: qsTr("shutdown") },
         { kind: "power", value: "restart", icon: "restart", label: qsTr("Restart"), words: qsTr("reboot") },
-        { kind: "power", value: "logout", icon: "logout", label: qsTr("Log out"), words: qsTr("desktop session") }
+        { kind: "power", value: "logout", icon: "logout", label: qsTr("Log out"), words: qsTr("desktop session") },
+        { kind: "do", value: "look", icon: Theme.bright ? "moon" : "sun", label: Theme.bright ? qsTr("Dark look") : qsTr("Bright look"), words: qsTr("theme light dark bright colours"), quiet: true }
     ].concat(Tunnels.list.length > 0 ? [{ kind: "do", value: "tunnel", icon: "lock", label: (Tunnels.list[0].on ? qsTr("Switch the tunnel %1 off") : qsTr("Switch the tunnel %1 on")).arg(Tunnels.list[0].name), words: qsTr("vpn wireguard home"), quiet: true }] : [], Desk.alone && Session.canLock() ? [{ kind: "power", value: "lock", icon: "lock", label: qsTr("Lock"), words: qsTr("password keep out") }] : [], Desk.alone ? [{ kind: "power", value: "screen", icon: "screen-off", label: qsTr("Screen off"), words: qsTr("dark display"), quiet: true }] : [])
     readonly property var settings: [
         { value: "look", icon: "palette", label: qsTr("Look"), words: qsTr("colour language animations") },
@@ -254,6 +255,7 @@ Item {
                     width: 30; height: 30
                     visible: !!row.modelData.picture?.name
                     program: row.modelData.picture ?? ({})
+                    ink: Theme.text
                 }
                 Glyph {
                     anchors { left: parent.left; leftMargin: 17; verticalCenter: parent.verticalCenter }

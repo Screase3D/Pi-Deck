@@ -38,6 +38,7 @@ Rectangle {
         anchors { left: parent.left; leftMargin: 14; top: parent.top; topMargin: 14 }
         width: 36; height: 36
         program: row.program
+        ink: Theme.text
         name: row.notice.app ?? ""
     }
     Column {

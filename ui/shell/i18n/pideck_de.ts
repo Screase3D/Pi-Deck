@@ -3980,6 +3980,34 @@
         <source>Circuit board</source>
         <translation>Platine</translation>
     </message>
+    <message>
+        <source>Monument</source>
+        <translation>Monument</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <source>Night shift</source>
+        <translation>Nachtschicht</translation>
+    </message>
+    <message>
+        <source>Lighthouse</source>
+        <translation>Leuchtturm</translation>
+    </message>
+    <message>
+        <source>Balloons</source>
+        <translation>Ballons</translation>
+    </message>
+    <message>
+        <source>Blueprint</source>
+        <translation>Bauplan</translation>
+    </message>
+    <message>
+        <source>Antenna</source>
+        <translation>Antenne</translation>
+    </message>
 </context>
 <context>
     <name>ScreenSettings</name>
@@ -4433,6 +4461,18 @@
     <message>
         <source>password keep out</source>
         <translation>passwort schutz</translation>
+    </message>
+    <message>
+        <source>Dark look</source>
+        <translation>Dunkles Aussehen</translation>
+    </message>
+    <message>
+        <source>Bright look</source>
+        <translation>Helles Aussehen</translation>
+    </message>
+    <message>
+        <source>theme light dark bright colours</source>
+        <translation>theme hell dunkel farben design tag nacht</translation>
     </message>
 </context>
 <context>
@@ -5255,6 +5295,22 @@
     <message>
         <source>Lock</source>
         <translation>Sperren</translation>
+    </message>
+    <message>
+        <source>Bright from 7:00 to 19:00</source>
+        <translation>Hell von 7:00 bis 19:00</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Dunkel</translation>
+    </message>
+    <message>
+        <source>Bright</source>
+        <translation>Hell</translation>
+    </message>
+    <message>
+        <source>By time of day</source>
+        <translation>Nach Tageszeit</translation>
     </message>
 </context>
 <context>

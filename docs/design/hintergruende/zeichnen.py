@@ -4,6 +4,9 @@
 Everything is made of plain shapes in the colours of the design. A scene has
 a picture behind and parts in front of it that move a little on their own.
 Needs rsvg-convert (librsvg2-bin) and convert (imagemagick).
+
+The start page puts its text on the left, up to about 430, a card from 700 and
+217 on, and the header on the first 60. What matters belongs in between.
 """
 
 import math
@@ -334,7 +337,304 @@ def board():
     return defs, back + mark, [("lit", 0, 0, W, H, lit)]
 
 
-SCENES = {"mountains": mountains, "city": city, "desert": desert, "space": space, "aurora": aurora, "board": board}
+def slashes():
+    """The two strokes of the logo as a monument in the dunes."""
+    rnd = random.Random(31)
+    defs = grad("sky", (0, "#1C1E30"), (0.45, "#5A3550"), (0.78, "#C8593F"), (1, "#F5A862"))
+    defs += grad("stone", (0, "#F6A46A"), (0.5, "#E8703A"), (1, "#8E3522"))
+    defs += grad("side", (0, "#A8472B"), (1, "#4F2028"))
+    defs += grad("glow", (0, "#FFD9A0", 0.55), (1, "#FFD9A0", 0))
+    back = rect(0, 0, W, H, "url(#sky)")
+    for _ in range(80):
+        back += circle(rnd.uniform(0, W), rnd.uniform(0, 130), rnd.choice([0.7, 1, 1.4]), "#F8E4CC", opacity=f"{rnd.uniform(0.25, 0.9):.2f}")
+    back += circle(576, 262, 78, "#FFE0AC") + circle(576, 262, 112, "#FFD9A0", opacity=0.16) + circle(576, 262, 150, "#FFD9A0", opacity=0.1)
+    for y, w in [(120, 190), (134, 110), (176, 150)]:
+        x = rnd.uniform(60, 760)
+        back += rect(x, y, w, 5, "#F2B184", rx=2.5, opacity=0.35) + rect(x + 34, y + 9, w * 0.5, 4, "#F2B184", rx=2, opacity=0.25)
+    back += path(smooth([(-20, 286), (150, 268), (360, 292), (560, 276), (760, 296), (1050, 270)], H + 10), "#8A3F45")
+    # Two leaning blocks, each with a side in the shade.
+    for x in (478, 566):
+        top, foot, wide, lean = 74, 330, 46, 76
+        back += poly([(x + lean + wide, top), (x + lean + wide + 13, top + 9), (x + wide + 13, foot), (x + wide, foot)], "url(#side)")
+        back += poly([(x + lean, top), (x + lean + wide, top), (x + wide, foot), (x, foot)], "url(#stone)")
+        for k in range(1, 5):
+            y = top + k * 53
+            shift = lean * (1 - (y - top) / (foot - top))
+            back += rect(x + shift, y, wide, 1.6, "#7C2F20", opacity=0.45)
+    back += path(smooth([(-20, 330), (190, 300), (430, 332), (640, 310), (830, 334), (1050, 300)], H + 10), "#5C2B3A")
+    front = path(smooth([(0, 74), (210, 44), (470, 82), (720, 52), (930, 84), (1104, 58)], 150), "#34202F")
+    # Somebody has come to see it.
+    for x, y, h in [(470, 83, 23), (491, 81, 17)]:
+        front += path(f"M{x - 5} {y}L{x - 3} {y - h}Q{x} {y - h - 6} {x + 3} {y - h}L{x + 5} {y}Z", "#170F18") + circle(x, y - h - 7, h * 0.17, "#170F18")
+    return defs, back, [("dune", -40, 272, 1104, 150, front)]
+
+
+def grid():
+    """A road of light into a striped sun."""
+    defs = grad("sky", (0, "#14121F"), (0.6, "#3A1E3F"), (1, "#8E3350"))
+    defs += grad("sun", (0, "#FFD08A"), (0.55, "#F2703C"), (1, "#C93A5A"))
+    defs += grad("floor", (0, "#5B1F45"), (0.4, "#221529"), (1, "#141413"))
+    rnd = random.Random(17)
+    horizon = 268
+    back = rect(0, 0, W, H, "url(#sky)")
+    for _ in range(90):
+        back += circle(rnd.uniform(0, W), rnd.uniform(0, 200), rnd.choice([0.7, 1, 1.5]), "#F6D9E0", opacity=f"{rnd.uniform(0.2, 0.9):.2f}")
+    cx = 600
+    back += circle(cx, 178, 124, "#F2703C", opacity=0.16)
+    back += f'<clipPath id="disc"><circle cx="{cx}" cy="178" r="104"/></clipPath><g clip-path="url(#disc)">' + rect(cx - 110, 60, 220, 230, "url(#sun)")
+    for i in range(7):
+        back += rect(cx - 110, 172 + i * 14.5, 220, 2 + i * 1.5, "#3E1F41")
+    back += "</g>"
+    for side in (-1, 1):
+        rough = random.Random(5 + side)
+        points = [(cx + side * 150, horizon)]
+        x = 175
+        while x < 700:
+            points.append((cx + side * x, horizon - rough.uniform(16, 36 + x * 0.13)))
+            x += rough.uniform(26, 56)
+        points.append((cx + side * 720, horizon))
+        back += poly(points, "#23152C")
+        for a, b in zip(points[1:-1], points[2:]):
+            back += path(f"M{a[0]:.0f} {a[1]:.0f}L{b[0]:.0f} {b[1]:.0f}M{a[0]:.0f} {a[1]:.0f}L{a[0] + side * 12:.0f} {horizon}", stroke="#E8703A", stroke_width=1.1, opacity=0.65)
+    back += rect(0, horizon, W, H - horizon, "url(#floor)")
+    back += rect(0, horizon - 1, W, 2.4, "#FFB27A")
+    lines = ""
+    for i in range(-26, 27):
+        lines += path(f"M{cx + i * 17} {horizon}L{cx + i * 150} {H + 20}", stroke="#E8703A", stroke_width=1.5, opacity=f"{max(0.12, 0.75 - abs(i) * 0.024):.2f}")
+    y, gap = horizon + 4, 5.0
+    while y < H + 10:
+        lines += rect(-20, y, W + 40, 1 + gap * 0.05, "#E8703A", opacity=0.62)
+        y += gap
+        gap *= 1.36
+    return defs, back, [("lines", 0, 0, W, H, lines)]
+
+
+def desk():
+    """The deck itself, late at night."""
+    rnd = random.Random(9)
+    defs = grad("wall", (0, "#1B1D26"), (1, "#2A2228"))
+    defs += grad("sky", (0, "#1A2440"), (1, "#7A4258"))
+    defs += grad("table", (0, "#6E4030"), (1, "#331F1D"))
+    defs += grad("screen", (0, "#22384A"), (1, "#C8593F"))
+    defs += '<radialGradient id="lamp"><stop offset="0" stop-color="#FFC98A" stop-opacity="0.5"/><stop offset="1" stop-color="#FFC98A" stop-opacity="0"/></radialGradient>'
+    back = rect(0, 0, W, H, "url(#wall)")
+    # A window onto the town.
+    back += '<g transform="translate(-86 26)">' + rect(300, 14, 268, 226, "#0F1016", rx=5) + '<clipPath id="pane"><rect x="308" y="22" width="252" height="210"/></clipPath><g clip-path="url(#pane)">' + rect(308, 22, 252, 210, "url(#sky)")
+    back += circle(504, 64, 17, "#F6E6C8") + circle(497, 60, 15, "#2E2A48", opacity=0.55)
+    for _ in range(26):
+        back += circle(rnd.uniform(310, 558), rnd.uniform(24, 130), rnd.choice([0.7, 1.1]), "#FFF3DE", opacity=0.8)
+    x = 306
+    while x < 562:
+        w, top = rnd.uniform(20, 38), rnd.uniform(118, 186)
+        back += rect(x, top, w, 130, "#171726")
+        for r in range(int((228 - top) / 11)):
+            for c in range(int(w / 9)):
+                if rnd.random() < 0.34:
+                    back += rect(x + 4 + c * 9, top + 6 + r * 11, 4, 5, "#FFC56E", opacity=0.9)
+        x += w + 1
+    back += "</g>" + rect(431, 22, 6, 210, "#0F1016") + rect(308, 122, 252, 6, "#0F1016") + rect(292, 236, 284, 11, "#23202A", rx=3) + "</g>"
+    # A shelf with what a tinkerer needs.
+    back += '<g transform="translate(0 26)">' + rect(690, 116, 290, 9, "#4A2E27", rx=2)
+    for i, (w, h, c) in enumerate([(15, 58, "#8FB4CE"), (12, 50, "#E8703A"), (18, 64, "#C9BFA8"), (11, 46, "#5E8A72"), (15, 56, "#7A4258")]):
+        back += rect(706 + i * 20, 116 - h, w, h, c, rx=1.5) + rect(706 + i * 20, 116 - h + 9, w, 3, "#1B1D26", opacity=0.4)
+    for cx, c in [(856, "#E8703A"), (914, "#FAF9F5")]:
+        back += circle(cx, 90, 26, "#23202A") + circle(cx, 90, 25, "none", stroke=c, stroke_width=11) + circle(cx, 90, 8, "#141413")
+    back += "</g>" + circle(800, 210, 210, "url(#lamp)")
+    back += '<g transform="translate(-86 10)">' + path("M872 330L846 236L892 176", stroke="#C9BFA8", stroke_width=6, stroke_linejoin="round", stroke_linecap="round")
+    back += '<g transform="translate(890 176) rotate(38)">' + path("M-28 30Q-24 -8 0 -10Q24 -8 28 30Z", "#E8703A") + rect(-16, 30, 32, 5, "#FFE4B8", rx=2) + "</g>"
+    back += rect(842, 322, 60, 10, "#C9BFA8", rx=4) + "</g>"
+    back += rect(0, 318, W, 100, "url(#table)") + rect(0, 318, W, 3, "#94593F")
+    # The deck: screen behind, keyboard in front.
+    x0, y0 = 394, 172
+    back += poly([(x0 + 14, 340), (x0 + 296, 340), (x0 + 330, 392), (x0 - 20, 392)], "#120E10", opacity=0.45)
+    back += rect(x0, y0, 310, 166, "#23211F", rx=12) + rect(x0, y0, 310, 166, "none", rx=12, stroke="#5B554B", stroke_width=2)
+    back += rect(x0 + 14, y0 + 13, 282, 136, "url(#screen)", rx=3)
+    back += f'<clipPath id="lcd"><rect x="{x0 + 14}" y="{y0 + 13}" width="282" height="136"/></clipPath><g clip-path="url(#lcd)">'
+    back += circle(x0 + 198, y0 + 92, 27, "#FFE0AC") + path(smooth([(x0, y0 + 112), (x0 + 70, y0 + 98), (x0 + 150, y0 + 114), (x0 + 230, y0 + 100), (x0 + 310, y0 + 112)], y0 + 160), "#2B2236")
+    back += "</g>"
+    for d in (0, 17):
+        back += poly([(x0 + 66 + d + 11, y0 + 36), (x0 + 66 + d + 20, y0 + 36), (x0 + 66 + d + 9, y0 + 66), (x0 + 66 + d, y0 + 66)], "#FAF9F5")
+    back += poly([(x0 + 6, 340), (x0 + 304, 340), (x0 + 322, 384), (x0 - 12, 384)], "#2B2926") + poly([(x0 - 12, 384), (x0 + 322, 384), (x0 + 320, 392), (x0 - 10, 392)], "#171513")
+    for r in range(4):
+        y = 344 + r * 9
+        left, right = x0 + 14 - r * 4, x0 + 226 + r * 1
+        step = (right - left) / 12
+        for c in range(12):
+            back += rect(left + c * step + 1, y, step - 2.4, 6.4, "#E8703A" if (r, c) in ((0, 0), (3, 11)) else "#4A463F", rx=1.4)
+    back += poly([(x0 + 240, 344), (x0 + 292, 344), (x0 + 300, 378), (x0 + 242, 378)], "#3A3731")
+    cup = path("M8 22H56V60Q56 74 42 74H22Q8 74 8 60Z", "#FAF9F5") + path("M56 32Q74 32 72 46Q70 58 55 58", stroke="#FAF9F5", stroke_width=6)
+    cup += '<ellipse cx="32" cy="22" rx="24" ry="5" fill="#C9BFA8"/><ellipse cx="32" cy="22.6" rx="20" ry="3.6" fill="#4A2A20"/>'
+    cup += "".join(poly([(20 + d + 6, 40), (20 + d + 11, 40), (20 + d + 5, 58), (20 + d, 58)], "#E8703A") for d in (2, 11))
+    steam = path("M18 58Q8 46 18 36T18 12M36 58Q46 44 36 34T38 8", stroke="#FAF9F5", stroke_width=3.4, stroke_linecap="round", opacity=0.34)
+    return defs, back, [("cup", 292, 292, 84, 82, cup), ("steam", 296, 246, 56, 66, steam)]
+
+
+def lighthouse():
+    """A clear morning by the sea."""
+    defs = grad("sky", (0, "#8CC3DE"), (0.6, "#CFE6EA"), (1, "#F8EBD3"))
+    defs += grad("water", (0, "#5BA5BC"), (1, "#2F7C98"))
+    rnd = random.Random(4)
+    back = rect(0, 0, W, H, "url(#sky)")
+    back += circle(884, 116, 34, "#FFF4D6") + circle(884, 116, 58, "#FFF4D6", opacity=0.4)
+
+    def cloud(x, y, s, a=1.0):
+        return f'<g opacity="{a}">' + "".join(circle(x + dx * s, y + dy * s, r * s, "#FFFFFF") for dx, dy, r in [(0, 0, 17), (22, -10, 22), (48, -4, 19), (68, 4, 13)]) + rect(x - 14 * s, y, 94 * s, 17 * s, "#FFFFFF", rx=8.5 * s) + "</g>"
+
+    back += cloud(410, 104, 1.0, 0.95) + cloud(700, 96, 0.7, 0.85) + cloud(330, 178, 0.6, 0.8) + cloud(130, 92, 0.8, 0.7) + cloud(906, 146, 0.8, 0.9)
+    back += path(smooth([(-20, 262), (90, 238), (210, 254), (330, 246), (430, 264)], 280), "#9FBFC0")
+    back += rect(0, 262, W, 160, "url(#water)")
+    for _ in range(44):
+        y = rnd.uniform(270, 400)
+        back += rect(rnd.uniform(-20, W), y, rnd.uniform(18, 74), 2.4, "#CFE9EC", rx=1.2, opacity=f"{rnd.uniform(0.3, 0.8):.2f}")
+    back += '<g transform="translate(-150 0)">'
+    # The rock, and the tower on it.
+    back += poly([(610, 350), (636, 292), (680, 268), (740, 262), (800, 268), (850, 290), (900, 350)], "#7C6A5E")
+    back += poly([(740, 262), (800, 268), (850, 290), (900, 350), (770, 350)], "#64544B")
+    back += poly([(664, 273), (740, 262), (806, 270), (780, 280), (700, 282)], "#7FA05B")
+    foot, top = 268, 92
+    back += poly([(714, foot), (728, top), (762, top), (776, foot)], "#FCFAF6")
+    for a, b in [(0.0, 0.16), (0.36, 0.54), (0.74, 0.9)]:
+        y1, y2 = top + (foot - top) * a, top + (foot - top) * b
+        w1, w2 = 17 + 14 * a, 17 + 14 * b
+        back += poly([(745 - w1, y1), (745 + w1, y1), (745 + w2, y2), (745 - w2, y2)], "#E8703A")
+    back += poly([(745, top), (762, top), (776, foot), (745, foot)], "#1F1C18", opacity=0.12)
+    back += rect(720, 84, 50, 8, "#3A3833", rx=2) + rect(730, 60, 30, 24, "#FFE7A8") + rect(743.6, 60, 2.8, 24, "#3A3833") + poly([(724, 60), (745, 40), (766, 60)], "#C5500F") + circle(745, 38, 3.4, "#3A3833")
+    back += rect(738, 246, 14, 22, "#3A3833", rx=6) + rect(740, 140, 10, 13, "#3A3833", rx=5) + rect(740, 200, 10, 13, "#3A3833", rx=5)
+    back += rect(790, 246, 38, 24, "#FCFAF6") + poly([(784, 247), (809, 230), (834, 247)], "#C5500F") + rect(803, 254, 11, 16, "#33708F")
+    back += "</g>"
+    for x, y, s in [(690, 170, 11), (718, 184, 8), (770, 140, 9)]:
+        back += path(f"M{x - s} {y}Q{x - s / 2} {y - s * 0.7} {x} {y}Q{x + s / 2} {y - s * 0.7} {x + s} {y}", stroke="#3F5A66", stroke_width=2.2, stroke_linecap="round")
+    front = path(smooth([(0, 62), (138, 48), (276, 64), (414, 46), (552, 62), (690, 48), (828, 64), (966, 48), (1104, 60)], 130), "#266A86")
+    front += path(smooth([(0, 88), (160, 76), (320, 92), (480, 74), (640, 90), (800, 76), (960, 90), (1104, 80)], 130), "#1F5A74")
+    boat = path("M6 74H92L78 96H20Z", "#C5500F") + rect(47, 12, 3.4, 62, "#5E584D") + path("M53 14L86 66H53Z", "#FCFAF6") + path("M44 22L16 66H44Z", "#F3E3C6") + path("M6 74H92L89 79H9Z", "#8E3522")
+    return defs, back, [("boat", 356, 214, 100, 100, boat), ("waves", -40, 292, 1104, 130, front)]
+
+
+def balloons():
+    """Over fields in the morning."""
+    defs = grad("sky", (0, "#F7C79A"), (0.5, "#FBE3C0"), (1, "#FDF3DF"))
+    rnd = random.Random(14)
+    back = rect(0, 0, W, H, "url(#sky)") + circle(650, 216, 56, "#FFF8E6") + circle(650, 216, 92, "#FFF8E6", opacity=0.45)
+    back += poly(closed([(-20, 252), (80, 206), (150, 236), (250, 190), (340, 232), (440, 204), (540, 240), (660, 214), (760, 244), (870, 188), (960, 226), (1050, 200)]), "#D9A991")
+    back += poly(closed([(-20, 276), (120, 244), (260, 270), (420, 246), (600, 274), (790, 248), (930, 268), (1050, 246)]), "#BF8A78")
+    back += path(smooth([(-20, 296), (200, 280), (420, 300), (640, 284), (860, 302), (1050, 286)], H + 10), "#A9B36B")
+    for i in range(1, 7):
+        back += path(smooth([(-20, 296 + i * 9), (200, 280 + i * 11), (420, 300 + i * 9), (640, 284 + i * 11), (860, 302 + i * 9), (1050, 286 + i * 11)]), stroke="#98A55C", stroke_width=2.4 + i * 0.4)
+    for x, y in [(110, 306), (140, 312), (330, 304), (720, 306), (752, 312), (930, 302), (962, 308)]:
+        back += circle(x, y, 11, "#6E7F45") + circle(x + 9, y + 3, 8, "#5F7040") + rect(x - 1, y + 6, 3, 12, "#5B4632")
+
+    def balloon(colours, mark=False):
+        out = '<clipPath id="envelope"><path d="M60 6C96 6 112 34 112 60C112 88 86 112 72 128H48C34 112 8 88 8 60C8 34 24 6 60 6Z"/></clipPath><g clip-path="url(#envelope)">'
+        for i, (a, b) in enumerate([(8, 24), (24, 42), (42, 78), (78, 96), (96, 112)]):
+            out += rect(a, 0, b - a + 0.5, 130, colours[i % len(colours)])
+        out += path("M60 6C96 6 112 34 112 60C112 88 86 112 72 128H60Z", "#1F1C18", opacity=0.1) + "</g>"
+        if mark:
+            out += "".join(poly([(60 + d + 11, 42), (60 + d + 20, 42), (60 + d + 9, 76), (60 + d, 76)], "#C5500F") for d in (-19, -1))
+        out += path("M49 128L53 146M71 128L67 146", stroke="#5E584D", stroke_width=1.6) + rect(50, 146, 20, 14, "#8A5A3A", rx=3) + rect(49, 145, 22, 3, "#5B3A28", rx=1.5)
+        return out
+
+    def small(x, y, s, colours):
+        return f'<g transform="translate({x} {y}) scale({s})">' + balloon(colours).replace("envelope", f"e{x}") + "</g>"
+
+    back += small(840, 92, 0.42, ["#33708F", "#FCFAF6"]) + small(410, 84, 0.36, ["#96610A", "#F0C27A"]) + small(948, 72, 0.3, ["#A3230F", "#F7D9B8"]) + small(300, 150, 0.22, ["#5E7F6B", "#FCFAF6"])
+    front = path(smooth([(0, 70), (200, 46), (430, 74), (660, 50), (880, 76), (1104, 52)], 140), "#7E8F4B")
+    for _ in range(70):
+        x, y = rnd.uniform(0, 1104), rnd.uniform(78, 128)
+        front += circle(x, y, rnd.uniform(1.6, 3), rnd.choice(["#FCFAF6", "#F0A03C", "#E8703A", "#F7D9B8"]))
+    return defs, back, [("big", 520, 66, 120, 164, balloon(["#FCFAF6", "#E8703A"], True)), ("meadow", -40, 292, 1104, 140, front)]
+
+
+def plan():
+    """The deck as a drawing on paper."""
+    defs = grad("paper", (0, "#FBF7EE"), (1, "#EFE7D8"))
+    ink, thin, hot = "#4C6475", "#A9B8BE", "#C5500F"
+    back = rect(0, 0, W, H, "url(#paper)")
+    for i in range(int(W / 16) + 1):
+        back += rect(i * 16, 0, 0.6 if i % 5 else 1.2, H, "#CBD6D8", opacity=0.75)
+    for i in range(int(H / 16) + 1):
+        back += rect(0, i * 16, W, 0.6 if i % 5 else 1.2, "#CBD6D8", opacity=0.75)
+
+    def line(d, colour=ink, w=2.2, **more):
+        return path(d, stroke=colour, stroke_width=w, stroke_linejoin="round", stroke_linecap="round", **more)
+
+    def box(x, y, w, h, r=6, colour=ink, wide=2.2, fill="#FBF7EE"):
+        return rect(x, y, w, h, fill, rx=r, stroke=colour, stroke_width=wide)
+
+    # From the front.
+    x0, y0 = 440, 104
+    back += box(x0, y0, 250, 150, 12) + box(x0 + 13, y0 + 13, 224, 118, 3, wide=1.6, fill="#F3EFE4")
+    for d in (0, 24):
+        back += poly([(x0 + 92 + d + 16, y0 + 44), (x0 + 92 + d + 30, y0 + 44), (x0 + 92 + d + 14, y0 + 100), (x0 + 92 + d, y0 + 100)], hot)
+    back += box(x0 - 6, y0 + 156, 262, 84, 10)
+    for r in range(4):
+        for c in range(12):
+            back += rect(x0 + 8 + c * 15.4, y0 + 168 + r * 16, 12, 11.4, "#F3EFE4", rx=2, stroke=ink, stroke_width=1.1)
+    back += box(x0 + 200, y0 + 168, 46, 59, 4, wide=1.4, fill="#F3EFE4")
+    # From the side, taken apart.
+    x1, y1 = 776, 72
+    parts = [(0, 7, 104), (36, 5, 98), (72, 11, 82), (112, 9, 70), (152, 16, 104)]
+    for i, (dx, w, h) in enumerate(parts):
+        back += box(x1 + dx, y1 + (104 - h) / 2, w, h, 2, colour=hot if i == 3 else ink, wide=1.8)
+    back += line(f"M{x1 - 16} {y1 + 52}H{x1 + 186}", thin, 1.4, stroke_dasharray="9 5 2 5")
+    back += circle(x1 + 116.5, y1 + 52, 14, "#FBF7EE", stroke=hot, stroke_width=1.8) + circle(x1 + 116.5, y1 + 52, 3.4, hot)
+    for i, (dx, w, h) in enumerate(parts):
+        y = y1 + 128
+        back += line(f"M{x1 + dx + w / 2} {y1 + (104 + h) / 2 + 4}V{y - 11}", thin, 1.2) + circle(x1 + dx + w / 2, y, 10, "#FBF7EE", stroke=ink, stroke_width=1.5)
+        back += f'<text x="{x1 + dx + w / 2:.1f}" y="{y + 4.2:.1f}" font-family="JetBrains Mono" font-weight="700" font-size="12" text-anchor="middle" fill="{ink}">{i + 1}</text>'
+    # Measures.
+    back += line(f"M{x0} {y0 - 34}V{y0 - 8}M{x0 + 250} {y0 - 34}V{y0 - 8}", thin, 1.2) + line(f"M{x0 + 8} {y0 - 24}H{x0 + 242}", ink, 1.4)
+    back += poly([(x0 + 1, y0 - 24), (x0 + 10, y0 - 28), (x0 + 10, y0 - 20)], ink) + poly([(x0 + 249, y0 - 24), (x0 + 240, y0 - 28), (x0 + 240, y0 - 20)], ink)
+    back += rect(x0 + 96, y0 - 32, 58, 16, "#F9F4EA") + f'<text x="{x0 + 125}" y="{y0 - 19}" font-family="JetBrains Mono" font-weight="700" font-size="13" text-anchor="middle" fill="{ink}">1024</text>'
+    back += line(f"M{x0 - 40} {y0}H{x0 - 8}M{x0 - 40} {y0 + 150}H{x0 - 8}", thin, 1.2) + line(f"M{x0 - 30} {y0 + 8}V{y0 + 142}", ink, 1.4)
+    back += poly([(x0 - 30, y0 + 1), (x0 - 34, y0 + 10), (x0 - 26, y0 + 10)], ink) + poly([(x0 - 30, y0 + 149), (x0 - 34, y0 + 140), (x0 - 26, y0 + 140)], ink)
+    back += f'<g transform="translate({x0 - 30} {y0 + 75}) rotate(-90)">' + rect(-22, -8, 44, 16, "#F8F3E8") + f'<text x="0" y="4.6" font-family="JetBrains Mono" font-weight="700" font-size="13" text-anchor="middle" fill="{ink}">600</text></g>'
+    # A pencil lies on it.
+    pencil = '<g transform="translate(20 98) rotate(-24)">' + rect(26, -7, 150, 14, "#E8703A") + rect(26, -2.4, 150, 4.8, "#F6A46A") + poly([(26, -7), (26, 7), (2, 0)], "#F3DDBB") + poly([(9, -2.2), (9, 2.2), (2, 0)], "#3A3833")
+    pencil += rect(176, -7, 12, 14, "#BDB8AB") + rect(188, -7, 13, 14, "#A3230F", rx=4) + "</g>"
+    return defs, back, [("pencil", 146, 96, 220, 110, pencil)]
+
+
+def antenna():
+    """Signals over the hills."""
+    defs = grad("sky", (0, "#A8C9D6"), (0.55, "#E6E3CF"), (1, "#F9D7A8"))
+    defs += grad("mist", (0, "#FBEBCF", 0), (1, "#FBEBCF", 0.8))
+    back = rect(0, 0, W, H, "url(#sky)") + circle(846, 150, 40, "#FFF6DC") + circle(846, 150, 68, "#FFF6DC", opacity=0.4)
+    back += poly(closed([(-20, 238), (110, 196), (230, 232), (360, 186), (470, 226), (600, 200), (720, 238), (850, 206), (1050, 236)]), "#B9C4B4")
+    back += rect(0, 190, W, 120, "url(#mist)")
+    back += path(smooth([(-20, 292), (180, 262), (400, 286), (600, 252), (800, 286), (1050, 262)], H + 10), "#8DA385")
+    # The mast.
+    x, foot, top = 560, 266, 106
+    ink = "#4C4A44"
+    back += path(f"M{x - 26} {foot}L{x - 4} {top}M{x + 26} {foot}L{x + 4} {top}", stroke=ink, stroke_width=3.4, stroke_linecap="round")
+    steps = 9
+    for i in range(steps):
+        a, b = i / steps, (i + 1) / steps
+        wa, wb = 26 - 22 * a, 26 - 22 * b
+        ya, yb = foot + (top - foot) * a, foot + (top - foot) * b
+        back += path(f"M{x - wa:.1f} {ya:.1f}L{x + wb:.1f} {yb:.1f}M{x + wa:.1f} {ya:.1f}L{x - wb:.1f} {yb:.1f}M{x - wb:.1f} {yb:.1f}H{x + wb:.1f}", stroke=ink, stroke_width=1.7)
+        if i % 3 == 2:
+            back += path(f"M{x - wb:.1f} {yb:.1f}H{x + wb:.1f}", stroke="#C5500F", stroke_width=5)
+    back += rect(x - 1.8, 82, 3.6, 26, ink) + circle(x, 80, 5.4, "#C5500F")
+    back += path(f"M{x - 4} {top + 40}L{x - 210} 286M{x + 4} {top + 40}L{x + 200} 284", stroke="#6E6A5F", stroke_width=1.1)
+    back += '<ellipse cx="577" cy="152" rx="8" ry="15" fill="#FCFAF6" stroke="#4C4A44" stroke-width="2"/><ellipse cx="544" cy="180" rx="7" ry="13" fill="#FCFAF6" stroke="#4C4A44" stroke-width="2"/>'
+    back += rect(612, 238, 56, 30, "#FCFAF6") + poly([(604, 240), (640, 218), (676, 240)], "#C5500F") + rect(622, 248, 11, 11, "#33708F") + rect(646, 246, 12, 22, "#4C4A44")
+    waves = ""
+    for i, r in enumerate([30, 54, 80, 108]):
+        for side in (-1, 1):
+            a1, a2 = math.radians(-34), math.radians(34)
+            cx, cy = 130, 124
+            waves += path(f"M{cx + side * r * math.cos(a1):.1f} {cy + r * math.sin(a1):.1f}A{r} {r} 0 0 {1 if side > 0 else 0} {cx + side * r * math.cos(a2):.1f} {cy + r * math.sin(a2):.1f}", stroke="#C5500F", stroke_width=4.4 - 0.5 * i, stroke_linecap="round", opacity=f"{0.95 - 0.2 * i:.2f}")
+    front = path(smooth([(0, 84), (190, 58), (420, 88), (650, 62), (880, 90), (1104, 66)], 150), "#5F7A5E")
+    for px, h in [(30, 74), (64, 92), (102, 64), (142, 82), (860, 78), (896, 98), (934, 70), (1010, 86), (1046, 66), (1084, 90)]:
+        front += pine(px, 92, h, "#486049")
+    return defs, back, [("waves", 430, -44, 260, 248, waves), ("trees", -40, 272, 1104, 150, front)]
+
+
+SCENES = {
+    "mountains": mountains, "city": city, "desert": desert, "space": space, "aurora": aurora, "board": board,
+    "slashes": slashes, "grid": grid, "desk": desk, "lighthouse": lighthouse, "balloons": balloons, "plan": plan,
+    "antenna": antenna,
+}
 
 
 def svg(width, height, defs, content, x=0, y=0):

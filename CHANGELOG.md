@@ -2,6 +2,14 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.25.0
+
+Es darf auch hell sein.
+
+- Helles Aussehen: Papier statt Kohle, mit eigenen, kräftigeren Farben. Unter Einstellungen, Aussehen gibt es Dunkel, Hell und Nach Tageszeit, das von 7 bis 19 Uhr hell ist. In der Schnellsuche heißt es „Helles Aussehen“
+- Sieben neue Hintergründe: Monument, Raster, Nachtschicht, Leuchtturm, Ballons, Bauplan und Antenne. Die letzten vier sind hell
+- „Jeden Tag neu“ nimmt nur Bilder, die zum Aussehen passen. Auf hellen Bildern wird die Schrift dunkel und umgekehrt
+
 ## 0.24.0
 
 Befunde, die du schon kennst.

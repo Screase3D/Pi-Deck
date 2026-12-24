@@ -661,6 +661,26 @@ private Q_SLOTS:
         QTRY_VERIFY(!page()->property("hiddenOnes").toBool());
     }
 
+    void theLookChanges()
+    {
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        const auto ground = [this] { return m_window->color().lightnessF(); };
+        const auto was = prefs->property("background");
+        open("start");
+        QVERIFY(ground() < 0.2);
+        // Another picture for the bright look, and letters that fit it.
+        prefs->setProperty("background", u"daily"_s);
+        for (const auto &look : {u"bright"_s, u"dark"_s}) {
+            const bool bright = look == u"bright"_s;
+            prefs->setProperty("look", look);
+            QTRY_COMPARE(ground() > 0.8, bright);
+            auto *ink = page()->property("ink").value<QObject *>();
+            QVERIFY(ink);
+            QCOMPARE(ink->property("text").value<QColor>().lightnessF() < 0.3, bright);
+        }
+        prefs->setProperty("background", was);
+    }
+
     void everySettingHasItsPlace()
     {
         open("settings");

@@ -47,6 +47,7 @@ Rectangle {
         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
         width: 48; height: 48
         program: card.program
+        ink: Theme.text
         name: card.name
     }
     Column {

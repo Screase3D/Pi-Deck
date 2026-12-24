@@ -141,7 +141,7 @@ Der Dienst warnt, wenn die Temperatur fünf Sekunden über der eingestellten Gre
 - Gezeichnet wird für 1024 × 600, größere Bildschirme vergrößern das Ganze.
 - Liegt ein anderes Programm davor, fragt die Oberfläche keine Messwerte ab.
 - Antwortet der Dienst nicht, verschwinden die Messwerte. Alte Zahlen sehen nie aus wie aktuelle.
-- Hintergründe der Startseite bestehen aus einem Bild und Teilen davor, die sich kurz bewegen und dann ruhen. `docs/design/hintergruende/zeichnen.py` erzeugt sie. Eigene Bilder werden verkleinert nach `~/.local/share/pideck/backgrounds` kopiert.
+- Hintergründe der Startseite bestehen aus einem Bild und Teilen davor, die sich kurz bewegen und dann ruhen. `docs/design/hintergruende/zeichnen.py` erzeugt sie. Was in `Scenes.qml` als `bright` markiert ist, trägt dunkle Schrift. Eigene Bilder werden verkleinert nach `~/.local/share/pideck/backgrounds` kopiert.
 - Nach einem Update läuft das Fenster noch mit der alten Version und bietet den Neustart an.
 - `tests/interface.sh` öffnet jede Seite mit simuliertem Pi, speichert Bilder und schlägt bei jeder QML-Warnung fehl.
 

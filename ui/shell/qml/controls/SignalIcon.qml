@@ -8,7 +8,10 @@ Canvas {
     readonly property string kind: Network.kind
     // Drawn again only when an arc appears or goes.
     readonly property int arcs: Network.strength > 66 ? 3 : Network.strength > 33 ? 2 : 1
-    property color tone: Theme.text
+    // A palette, see Theme.
+    property var ink: Theme.now
+    property color tone: ink.text
+    onToneChanged: requestPaint()
 
     width: 20
     height: 20

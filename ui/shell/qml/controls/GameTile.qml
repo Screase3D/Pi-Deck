@@ -60,6 +60,7 @@ Item {
             anchors.centerIn: parent
             visible: cover.status !== Image.Ready
             text: String(tile.game.title ?? "").split(" ").map(w => w[0]).join("").slice(0, 3)
+            color: Theme.onTone
             font.family: Theme.display
             font.weight: Font.ExtraBold
             font.pixelSize: 38
@@ -77,7 +78,7 @@ Item {
             anchors { right: parent.right; top: parent.top; margins: 8 }
             visible: tile.game.favourite ?? false
             name: "star"
-            tone: Theme.accent
+            tone: Theme.night.accent
             size: 22
         }
         Rectangle {
