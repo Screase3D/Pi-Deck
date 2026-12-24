@@ -132,6 +132,7 @@ QtObject {
         case "assistant": return qsTr("Assistant");
         case "service": return qsTr("Service");
         case "tweak": return qsTr("Optimisation");
+        case "hide": return qsTr("Finding");
         case "version": return qsTr("Pi-Deck");
         case "hostname": return qsTr("Name of the deck");
         case "timezone": return qsTr("Time zone");
@@ -160,6 +161,7 @@ QtObject {
         case "assistant": return level(value);
         case "service": return (value.enabled ? qsTr("%1 starts by itself") : qsTr("%1 no longer starts by itself")).arg(unitName(value.unit));
         case "tweak": return tweak(value.id).label + ", " + (value.on ? qsTr("On") : qsTr("Off"));
+        case "hide": return finding({ kind: value.id.split(":")[0], args: { unit: value.id.split(":")[1] ?? "", name: value.id.split(":")[1] ?? "", temp: 0 }, text: value.id }).title + ", " + (value.from ? qsTr("hidden") : qsTr("shown"));
         case "version":
         case "hostname": return value;
         case "timezone": return zone(value);

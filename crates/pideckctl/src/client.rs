@@ -4,6 +4,7 @@ use anyhow::{Context, Result, anyhow};
 use pideck_core::alert::Alert;
 use pideck_core::assistant::{Level, Proposal, Request};
 use pideck_core::boot::BootConfig;
+use pideck_core::health::Severity;
 use pideck_core::host::Session;
 use pideck_core::journal::Entry;
 use pideck_core::snapshot::Machine;
@@ -48,10 +49,12 @@ pub struct Report {
 
 #[derive(Deserialize, Serialize)]
 pub struct Finding {
+    pub id: String,
     pub kind: String,
-    pub severity: String,
+    pub severity: Severity,
     pub text: String,
     pub remedy: Option<Request>,
+    pub hidden: bool,
 }
 
 /// See `pideck_core::host::HostState`.

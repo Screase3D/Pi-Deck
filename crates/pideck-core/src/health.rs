@@ -1,7 +1,7 @@
 //! Looks for the usual troubles of a Raspberry Pi 5 with fixed rules. Works
 //! without any assistant, and gives an assistant something to start with.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::alert::{Alert, AlertKind};
@@ -9,13 +9,13 @@ use crate::assistant::{Request, Rubbish};
 use crate::boot::BootConfig;
 use crate::services::{ServiceState, SystemFacts};
 use crate::store::Config;
-use crate::{FanCurve, FanSetting, Profile, Setting, Snapshot};
+use crate::{Error, FanCurve, FanSetting, Profile, Result, Setting, Snapshot};
 
 const DAY_MS: u64 = 24 * 3600 * 1000;
 /// Seconds an optional unit may take.
 const SLOW_START: f32 = 3.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Problem,
@@ -23,8 +23,32 @@ pub enum Severity {
     Hint,
 }
 
+/// Whether the user wants to see a finding.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hidden {
+    /// `Finding::id`
+    pub id: String,
+    /// Hidden as long as it is not worse than this. Nothing shows it again.
+    pub from: Option<Severity>,
+}
+
+impl Hidden {
+    pub fn validate(&self) -> Result<()> {
+        let plain = !self.id.is_empty()
+            && self.id.len() < 300
+            && self.id.chars().all(|c| c.is_ascii_graphic() || c == ' ');
+        if plain {
+            Ok(())
+        } else {
+            Err(Error::invalid("not the id of a finding"))
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Finding {
+    /// The kind, and what it is about if there can be several of them.
+    pub id: String,
     /// The interface has its own words for each kind.
     pub kind: &'static str,
     pub severity: Severity,
@@ -34,6 +58,8 @@ pub struct Finding {
     pub text: String,
     /// What would help.
     pub remedy: Option<Request>,
+    /// The user does not want to hear about it.
+    pub hidden: bool,
 }
 
 pub struct Situation<'a> {
@@ -45,15 +71,22 @@ pub struct Situation<'a> {
 }
 
 fn finding(kind: &'static str, severity: Severity, args: Value, text: String) -> Finding {
+    let args = match args {
+        Value::Object(map) => map,
+        _ => Map::new(),
+    };
+    let about = args
+        .get("unit")
+        .or(args.get("name"))
+        .and_then(Value::as_str);
     Finding {
+        id: about.map_or(kind.to_owned(), |about| format!("{kind}:{about}")),
         kind,
         severity,
-        args: match args {
-            Value::Object(map) => map,
-            _ => Map::new(),
-        },
+        args,
         text,
         remedy: None,
+        hidden: false,
     }
 }
 
@@ -75,7 +108,15 @@ pub fn check(s: &Situation) -> Vec<Finding> {
     heat(s, &mut found);
     storage(s, &mut found);
     system(s, &mut found);
-    found.sort_by_key(|f| f.severity);
+    for one in &mut found {
+        // Something that got worse shows up again.
+        one.hidden = s
+            .config
+            .hidden
+            .get(&one.id)
+            .is_some_and(|from| one.severity >= *from);
+    }
+    found.sort_by_key(|f| (f.hidden, f.severity));
     found
 }
 
@@ -388,6 +429,45 @@ mod tests {
             &SystemFacts::default(),
         );
         assert_eq!(found, []);
+    }
+
+    #[test]
+    fn hides_what_the_user_knows_until_it_gets_worse() {
+        let disk = |free_gb| Snapshot {
+            disk: Some(Disk {
+                total_gb: 100.0,
+                free_gb,
+            }),
+            ..calm()
+        };
+        let mut config = Config::default();
+        config.hidden.insert("disk-full".into(), Severity::Warning);
+        let look = |snapshot: &Snapshot, config: &Config| {
+            let facts = SystemFacts {
+                failed: vec![FailedUnit {
+                    name: "foo.service".into(),
+                    description: "Foo".into(),
+                }],
+                ..SystemFacts::default()
+            };
+            kinds(snapshot, config, BootConfig::default(), &facts)
+                .into_iter()
+                .map(|f| (f.id, f.hidden))
+                .collect::<Vec<_>>()
+        };
+        // The hidden ones come last.
+        assert_eq!(
+            look(&disk(8.0), &config),
+            [
+                ("unit-failed:foo.service".into(), false),
+                ("disk-full".into(), true)
+            ]
+        );
+        assert_eq!(look(&disk(1.0), &config)[0], ("disk-full".into(), false));
+        config
+            .hidden
+            .insert("unit-failed:foo.service".into(), Severity::Warning);
+        assert!(look(&disk(8.0), &config).iter().all(|(_, hidden)| *hidden));
     }
 
     #[test]

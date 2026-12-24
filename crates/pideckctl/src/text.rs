@@ -99,6 +99,15 @@ pub fn describe(setting: &Setting) -> String {
                 say("aus", "off")
             }
         ),
+        Setting::Hide(hidden) => format!(
+            "{} {}",
+            hidden.id,
+            if hidden.from.is_some() {
+                say("ausgeblendet", "hidden")
+            } else {
+                say("wieder zu sehen", "shown again")
+            }
+        ),
         Setting::Hostname(name) => format!("{} {name}", say("Rechnername", "Host name")),
         Setting::Timezone(zone) => format!("{} {zone}", say("Zeitzone", "Time zone")),
         Setting::Ssh(on) => format!(

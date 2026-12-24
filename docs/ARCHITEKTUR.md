@@ -272,7 +272,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 
 Drei Teile, die unabhängig voneinander nützen:
 
-1. **Befunde:** `pideckd` sucht mit festen Regeln nach den üblichen Problemen (`crates/pideck-core/src/health.rs`) und kennt zu den meisten eine Abhilfe. Läuft ohne KI.
+1. **Befunde:** `pideckd` sucht mit festen Regeln nach den üblichen Problemen (`crates/pideck-core/src/health.rs`) und kennt zu den meisten eine Abhilfe. Läuft ohne KI. Was der Nutzer ausblendet, merkt sich der Dienst mit der Schwere, wird es schlimmer, erscheint es wieder. Der Assistent sieht es als `hidden` und spricht es von sich aus nicht an, ausblenden darf er selbst nichts.
 2. **MCP-Server:** `pideckctl mcp` bietet einem Assistenten Werkzeuge an, auf Standardein- und -ausgabe und mit den Rechten des Benutzers. Es ist ein Unterbefehl statt eines eigenen Programms, damit er sich die Verbindung zum Dienst mit der Kommandozeile teilt und über SSH nichts Weiteres braucht.
 3. **Gespräch:** Die Oberfläche startet für jede Frage Claude Code (`claude --print`) ohne dessen eigene Werkzeuge. Es sieht nur die des MCP-Servers, also weder Shell noch Dateien.
 

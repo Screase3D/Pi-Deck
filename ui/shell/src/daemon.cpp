@@ -415,7 +415,35 @@ void Daemon::loadSettings()
     call("Settings", "Get", {}, readTimeout, [this](const QVariantList &answer) {
         m_settings = parse(answer).object().toVariantMap();
         Q_EMIT settingsChanged();
+        sortFindings();
     });
+}
+
+/// The settings decide and not the report, so that a change counts at once.
+void Daemon::sortFindings()
+{
+    // See `Severity` in health.rs, the worst first.
+    static const QStringList ranks{u"problem"_s, u"warning"_s, u"hint"_s};
+    const auto hidden = m_settings.value(u"config"_s).toMap().value(u"hidden"_s).toMap();
+    const auto all = m_assistant.value(u"report"_s).toMap().value(u"findings"_s).toList();
+    QVariantList shown;
+    QVariantList rest;
+    for (const auto &one : all) {
+        const auto finding = one.toMap();
+        const auto from = hidden.value(finding.value(u"id"_s).toString()).toString();
+        const bool hides = !from.isEmpty() && ranks.indexOf(finding.value(u"severity"_s).toString()) >= ranks.indexOf(from);
+        (hides ? rest : shown) << one;
+    }
+    if (shown != m_findings || rest != m_hidden) {
+        m_findings = shown;
+        m_hidden = rest;
+        Q_EMIT findingsChanged();
+    }
+}
+
+void Daemon::hideFinding(const QVariantMap &finding, bool hide)
+{
+    change(u"hide"_s, QVariantMap{{u"id"_s, finding.value(u"id"_s)}, {u"from"_s, hide ? finding.value(u"severity"_s) : QVariant()}});
 }
 
 void Daemon::loadJournal()
@@ -452,6 +480,7 @@ void Daemon::loadAssistant()
     call("Assistant", "Status", {}, readTimeout, [this](const QVariantList &answer) {
         m_assistant = parse(answer).object().toVariantMap();
         Q_EMIT assistantChanged();
+        sortFindings();
         const auto proposals = m_assistant.value(u"proposals"_s).toList();
         // The daemon counts from the beginning after a restart.
         if (proposals.isEmpty()) {
