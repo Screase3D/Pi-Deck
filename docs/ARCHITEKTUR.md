@@ -238,6 +238,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 
 - SMB zuerst, NFS danach. Getestet wird gegen OpenMediaVault.
 - `pideckd` lässt systemd je Freigabe eine vorübergehende Mount- und Automount-Unit anlegen (`/media/pideck/<name>`): Verbindung erst beim Zugriff, Trennung nach 15 Minuten Leerlauf, `soft`, damit nichts hängt, wenn das WLAN weg ist. Nach jedem Start legt der Dienst sie neu an, in `/etc/systemd` und `fstab` steht nichts davon.
+- **Beim Ausschalten** verschwindet das WLAN oft vor den Freigaben, und `umount` wartet dann bis zum Zeitlimit. Darum hält `pideckd` bei logind eine Sperre (`farewell.rs`, `shutdown:delay`), trennt auf `PrepareForShutdown` alle Freigaben mit `umount --lazy` und gibt nach höchstens vier Sekunden frei. In der virtuellen Maschine sind es 8 statt 32 Sekunden.
 - Beim Hinzufügen wird einmal direkt verbunden, weil nur so der Grund eines Fehlers zurückkommt.
 - Zugangsdaten liegen in `/etc/pideck/credentials/`, nur für Root lesbar. Der Dienst gibt sie nie wieder heraus, auch nicht an die Oberfläche. Beim Entfernen einer Freigabe werden sie gelöscht, deshalb lässt sich das nicht zurücknehmen.
 - Kopieren schreibt in eine Datei `.<name>.pideck-part`, liest sie von der Platte zurück, vergleicht die Prüfsummen (BLAKE2b) und benennt erst dann um. Bricht es ab, setzt der nächste Versuch dort fort.

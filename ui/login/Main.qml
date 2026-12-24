@@ -16,6 +16,9 @@ Rectangle {
     property int user: Math.max(0, userModel.lastIndex)
     property int session: Math.max(0, sessionModel.lastIndex)
     property bool busy: false
+    // Our keyboard is there. Asking the keyboard itself would show it for a
+    // moment at the start.
+    property bool keys: false
     property string message
 
     function login() {
@@ -91,14 +94,15 @@ Rectangle {
 
         Column {
             id: form
+            objectName: "form"
             x: 48
-            y: pad.visible ? 84 : 128
+            y: root.keys ? 84 : 128
             width: 392
             spacing: 14
-            Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: root.settled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
             Column {
-                visible: !pad.visible
+                visible: !root.keys
                 Text {
                     id: clock
                     color: "#FAF9F5"
@@ -121,7 +125,7 @@ Rectangle {
                     date.text = now.toLocaleDateString(Qt.locale(), root.say("dddd, MMMM d", "dddd, d. MMMM"));
                 }
             }
-            Item { width: 1; height: pad.visible ? 1 : 6 }
+            Item { width: 1; height: root.keys ? 1 : 6 }
             Row {
                 spacing: 10
                 Text {
@@ -161,6 +165,9 @@ Rectangle {
                         id: password
                         objectName: "password"
                         anchors { left: parent.left; right: show.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                        // Otherwise SDDM brings up the keyboard of Qt right
+                        // away. There is one of our own, for who wants it.
+                        activeFocusOnPress: false
                         echoMode: show.on ? TextInput.Normal : TextInput.Password
                         passwordCharacter: "•"
                         clip: true
@@ -174,6 +181,7 @@ Rectangle {
                         Keys.onReturnPressed: root.login()
                         Keys.onEnterPressed: root.login()
                     }
+                    MouseArea { anchors.fill: password; anchors.margins: -14; onClicked: password.forceActiveFocus() }
                     Text {
                         id: placeholder
                         anchors { left: password.left; verticalCenter: parent.verticalCenter }
@@ -207,8 +215,8 @@ Rectangle {
                     width: 52; height: 52
                     icon: "keyboard"
                     label: root.say("Keyboard on the screen", "Bildschirmtastatur")
-                    on: pad.visible
-                    onUsed: { pad.visible = !pad.visible; password.forceActiveFocus(); }
+                    on: root.keys
+                    onUsed: { root.keys = !root.keys; password.forceActiveFocus(); }
                 }
             }
             Text {
@@ -226,7 +234,7 @@ Rectangle {
         Key {
             id: other
             objectName: "session"
-            visible: !pad.visible
+            visible: !root.keys
             x: 48; y: 528
             width: 280
             text: sessions.count > 0 && sessions.itemAt(root.session) ? sessions.itemAt(root.session).title : ""
@@ -265,7 +273,7 @@ Rectangle {
         }
 
         Row {
-            visible: !pad.visible
+            visible: !root.keys
             anchors { right: parent.right; rightMargin: 48; bottom: parent.bottom; bottomMargin: 24 }
             spacing: 8
             Key { visible: sddm.canSuspend; icon: "moon"; label: root.say("Sleep", "Schlafen"); onUsed: sddm.suspend() }
@@ -276,7 +284,7 @@ Rectangle {
         KeyPad {
             id: pad
             objectName: "pad"
-            visible: false
+            visible: root.keys
             width: parent.width
             anchors.bottom: parent.bottom
             german: root.german
@@ -286,5 +294,8 @@ Rectangle {
         }
     }
 
+    // Nothing glides while everything is still finding its place.
+    property bool settled: false
+    Timer { interval: 500; running: true; onTriggered: root.settled = true }
     Component.onCompleted: password.forceActiveFocus()
 }

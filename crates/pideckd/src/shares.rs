@@ -21,6 +21,8 @@ const CREDENTIALS: &str = "/etc/pideck/credentials";
 const SMB: u16 = 445;
 /// Microseconds until an unused folder is let go.
 const IDLE: u64 = 15 * 60 * 1_000_000;
+/// How long switching off may wait for shared folders.
+const PATIENCE: Duration = Duration::from_secs(4);
 
 /// What the user has typed in.
 #[derive(Deserialize)]
@@ -97,6 +99,34 @@ impl Shares {
                     tracing::warn!("the shared folder {} is missing: {e}", share.id);
                 }
             }
+        }
+    }
+
+    /// The deck switches off. The folders disappear at once, what still has to
+    /// be written gets a few seconds.
+    pub async fn leave(&self) {
+        let table = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+        let mut work = tokio::task::JoinSet::new();
+        for share in self.all().await {
+            let state = share::mounted(&table, &share.path());
+            if self.0.simulated.is_none() && state.is_some_and(|kind| kind != "autofs") {
+                work.spawn_blocking(move || {
+                    let_go(&share.path()).map_err(|e| format!("{}: {e}", share.id))
+                });
+            }
+        }
+        let all = async {
+            while let Some(done) = work.join_next().await {
+                match done {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => tracing::warn!("{e}"),
+                    Err(e) => tracing::warn!("{e}"),
+                }
+            }
+        };
+        // logind does not wait any longer than this.
+        if tokio::time::timeout(PATIENCE, all).await.is_err() {
+            tracing::warn!("a shared folder does not answer any more");
         }
     }
 
@@ -257,6 +287,22 @@ fn reachable(host: &str) -> Outcome<()> {
         .find_map(|address| TcpStream::connect_timeout(&address, Duration::from_secs(4)).ok())
         .map(|_| ())
         .ok_or_else(unreachable)
+}
+
+/// Without a network, `umount` waits in vain. By then the folder is out of the
+/// way, and as a unit of its own it is stopped after two seconds.
+fn let_go(path: &str) -> Outcome<()> {
+    let done = Command::new("systemd-run")
+        .env_remove("NOTIFY_SOCKET")
+        .args(["--quiet", "--wait", "--collect"])
+        .args(["--property=TimeoutStopSec=2", "--"])
+        .args(["umount", "--lazy", "--", path])
+        .stdin(Stdio::null())
+        .status()
+        .map_err(|e| format!("systemd-run: {e}"))?;
+    done.success()
+        .then_some(())
+        .ok_or_else(|| "umount did not work".to_owned())
 }
 
 /// Fixed commands outside of the daemon, which may not mount anything itself.

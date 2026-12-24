@@ -2,6 +2,13 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.27.1
+
+Schneller aus, ruhiger an.
+
+- Ausschalten wartet nicht mehr 25 Sekunden auf Freigaben vom NAS. Pi-Deck trennt sie jetzt, bevor das WLAN weg ist
+- Auf dem Anmeldebildschirm blitzt beim Start keine Tastatur mehr auf
+
 ## 0.27.0
 
 Ein eigener Anmeldebildschirm.
