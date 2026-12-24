@@ -40,6 +40,6 @@ Von einem anderen Rechner aus über SSH mit Schlüssel:
 
 | Lesen | Vorschlagen |
 |---|---|
-| `overview`, `check_health`, `read_logs`, `list_services`, `top_processes`, `storage`, `network`, `read_boot_config`, `list_changes`, `list_programs`, `system_settings`, `list_updates`, `list_suggestions`, `wait_for_decision` | `set_profile`, `set_fan`, `try_clock`, `run_stress_test`, `restart_failed_service`, `set_service_autostart`, `install_program`, `remove_program`, `set_system`, `update_system`, `undo_change` |
+| `overview`, `check_health`, `read_logs`, `list_services`, `top_processes`, `storage`, `network`, `read_boot_config`, `list_changes`, `list_programs`, `system_settings`, `list_updates`, `list_installed`, `preview_uninstall`, `list_autostart`, `list_suggestions`, `wait_for_decision` | `set_profile`, `set_fan`, `try_clock`, `run_stress_test`, `restart_failed_service`, `set_service_autostart`, `install_program`, `remove_program`, `uninstall_programs`, `set_system`, `update_system`, `undo_change` |
 
 Protokolle des Systems sieht nur, wer zur Gruppe `adm` oder `systemd-journal` gehört. Beim ersten Benutzer von Raspberry Pi OS ist das der Fall.

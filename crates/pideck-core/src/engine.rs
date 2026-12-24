@@ -13,6 +13,7 @@ use crate::curve::FanController;
 use crate::health::{self, Finding, Hidden, Situation};
 use crate::host::Host;
 use crate::journal::{Entry, Journal, Status};
+use crate::programs::Bundle;
 use crate::services::{ServiceState, Services, SystemFacts};
 use crate::setting::Source;
 use crate::share::{Share, ShareState};
@@ -121,7 +122,10 @@ impl Engine {
                 }
                 continue;
             }
-            if matches!(entry.after, Setting::App(_) | Setting::Packages(_)) {
+            if matches!(
+                entry.after,
+                Setting::App(_) | Setting::Programs(_) | Setting::Packages(_)
+            ) {
                 // apt finishes or repairs itself, the list shows what is there.
                 self.journal.finish(entry.id, Status::Interrupted, None)?;
                 continue;
@@ -406,6 +410,10 @@ impl Engine {
                 installed: !app.installed,
                 ..app.clone()
             }),
+            Setting::Programs(bundle) => Setting::Programs(Bundle {
+                installed: !bundle.installed,
+                ..bundle.clone()
+            }),
             Setting::Version(_) => Setting::Version(VERSION.into()),
         }
     }
@@ -437,6 +445,7 @@ impl Engine {
             | Setting::Session(_)
             | Setting::Boot(_)
             | Setting::App(_)
+            | Setting::Programs(_)
             | Setting::Packages(_)
             | Setting::Share(_)
             | Setting::Version(_) => {}
@@ -478,7 +487,7 @@ impl Engine {
             Setting::Ssh(on) => self.host.set_ssh(*on),
             Setting::Session(id) => self.host.set_session(id),
             Setting::Boot(config) => self.trials.commit(*config),
-            Setting::App(_) | Setting::Packages(_) | Setting::Share(_) => {
+            Setting::App(_) | Setting::Programs(_) | Setting::Packages(_) | Setting::Share(_) => {
                 Err(Error::invalid("this needs a job of its own"))
             }
             Setting::Version(_) => Err(Error::invalid("versions change through an update")),
@@ -524,7 +533,11 @@ impl Engine {
         setting.validate()?;
         if matches!(
             setting,
-            Setting::Version(_) | Setting::App(_) | Setting::Packages(_) | Setting::Share(_)
+            Setting::Version(_)
+                | Setting::App(_)
+                | Setting::Programs(_)
+                | Setting::Packages(_)
+                | Setting::Share(_)
         ) {
             return Err(Error::invalid("this needs a job of its own"));
         }
@@ -626,6 +639,37 @@ impl Engine {
         let after = Setting::App(app);
         let before = self.current(&after);
         self.journal.begin(source, uid, &before, &after, undo_of)
+    }
+
+    /// Writes down that programs beyond the catalogue are about to come or go.
+    pub fn begin_programs(
+        &mut self,
+        bundle: Bundle,
+        source: Source,
+        uid: Option<u32>,
+        undo_of: Option<i64>,
+    ) -> Result<i64> {
+        let after = Setting::Programs(bundle);
+        after.validate()?;
+        let before = self.current(&after);
+        self.journal.begin(source, uid, &before, &after, undo_of)
+    }
+
+    /// Services somebody has switched with Pi-Deck.
+    pub fn switched_services(&self) -> Vec<String> {
+        let mut units: Vec<String> = self
+            .journal
+            .list(500)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|e| match e.after {
+                Setting::Service(service) => Some(service.unit),
+                _ => None,
+            })
+            .collect();
+        units.sort_unstable();
+        units.dedup();
+        units
     }
 
     /// Writes down which packages of the system are about to change.

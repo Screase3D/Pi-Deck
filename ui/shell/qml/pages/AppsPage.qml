@@ -8,9 +8,23 @@ Item {
     property bool shown: false
     signal openRequested(string id)
     signal launchRequested(string id)
+    signal removalRequested(string program)
+    signal menuRequested(string title, string text, var entries, var callback, var refused)
+    function more(program: var): void {
+        const pinned = Prefs.pinned.includes(program.id);
+        menuRequested(program.name, program.comment ?? "", [
+            { id: "pin", icon: "pin", label: pinned ? qsTr("Unpin") : qsTr("Pin to the start page") },
+            { id: "remove", icon: "trash", label: qsTr("Uninstall …") }
+        ], id => {
+            if (id === "pin")
+                Prefs.pin(program.id, !pinned);
+            else
+                page.removalRequested(program.id);
+        }, null);
+    }
     readonly property var hints: [
         { key: "Enter", label: qsTr("Start") },
-        { key: "F", label: qsTr("Pin, or hold with the finger") },
+        { key: "F", label: qsTr("More, or hold with the finger") },
         { key: "Esc", label: qsTr("Back") }
     ]
     readonly property string note: qsTr("%n program(s)", "", Programs.list.length)
@@ -39,7 +53,7 @@ Item {
                 running: Desk.windows.some(w => w.program === program.id)
                 pinned: Prefs.pinned.includes(program.id)
                 onActivated: page.launchRequested(program.id)
-                onHeld: Prefs.pin(program.id, !pinned)
+                onHeld: page.more(program)
             }
         }
     }

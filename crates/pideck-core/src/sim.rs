@@ -13,7 +13,7 @@ use crate::boot::{self, BootConfig, STOCK_ARM_MHZ};
 use crate::host::{Host, HostState, Session};
 use crate::power::PmicReading;
 use crate::profile::ClockRange;
-use crate::services::{FailedUnit, Services, StartTime, SystemFacts};
+use crate::services::{FailedUnit, Services, StartTime, SystemFacts, Unit};
 use crate::snapshot::{Disk, Machine, Memory, Ssd, Throttle};
 use crate::tweak::{Offer, Overview, Tweak, Tweaks};
 
@@ -55,6 +55,8 @@ pub struct SimState {
     pub failed_unit: bool,
     /// The start waits for the network.
     pub waits_for_network: bool,
+    /// Other services that were switched off.
+    pub services_off: Vec<String>,
     /// Names of the switches that are on.
     pub tweaks: Vec<Tweak>,
     pub host: HostState,
@@ -90,6 +92,7 @@ pub fn board() -> (Board, SimHandle) {
         since_boot: 3 * 3600,
         failed_unit: true,
         waits_for_network: true,
+        services_off: vec!["fstrim.timer".into()],
         tweaks: vec![Tweak::Watchdog],
         host: HostState {
             hostname: "deck".into(),
@@ -395,6 +398,33 @@ impl StressRunner for SimHandle {
 
 const SIM_WAITING: &str = "NetworkManager-wait-online.service";
 
+/// Name, description, seconds at the start and megabytes.
+const SIM_UNITS: &[(&str, &str, f32, u64)] = &[
+    (SIM_WAITING, "Network Manager Wait Online", 22.0, 0),
+    ("ModemManager.service", "Modem Manager", 1.2, 6),
+    ("apt-daily.timer", "Daily apt download activities", 0.0, 0),
+    ("avahi-daemon.service", "Avahi mDNS/DNS-SD Stack", 0.2, 2),
+    ("cups.service", "CUPS Scheduler", 0.4, 9),
+    (
+        "docker.service",
+        "Docker Application Container Engine",
+        3.4,
+        74,
+    ),
+    (
+        "fstrim.timer",
+        "Discard unused filesystem blocks once a week",
+        0.0,
+        0,
+    ),
+    (
+        "nginx.service",
+        "A high performance web server and a reverse proxy server",
+        0.3,
+        11,
+    ),
+];
+
 impl Services for SimHandle {
     fn facts(&self) -> SystemFacts {
         SystemFacts {
@@ -420,14 +450,50 @@ impl Services for SimHandle {
     }
 
     fn enabled(&self, unit: &str) -> Option<bool> {
-        (unit == SIM_WAITING).then(|| self.lock().waits_for_network)
+        let s = self.lock();
+        if unit == SIM_WAITING {
+            return Some(s.waits_for_network);
+        }
+        SIM_UNITS
+            .iter()
+            .any(|(name, ..)| *name == unit)
+            .then(|| !s.services_off.iter().any(|name| name == unit))
     }
 
-    fn set_enabled(&self, _unit: &str, enabled: bool) -> Result<()> {
+    fn set_enabled(&self, unit: &str, enabled: bool) -> Result<()> {
         let mut s = self.lock();
         s.check()?;
-        s.waits_for_network = enabled;
+        if unit == SIM_WAITING {
+            s.waits_for_network = enabled;
+            return Ok(());
+        }
+        s.services_off.retain(|name| name != unit);
+        if !enabled {
+            s.services_off.push(unit.into());
+        }
         Ok(())
+    }
+
+    fn units(&self, _also: &[String]) -> Vec<Unit> {
+        let s = self.lock();
+        SIM_UNITS
+            .iter()
+            .map(|&(unit, about, seconds, megabytes)| {
+                let enabled = match unit {
+                    SIM_WAITING => s.waits_for_network,
+                    _ => !s.services_off.iter().any(|name| name == unit),
+                };
+                Unit {
+                    unit: unit.into(),
+                    about: about.into(),
+                    enabled,
+                    active: enabled && megabytes > 0,
+                    seconds,
+                    memory: if enabled { megabytes * 1024 * 1024 } else { 0 },
+                    useful: unit == "fstrim.timer",
+                }
+            })
+            .collect()
     }
 
     fn restart(&self, _unit: &str) -> Result<()> {

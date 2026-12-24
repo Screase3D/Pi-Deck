@@ -2,6 +2,18 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.29.0
+
+Das Deck entrümpeln.
+
+- Neue Seite „Aufräumen“ unter Programme. „Kaum gebraucht“ schlägt vor, was auf einem Handheld meist nur Platz kostet, zum Beispiel LibreOffice, die KDE-Spiele oder die Mail-Programme. Daneben stehen alle Programme und Pakete, sortiert nach Größe
+- Vor dem Entfernen siehst du, was mitgeht und wie viel frei wird. Was das Deck braucht, lässt sich nicht entfernen, und der Verlauf holt alles zurück
+- Ein langer Druck auf ein Programm unter „Installiert“ führt zu Anheften und Deinstallieren
+- Neue Seite „Dienste“ unter Tuning: was im Hintergrund läuft, wozu es da ist, wie viel RAM es braucht und wie lange es beim Start dauert. Aus beendet einen Dienst sofort und auf Dauer
+- Fünf neue Schalter unter Optimieren: Ausschalten ohne langes Warten, Systemmeldungen über den Neustart aufheben, Installationsdateien gleich löschen, schneller installieren und keine Dateisuche von Plasma im Hintergrund
+- Unter Entdecken gibt es jetzt Dienste: Sicherheitsupdates in der Nacht, das Deck als name.local, EarlyOOM, Fail2ban, Cockpit, Docker, Node Exporter und SMART
+- Unter Speicher lassen sich auch Einstellungen längst entfernter Pakete löschen
+
 ## 0.28.0
 
 Eine Kamera-App.

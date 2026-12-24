@@ -199,6 +199,16 @@ impl SettingsApi {
         to_json(&overview.map_err(|e| ApiError::Failed(e.to_string()))?)
     }
 
+    /// Services that can be switched, see `pideck_core::services::Unit`.
+    async fn services(&self) -> Result<String, ApiError> {
+        let (services, also) = self
+            .engine
+            .with(|e| (e.services(), e.switched_services()))
+            .await;
+        let units = tokio::task::spawn_blocking(move || services.units(&also)).await;
+        to_json(&units.map_err(|e| ApiError::Failed(e.to_string()))?)
+    }
+
     async fn timezones(&self) -> Vec<String> {
         self.engine.with(|e| e.host().timezones()).await
     }
@@ -406,6 +416,18 @@ impl AppsApi {
     /// What could be deleted, see `packages::Leftovers`.
     async fn leftovers(&self) -> Result<String, ApiError> {
         to_json(&self.packages.leftovers().await?)
+    }
+
+    /// Programs that could go, see `pideck_core::programs::Item`.
+    async fn programs(&self) -> Result<String, ApiError> {
+        to_json(&self.packages.programs().await?)
+    }
+
+    /// Takes a list of ids and tells what would go along, see
+    /// `packages::Removal`.
+    async fn preview_removal(&self, ids: String) -> Result<String, ApiError> {
+        let ids = serde_json::from_str(&ids).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        to_json(&self.packages.preview_removal(ids).await?)
     }
 
     /// Installs all updates of the system. Cannot be taken back.

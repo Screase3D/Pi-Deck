@@ -4,7 +4,16 @@ set -e
 if [ "$1" = remove ]; then
     # The switches of the system go back to how they were.
     rm -f /etc/sysctl.d/90-pideck-memory.conf /etc/NetworkManager/conf.d/90-pideck-wifi.conf \
-        /etc/systemd/system.conf.d/90-pideck-watchdog.conf /etc/sddm.conf.d/zz-pideck-theme.conf
+        /etc/systemd/system.conf.d/90-pideck-watchdog.conf /etc/sddm.conf.d/zz-pideck-theme.conf \
+        /etc/systemd/system.conf.d/90-pideck-stop.conf /etc/systemd/user.conf.d/90-pideck-stop.conf \
+        /etc/systemd/journald.conf.d/90-pideck-log.conf /etc/apt/apt.conf.d/90pideck-downloads
+    if grep -qs Pi-Deck /etc/xdg/baloofilerc; then
+        rm -f /etc/xdg/baloofilerc
+    fi
+    if [ -e /var/lib/pideck/manuals-at-night ] && [ -d /var/lib/man-db ]; then
+        touch /var/lib/man-db/auto-update
+        rm -f /var/lib/pideck/manuals-at-night
+    fi
     if grep -qs Pi-Deck /etc/cloud/cloud-init.disabled; then
         rm -f /etc/cloud/cloud-init.disabled
     fi

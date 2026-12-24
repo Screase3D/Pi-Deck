@@ -7,6 +7,7 @@ use pideck_core::boot::BootConfig;
 use pideck_core::health::Severity;
 use pideck_core::host::Session;
 use pideck_core::journal::Entry;
+use pideck_core::services::Unit;
 use pideck_core::snapshot::Machine;
 use pideck_core::trial::BootStatus;
 use pideck_core::tuner::Limits;
@@ -230,12 +231,26 @@ impl Client {
         self.call("Shares", "Remove", &(id, "cli"))
     }
 
-    /// Bytes that could be freed, see `packages::Leftovers` of the daemon.
+    /// See `pideck_core::programs::Item`.
+    pub fn programs(&self) -> Result<Vec<serde_json::Value>> {
+        self.json("Apps", "Programs", &())
+    }
+
+    /// See `packages::Removal` of the daemon.
+    pub fn preview_removal(&self, ids: &[String]) -> Result<serde_json::Value> {
+        self.json("Apps", "PreviewRemoval", &(serde_json::to_string(ids)?,))
+    }
+
+    pub fn services(&self) -> Result<Vec<Unit>> {
+        self.json("Settings", "Services", &())
+    }
+
     /// See `pideck_core::tweak::Overview`.
     pub fn tweaks(&self) -> Result<serde_json::Value> {
         self.json("Settings", "Tweaks", &())
     }
 
+    /// Bytes that could be freed, see `packages::Leftovers` of the daemon.
     pub fn leftovers(&self) -> Result<serde_json::Value> {
         self.json("Apps", "Leftovers", &())
     }

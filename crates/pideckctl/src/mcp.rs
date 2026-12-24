@@ -10,7 +10,7 @@ use pideck_core::assistant::{Level, Proposal, ProposalState, Request};
 use pideck_core::boot::BootConfig;
 use pideck_core::curve::CurvePoint;
 use pideck_core::redact::Redactor;
-use pideck_core::services::{OPTIONAL, ServiceState};
+use pideck_core::services::ServiceState;
 use pideck_core::tweak::{Tweak, TweakState};
 use pideck_core::{FanCurve, FanSetting, Profile, Setting, catalog};
 use serde_json::{Map, Value, json};
@@ -151,6 +151,9 @@ impl Server<'_> {
             "system_settings" => pretty(&self.client.host_details()?),
             "list_tweaks" => pretty(&self.client.tweaks()?),
             "list_leftovers" => pretty(&self.client.leftovers()?),
+            "list_installed" => pretty(&self.client.programs()?),
+            "preview_uninstall" => pretty(&self.client.preview_removal(&strings(args)?)?),
+            "list_autostart" => pretty(&self.client.services()?),
             "list_updates" => {
                 let plan = self.client.preview_upgrade()?;
                 pretty(&json!({"update": plan.upgrade, "new": plan.install, "download_bytes": plan.download}))
@@ -257,11 +260,14 @@ impl Server<'_> {
             "remove_program" => Request::Remove {
                 id: need("program")?.into(),
             },
+            "uninstall_programs" => Request::Uninstall {
+                ids: strings(args)?,
+            },
             "set_system" => set(system(args)?),
             "update_system" => Request::Upgrade,
             "make_room" => Request::Clean {
                 what: serde_json::from_value(need("what")?.into())
-                    .context("what is downloads, orphans or log")?,
+                    .context("what is downloads, orphans, log or settings")?,
             },
             "undo_change" => Request::Undo {
                 entry: number(args, "change")?.context("change is missing")? as i64,
@@ -284,6 +290,12 @@ impl Server<'_> {
             std::thread::sleep(Duration::from_millis(500));
         }
     }
+}
+
+/// The ids of programs.
+fn strings(args: &Args) -> Result<Vec<String>> {
+    let ids = args.get("programs").context("programs is missing")?;
+    serde_json::from_value(ids.clone()).context("programs is a list of ids")
 }
 
 fn outcome(proposal: &Proposal) -> String {
@@ -514,7 +526,28 @@ fn tools() -> Vec<Value> {
         look(
             "list_leftovers",
             "What only costs space",
-            "Bytes of installation files, unused packages and old system messages that make_room could delete.",
+            "Bytes of installation files, unused packages and old system messages, and packages that have left settings behind. make_room deletes them.",
+            json!({}),
+            json!([]),
+        ),
+        look(
+            "list_installed",
+            "Installed programs",
+            "Everything the user could uninstall, with its size in bytes. Entries of the kind group are what a handheld hardly needs, why says the reason. What the deck needs is not on the list.",
+            json!({}),
+            json!([]),
+        ),
+        look(
+            "preview_uninstall",
+            "What uninstalling means",
+            "Which packages would go along, how much becomes free, and what is in the way.",
+            json!({"programs": {"type": "array", "items": {"type": "string"}, "description": "Ids from list_installed"}}),
+            json!(["programs"]),
+        ),
+        look(
+            "list_autostart",
+            "Services that can be switched",
+            "Services that start with the deck and that it could do without, with the memory in bytes and the seconds they took at the last start.",
             json!({}),
             json!([]),
         ),
@@ -596,8 +629,8 @@ fn tools() -> Vec<Value> {
         change(
             "set_service_autostart",
             "Autostart of a service",
-            "Whether a dispensable service starts with the deck.",
-            json!({"unit": {"type": "string", "enum": OPTIONAL}, "enabled": {"type": "boolean"}}),
+            "Switches a service off for good, or on again. Only units from list_autostart.",
+            json!({"unit": {"type": "string"}, "enabled": {"type": "boolean"}}),
             vec!["unit", "enabled"],
         ),
         change(
@@ -613,6 +646,13 @@ fn tools() -> Vec<Value> {
             "Removes a program of the catalogue.",
             json!({"program": {"type": "string", "enum": programs}}),
             vec!["program"],
+        ),
+        change(
+            "uninstall_programs",
+            "Uninstall programs",
+            "Uninstalls programs of the system. The history can bring them back. Say what preview_uninstall has found.",
+            json!({"programs": {"type": "array", "items": {"type": "string"}, "description": "Ids from list_installed"}}),
+            vec!["programs"],
         ),
         change(
             "set_system",
@@ -636,7 +676,7 @@ fn tools() -> Vec<Value> {
         change(
             "set_tweak",
             "Use a switch of the system",
-            "wifi-awake: no power saving of the Wi-Fi, quicker streaming and SSH, costs a little power. game-memory: uses compressed memory earlier. foreground: services in the background get less processor time. watchdog: restarts a deck that hangs. skip-cloud-init: quicker start. boot-logo: the start screen of Pi-Deck, needs a minute with power. login-screen: the login screen of SDDM looks like Pi-Deck.",
+            "wifi-awake: no power saving of the Wi-Fi, quicker streaming and SSH, costs a little power. game-memory: uses compressed memory earlier. foreground: services in the background get less processor time. watchdog: restarts a deck that hangs. skip-cloud-init: quicker start. boot-logo: the start screen of Pi-Deck, needs a minute with power. login-screen: the login screen of SDDM looks like Pi-Deck. quick-stop: nothing holds up switching off for longer than 12 seconds. kept-log: messages of the system survive a restart, at most 100 MB. lean-downloads: apt deletes packages after installing them. quick-installs: the index of the manuals is only built at night. no-indexer: Plasma does not read all files for its search.",
             json!({
                 "tweak": {"type": "string", "enum": Tweak::ALL.map(Tweak::name)},
                 "on": {"type": "boolean"},
@@ -646,8 +686,8 @@ fn tools() -> Vec<Value> {
         change(
             "make_room",
             "Make room on the disk",
-            "Deletes installation files, packages nobody needs any more or old messages of the system. This cannot be taken back, so say what list_leftovers has found.",
-            json!({"what": {"type": "string", "enum": ["downloads", "orphans", "log"]}}),
+            "Deletes installation files, packages nobody needs any more, old messages of the system or the settings of packages that are gone. This cannot be taken back, so say what list_leftovers has found.",
+            json!({"what": {"type": "string", "enum": ["downloads", "orphans", "log", "settings"]}}),
             vec!["what"],
         ),
         change(

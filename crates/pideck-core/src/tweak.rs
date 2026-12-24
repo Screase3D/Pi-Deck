@@ -31,10 +31,20 @@ pub enum Tweak {
     /// Our theme for SDDM, which asks for the password after switching on or
     /// logging out.
     LoginScreen,
+    /// Nothing holds up switching off for more than a few seconds.
+    QuickStop,
+    /// Messages of the system survive a restart, but never fill the disk.
+    KeptLog,
+    /// apt deletes the files of a package as soon as it is installed.
+    LeanDownloads,
+    /// The index of the manuals is built at night and not after every package.
+    QuickInstalls,
+    /// Plasma does not read all files for its search.
+    NoIndexer,
 }
 
 impl Tweak {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 12] = [
         Self::WifiAwake,
         Self::GameMemory,
         Self::Foreground,
@@ -42,6 +52,11 @@ impl Tweak {
         Self::SkipCloudInit,
         Self::BootLogo,
         Self::LoginScreen,
+        Self::QuickStop,
+        Self::KeptLog,
+        Self::LeanDownloads,
+        Self::QuickInstalls,
+        Self::NoIndexer,
     ];
 
     pub fn name(self) -> &'static str {
@@ -53,6 +68,11 @@ impl Tweak {
             Self::SkipCloudInit => "skip-cloud-init",
             Self::BootLogo => "boot-logo",
             Self::LoginScreen => "login-screen",
+            Self::QuickStop => "quick-stop",
+            Self::KeptLog => "kept-log",
+            Self::LeanDownloads => "lean-downloads",
+            Self::QuickInstalls => "quick-installs",
+            Self::NoIndexer => "no-indexer",
         }
     }
 
@@ -107,6 +127,20 @@ const NO_CLOUD: &str = "etc/cloud/cloud-init.disabled";
 /// The name puts it after everything a desktop writes there.
 const LOGIN: &str = "etc/sddm.conf.d/zz-pideck-theme.conf";
 const LOGIN_THEME: &str = "usr/share/sddm/themes/pideck/Main.qml";
+
+/// For services of the system and for those of the user.
+const STOP: [&str; 2] = [
+    "etc/systemd/system.conf.d/90-pideck-stop.conf",
+    "etc/systemd/user.conf.d/90-pideck-stop.conf",
+];
+const LOG: &str = "etc/systemd/journald.conf.d/90-pideck-log.conf";
+const DOWNLOADS: &str = "etc/apt/apt.conf.d/90pideck-downloads";
+/// The trigger of man-db looks for this file. The note says that it was us,
+/// so that it comes back when Pi-Deck is removed.
+const MANUALS: &str = "var/lib/man-db/auto-update";
+const MANUALS_NOTE: &str = "var/lib/pideck/manuals-at-night";
+const INDEXER: &str = "etc/xdg/baloofilerc";
+const INDEXER_START: &str = "etc/xdg/autostart/baloo_file.desktop";
 
 const THEMES: &str = "usr/share/plymouth/themes";
 const OLD_THEME: &str = "var/lib/pideck/splash-before";
@@ -351,6 +385,49 @@ impl System {
         )
     }
 
+    fn set_quick_stop(&self, on: bool) -> Result<()> {
+        for file in STOP {
+            if on {
+                self.write(
+                    file,
+                    "# Written by Pi-Deck. Debian waits for 90 seconds.\n\
+                     [Manager]\nDefaultTimeoutStopSec=12s\n",
+                )?;
+            } else {
+                self.remove(file)?;
+            }
+        }
+        self.order(&["systemctl", "daemon-reload"])
+    }
+
+    fn set_kept_log(&self, on: bool) -> Result<()> {
+        if on {
+            self.write(
+                LOG,
+                "# Written by Pi-Deck. Raspberry Pi OS forgets everything at a restart.\n\
+                 [Journal]\nStorage=persistent\nSystemMaxUse=100M\n",
+            )?;
+        } else {
+            self.remove(LOG)?;
+        }
+        self.order(&["systemctl", "restart", "systemd-journald.service"])?;
+        // Takes over what is only in memory so far.
+        if on && (self.run)(&["systemctl", "restart", "systemd-journal-flush.service"]).is_none() {
+            tracing::info!("the messages so far stay in memory");
+        }
+        Ok(())
+    }
+
+    fn set_quick_installs(&self, on: bool) -> Result<()> {
+        if on {
+            self.write(MANUALS_NOTE, "")?;
+            self.remove(MANUALS)
+        } else {
+            self.write(MANUALS, "")?;
+            self.remove(MANUALS_NOTE)
+        }
+    }
+
     fn splash_busy(&self) -> bool {
         matches!(
             self.property(Some(SPLASH_UNIT), "ActiveState").as_str(),
@@ -448,6 +525,19 @@ impl Tweaks for System {
                 let possible = sddm && there("usr/bin/sddm-greeter-qt6") && there(LOGIN_THEME);
                 (there(LOGIN), possible)
             }
+            Tweak::QuickStop => (there(STOP[0]), there("run/systemd/system")),
+            Tweak::KeptLog => (there(LOG), there("run/systemd/journal")),
+            Tweak::LeanDownloads => (there(DOWNLOADS), there("etc/apt/apt.conf.d")),
+            Tweak::QuickInstalls => {
+                let possible = there("usr/bin/mandb") && there("var/lib/man-db");
+                (possible && !there(MANUALS), possible)
+            }
+            Tweak::NoIndexer => {
+                let own = self
+                    .read(INDEXER)
+                    .is_none_or(|text| text.contains("Written by Pi-Deck"));
+                (there(INDEXER) && own, there(INDEXER_START) && own)
+            }
         };
         let busy = id == Tweak::BootLogo && possible && self.splash_busy();
         Offer {
@@ -474,6 +564,20 @@ impl Tweaks for System {
             Tweak::SkipCloudInit => self.remove(NO_CLOUD),
             Tweak::BootLogo => self.set_boot_logo(on),
             Tweak::LoginScreen => self.set_login_screen(on),
+            Tweak::QuickStop => self.set_quick_stop(on),
+            Tweak::KeptLog => self.set_kept_log(on),
+            Tweak::LeanDownloads if on => self.write(
+                DOWNLOADS,
+                "// Written by Pi-Deck.\nAPT::Keep-Downloaded-Packages \"false\";\n",
+            ),
+            Tweak::LeanDownloads => self.remove(DOWNLOADS),
+            Tweak::QuickInstalls => self.set_quick_installs(on),
+            // Counts from the next login on.
+            Tweak::NoIndexer if on => self.write(
+                INDEXER,
+                "# Written by Pi-Deck.\n[Basic Settings]\nIndexing-Enabled=false\n",
+            ),
+            Tweak::NoIndexer => self.remove(INDEXER),
         }
     }
 
@@ -660,6 +764,52 @@ mod tests {
             .unwrap();
         assert!(system.set(Tweak::LoginScreen, true).is_err());
         assert!(!system.state(Tweak::LoginScreen).on);
+    }
+
+    #[test]
+    fn small_files_come_and_go() {
+        let (dir, system, calls) = system();
+        for path in [
+            "run/systemd/system/x",
+            "run/systemd/journal/x",
+            "etc/apt/apt.conf.d/01autoremove",
+            "usr/bin/mandb",
+            MANUALS,
+            INDEXER_START,
+        ] {
+            system.write(path, "").unwrap();
+        }
+        let before = calls.lock().unwrap().len();
+        for (tweak, file, text) in [
+            (Tweak::QuickStop, STOP[1], "DefaultTimeoutStopSec=12s\n"),
+            (Tweak::KeptLog, LOG, "SystemMaxUse=100M\n"),
+            (Tweak::LeanDownloads, DOWNLOADS, "-Packages \"false\";\n"),
+            (Tweak::NoIndexer, INDEXER, "Indexing-Enabled=false\n"),
+        ] {
+            let state = system.state(tweak);
+            assert!(state.possible && !state.on, "{}", tweak.name());
+            system.set(tweak, true).unwrap();
+            assert!(system.state(tweak).on);
+            assert!(system.read(file).unwrap().ends_with(text));
+            system.set(tweak, false).unwrap();
+            assert!(!system.state(tweak).on);
+            assert!(!dir.path().join(file).exists());
+        }
+        let calls = calls.lock().unwrap()[before..].join("\n");
+        assert_eq!(calls.matches("systemctl daemon-reload").count(), 2);
+        assert_eq!(calls.matches("restart systemd-journald.service").count(), 2);
+
+        assert!(!system.state(Tweak::QuickInstalls).on);
+        system.set(Tweak::QuickInstalls, true).unwrap();
+        assert!(system.state(Tweak::QuickInstalls).on);
+        assert!(dir.path().join(MANUALS_NOTE).exists());
+        system.set(Tweak::QuickInstalls, false).unwrap();
+        assert!(dir.path().join(MANUALS).exists());
+        assert!(!dir.path().join(MANUALS_NOTE).exists());
+
+        // The file of somebody else is left alone.
+        system.write(INDEXER, "[Basic Settings]\n").unwrap();
+        assert!(!system.state(Tweak::NoIndexer).possible);
     }
 
     #[test]

@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::boot::BootConfig;
-use crate::{Error, Result, Setting, catalog, now_ms, services};
+use crate::{Error, Result, Setting, catalog, now_ms, programs, services};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -31,6 +31,8 @@ pub enum Rubbish {
     Orphans,
     /// Old messages of the system.
     Log,
+    /// Settings of packages that are gone.
+    Settings,
 }
 
 /// Everything that can be asked for, by the assistant and as a remedy of the
@@ -50,6 +52,10 @@ pub enum Request {
     },
     Remove {
         id: String,
+    },
+    /// Removes programs beyond the catalogue, see `programs::Pick`.
+    Uninstall {
+        ids: Vec<String>,
     },
     Undo {
         entry: i64,
@@ -91,6 +97,7 @@ impl Request {
             Self::Install { id } | Self::Remove { id } => catalog::find(id)
                 .map(|_| ())
                 .ok_or_else(|| Error::NotFound(format!("not in the catalogue: {id}"))),
+            Self::Uninstall { ids } => programs::check_picks(ids),
             Self::Undo { .. } | Self::Upgrade | Self::Clean { .. } => Ok(()),
             Self::Restart { unit } => {
                 let plain = !unit.starts_with('-')
@@ -112,11 +119,10 @@ impl Request {
     /// Can be taken back, needs no restart and never raises clock or voltage.
     /// `undone` is the value that taking something back would bring.
     pub fn harmless(&self, undone: Option<&Setting>) -> bool {
-        let gentle = |setting: &Setting| {
-            matches!(
-                setting,
-                Setting::Profile(_) | Setting::Fan(_) | Setting::BaseWatts(_) | Setting::Service(_)
-            )
+        let gentle = |setting: &Setting| match setting {
+            Setting::Profile(_) | Setting::Fan(_) | Setting::BaseWatts(_) => true,
+            Setting::Service(service) => services::OPTIONAL.contains(&service.unit.as_str()),
+            _ => false,
         };
         match self {
             Self::Set { setting } => gentle(setting),

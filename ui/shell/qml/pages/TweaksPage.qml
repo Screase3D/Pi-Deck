@@ -18,11 +18,12 @@ Item {
     onShownChanged: if (shown) Daemon.loadTweaks()
 
     readonly property var tweaks: (Daemon.tweaks.tweaks ?? []).filter(t => (t.possible || t.on) && !["boot-logo", "login-screen"].includes(t.id))
-    readonly property var services: Daemon.tweaks.services ?? []
+    // The others have a page of their own.
+    readonly property var services: (Daemon.tweaks.services ?? []).filter(s => s.unit.includes("wait-online"))
     readonly property var bootloader: Daemon.tweaks.bootloader ?? ({})
     // Everything that is not yet how it should be.
     readonly property var open: tweaks.filter(t => !t.on).map(t => ({ key: "tweak", value: { id: t.id, on: true } }))
-        .concat(services.filter(s => s.enabled && s.unit.includes("wait-online")).map(s => ({ key: "service", value: { unit: s.unit, enabled: false } })))
+        .concat(services.filter(s => s.enabled).map(s => ({ key: "service", value: { unit: s.unit, enabled: false } })))
 
     // One after the other, the service only does one thing at a time.
     property var waiting: []
@@ -68,15 +69,15 @@ Item {
                     onToggled: Daemon.change("tweak", { id: one.id, on: !one.on })
                 }
             }
-            Heading { text: qsTr("Services"); height: 34; visible: page.services.length > 0 }
             Repeater {
                 model: page.services.length
                 SwitchRow {
                     required property int index
                     readonly property var one: page.services[index] ?? ({ unit: "", enabled: false, seconds: 0 })
                     width: list.width
-                    label: Fmt.service(one.unit).label
-                    detail: [Fmt.service(one.unit).detail, one.seconds >= 1 ? qsTr("took %1 s at the last start").arg(Math.round(one.seconds)) : ""].filter(t => t).join(", ")
+                    readonly property var words: Fmt.service(one.unit)
+                    label: words ? words.label : ""
+                    detail: [words ? words.detail : "", one.seconds >= 1 ? qsTr("took %1 s at the last start").arg(Math.round(one.seconds)) : ""].filter(t => t).join(", ")
                     on: one.enabled
                     enabled: Daemon.connected
                     onToggled: Daemon.change("service", { unit: one.unit, enabled: !one.enabled })

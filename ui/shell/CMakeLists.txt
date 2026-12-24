@@ -43,6 +43,7 @@ set(qml_files
     qml/controls/PickBox.qml
     qml/controls/PictureBox.qml
     qml/controls/PictureTile.qml
+    qml/controls/PickRow.qml
     qml/controls/Pivot.qml
     qml/controls/PowerMenu.qml
     qml/controls/ProfilePicker.qml
@@ -77,10 +78,12 @@ set(qml_files
     qml/pages/PowerPage.qml
     qml/pages/ProjectsPage.qml
     qml/pages/ProcessPage.qml
+    qml/pages/ServicesPage.qml
     qml/pages/SettingsPage.qml
     qml/pages/StartPage.qml
     qml/pages/StoragePage.qml
     qml/pages/StreamPage.qml
+    qml/pages/TidyPage.qml
     qml/pages/TransferPage.qml
     qml/pages/ColoursPage.qml
     qml/controls/TestPicture.qml

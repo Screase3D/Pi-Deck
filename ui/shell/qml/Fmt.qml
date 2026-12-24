@@ -127,6 +127,7 @@ QtObject {
         case "update-channel": return qsTr("Updates");
         case "boot": return qsTr("Clock");
         case "app": return qsTr("Program");
+        case "programs": return qsTr("Programs");
         case "update-check": return qsTr("Daily look for updates");
         case "warn-temp": return qsTr("Heat warning");
         case "assistant": return qsTr("Assistant");
@@ -158,6 +159,7 @@ QtObject {
         case "update-check": return value ? qsTr("On") : qsTr("Off");
         case "warn-temp": return value ? temperature(value) : qsTr("Off");
         case "app": return value.installed ? qsTr("installed") : qsTr("not installed");
+        case "programs": return value.names.join(", ") + ", " + (value.installed ? qsTr("installed") : qsTr("removed"));
         case "assistant": return level(value);
         case "service": return (value.enabled ? qsTr("%1 starts by itself") : qsTr("%1 no longer starts by itself")).arg(unitName(value.unit));
         case "tweak": return tweak(value.id).label + ", " + (value.on ? qsTr("On") : qsTr("Off"));
@@ -185,6 +187,11 @@ QtObject {
         case "watchdog": return { icon: "restart", label: qsTr("Restart when the deck hangs"), detail: qsTr("The hardware does it by itself after 15 seconds without a sign of life") };
         case "login-screen": return { icon: "lock", label: qsTr("Login screen of Pi-Deck"), detail: qsTr("Asks for the password after logging out, also for touch") };
         case "boot-logo": return { icon: "bolt", label: qsTr("Start screen of Pi-Deck"), detail: qsTr("From switching on until the interface is there") };
+        case "quick-stop": return { icon: "power", label: qsTr("Switch off without waiting"), detail: qsTr("A service that hangs gets 12 seconds and not 90") };
+        case "kept-log": return { icon: "list", label: qsTr("Keep messages of the system"), detail: qsTr("They survive a restart and help after a crash, at most 100 MB") };
+        case "lean-downloads": return { icon: "archive", label: qsTr("Delete installation files at once"), detail: qsTr("Packages do not stay on the SSD after they are installed") };
+        case "quick-installs": return { icon: "bolt", label: qsTr("Install quicker"), detail: qsTr("The index of the manuals is built at night, not after every package") };
+        case "no-indexer": return { icon: "search", label: qsTr("Plasma does not index files"), detail: qsTr("Its search in the background costs processor time and space") };
         case "skip-cloud-init": return { icon: "bolt", label: qsTr("Leave out the cloud setup"), detail: qsTr("Raspberry Pi OS looks for it at every start, a deck needs it only once") };
         }
         return { icon: "tools", label: id, detail: "" };
@@ -198,8 +205,58 @@ QtObject {
         case "cups": return { label: qsTr("Printing"), detail: "cups" };
         case "cups-browsed": return { label: qsTr("Finding printers in the network"), detail: "cups-browsed" };
         case "triggerhappy": return { label: qsTr("Special keys on the console"), detail: qsTr("Pi-Deck takes care of them itself") };
+        case "fstrim.timer": return { label: qsTr("Care for the SSD"), detail: qsTr("Once a week it learns what is free, that keeps it quick") };
+        case "rpi-eeprom-update": return { label: qsTr("Updates of the bootloader"), detail: qsTr("Installs new firmware of the Pi at the start") };
+        case "avahi-daemon": return { label: qsTr("Name in the home network"), detail: qsTr("The deck as name.local, also finds printers and speakers") };
+        case "apt-daily.timer": return { label: qsTr("Look for updates every day"), detail: qsTr("Pi-Deck looks when you open the updates") };
+        case "apt-daily-upgrade.timer": return { label: qsTr("Install updates every day"), detail: qsTr("Security updates need it, if they are set up") };
+        case "unattended-upgrades": return { label: qsTr("Security updates"), detail: qsTr("Lets a running installation finish before switching off") };
+        case "man-db.timer": return { label: qsTr("Index of the manuals"), detail: qsTr("Built once a day") };
+        case "dpkg-db-backup.timer": return { label: qsTr("Backup of the package list"), detail: qsTr("Once a day, tiny") };
+        case "e2scrub_all.timer":
+        case "e2scrub_reap": return { label: qsTr("Check of LVM drives"), detail: qsTr("A Pi usually has none") };
+        case "motd-news.timer": return { label: qsTr("News on the console"), detail: qsTr("Advertising for whoever signs in") };
+        case "rpcbind":
+        case "nfs-blkmap": return { label: qsTr("Shared folders with NFS"), detail: qsTr("Not needed for a NAS with Windows sharing") };
+        case "smbd":
+        case "nmbd":
+        case "winbind":
+        case "samba-ad-dc": return { label: qsTr("Share folders of the deck"), detail: qsTr("Only if other computers open folders on the deck") };
+        case "exim4": return { label: qsTr("Mail server"), detail: qsTr("Hardly anybody needs one on a handheld") };
+        case "rsyslog": return { label: qsTr("Second log"), detail: qsTr("systemd already writes everything down") };
+        case "glamor-test":
+        case "rp1-test": return { label: qsTr("Test of the display for X11"), detail: qsTr("Wayland does not need it") };
+        case "power-profiles-daemon": return { label: qsTr("Power profiles of the desktop"), detail: qsTr("Pi-Deck has its own") };
+        case "switcheroo-control": return { label: qsTr("Second graphics card"), detail: qsTr("The Pi has only one") };
+        case "lvm2-monitor":
+        case "mdmonitor": return { label: qsTr("Watch over RAID and LVM"), detail: qsTr("Only for several drives in one") };
+        case "pcscd": return { label: qsTr("Smart cards"), detail: qsTr("For card readers and some security keys") };
+        case "docker":
+        case "containerd": return { label: "Docker", detail: qsTr("Containers start again with it") };
+        case "cockpit": return { label: "Cockpit", detail: qsTr("The deck in a browser, port 9090") };
+        case "earlyoom": return { label: "EarlyOOM", detail: qsTr("Steps in before the memory is full") };
+        case "fail2ban": return { label: "Fail2ban", detail: qsTr("Locks out who guesses passwords") };
+        case "prometheus-node-exporter": return { label: "Node Exporter", detail: qsTr("Readings for Prometheus, port 9100") };
+        case "smartmontools":
+        case "smartd": return { label: "SMART", detail: qsTr("Watches the health of the drives") };
         }
-        return { label: unitName(unit), detail: "" };
+        return null;
+    }
+    // Why a handheld can do without a program.
+    function why(reason: string): var {
+        switch (reason) {
+        case "office": return { icon: "edit", text: qsTr("Made for a large screen") };
+        case "mail": return { icon: "note", text: qsTr("The phone does this better, and it runs in the background") };
+        case "games": return { icon: "game", text: qsTr("Came with the desktop") };
+        case "learning": return { icon: "code", text: qsTr("For school and first steps") };
+        case "paper": return { icon: "file", text: qsTr("Only with a printer or scanner") };
+        case "setup": return { icon: "check", text: qsTr("Was only needed to set up the system") };
+        case "help": return { icon: "info", text: qsTr("Manuals that are on the internet as well") };
+        case "ours": return { icon: "download", text: qsTr("Pi-Deck installs and updates itself") };
+        case "double": return { icon: "copy", text: qsTr("There is something better installed for this") };
+        case "scripts": return { icon: "keyboard", text: qsTr("For Japanese, Chinese, Hebrew and others") };
+        }
+        return { icon: "tools", text: "" };
     }
 
     function zone(name: var): string { return String(name ?? none).replace(/_/g, " "); }
@@ -259,10 +316,11 @@ QtObject {
         case "try-boot": return qsTr("Trial start with %1").arg(boot(request.config));
         case "install": return qsTr("Install %1").arg(appName(request.id));
         case "remove": return qsTr("Remove %1").arg(appName(request.id));
+        case "uninstall": return qsTr("Remove %1").arg(request.ids.map(id => Daemon.programs.find(p => p.id === id)?.name ?? id.replace(/^\w+:/, "")).join(", "));
         case "undo": return qsTr("Take back change %1").arg(request.entry);
         case "restart": return qsTr("Start %1 again").arg(unitName(request.unit));
         case "upgrade": return qsTr("Update the system");
-        case "clean": return request.what === "orphans" ? qsTr("Remove unused packages") : request.what === "log" ? qsTr("Delete old system messages") : qsTr("Delete installation files");
+        case "clean": return request.what === "orphans" ? qsTr("Remove unused packages") : request.what === "log" ? qsTr("Delete old system messages") : request.what === "settings" ? qsTr("Delete settings of removed packages") : qsTr("Delete installation files");
         case "stress-test": return qsTr("Stress test for %1 min").arg(Math.round(request.seconds / 60));
         }
         return JSON.stringify(request);

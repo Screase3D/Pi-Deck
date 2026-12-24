@@ -26,7 +26,8 @@ Die Bilder stammen aus der Simulation, die Spiele darin sind erfunden.
 - **Code:** Projekte mit Stand aus Git, Editor, Terminal, Claude Code und serieller Monitor
 - **Kamera:** Fotos und Videos mit der Kamera am Flachbandkabel, mit Drehung, Zoom und Selbstauslöser
 - **Tuning:** Takt mit Probestart und automatischer Grenzsuche, Lüfterkurve, Profile, Leistungsmonitor, Schalter fürs System
-- **Entdecken:** Emulatoren, Browser, Werkzeuge und andere Desktops mit einem Fingertipp
+- **Entdecken:** Emulatoren, Browser, Werkzeuge, Dienste und andere Desktops mit einem Fingertipp
+- **Aufräumen:** entfernt, was auf einem Handheld nur Platz kostet, und schaltet unnötige Dienste ab. Der Verlauf holt alles zurück
 - **System:** Monitor, Prozesse, WLAN, Bluetooth, Ton, Bildschirme, SSH, Updates und tägliche Sicherung
 - **Unterwegs:** Tunnel mit WireGuard nach Hause, auf Wunsch in fremden Netzen von selbst
 - **Suche:** Super + Leertaste findet Programme, Spiele, Dateien, Projekte und Einstellungen

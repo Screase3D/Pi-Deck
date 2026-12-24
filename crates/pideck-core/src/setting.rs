@@ -7,6 +7,7 @@ use crate::assistant::Level;
 use crate::boot::BootConfig;
 use crate::catalog::{AppState, Versions};
 use crate::health::Hidden;
+use crate::programs::{self, Bundle};
 use crate::services::{self, ServiceState};
 use crate::share::ShareState;
 use crate::tweak::TweakState;
@@ -54,6 +55,8 @@ pub enum Setting {
     Boot(BootConfig),
     /// A program of the catalogue.
     App(AppState),
+    /// Programs beyond the catalogue.
+    Programs(Bundle),
     /// A shared folder of another computer.
     Share(ShareState),
     /// Packages of the system that got a new version. Cannot be taken back.
@@ -81,6 +84,7 @@ impl Setting {
             Self::Session(_) => "session",
             Self::Boot(_) => "boot",
             Self::App(_) => "app",
+            Self::Programs(_) => "programs",
             Self::Share(_) => "share",
             Self::Packages(_) => "packages",
             Self::Version(_) => "version",
@@ -95,7 +99,8 @@ impl Setting {
             Self::Hostname(name) => host::check_hostname(name),
             Self::Timezone(zone) => host::check_timezone(zone),
             Self::Session(id) => host::check_session(id),
-            Self::Service(service) => services::check_optional(&service.unit),
+            Self::Programs(bundle) => programs::check_picks(&bundle.ids),
+            Self::Service(service) => services::check_switchable(&service.unit),
             Self::BaseWatts(w) if !(0.0..=30.0).contains(w) => {
                 Err(Error::invalid("the estimate must be 0 to 30 W"))
             }

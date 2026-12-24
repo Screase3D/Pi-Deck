@@ -85,7 +85,7 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 
 ### Programme
 
-Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`). Über D-Bus kommt nur die Kennung eines Eintrags, nie ein Paketname, eine Adresse oder ein Befehl.
+Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`). Zum Installieren kommt über D-Bus nur die Kennung eines Eintrags, nie ein Paketname, eine Adresse oder ein Befehl.
 
 | Quelle | Wofür | Warum |
 |---|---|---|
@@ -95,11 +95,24 @@ Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`)
 
 - **Vorher fragen:** `apt-get --simulate` und `--print-uris` liefern Zahl und Größe der Pakete. Würde eine Installation etwas entfernen, lehnt der Dienst sie ab.
 - **Ausführen:** eigene Einheit `pideck-packages` über `systemd-run`, weil `pideckd` selbst nicht ins System schreiben darf. Immer nur ein Auftrag, mit festen Argumentlisten und ohne Shell.
-- **Zurücknehmen:** Das Journal merkt sich, welche Pakete mit einem Programm neu kamen. Beim Entfernen gehen genau diese mit, sofern sie nach Auskunft von apt niemand sonst braucht. Bei Flatpak bleiben Spielstände und die Laufzeitumgebung.
+- **Zurücknehmen:** Das Journal merkt sich, welche Pakete mit einem Programm neu kamen. Beim Entfernen gehen genau diese mit, sofern sie nach Auskunft von apt niemand sonst braucht. Bei Flatpak bleiben Spielstände, Laufzeitumgebungen ohne Programm gehen mit.
 - **Abbruch:** Nach einem Stromausfall steht der Eintrag als unterbrochen im Verlauf. Repariert wird nichts von selbst, die Liste zeigt immer, was wirklich installiert ist.
 - **Herkunft prüfen:** apt und Flatpak prüfen Signaturen. Chrome kommt über HTTPS direkt von Google, und das Paket muss den erwarteten Namen tragen.
 
 Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und haben keinen Rückweg, den der Dienst garantieren könnte.
+
+### Aufräumen
+
+Entfernen lässt sich auch, was nicht im Katalog steht (`crates/pideck-core/src/programs.rs`, `crates/pideckd/src/packages/removal.rs`). Der Dienst nimmt dafür `apt:name`, `flatpak:kennung` oder `group:kennung` an. Namen müssen den Regeln von Debian entsprechen und installiert sein, installiert wird auf diesem Weg nur, was der Verlauf zurückholt.
+
+- **Vorschläge:** eine feste Liste von Gruppen mit einem Grund, etwa Bürosoftware oder Spiele des Desktops. Genannt wird nur, was da ist, und ein zweiter Browser nur, wenn ein besserer installiert ist. Von selbst geht nie etwas.
+- **Was bleibt:** wesentliche Pakete nach Debian, Kernel, Firmware, Netzwerk, SSH, Anmeldung, Bild, Ton, Plasma als Rückfall und alles, was `pideck` braucht oder empfiehlt. Was davon abhängt, steht gar nicht erst in der Liste, und nähme apt eines davon mit, lehnt der Dienst ab.
+- **Listenpakete:** Entfernt man ein Programm aus `kde-standard`, geht auch dieses Listenpaket, und apt hielte danach den ganzen Desktop für ungenutzt. Deshalb werden die übrigen Mitglieder vorher als gewünscht markiert. Welche Bibliotheken wirklich übrig bleiben, fragt der Dienst apt mit einer Kopie dieser Markierungen (`Dir::State::extended_states`).
+- **Zurücknehmen:** Das Journal hält alle entfernten Pakete und ihre Markierungen fest. Zurück kommen sie in der heutigen Version, mit den alten Einstellungen, weil `remove` und nicht `purge` benutzt wird. Einstellungen entfernter Pakete löscht erst der eigene Punkt unter Speicher, und das endgültig.
+
+### Dienste
+
+Die Seite zeigt eingeschaltete Units (`service`, `socket`, `timer`) mit Beschreibung, Startzeit und dem Speicher, den nur ihre Prozesse benutzen (`RssAnon`, weil der Kernel des Pi Speicher nicht pro Dienst zählt). `services::check_switchable` sperrt alles, womit man sich aussperren würde: Netzwerk, SSH, Anmeldung, Bild, Ton, Firewall und die Teile von systemd. Ausschalten heißt `disable` und `stop`, auch für das zugehörige `socket`, `timer` oder `path`.
 
 ### System
 
@@ -121,6 +134,11 @@ Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie 
 | `skip-cloud-init` | die dokumentierte Datei `/etc/cloud/cloud-init.disabled` |
 | `boot-logo` | wählt das Plymouth-Thema `pideck` und baut danach die Startdateien aller Kernel neu, in einer eigenen Einheit (`pideck-splash`). Das vorige Thema merkt sich der Dienst |
 | `login-screen` | wählt das SDDM-Thema `pideck` in `/etc/sddm.conf.d/zz-pideck-theme.conf`. Ohne die Datei gilt wieder das vorige. Nur mit SDDM und dessen Programm für Qt 6 |
+| `quick-stop` | `DefaultTimeoutStopSec=12s` für System und Benutzer, Debian wartet 90 Sekunden |
+| `kept-log` | `Storage=persistent` und `SystemMaxUse=100M` für journald. Raspberry Pi OS hält Meldungen sonst nur im RAM |
+| `lean-downloads` | `APT::Keep-Downloaded-Packages "false"` |
+| `quick-installs` | entfernt `/var/lib/man-db/auto-update`, dann baut nur noch der nächtliche Lauf das Verzeichnis der Handbücher |
+| `no-indexer` | `/etc/xdg/baloofilerc`, gilt ab der nächsten Anmeldung in Plasma |
 
 Die Einstellungen des Bootloaders liest Pi-Deck nur. Ändern muss sie der Nutzer selbst mit `rpi-eeprom-config`, weil ein abgebrochenes Schreiben das Gerät unbrauchbar machen kann, bis man es über eine SD-Karte rettet. Beim Entfernen des Pakets verschwinden alle Dateien der Schalter.
 
@@ -307,8 +325,8 @@ Jeder Wunsch des Assistenten kommt als eine von acht festen Anfragen (`assistant
 
 - Die Stufe prüft `pideckd`, nicht das Modell. Seine eigene Stufe, Warnungen und Updates kann der Assistent nicht ändern.
 - „Kleines selbst beheben“ gilt nur für den Benutzer, der die Stufe gewählt hat.
-- Neu starten kann er nur Dienste, die ausgefallen sind. Abschalten kann er nur Dienste aus einer festen Liste entbehrlicher (`services::OPTIONAL`), nie Netzwerk oder SSH.
-- Takt und Spannung laufen immer über den Probestart, Programme nur aus dem Katalog.
+- Neu starten kann er nur Dienste, die ausgefallen sind. Abschalten kann er nur, was auch die Seite „Dienste“ anbietet, nie Netzwerk oder SSH. Ohne Rückfrage geht das auf der höchsten Stufe nur für die feste Liste entbehrlicher (`services::OPTIONAL`).
+- Takt und Spannung laufen immer über den Probestart, installiert wird nur aus dem Katalog. Programme entfernen kann er vorschlagen, aber nie selbst.
 - Name, Zeitzone, SSH, Sitzung und System-Updates kann er vorschlagen, aber nie selbst ausführen, auch nicht auf der höchsten Stufe.
 - Im Banner beschreibt die erste Zeile die Änderung in den Worten von Pi-Deck. Nur die Begründung stammt vom Modell und bleibt einzeilig, damit sie sich nicht als Teil der Oberfläche ausgeben kann.
 - **Grenze:** Ein Programm mit Shell-Zugriff im Namen des Benutzers könnte `pideckctl ai allow` selbst aufrufen. Das Gespräch in der Oberfläche hat keine Shell. Für Sitzungen vom Handy verbietet `pideckctl ai remote` den Befehl in den Regeln von Claude Code.

@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Error, Result};
 
-/// Units a deck can do without. Nothing else can be switched off, so nobody
-/// locks himself out by turning off the network.
+/// Units every deck can do without. The assistant may switch these on its own
+/// if the user allows that, and the health check talks about them.
 pub const OPTIONAL: &[&str] = &[
     "NetworkManager-wait-online.service",
     "systemd-networkd-wait-online.service",
@@ -17,6 +17,81 @@ pub const OPTIONAL: &[&str] = &[
     "cups-browsed.service",
     "triggerhappy.service",
 ];
+
+/// Offered even if they are off, because a deck is better with them.
+const USEFUL: &[&str] = &["fstrim.timer", "rpi-eeprom-update.service"];
+
+/// Never offered, by the name without its ending: a deck without one of them
+/// has no picture, no network, no sound, no protection or no way back. Some
+/// have a page of their own.
+const KEEP: &[&str] = &[
+    "NetworkManager",
+    "NetworkManager-dispatcher",
+    "accounts-daemon",
+    "apparmor",
+    "bluetooth",
+    "console-setup",
+    "cron",
+    "dbus",
+    "dbus-broker",
+    "display-manager",
+    "dphys-swapfile",
+    "firewalld",
+    "gdm",
+    "gdm3",
+    "hciuart",
+    "keyboard-setup",
+    "kmod",
+    "lightdm",
+    "logrotate",
+    "networking",
+    "nftables",
+    "polkit",
+    "polkitd",
+    "rtkit-daemon",
+    "sddm",
+    "seatd",
+    "ssh",
+    "sshd",
+    "sshswitch",
+    "udev",
+    "udisks2",
+    "ufw",
+    "upower",
+    "wpa_supplicant",
+    "zramswap",
+];
+const KEEP_FAMILIES: &[&str] = &[
+    "alsa-",
+    "autovt@",
+    "cloud-",
+    "getty@",
+    "netplan",
+    "pideck",
+    "plymouth",
+    "raspberrypi-",
+    "rpi-",
+    "serial-getty@",
+    "systemd-",
+    "udev-",
+    "user@",
+];
+const ENDINGS: [&str; 4] = ["service", "socket", "timer", "path"];
+
+/// A service on the page that switches them.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Unit {
+    pub unit: String,
+    /// In its own words.
+    pub about: String,
+    pub enabled: bool,
+    pub active: bool,
+    /// Seconds it took at the last start.
+    pub seconds: f32,
+    /// Memory only it uses, in bytes.
+    pub memory: u64,
+    pub useful: bool,
+}
 
 /// Whether an optional unit starts by itself.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -62,15 +137,46 @@ pub trait Services: Send + Sync {
     fn enabled(&self, unit: &str) -> Option<bool>;
     fn set_enabled(&self, unit: &str, enabled: bool) -> Result<()>;
     fn restart(&self, unit: &str) -> Result<()>;
+    /// What can be switched. `also` are units somebody has switched before,
+    /// they stay on the list when they are off.
+    fn units(&self, also: &[String]) -> Vec<Unit>;
 }
 
-pub fn check_optional(unit: &str) -> Result<()> {
-    if OPTIONAL.contains(&unit) {
-        Ok(())
-    } else {
+/// Refuses what the deck needs, so nobody locks himself out.
+pub fn check_switchable(unit: &str) -> Result<()> {
+    if OPTIONAL.contains(&unit) || USEFUL.contains(&unit) {
+        return Ok(());
+    }
+    let refused = || {
         Err(Error::invalid(format!(
             "{unit} is not among the services that can be switched off"
         )))
+    };
+    let Some((name, ending)) = unit.rsplit_once('.') else {
+        return refused();
+    };
+    let plain = unit.len() < 256
+        && name.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && !name.ends_with('@')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "@._:-\\".contains(c));
+    let stays = KEEP.contains(&name) || KEEP_FAMILIES.iter().any(|f| name.starts_with(f));
+    if plain && ENDINGS.contains(&ending) && !stays {
+        Ok(())
+    } else {
+        refused()
+    }
+}
+
+/// Units that would start this one again: `cups.socket` for `cups.service`.
+fn companions(unit: &str) -> Vec<String> {
+    match unit.strip_suffix(".service") {
+        Some(name) => ENDINGS[1..]
+            .iter()
+            .map(|ending| format!("{name}.{ending}"))
+            .collect(),
+        None => Vec::new(),
     }
 }
 
@@ -96,6 +202,9 @@ fn order(args: &[&str]) -> Result<()> {
     let output = Command::new("systemctl")
         .env("LC_ALL", "C")
         .env_remove("NOTIFY_SOCKET")
+        // Some have a script for the init system of old times as well. Its
+        // links are in places closed to the daemon, and nobody looks at them.
+        .env("SYSTEMCTL_SKIP_SYSV", "1")
         .arg("--quiet")
         .args(args)
         .stdin(Stdio::null())
@@ -126,6 +235,21 @@ impl Systemd {
         output("systemctl", &show)
             .map(|text| parse_optional(&text))
             .unwrap_or_default()
+    }
+
+    /// Companions of a unit that exist and are in this state.
+    fn companions(&self, unit: &str, state: &str) -> Vec<String> {
+        let names = companions(unit);
+        if names.is_empty() {
+            return names;
+        }
+        let mut show = vec!["show", "--property=Id,UnitFileState", "--"];
+        show.extend(names.iter().map(String::as_str));
+        let text = output("systemctl", &show).unwrap_or_default();
+        blocks(&text)
+            .filter(|get| get("UnitFileState") == state)
+            .map(|get| get("Id").to_owned())
+            .collect()
     }
 }
 
@@ -185,12 +309,164 @@ impl Services for Systemd {
     }
 
     fn set_enabled(&self, unit: &str, enabled: bool) -> Result<()> {
-        order(&[if enabled { "enable" } else { "disable" }, "--", unit])
+        let (verb, other, now) = if enabled {
+            ("enable", "disabled", "start")
+        } else {
+            ("disable", "enabled", "stop")
+        };
+        let mut units = self.companions(unit, other);
+        units.push(unit.to_owned());
+        let names = units.iter().map(String::as_str);
+        order(
+            &[verb, "--"]
+                .into_iter()
+                .chain(names.clone())
+                .collect::<Vec<_>>(),
+        )?;
+        // Some take their time, and one of them waits for the network.
+        let at_once = [now, "--no-block", "--"].into_iter().chain(names);
+        if let Err(e) = order(&at_once.collect::<Vec<_>>()) {
+            tracing::warn!("{unit} only follows with the next start: {e}");
+        }
+        Ok(())
+    }
+
+    fn units(&self, also: &[String]) -> Vec<Unit> {
+        let files = output(
+            "systemctl",
+            &[
+                "list-unit-files",
+                "--type=service,socket,timer",
+                "--output=json",
+                "--no-pager",
+            ],
+        )
+        .and_then(|text| serde_json::from_str::<Vec<UnitFile>>(&text).ok())
+        .unwrap_or_default();
+        let names = choose(&files, also);
+        if names.is_empty() {
+            return Vec::new();
+        }
+        let mut show = vec![
+            "show",
+            "--property=Id,Description,LoadState,ActiveState,UnitFileState,ControlGroup,\
+             InactiveExitTimestampMonotonic,ActiveEnterTimestampMonotonic,\
+             InactiveEnterTimestampMonotonic",
+            "--",
+        ];
+        show.extend(names.iter().map(String::as_str));
+        let text = output("systemctl", &show).unwrap_or_default();
+        parse_units(&text, &memory_of)
     }
 
     fn restart(&self, unit: &str) -> Result<()> {
         order(&["restart", "--", unit])
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct UnitFile {
+    unit_file: String,
+    state: String,
+}
+
+/// What is worth a line on the page.
+fn choose(files: &[UnitFile], also: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = files
+        .iter()
+        .filter(|f| match f.state.as_str() {
+            "enabled" => true,
+            "disabled" => {
+                let name = f.unit_file.as_str();
+                OPTIONAL.contains(&name) || USEFUL.contains(&name) || also.iter().any(|a| a == name)
+            }
+            _ => false,
+        })
+        .map(|f| f.unit_file.clone())
+        .filter(|name| check_switchable(name).is_ok())
+        .collect();
+    // They are switched together with their service.
+    let services = names.clone();
+    names.retain(|name| {
+        let stem = name
+            .rsplit_once('.')
+            .map_or(name.as_str(), |(stem, _)| stem);
+        name.ends_with(".service") || !services.contains(&format!("{stem}.service"))
+    });
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+/// The answers of `systemctl show` for several units, one after the other.
+fn blocks<'a>(text: &'a str) -> impl Iterator<Item = impl Fn(&str) -> &'a str> {
+    text.split("\n\n").map(|block| {
+        move |key: &str| {
+            block
+                .lines()
+                .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
+                .unwrap_or_default()
+        }
+    })
+}
+
+fn parse_units(text: &str, memory: &dyn Fn(&str) -> u64) -> Vec<Unit> {
+    blocks(text)
+        .filter(|get| get("LoadState") == "loaded")
+        .map(|get| {
+            let time = |key: &str| get(key).parse::<u64>().unwrap_or(0);
+            let begun = time("InactiveExitTimestampMonotonic");
+            // Some are done at once, others stay.
+            let ready = [
+                time("ActiveEnterTimestampMonotonic"),
+                time("InactiveEnterTimestampMonotonic"),
+            ]
+            .into_iter()
+            .filter(|t| begun > 0 && *t >= begun)
+            .min()
+            .unwrap_or(begun);
+            let unit = get("Id").to_owned();
+            let active = get("ActiveState") == "active";
+            Unit {
+                about: get("Description").to_owned(),
+                enabled: get("UnitFileState").starts_with("enabled"),
+                active,
+                seconds: if unit.ends_with(".service") {
+                    (ready - begun) as f32 / 1e6
+                } else {
+                    0.0
+                },
+                memory: match get("ControlGroup") {
+                    "" => 0,
+                    group => memory(group),
+                },
+                useful: USEFUL.contains(&unit.as_str()),
+                unit,
+            }
+        })
+        .collect()
+}
+
+/// Memory nobody else uses. The kernel of the Pi does not count it for whole
+/// services, so the processes are asked one by one.
+fn memory_of(group: &str) -> u64 {
+    let list = format!("/sys/fs/cgroup{group}/cgroup.procs");
+    std::fs::read_to_string(list)
+        .unwrap_or_default()
+        .lines()
+        .filter(|pid| pid.parse::<u32>().is_ok())
+        .filter_map(|pid| std::fs::read_to_string(format!("/proc/{pid}/status")).ok())
+        .filter_map(|status| {
+            status
+                .lines()
+                .find_map(|l| l.strip_prefix("RssAnon:"))?
+                .trim()
+                .trim_end_matches(" kB")
+                .parse::<u64>()
+                .ok()
+        })
+        .sum::<u64>()
+        * 1024
 }
 
 /// Reads the blocks of `systemctl show` for several units.
@@ -247,10 +523,88 @@ mod tests {
     }
 
     #[test]
-    fn only_dispensable_units_can_be_switched_off() {
-        assert!(check_optional("cups.service").is_ok());
-        for unit in ["NetworkManager.service", "ssh.service", "--now", ""] {
-            assert!(check_optional(unit).is_err());
+    fn nobody_locks_himself_out() {
+        for unit in [
+            "cups.service",
+            "systemd-networkd-wait-online.service",
+            "rpi-eeprom-update.service",
+            "docker.service",
+            "apt-daily.timer",
+            "syncthing@deck.service",
+        ] {
+            assert!(check_switchable(unit).is_ok(), "{unit}");
         }
+        for unit in [
+            "NetworkManager.service",
+            "ssh.service",
+            "ssh.socket",
+            "sddm.service",
+            "pideckd.service",
+            "systemd-logind.service",
+            "getty@tty1.service",
+            "dbus.socket",
+            "syncthing@.service",
+            "multi-user.target",
+            "home.mount",
+            "--now.service",
+            "a b.service",
+            "../x.service",
+            "",
+        ] {
+            assert!(check_switchable(unit).is_err(), "{unit}");
+        }
+    }
+
+    #[test]
+    fn chooses_what_can_be_switched() {
+        let file = |name: &str, state: &str| UnitFile {
+            unit_file: name.into(),
+            state: state.into(),
+        };
+        let files = [
+            file("cups.service", "enabled"),
+            file("cups.socket", "enabled"),
+            file("apt-daily.timer", "enabled"),
+            file("fstrim.timer", "disabled"),
+            file("docker.service", "disabled"),
+            file("nginx.service", "disabled"),
+            file("ssh.service", "enabled"),
+            file("man-db.service", "static"),
+            file("getty@.service", "enabled"),
+        ];
+        assert_eq!(
+            choose(&files, &["docker.service".into(), "gone.service".into()]),
+            [
+                "apt-daily.timer",
+                "cups.service",
+                "docker.service",
+                "fstrim.timer"
+            ]
+        );
+        assert_eq!(
+            companions("cups.service"),
+            ["cups.socket", "cups.timer", "cups.path"]
+        );
+        assert!(companions("apt-daily.timer").is_empty());
+    }
+
+    #[test]
+    fn reads_what_services_take() {
+        let text = "Id=cups.service\nDescription=CUPS Scheduler\nLoadState=loaded\nActiveState=active\n\
+            UnitFileState=enabled\nControlGroup=/system.slice/cups.service\n\
+            InactiveExitTimestampMonotonic=9000000\nActiveEnterTimestampMonotonic=9250000\n\
+            InactiveEnterTimestampMonotonic=0\n\n\
+            Id=e2scrub_reap.service\nDescription=Remove Stale\nLoadState=loaded\nActiveState=inactive\n\
+            UnitFileState=disabled\nControlGroup=\nInactiveExitTimestampMonotonic=7000000\n\
+            ActiveEnterTimestampMonotonic=0\nInactiveEnterTimestampMonotonic=8500000\n\n\
+            Id=gone.service\nLoadState=not-found\n";
+        let units = parse_units(text, &|group| group.len() as u64);
+        assert_eq!(units.len(), 2);
+        assert!(units[0].active && units[0].enabled);
+        assert_eq!(units[0].seconds, 0.25);
+        assert_eq!(units[0].memory, 26);
+        assert_eq!(units[1].seconds, 1.5);
+        assert_eq!(units[1].memory, 0);
+        assert!(!units[1].enabled);
     }
 }

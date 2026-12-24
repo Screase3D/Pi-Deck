@@ -37,8 +37,20 @@
         <translation>Keine Programme gefunden. Unter „Entdecken“ gibt es etwas zu installieren.</translation>
     </message>
     <message>
-        <source>Pin, or hold with the finger</source>
-        <translation>Anheften, oder lange drücken</translation>
+        <source>Unpin</source>
+        <translation>Lösen</translation>
+    </message>
+    <message>
+        <source>Pin to the start page</source>
+        <translation>Auf der Startseite anheften</translation>
+    </message>
+    <message>
+        <source>Uninstall …</source>
+        <translation>Deinstallieren …</translation>
+    </message>
+    <message>
+        <source>More, or hold with the finger</source>
+        <translation>Mehr, oder mit dem Finger halten</translation>
     </message>
 </context>
 <context>
@@ -556,6 +568,10 @@
     <message>
         <source>Code</source>
         <translation>Code</translation>
+    </message>
+    <message>
+        <source>Services</source>
+        <translation>Dienste</translation>
     </message>
 </context>
 <context>
@@ -2226,6 +2242,270 @@
         <source>Asks for the password after logging out, also for touch</source>
         <translation>Fragt nach dem Abmelden nach dem Passwort, auch mit dem Finger</translation>
     </message>
+    <message>
+        <source>Programs</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>Switch off without waiting</source>
+        <translation>Ausschalten ohne Warten</translation>
+    </message>
+    <message>
+        <source>A service that hangs gets 12 seconds and not 90</source>
+        <translation>Ein Dienst, der hängt, bekommt 12 Sekunden statt 90</translation>
+    </message>
+    <message>
+        <source>Keep messages of the system</source>
+        <translation>Systemmeldungen aufheben</translation>
+    </message>
+    <message>
+        <source>They survive a restart and help after a crash, at most 100 MB</source>
+        <translation>Sie überstehen einen Neustart und helfen nach einem Absturz, höchstens 100 MB</translation>
+    </message>
+    <message>
+        <source>Delete installation files at once</source>
+        <translation>Installationsdateien gleich löschen</translation>
+    </message>
+    <message>
+        <source>Packages do not stay on the SSD after they are installed</source>
+        <translation>Pakete bleiben nach dem Installieren nicht auf der SSD liegen</translation>
+    </message>
+    <message>
+        <source>Install quicker</source>
+        <translation>Schneller installieren</translation>
+    </message>
+    <message>
+        <source>The index of the manuals is built at night, not after every package</source>
+        <translation>Das Verzeichnis der Handbücher entsteht nachts, nicht nach jedem Paket</translation>
+    </message>
+    <message>
+        <source>Plasma does not index files</source>
+        <translation>Plasma durchsucht keine Dateien</translation>
+    </message>
+    <message>
+        <source>Its search in the background costs processor time and space</source>
+        <translation>Die Suche im Hintergrund kostet Rechenzeit und Platz</translation>
+    </message>
+    <message>
+        <source>Care for the SSD</source>
+        <translation>Pflege der SSD</translation>
+    </message>
+    <message>
+        <source>Once a week it learns what is free, that keeps it quick</source>
+        <translation>Einmal pro Woche erfährt sie, was frei ist. Das hält sie schnell</translation>
+    </message>
+    <message>
+        <source>Updates of the bootloader</source>
+        <translation>Updates des Bootloaders</translation>
+    </message>
+    <message>
+        <source>Installs new firmware of the Pi at the start</source>
+        <translation>Installiert beim Start neue Firmware für den Pi</translation>
+    </message>
+    <message>
+        <source>Name in the home network</source>
+        <translation>Name im Heimnetz</translation>
+    </message>
+    <message>
+        <source>The deck as name.local, also finds printers and speakers</source>
+        <translation>Das Deck als name.local, findet auch Drucker und Lautsprecher</translation>
+    </message>
+    <message>
+        <source>Look for updates every day</source>
+        <translation>Täglich nach Updates sehen</translation>
+    </message>
+    <message>
+        <source>Pi-Deck looks when you open the updates</source>
+        <translation>Pi-Deck sieht nach, wenn du die Updates öffnest</translation>
+    </message>
+    <message>
+        <source>Install updates every day</source>
+        <translation>Täglich Updates installieren</translation>
+    </message>
+    <message>
+        <source>Security updates need it, if they are set up</source>
+        <translation>Sicherheitsupdates brauchen das, wenn sie eingerichtet sind</translation>
+    </message>
+    <message>
+        <source>Security updates</source>
+        <translation>Sicherheitsupdates</translation>
+    </message>
+    <message>
+        <source>Lets a running installation finish before switching off</source>
+        <translation>Lässt eine laufende Installation vor dem Ausschalten fertig werden</translation>
+    </message>
+    <message>
+        <source>Index of the manuals</source>
+        <translation>Verzeichnis der Handbücher</translation>
+    </message>
+    <message>
+        <source>Built once a day</source>
+        <translation>Entsteht einmal am Tag</translation>
+    </message>
+    <message>
+        <source>Backup of the package list</source>
+        <translation>Sicherung der Paketliste</translation>
+    </message>
+    <message>
+        <source>Once a day, tiny</source>
+        <translation>Einmal am Tag, winzig</translation>
+    </message>
+    <message>
+        <source>Check of LVM drives</source>
+        <translation>Prüfung von LVM-Laufwerken</translation>
+    </message>
+    <message>
+        <source>A Pi usually has none</source>
+        <translation>Hat ein Pi normalerweise nicht</translation>
+    </message>
+    <message>
+        <source>News on the console</source>
+        <translation>Neuigkeiten auf der Konsole</translation>
+    </message>
+    <message>
+        <source>Advertising for whoever signs in</source>
+        <translation>Werbung für alle, die sich anmelden</translation>
+    </message>
+    <message>
+        <source>Shared folders with NFS</source>
+        <translation>Freigaben mit NFS</translation>
+    </message>
+    <message>
+        <source>Not needed for a NAS with Windows sharing</source>
+        <translation>Für ein NAS mit Windows-Freigabe nicht nötig</translation>
+    </message>
+    <message>
+        <source>Share folders of the deck</source>
+        <translation>Ordner des Decks freigeben</translation>
+    </message>
+    <message>
+        <source>Only if other computers open folders on the deck</source>
+        <translation>Nur, wenn andere Rechner Ordner auf dem Deck öffnen</translation>
+    </message>
+    <message>
+        <source>Mail server</source>
+        <translation>Mailserver</translation>
+    </message>
+    <message>
+        <source>Hardly anybody needs one on a handheld</source>
+        <translation>Braucht auf einem Handheld kaum jemand</translation>
+    </message>
+    <message>
+        <source>Second log</source>
+        <translation>Zweites Protokoll</translation>
+    </message>
+    <message>
+        <source>systemd already writes everything down</source>
+        <translation>systemd schreibt schon alles mit</translation>
+    </message>
+    <message>
+        <source>Test of the display for X11</source>
+        <translation>Displaytest für X11</translation>
+    </message>
+    <message>
+        <source>Wayland does not need it</source>
+        <translation>Wayland braucht ihn nicht</translation>
+    </message>
+    <message>
+        <source>Power profiles of the desktop</source>
+        <translation>Energieprofile des Desktops</translation>
+    </message>
+    <message>
+        <source>Pi-Deck has its own</source>
+        <translation>Pi-Deck hat eigene</translation>
+    </message>
+    <message>
+        <source>Second graphics card</source>
+        <translation>Zweite Grafikkarte</translation>
+    </message>
+    <message>
+        <source>The Pi has only one</source>
+        <translation>Der Pi hat nur eine</translation>
+    </message>
+    <message>
+        <source>Watch over RAID and LVM</source>
+        <translation>Aufsicht über RAID und LVM</translation>
+    </message>
+    <message>
+        <source>Only for several drives in one</source>
+        <translation>Nur für mehrere Laufwerke im Verbund</translation>
+    </message>
+    <message>
+        <source>Smart cards</source>
+        <translation>Chipkarten</translation>
+    </message>
+    <message>
+        <source>For card readers and some security keys</source>
+        <translation>Für Kartenleser und manche Sicherheitsschlüssel</translation>
+    </message>
+    <message>
+        <source>Containers start again with it</source>
+        <translation>Startet auch deine Container wieder</translation>
+    </message>
+    <message>
+        <source>The deck in a browser, port 9090</source>
+        <translation>Das Deck im Browser, Port 9090</translation>
+    </message>
+    <message>
+        <source>Steps in before the memory is full</source>
+        <translation>Greift ein, bevor der Arbeitsspeicher voll ist</translation>
+    </message>
+    <message>
+        <source>Locks out who guesses passwords</source>
+        <translation>Sperrt aus, wer Passwörter rät</translation>
+    </message>
+    <message>
+        <source>Readings for Prometheus, port 9100</source>
+        <translation>Messwerte für Prometheus, Port 9100</translation>
+    </message>
+    <message>
+        <source>Watches the health of the drives</source>
+        <translation>Achtet auf die Gesundheit der Laufwerke</translation>
+    </message>
+    <message>
+        <source>Made for a large screen</source>
+        <translation>Für einen großen Bildschirm gemacht</translation>
+    </message>
+    <message>
+        <source>The phone does this better, and it runs in the background</source>
+        <translation>Kann das Handy besser, und es läuft im Hintergrund mit</translation>
+    </message>
+    <message>
+        <source>Came with the desktop</source>
+        <translation>Kam mit dem Desktop</translation>
+    </message>
+    <message>
+        <source>For school and first steps</source>
+        <translation>Für Schule und erste Schritte</translation>
+    </message>
+    <message>
+        <source>Only with a printer or scanner</source>
+        <translation>Nur mit Drucker oder Scanner</translation>
+    </message>
+    <message>
+        <source>Was only needed to set up the system</source>
+        <translation>War nur zum Einrichten da</translation>
+    </message>
+    <message>
+        <source>Manuals that are on the internet as well</source>
+        <translation>Handbücher, die auch im Internet stehen</translation>
+    </message>
+    <message>
+        <source>Pi-Deck installs and updates itself</source>
+        <translation>Installieren und aktualisieren kann Pi-Deck selbst</translation>
+    </message>
+    <message>
+        <source>There is something better installed for this</source>
+        <translation>Dafür ist etwas Besseres installiert</translation>
+    </message>
+    <message>
+        <source>For Japanese, Chinese, Hebrew and others</source>
+        <translation>Für Japanisch, Chinesisch, Hebräisch und andere</translation>
+    </message>
+    <message>
+        <source>Delete settings of removed packages</source>
+        <translation>Einstellungen entfernter Pakete löschen</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -3323,6 +3603,30 @@
     <message>
         <source>Colours of the screen</source>
         <translation>Farben des Bildschirms</translation>
+    </message>
+    <message>
+        <source>Tidy up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>Services</source>
+        <translation>Dienste</translation>
+    </message>
+    <message>
+        <source>Bringing back programs</source>
+        <translation>Programme kommen zurück</translation>
+    </message>
+    <message>
+        <source>Removing programs</source>
+        <translation>Programme werden entfernt</translation>
+    </message>
+    <message>
+        <source>The programs are back</source>
+        <translation>Die Programme sind zurück</translation>
+    </message>
+    <message>
+        <source>The programs are gone</source>
+        <translation>Die Programme sind entfernt</translation>
     </message>
 </context>
 <context>
@@ -4680,10 +4984,6 @@
         <translation>auf %1</translation>
     </message>
     <message>
-        <source>optimise tweaks services zram swap wifi latency bootloader</source>
-        <translation>optimierung tweaks dienste zram swap wlan latenz bootloader</translation>
-    </message>
-    <message>
         <source>handy upload receive send qr airdrop</source>
         <translation>handy übertragen empfangen senden qr airdrop</translation>
     </message>
@@ -4758,6 +5058,73 @@
     <message>
         <source>contrast gamma saturation pale washed out hdmi levels black</source>
         <translation>kontrast gamma sättigung blass ausgewaschen hdmi pegel schwarz farbe</translation>
+    </message>
+    <message>
+        <source>optimise tweaks zram swap wifi latency bootloader</source>
+        <translation>optimieren tweaks zram swap wlan latenz bootloader</translation>
+    </message>
+    <message>
+        <source>uninstall remove programs packages clean up bloat</source>
+        <translation>deinstallieren entfernen löschen programme pakete aufräumen entrümpeln</translation>
+    </message>
+    <message>
+        <source>systemd daemon autostart background docker switch off</source>
+        <translation>dienste systemd autostart hintergrund docker abschalten</translation>
+    </message>
+</context>
+<context>
+    <name>ServicesPage</name>
+    <message>
+        <source>Switch</source>
+        <translation>Umschalten</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>The history takes everything back</source>
+        <translation>Im Verlauf lässt sich alles zurücknehmen</translation>
+    </message>
+    <message>
+        <source>%1 s at the start</source>
+        <translation>%1 s beim Start</translation>
+    </message>
+    <message>
+        <source>The system service does not answer.</source>
+        <translation>Der Systemdienst antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>Nothing here.</source>
+        <translation>Hier ist nichts.</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>%1 in the background</source>
+        <translation>%1 im Hintergrund</translation>
+    </message>
+    <message>
+        <source>Services</source>
+        <translation>Dienste</translation>
+    </message>
+    <message>
+        <source>Off ends a service and leaves it out at the next start. What the deck needs for picture, sound, network and SSH is not on the list.</source>
+        <translation>Aus beendet einen Dienst und lässt ihn beim nächsten Start weg. Was das Deck für Bild, Ton, Netzwerk und SSH braucht, steht nicht in der Liste.</translation>
+    </message>
+    <message>
+        <source>More services</source>
+        <translation>Weitere Dienste</translation>
+    </message>
+    <message>
+        <source>Security updates at night, the deck in a browser, Docker and others.</source>
+        <translation>Sicherheitsupdates in der Nacht, das Deck im Browser, Docker und andere.</translation>
+    </message>
+    <message>
+        <source>Discover services</source>
+        <translation>Dienste entdecken</translation>
     </message>
 </context>
 <context>
@@ -5994,6 +6361,26 @@
         <source>Making room …</source>
         <translation>Platz wird geschaffen …</translation>
     </message>
+    <message>
+        <source>Settings of removed packages</source>
+        <translation>Einstellungen entfernter Pakete</translation>
+    </message>
+    <message>
+        <source>Delete the settings?</source>
+        <translation>Einstellungen löschen?</translation>
+    </message>
+    <message>
+        <source>Whoever installs one of them again starts from the beginning.</source>
+        <translation>Installierst du eins davon wieder, fängt es von vorn an.</translation>
+    </message>
+    <message>
+        <source>One package left some behind</source>
+        <translation>Ein Paket hat welche hinterlassen</translation>
+    </message>
+    <message>
+        <source>%1 packages left some behind</source>
+        <translation>%1 Pakete haben welche hinterlassen</translation>
+    </message>
 </context>
 <context>
     <name>StreamPage</name>
@@ -6148,6 +6535,133 @@
     <message>
         <source>Amber</source>
         <translation>Bernstein</translation>
+    </message>
+</context>
+<context>
+    <name>TidyPage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>The history takes everything back</source>
+        <translation>Im Verlauf lässt sich alles zurücknehmen</translation>
+    </message>
+    <message>
+        <source>The deck needs this one, or it did not come as a package.</source>
+        <translation>Das braucht das Deck, oder es kam nicht als Paket.</translation>
+    </message>
+    <message>
+        <source>This does not work, the deck still needs: %1</source>
+        <translation>Das geht nicht, das Deck braucht noch: %1</translation>
+    </message>
+    <message>
+        <source>These do not work without it and go along: %1</source>
+        <translation>Ohne das laufen diese nicht, sie gehen mit: %1</translation>
+    </message>
+    <message>
+        <source>%1 packages, %2 become free.</source>
+        <translation>%1 Pakete, %2 werden frei.</translation>
+    </message>
+    <message>
+        <source>%1 become free.</source>
+        <translation>%1 werden frei.</translation>
+    </message>
+    <message>
+        <source>Your own files stay, and the history brings everything back.</source>
+        <translation>Deine Dateien bleiben, und der Verlauf bringt alles zurück.</translation>
+    </message>
+    <message>
+        <source>Remove %1?</source>
+        <translation>%1 entfernen?</translation>
+    </message>
+    <message>
+        <source>Remove %1 programs?</source>
+        <translation>%1 Einträge entfernen?</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Hardly needed</source>
+        <translation>Kaum gebraucht</translation>
+    </message>
+    <message>
+        <source>Programs</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>Packages</source>
+        <translation>Pakete</translation>
+    </message>
+    <message>
+        <source>The system service does not answer.</source>
+        <translation>Der Systemdienst antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>Counting …</source>
+        <translation>Wird gezählt …</translation>
+    </message>
+    <message>
+        <source>Nothing to clear out, the deck is lean.</source>
+        <translation>Nichts zu entrümpeln, das Deck ist schlank.</translation>
+    </message>
+    <message>
+        <source>Nothing here.</source>
+        <translation>Hier ist nichts.</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Nothing chosen</source>
+        <translation>Nichts ausgewählt</translation>
+    </message>
+    <message>
+        <source>%1 chosen</source>
+        <translation>%1 ausgewählt</translation>
+    </message>
+    <message>
+        <source>Tick what may go. Before anything happens you see what else goes along.</source>
+        <translation>Hake an, was weg kann. Bevor etwas passiert, siehst du, was alles mitgeht.</translation>
+    </message>
+    <message>
+        <source>At least %1 become free.</source>
+        <translation>Mindestens %1 werden frei.</translation>
+    </message>
+    <message>
+        <source>Asking apt …</source>
+        <translation>Frage apt …</translation>
+    </message>
+    <message>
+        <source>Remove …</source>
+        <translation>Entfernen …</translation>
+    </message>
+    <message>
+        <source>Choose nothing</source>
+        <translation>Nichts auswählen</translation>
+    </message>
+    <message>
+        <source>Choose all</source>
+        <translation>Alles auswählen</translation>
+    </message>
+    <message>
+        <source>Leftovers</source>
+        <translation>Reste</translation>
+    </message>
+    <message>
+        <source>Installation files, unused packages and old messages: %1</source>
+        <translation>Installationsdateien, ungenutzte Pakete und alte Meldungen: %1</translation>
+    </message>
+    <message>
+        <source>Go to the storage</source>
+        <translation>Zum Speicher</translation>
     </message>
 </context>
 <context>
@@ -6482,10 +6996,6 @@
     <message>
         <source>The history takes everything back</source>
         <translation>Im Verlauf lässt sich alles zurücknehmen</translation>
-    </message>
-    <message>
-        <source>Services</source>
-        <translation>Dienste</translation>
     </message>
     <message>
         <source>One moment …</source>
