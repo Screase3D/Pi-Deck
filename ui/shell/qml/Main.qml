@@ -194,6 +194,7 @@ Window {
             case "film": onTop.film(); break;
             case "mute": Audio.muted = !Audio.muted; break;
             case "wifi": Network.wifiOn = !Network.wifiOn; break;
+            case "look": Prefs.look = Theme.bright ? "dark" : "bright"; break;
             case "tunnel": Tunnels.set(Tunnels.list[0].id, !Tunnels.list[0].on); break;
             case "bluetooth": Bluetooth.on = !Bluetooth.on; break;
             case "night": Prefs.nightLight = Prefs.nightLight === "off" ? "evening" : "off"; break;
@@ -225,7 +226,7 @@ Window {
 
     // For the test that looks at every page.
     function screenshotPages(): var {
-        const groups = ["display", "sound", "bluetooth", "input", "games", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
+        const groups = ["start", "display", "sound", "bluetooth", "input", "games", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
         return Object.keys(pages).concat(groups, ["quickmenu", "setup"]);
     }
     function showForScreenshot(name: string): void {
@@ -273,6 +274,23 @@ Window {
         target: Theme
         property: "accentName"
         value: Prefs.accent
+    }
+    Binding {
+        target: Theme
+        property: "bright"
+        value: Prefs.look === "bright" || Prefs.look === "day" && window.byDay
+    }
+    // Looked at once a minute is often enough.
+    property bool byDay: true
+    Timer {
+        interval: 60000
+        repeat: true
+        running: Prefs.look === "day"
+        triggeredOnStart: true
+        onTriggered: {
+            const hour = new Date().getHours();
+            window.byDay = hour >= 7 && hour < 19;
+        }
     }
     Binding {
         target: Theme
@@ -432,7 +450,7 @@ Window {
             width: parent.width
             tabs: window.areas
             current: window.area.id
-            overPicture: window.route === "start"
+            picture: window.route === "start" ? host.page?.ink ?? null : null
             onOpened: id => window.openArea(id)
             onUpdateRequested: window.open("updates")
             onMenuRequested: quickMenu.open()

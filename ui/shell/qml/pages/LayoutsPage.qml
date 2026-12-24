@@ -86,7 +86,7 @@ Item {
                 y: upright ? 0 : (index - 14) * 60 * screen.k
                 width: upright ? 1 : screen.width
                 height: upright ? screen.height : 1
-                color: Theme.text
+                color: Theme.night.text
                 opacity: 0.14
             }
         }

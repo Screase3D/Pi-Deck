@@ -7,6 +7,7 @@ Item {
 
     property var program: ({})
     property string name: program.name ?? ""
+    property color ink: Theme.onTone
 
     Image {
         id: picture
@@ -21,6 +22,7 @@ Item {
         anchors.centerIn: parent
         visible: !picture.visible && picture.status !== Image.Loading
         text: item.name.slice(0, 2)
+        color: item.ink
         font.family: Theme.display
         font.weight: Font.ExtraBold
         font.pixelSize: item.height * 0.7

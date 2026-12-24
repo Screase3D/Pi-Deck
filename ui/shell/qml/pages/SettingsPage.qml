@@ -145,6 +145,18 @@ Item {
             spacing: 8
             ChoiceRow {
                 width: parent.width
+                label: qsTr("Look")
+                detail: Prefs.look === "day" ? qsTr("Bright from 7:00 to 19:00") : ""
+                options: [
+                    { value: "dark", label: qsTr("Dark") },
+                    { value: "bright", label: qsTr("Bright") },
+                    { value: "day", label: qsTr("By time of day") }
+                ]
+                current: Prefs.look
+                onPicked: value => Prefs.look = value
+            }
+            ChoiceRow {
+                width: parent.width
                 label: qsTr("Colour")
                 options: Theme.accents
                 current: Prefs.accent
@@ -236,7 +248,7 @@ Item {
                     model: [{ value: "add", label: qsTr("Own picture"), sign: "+" }]
                         .concat(Pictures.own.map((name, i) => ({ value: "own:" + name, label: qsTr("Own %1").arg(Pictures.own.length - i), source: Pictures.url(name) })))
                         .concat(Scenes.all.map(s => ({ value: s.id, label: s.label, source: Scenes.source(s.id + "-small.jpg") })))
-                        .concat([{ value: Scenes.daily, label: qsTr("New every day"), sign: "1–7" }, { value: Scenes.plain, label: qsTr("Without picture"), sign: "//" }])
+                        .concat([{ value: Scenes.daily, label: qsTr("New every day"), sign: "1–" + Scenes.fitting(Theme.bright).length }, { value: Scenes.plain, label: qsTr("Without picture"), sign: "//" }])
                     Component.onCompleted: positionViewAtIndex(Math.max(0, model.findIndex(e => e.value === Prefs.background)), ListView.Contain)
                     delegate: PictureTile {
                         required property var modelData

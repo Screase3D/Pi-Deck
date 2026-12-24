@@ -7,7 +7,7 @@ Item {
 
     property string kind
     property bool shapes: false
-    property color ink: Theme.text
+    property color ink: Theme.night.text
     readonly property color ground: Qt.rgba(20 / 255, 20 / 255, 19 / 255, 0.5)
     // Everything below is drawn for the usual size.
     readonly property real k: width / PadLayouts.extent(kind).width

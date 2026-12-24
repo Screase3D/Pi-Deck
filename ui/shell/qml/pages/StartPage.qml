@@ -51,6 +51,8 @@ Item {
         { key: "← →", label: qsTr("Choose a program") },
         { key: "Tab", label: qsTr("Next area") }
     ]
+    // Colours for everything on the picture, the header takes them as well.
+    readonly property var ink: own.visible ? Theme.night : hero.ink
     readonly property string note: snapshot.simulated ? qsTr("Simulated readings") : ""
 
     onShownChanged: {
@@ -100,6 +102,15 @@ Item {
             gradient: Gradient {
                 GradientStop { position: 0; color: "transparent" }
                 GradientStop { position: 0.45; color: Qt.rgba(20 / 255, 20 / 255, 19 / 255, 0.35) }
+                GradientStop { position: 1; color: Theme.bright ? Qt.rgba(20 / 255, 20 / 255, 19 / 255, 0.75) : Theme.ground }
+            }
+        }
+        Rectangle {
+            visible: Theme.bright
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 44
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.rgba(Theme.ground.r, Theme.ground.g, Theme.ground.b, 0) }
                 GradientStop { position: 1; color: Theme.ground }
             }
         }
@@ -112,6 +123,7 @@ Item {
             id: subtitle
             width: parent.width
             text: heading.about
+            color: page.ink.text
         }
         DeckText {
             id: heading
@@ -133,6 +145,7 @@ Item {
                 NumberAnimation { targets: [heading, subtitle]; property: "opacity"; to: 1; duration: Theme.normal }
             }
             width: parent.width
+            color: page.ink.text
             font.family: Theme.display
             font.weight: Font.ExtraBold
             font.pixelSize: 44
@@ -174,7 +187,7 @@ Item {
         width: 300
         height: statusColumn.height + 32
         radius: 12
-        color: Qt.rgba(30 / 255, 29 / 255, 27 / 255, 0.94)
+        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.94)
         border.color: page.problem ? Theme.error : Theme.line
 
         Column {

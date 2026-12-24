@@ -8,7 +8,9 @@ Rectangle {
     property var tabs: []
     readonly property var named: tabs.filter(t => !t.icon)
     property string current
-    property bool overPicture: false
+    // Colours of the picture below, nothing without one.
+    property var picture: null
+    readonly property var ink: picture ? picture : Theme.now
     signal opened(string id)
     signal updateRequested
     signal menuRequested
@@ -16,13 +18,14 @@ Rectangle {
 
     height: 60
     Behavior on color { ColorAnimation { duration: Theme.normal } }
-    color: overPicture ? Qt.rgba(20 / 255, 20 / 255, 19 / 255, 0.78) : Theme.ground
+    color: Qt.rgba(ink.ground.r, ink.ground.g, ink.ground.b, picture ? 0.78 : 1)
 
     DeckText {
         id: brand
         anchors { left: parent.left; leftMargin: Theme.margin; verticalCenter: parent.verticalCenter }
         textFormat: Text.StyledText
-        text: "PI<font color=\"" + Theme.accent + "\">//</font>DECK"
+        color: header.ink.text
+        text: "PI<font color=\"" + header.ink.accent + "\">//</font>DECK"
         font.family: Theme.display
         font.weight: Font.ExtraBold
         font.pixelSize: 22
@@ -55,7 +58,7 @@ Rectangle {
                     id: label
                     anchors.centerIn: parent
                     text: tab.modelData.label
-                    color: tab.active ? Theme.text : Theme.quiet
+                    color: tab.active ? header.ink.text : header.ink.quiet
                     Behavior on color { ColorAnimation { duration: Theme.normal } }
                     font.family: Theme.display
                     font.weight: Font.Medium
@@ -76,7 +79,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         width: tab?.width ?? 0
         height: 3
-        color: Theme.accent
+        color: header.ink.accent
         Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
         Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
     }
@@ -100,14 +103,15 @@ Rectangle {
             width: 24; height: 24
             id: bell
             visible: Desk.unread > 0
-            Glyph { anchors.centerIn: parent; name: "bell"; size: 21 }
-            Rectangle { x: 15; y: 1; width: 8; height: 8; radius: 4; color: Theme.accent }
+            Glyph { anchors.centerIn: parent; name: "bell"; tone: header.ink.text; size: 21 }
+            Rectangle { x: 15; y: 1; width: 8; height: 8; radius: 4; color: header.ink.accent }
             Tap { margin: 10; onHit: header.menuRequested() }
         }
         SignalIcon {
             anchors.verticalCenter: parent.verticalCenter
+            ink: header.ink
             // Everything goes through a tunnel.
-            Glyph { x: 11; y: 9; visible: Tunnels.on; name: "lock"; tone: Theme.accent; size: 13 }
+            Glyph { x: 11; y: 9; visible: Tunnels.on; name: "lock"; tone: header.ink.accent; size: 13 }
         }
         DeckText {
             anchors.verticalCenter: parent.verticalCenter
@@ -124,7 +128,7 @@ Rectangle {
                 }
                 return Fmt.temperature(now.temp_c);
             }
-            color: Daemon.connected ? Theme.text : Theme.errorText
+            color: Daemon.connected ? header.ink.text : header.ink.errorText
             font.family: Theme.display
             font.weight: Font.Medium
             font.pixelSize: 15
@@ -132,6 +136,7 @@ Rectangle {
         DeckText {
             id: time
             anchors.verticalCenter: parent.verticalCenter
+            color: header.ink.text
             font.family: Theme.display
             font.weight: Font.Bold
             font.pixelSize: 15
@@ -157,7 +162,7 @@ Rectangle {
                 Accessible.name: qsTr("Search")
                 Keys.onReturnPressed: header.searchRequested()
                 Keys.onEnterPressed: header.searchRequested()
-                Glyph { anchors.centerIn: parent; name: "search"; tone: Theme.quiet; size: 22 }
+                Glyph { anchors.centerIn: parent; name: "search"; tone: header.ink.quiet; size: 22 }
                 Tap { onHit: header.searchRequested() }
             }
             Repeater {
@@ -176,8 +181,8 @@ Rectangle {
                     Accessible.selected: active
                     Keys.onReturnPressed: header.opened(modelData.id)
                     Keys.onEnterPressed: header.opened(modelData.id)
-                    Glyph { anchors.centerIn: parent; name: sign.modelData.icon; tone: sign.active ? Theme.accent : Theme.quiet; size: 22 }
-                    Rectangle { x: 27; y: 7; width: 8; height: 8; radius: 4; color: Theme.accent; visible: sign.modelData.mark ?? false }
+                    Glyph { anchors.centerIn: parent; name: sign.modelData.icon; tone: sign.active ? header.ink.accent : header.ink.quiet; size: 22 }
+                    Rectangle { x: 27; y: 7; width: 8; height: 8; radius: 4; color: header.ink.accent; visible: sign.modelData.mark ?? false }
                     Tap { onHit: header.opened(sign.modelData.id) }
                 }
             }

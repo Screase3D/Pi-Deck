@@ -68,7 +68,7 @@ Rectangle {
         anchors { left: parent.left; top: parent.top; margins: 9 }
         visible: tile.pinned
         text: "★"
-        color: Theme.accentLight
+        color: Theme.night.accentLight
         font.pixelSize: 16
         Accessible.name: qsTr("Pinned")
     }
@@ -76,6 +76,7 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 }
         horizontalAlignment: Text.AlignHCenter
         text: tile.program.name ?? ""
+        color: Theme.onTone
         font.pixelSize: 15
         font.weight: Font.DemiBold
     }

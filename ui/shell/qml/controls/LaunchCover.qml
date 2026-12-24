@@ -42,7 +42,7 @@ Item {
         }
     }
     MouseArea { anchors.fill: parent; enabled: cover.shown; onClicked: cover.close() }
-    Rectangle { anchors.fill: parent; color: Theme.ground }
+    Rectangle { anchors.fill: parent; color: Theme.night.ground }
     Rectangle {
         anchors.fill: parent
         color: Theme.tone(cover.program.name ?? "")
@@ -60,6 +60,7 @@ Item {
         DeckText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: cover.program.name ?? ""
+            color: Theme.onTone
             font.family: Theme.display
             font.weight: Font.ExtraBold
             font.pixelSize: 34
@@ -76,7 +77,7 @@ Item {
                     required property int index
                     width: 7; height: 22
                     radius: 2
-                    color: Theme.accent
+                    color: Theme.night.accent
                     opacity: 0.25
                     transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.36, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     SequentialAnimation on opacity {
