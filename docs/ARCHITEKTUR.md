@@ -106,7 +106,7 @@ Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und hab
 Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie alle anderen: mit Prüfung, Journal und Rückweg (`crates/pideck-core/src/host.rs`). Sie verlangen das Passwort eines Administrators.
 
 - **Sitzung:** Bei SDDM steht die Wahl in `/etc/sddm.conf.d/zz-pideck.conf` und in `state.conf`, bei LightDM in dessen Konfiguration. Fremde Dateien ändert der Dienst nur an dieser einen Stelle. Andere Anmeldebildschirme erkennt er und lässt die Wahl dann weg.
-- **Updates:** `apt-get upgrade` mit `--with-new-pkgs`, geänderte Konfigurationsdateien bleiben. Entfernt wird dabei nichts. Es gibt keinen Rückweg, weil ältere Pakete meist nicht mehr angeboten werden. Deshalb fragt die Oberfläche vorher, und das Journal hält fest, was sich geändert hat.
+- **Updates:** `apt-get upgrade` mit `--with-new-pkgs`, geänderte Konfigurationsdateien bleiben. Entfernt wird dabei nichts. Es gibt keinen Rückweg, weil ältere Pakete meist nicht mehr angeboten werden. Deshalb fragt die Oberfläche vorher, und das Journal hält fest, was sich geändert hat. Danach aktualisiert `flatpak update` die Programme von Flathub. Antwortet Flathub nicht, geht der Rest trotzdem weiter.
 
 ### Schalter
 

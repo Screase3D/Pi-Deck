@@ -270,6 +270,11 @@ impl System {
     /// The picture is part of the files the kernel starts with. Building them
     /// takes a while, so that goes on in the background.
     fn set_boot_logo(&self, on: bool) -> Result<()> {
+        if self.splash_busy() {
+            return Err(Error::Failed(
+                "the start screen is still being set up, that takes about a minute".into(),
+            ));
+        }
         let plain = |name: &str| {
             !name.is_empty()
                 && name
@@ -313,6 +318,13 @@ impl System {
             "-k",
             "all",
         ])
+    }
+
+    fn splash_busy(&self) -> bool {
+        matches!(
+            self.property(Some(SPLASH_UNIT), "ActiveState").as_str(),
+            "active" | "activating"
+        )
     }
 
     fn property(&self, unit: Option<&str>, name: &str) -> String {
@@ -397,12 +409,7 @@ impl Tweaks for System {
                 (possible && self.theme() == "pideck", possible)
             }
         };
-        let busy = id == Tweak::BootLogo
-            && possible
-            && matches!(
-                self.property(Some(SPLASH_UNIT), "ActiveState").as_str(),
-                "active" | "activating"
-            );
+        let busy = id == Tweak::BootLogo && possible && self.splash_busy();
         Offer {
             id,
             on,
