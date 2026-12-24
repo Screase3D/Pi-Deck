@@ -6,6 +6,9 @@ Item {
 
     // Set by the host while this page is the open one.
     property bool shown: false
+    signal confirmRequested(string title, string text, string action, var callback)
+    // The names of the sister pages end here, set by the host.
+    property real taken: 400
     signal openRequested(string id)
     signal menuRequested(string title, string text, var entries, var callback, var refused)
     readonly property var hints: Games.list.length === 0 ? [{ key: "Esc", label: qsTr("Back") }] : [
@@ -49,9 +52,10 @@ Item {
 
     ListView {
         id: filters
-        anchors { left: parent.left; leftMargin: 344; right: parent.right; top: parent.top; topMargin: 6 }
+        anchors { left: parent.left; leftMargin: page.taken + 16; right: parent.right; top: parent.top; topMargin: 6 }
         height: 60
         orientation: ListView.Horizontal
+        clip: true
         leftMargin: 6
         rightMargin: Theme.margin
         spacing: 8
@@ -158,6 +162,12 @@ Item {
                 label: qsTr("Touch buttons")
                 value: page.padName(page.game.pad ?? "auto")
                 onUsed: page.next("pad", ["auto", "on", "off"], page.game.pad ?? "auto")
+            }
+            Line {
+                visible: !page.game.cover && !Prefs.covers && page.game.console !== "arcade"
+                label: qsTr("Cover")
+                value: qsTr("Search")
+                onUsed: page.confirmRequested(qsTr("Get covers?"), qsTr("They come from thumbnails.libretro.com, where RetroArch gets them from as well. The server learns the names of your games. New games get theirs by themselves, until you switch it off in the settings."), qsTr("Get them"), () => Prefs.covers = true)
             }
             Line {
                 readonly property var players: Games.playersFor(page.game.console ?? "")
