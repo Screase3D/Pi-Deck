@@ -15,11 +15,24 @@ Item {
         { key: "Esc", label: qsTr("Back") }
     ]
     readonly property var report: Daemon.assistant.report ?? ({ time: 0, findings: [] })
-    readonly property var findings: report.findings
+    // Those the user has hidden, instead of the others.
+    property bool hiddenOnes: false
+    readonly property var findings: hiddenOnes ? Daemon.hiddenFindings : Daemon.findings
     readonly property string note: report.time ? qsTr("Checked at %1").arg(Fmt.moment(report.time)) : ""
     readonly property Item entry: all
 
-    onShownChanged: if (shown && !report.time && Daemon.connected) Daemon.checkHealth()
+    onShownChanged: {
+        hiddenOnes = false;
+        if (shown && !report.time && Daemon.connected)
+            Daemon.checkHealth();
+    }
+    Connections {
+        target: Daemon
+        function onFindingsChanged(): void {
+            if (Daemon.hiddenFindings.length === 0)
+                page.hiddenOnes = false;
+        }
+    }
 
     function fix(finding: var): void {
         const remedy = finding.remedy;
@@ -39,7 +52,18 @@ Item {
         Heading {
             x: 16; y: 14
             text: Daemon.checking && !page.report.time ? qsTr("Looking …")
-                : page.findings.length === 0 ? qsTr("Everything is fine") : page.findings.length === 1 ? qsTr("One thing found") : qsTr("%1 things found").arg(page.findings.length)
+                : page.hiddenOnes ? qsTr("Hidden") : page.findings.length === 0 ? qsTr("Everything is fine") : page.findings.length === 1 ? qsTr("One thing found") : qsTr("%1 things found").arg(page.findings.length)
+        }
+        DeckButton {
+            objectName: "hiddenOnes"
+            anchors { right: parent.right; rightMargin: 16; top: parent.top; topMargin: 7 }
+            height: 38
+            fontSize: 14
+            padding: 12
+            visible: Daemon.hiddenFindings.length > 0
+            icon: page.hiddenOnes ? "back" : "eye-off"
+            text: page.hiddenOnes ? qsTr("Back") : qsTr("%1 hidden").arg(Daemon.hiddenFindings.length)
+            onClicked: page.hiddenOnes = !page.hiddenOnes
         }
         ListView {
             id: list
@@ -63,24 +87,39 @@ Item {
                     transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.36, 0, 6, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                 }
                 Column {
-                    anchors { left: parent.left; leftMargin: 34; right: button.visible ? button.left : parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 34; right: button.visible ? button.left : hide.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     spacing: 3
                     DeckText { width: parent.width; text: row.words.title; font.weight: Font.DemiBold }
-                    DeckText { width: parent.width; text: row.words.detail; color: Theme.quiet; font.pixelSize: 14 }
+                    DeckText { width: parent.width; text: row.words.detail; color: Theme.quiet; font.pixelSize: 14; wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 0.95 }
                 }
                 DeckButton {
                     id: button
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    visible: !!row.modelData.remedy
+                    objectName: "fix"
+                    anchors { right: hide.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    visible: !!row.modelData.remedy && !page.hiddenOnes
                     enabled: !Daemon.checking
                     text: row.modelData.remedy?.do === "try-boot" ? qsTr("Try it") : qsTr("Fix it")
                     onClicked: page.fix(row.modelData)
+                }
+                DeckButton {
+                    id: hide
+                    objectName: "hide"
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: page.hiddenOnes ? implicitWidth : 48
+                    padding: page.hiddenOnes ? 16 : 0
+                    enabled: Daemon.connected
+                    icon: page.hiddenOnes ? "eye" : "eye-off"
+                    text: page.hiddenOnes ? qsTr("Show again") : ""
+                    Accessible.name: page.hiddenOnes ? text : qsTr("Hide %1").arg(row.words.title)
+                    onClicked: Daemon.hideFinding(row.modelData, !page.hiddenOnes)
                 }
             }
         }
         DeckText {
             anchors.centerIn: parent
             visible: page.findings.length === 0 && page.report.time > 0
+            width: parent.width - 60
+            horizontalAlignment: Text.AlignHCenter
             text: page.report.startup_s ? qsTr("The deck was ready %1 s after switching on.").arg(Math.round(page.report.startup_s)) : qsTr("Nothing to fix.")
             color: Theme.quiet
         }
@@ -121,6 +160,7 @@ Item {
             font.pixelSize: 14
             lineHeight: 1.2
             text: Daemon.assistant.level === "auto" ? qsTr("Small means: can be taken back, needs no restart, never raises the clock.")
+                : page.findings.length > 0 && !page.hiddenOnes ? qsTr("The eye hides what you know already. It comes back if it gets worse.")
                 : qsTr("The check itself runs on the deck, without any AI.")
         }
         DeckButton {

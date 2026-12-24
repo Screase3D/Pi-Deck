@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::assistant::Level;
 use crate::boot::BootConfig;
 use crate::catalog::{AppState, Versions};
+use crate::health::Hidden;
 use crate::services::{self, ServiceState};
 use crate::share::ShareState;
 use crate::tweak::TweakState;
@@ -41,6 +42,8 @@ pub enum Setting {
     Service(ServiceState),
     /// A switch that makes the system fit a handheld better.
     Tweak(TweakState),
+    /// Whether a finding of the health check is shown.
+    Hide(Hidden),
     Hostname(String),
     Timezone(String),
     /// Access over SSH.
@@ -71,6 +74,7 @@ impl Setting {
             Self::Assistant(_) => "assistant",
             Self::Service(_) => "service",
             Self::Tweak(_) => "tweak",
+            Self::Hide(_) => "hide",
             Self::Hostname(_) => "hostname",
             Self::Timezone(_) => "timezone",
             Self::Ssh(_) => "ssh",
@@ -87,6 +91,7 @@ impl Setting {
         match self {
             Self::Fan(FanSetting::Custom { curve }) => curve.validate(),
             Self::Boot(config) => config.validate(),
+            Self::Hide(hidden) => hidden.validate(),
             Self::Hostname(name) => host::check_hostname(name),
             Self::Timezone(zone) => host::check_timezone(zone),
             Self::Session(id) => host::check_session(id),

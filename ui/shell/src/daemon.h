@@ -29,6 +29,9 @@ class Daemon : public QObject
     Q_PROPERTY(QVariantList journal READ journal NOTIFY journalChanged)
     /// `level`, `proposals` and `report`, see `AssistantApi::status`.
     Q_PROPERTY(QVariantMap assistant READ assistant NOTIFY assistantChanged)
+    /// What the last check has found, without what the user has hidden.
+    Q_PROPERTY(QVariantList findings READ findings NOTIFY findingsChanged)
+    Q_PROPERTY(QVariantList hiddenFindings READ hiddenFindings NOTIFY findingsChanged)
     /// The health check is running.
     Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged)
     /// Earlier warnings with `time`, `kind` and `temp_c`, newest first.
@@ -74,6 +77,10 @@ public:
     QVariantList journal() const { return m_journal; }
     QVariantList history() const { return m_history; }
     QVariantMap assistant() const { return m_assistant; }
+    QVariantList findings() const { return m_findings; }
+    QVariantList hiddenFindings() const { return m_hidden; }
+    /// Hides a finding until it gets worse, or shows it again.
+    Q_INVOKABLE void hideFinding(const QVariantMap &finding, bool hide);
     bool checking() const { return m_checking; }
     QVariantList alerts() const { return m_alerts; }
     QVariantList apps() const { return m_apps; }
@@ -139,6 +146,7 @@ Q_SIGNALS:
     void journalChanged();
     void historyChanged();
     void assistantChanged();
+    void findingsChanged();
     void checkingChanged();
     /// A new suggestion waits.
     void proposed(const QVariantMap &proposal);
@@ -194,6 +202,7 @@ private:
     void loadAssistant();
     void loadAll();
     void loadSettings();
+    void sortFindings();
     void loadJournal();
     void loadUpdate();
 
@@ -217,6 +226,8 @@ private:
     QVariantList m_apps;
     QVariantList m_alerts;
     QVariantMap m_assistant;
+    QVariantList m_findings;
+    QVariantList m_hidden;
     int m_lastProposal = 0;
     bool m_checking = false;
     QVariantMap m_host;

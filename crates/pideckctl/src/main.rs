@@ -14,6 +14,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 use pideck_core::assistant::{Level, Request, Rubbish};
 use pideck_core::boot::BootConfig;
+use pideck_core::health::Hidden;
 use pideck_core::journal::Status;
 use pideck_core::snapshot::Snapshot;
 use pideck_core::store::Config;
@@ -81,6 +82,12 @@ enum Command {
         /// Carry out what the entry with this number suggests
         #[arg(long, value_name = "NUMBER")]
         fix: Option<usize>,
+        /// Do not mention the entry with this number any more
+        #[arg(long, value_name = "NUMBER", conflicts_with = "fix")]
+        hide: Option<usize>,
+        /// Mention a hidden entry again
+        #[arg(long, value_name = "NUMBER", conflicts_with_all = ["fix", "hide"])]
+        show: Option<usize>,
     },
     /// The assistant: its level, its suggestions, its connection
     Ai {
@@ -373,7 +380,7 @@ fn run(args: Args) -> Result<()> {
         Command::Warn { limit } => warn(&client, limit)?,
         Command::System { action } => system(&client, action)?,
         Command::Share { action } => share(&client, action)?,
-        Command::Check { fix } => check(&client, fix)?,
+        Command::Check { fix, hide, show } => check(&client, fix, hide, show)?,
         Command::Mcp => mcp::serve(&client, args.simulate)?,
         Command::Ai { action } => match action {
             None | Some(AiAction::Show) => assistant::show(&client)?,
@@ -404,8 +411,27 @@ fn run(args: Args) -> Result<()> {
     Ok(())
 }
 
-fn check(client: &Client, fix: Option<usize>) -> Result<()> {
+fn check(
+    client: &Client,
+    fix: Option<usize>,
+    hide: Option<usize>,
+    show: Option<usize>,
+) -> Result<()> {
     let report = client.check()?;
+    if let Some(number) = hide.or(show) {
+        let finding = number
+            .checked_sub(1)
+            .and_then(|i| report.findings.get(i))
+            .context(say("diese Nummer gibt es nicht", "there is no such number"))?;
+        let from = hide.map(|_| finding.severity);
+        return change(
+            client,
+            &Setting::Hide(Hidden {
+                id: finding.id.clone(),
+                from,
+            }),
+        );
+    }
     if let Some(number) = fix {
         let remedy = number
             .checked_sub(1)
@@ -423,6 +449,15 @@ fn check(client: &Client, fix: Option<usize>) -> Result<()> {
         println!("{}", say("Nichts gefunden", "Nothing found"));
     }
     for (i, finding) in report.findings.iter().enumerate() {
+        if finding.hidden {
+            println!(
+                "{:>3}  ({}) {}",
+                i + 1,
+                say("ausgeblendet", "hidden"),
+                finding.text
+            );
+            continue;
+        }
         println!("{:>3}  {}", i + 1, finding.text);
         if let Some(remedy) = &finding.remedy {
             println!(

@@ -10,7 +10,7 @@ use crate::board::{Board, ClockControl, FanDevice, Sensors, SlowReading};
 use crate::boot::BootConfig;
 use crate::catalog::{AppState, Versions};
 use crate::curve::FanController;
-use crate::health::{self, Finding, Situation};
+use crate::health::{self, Finding, Hidden, Situation};
 use crate::host::Host;
 use crate::journal::{Entry, Journal, Status};
 use crate::services::{ServiceState, Services, SystemFacts};
@@ -388,6 +388,10 @@ impl Engine {
                 id: wanted.id,
                 on: self.tweaks.state(wanted.id).on,
             }),
+            Setting::Hide(wanted) => Setting::Hide(Hidden {
+                id: wanted.id.clone(),
+                from: self.config.hidden.get(&wanted.id).copied(),
+            }),
             Setting::Hostname(_) => Setting::Hostname(self.host.state().hostname),
             Setting::Timezone(_) => Setting::Timezone(self.host.state().timezone),
             Setting::Ssh(wanted) => Setting::Ssh(self.host.state().ssh.unwrap_or(!wanted)),
@@ -416,6 +420,14 @@ impl Engine {
             Setting::UpdateCheck(on) => self.config.update_check = *on,
             Setting::WarnTemp(limit) => self.config.warn_temp = *limit,
             Setting::Assistant(level) => self.config.assistant = *level,
+            Setting::Hide(Hidden { id, from }) => match from {
+                Some(from) => {
+                    self.config.hidden.insert(id.clone(), *from);
+                }
+                None => {
+                    self.config.hidden.remove(id);
+                }
+            },
             // Kept elsewhere, not in the settings of the daemon.
             Setting::Service(_)
             | Setting::Tweak(_)
@@ -449,6 +461,7 @@ impl Engine {
             | Setting::UpdateChannel(_)
             | Setting::UpdateCheck(_)
             | Setting::Assistant(_)
+            | Setting::Hide(_)
             | Setting::WarnTemp(_) => Ok(()),
             Setting::Service(service) => self.services.set_enabled(&service.unit, service.enabled),
             Setting::Tweak(wanted) => {
@@ -752,6 +765,28 @@ mod tests {
         b.engine.undo(undo, Source::Ui, None).unwrap();
         assert_eq!(b.engine.config().profile, Profile::Quiet);
         assert_eq!(b.engine.entries(10).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn hiding_a_finding_can_be_taken_back() {
+        let mut b = bench();
+        let hide = |from| {
+            Setting::Hide(Hidden {
+                id: "ssd-slow".into(),
+                from,
+            })
+        };
+        let hint = Some(crate::health::Severity::Hint);
+        let entry = b.engine.change(hide(hint), Source::Ui, None).unwrap();
+        assert!(b.engine.config().hidden.contains_key("ssd-slow"));
+        assert_eq!(b.engine.change(hide(hint), Source::Ui, None).unwrap(), None);
+        b.engine.undo(entry.unwrap(), Source::Ui, None).unwrap();
+        assert!(b.engine.config().hidden.is_empty());
+        let odd = Setting::Hide(Hidden {
+            id: "\n".into(),
+            from: hint,
+        });
+        assert!(b.engine.change(odd, Source::Ui, None).is_err());
     }
 
     #[test]

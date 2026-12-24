@@ -430,7 +430,7 @@ fn tools() -> Vec<Value> {
         look(
             "check_health",
             "Health check",
-            "Looks for the usual troubles with fixed rules and names what would help.",
+            "Looks for the usual troubles with fixed rules and names what would help. The user knows about findings with `hidden` and does not want to hear about them, unless he asks.",
             json!({}),
             json!([]),
         ),

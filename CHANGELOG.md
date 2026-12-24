@@ -2,6 +2,13 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.24.0
+
+Befunde, die du schon kennst.
+
+- Das Auge neben einem Befund blendet ihn aus. Er zählt dann auch nicht mehr für den Punkt am Symbol und für den Assistenten. Wird es schlimmer, kommt er zurück
+- „Ausgeblendet“ zeigt sie alle und holt sie wieder hervor. Im Terminal: `pideckctl check --hide 1` und `--show 1`
+
 ## 0.23.1
 
 Kleinigkeiten.

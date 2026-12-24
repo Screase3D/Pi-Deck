@@ -387,7 +387,10 @@ private Q_SLOTS:
         // The button of the first finding.
         QTRY_VERIFY(!daemon->checking());
         QTest::qWait(100);
-        QTest::mouseClick(m_window, Qt::LeftButton, {}, {600, 215});
+        auto *fix = below(page(), "fix");
+        QVERIFY(fix);
+        fix->forceActiveFocus();
+        key(Qt::Key_Return);
         QTRY_VERIFY(item("confirm")->property("shown").toBool());
         key(Qt::Key_Return);
         QTRY_VERIFY(!found(u"unit-failed"_s));
@@ -635,6 +638,27 @@ private Q_SLOTS:
         key(Qt::Key_Escape);
         QTRY_VERIFY(!news->property("shown").toBool());
         QTRY_VERIFY(focusOnPage());
+    }
+
+    void hidesWhatTheUserKnows()
+    {
+        open("check");
+        auto *daemon = Daemon::create(nullptr, nullptr);
+        QTRY_VERIFY(!daemon->findings().isEmpty());
+        const auto count = daemon->findings().size();
+        const auto first = daemon->findings().first().toMap();
+        QTRY_VERIFY(below(page(), "hide"));
+        daemon->hideFinding(first, true);
+        QTRY_COMPARE(daemon->findings().size(), count - 1);
+        QCOMPARE(daemon->hiddenFindings().size(), 1);
+        auto *other = below(page(), "hiddenOnes");
+        QTRY_VERIFY(other && other->isVisible());
+        other->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_VERIFY(page()->property("hiddenOnes").toBool());
+        daemon->hideFinding(first, false);
+        QTRY_COMPARE(daemon->findings().size(), count);
+        QTRY_VERIFY(!page()->property("hiddenOnes").toBool());
     }
 
     void everySettingHasItsPlace()

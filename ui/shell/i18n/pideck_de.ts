@@ -616,6 +616,26 @@
         <source>Check everything</source>
         <translation>Alles prüfen</translation>
     </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Ausgeblendet</translation>
+    </message>
+    <message>
+        <source>%1 hidden</source>
+        <translation>%1 ausgeblendet</translation>
+    </message>
+    <message>
+        <source>Show again</source>
+        <translation>Wieder zeigen</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>%1 ausblenden</translation>
+    </message>
+    <message>
+        <source>The eye hides what you know already. It comes back if it gets worse.</source>
+        <translation>Das Auge blendet aus, was du schon weißt. Es kommt zurück, wenn es schlimmer wird.</translation>
+    </message>
 </context>
 <context>
     <name>ClockPage</name>
@@ -1916,6 +1936,18 @@
     <message>
         <source>Waiting for the other computer</source>
         <translation>Wartet auf den anderen Rechner</translation>
+    </message>
+    <message>
+        <source>Finding</source>
+        <translation>Befund</translation>
+    </message>
+    <message>
+        <source>hidden</source>
+        <translation>ausgeblendet</translation>
+    </message>
+    <message>
+        <source>shown</source>
+        <translation>zu sehen</translation>
     </message>
 </context>
 <context>

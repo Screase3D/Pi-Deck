@@ -1,5 +1,6 @@
 //! Settings that survive a reboot, in one small JSON file.
 
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -7,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::assistant::Level;
+use crate::health::Severity;
 use crate::share::Share;
 use crate::update::Channel;
 use crate::{Error, FanSetting, Profile, Result};
@@ -25,6 +27,8 @@ pub struct Config {
     pub assistant_user: Option<u32>,
     /// Degrees from which on the deck warns, 0 for never.
     pub warn_temp: u8,
+    /// Findings the user does not want to see, up to this severity.
+    pub hidden: BTreeMap<String, Severity>,
     /// Shared folders of other computers.
     pub shares: Vec<Share>,
 }
@@ -41,6 +45,7 @@ impl Default for Config {
             assistant: Level::default(),
             assistant_user: None,
             warn_temp: 80,
+            hidden: BTreeMap::new(),
             shares: Vec::new(),
         }
     }
