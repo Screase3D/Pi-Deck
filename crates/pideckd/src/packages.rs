@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime};
 use pideck_core::OBJECT_PATH;
 use pideck_core::assistant::Rubbish;
 use pideck_core::catalog::{self, App, AppState, Origin, Plan};
+use pideck_core::programs;
 use pideck_core::setting::Source;
 use serde::Serialize;
 use zbus::Connection;
@@ -17,6 +18,8 @@ use zbus::object_server::SignalEmitter;
 
 use crate::Shared;
 use crate::service::{ApiError, AppsApi};
+
+mod removal;
 
 /// The daemon itself may not write to the system, so apt runs in a unit of
 /// its own.
@@ -78,6 +81,8 @@ pub struct Leftovers {
     orphans: u64,
     /// Which packages nobody needs any more.
     names: Vec<String>,
+    /// Packages that are gone, but have left their settings.
+    settings: Vec<String>,
 }
 
 struct Inner {
@@ -85,6 +90,7 @@ struct Inner {
     cache: PathBuf,
     /// Pretended state of the simulation.
     simulated: Option<Mutex<Vec<&'static str>>>,
+    simulated_programs: Option<Mutex<Vec<programs::Item>>>,
     status: Mutex<Status>,
     connection: OnceLock<Connection>,
 }
@@ -100,6 +106,7 @@ impl Packages {
             engine,
             cache,
             simulated: simulated.then(|| Mutex::new(vec!["chromium", "vlc", "btop"])),
+            simulated_programs: simulated.then(|| Mutex::new(removal::simulated_programs())),
             status: Mutex::default(),
             connection: OnceLock::new(),
         }))
@@ -305,6 +312,7 @@ impl Packages {
                 log: 96_000_000,
                 orphans: 38_000_000,
                 names: vec!["libexample4".into(), "python3-example".into()],
+                settings: vec!["example-server".into()],
             });
         }
         blocking(|| {
@@ -314,6 +322,7 @@ impl Packages {
                 log: size_of(Path::new("/var/log/journal")).saturating_sub(LOG_KEPT),
                 orphans: installed_size(&going),
                 names: going,
+                settings: left_settings(),
             })
         })
         .await
@@ -374,6 +383,14 @@ impl Packages {
         } else {
             tracing::info!("making room: {what:?}");
             blocking(move || match what {
+                Rubbish::Settings => {
+                    let names = left_settings();
+                    if names.is_empty() {
+                        return Ok(());
+                    }
+                    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+                    apt("purge", &names, &|_| {})
+                }
                 Rubbish::Log => {
                     let keep = format!("--vacuum-size={LOG_KEPT}");
                     run(&["journalctl", "--quiet", "--rotate", &keep], &|_| {})
@@ -573,6 +590,16 @@ fn size_of(dir: &Path) -> u64 {
             Err(_) => 0,
         })
         .sum()
+}
+
+/// Packages that are gone, but have left their settings.
+fn left_settings() -> Vec<String> {
+    let text = std::fs::read_to_string(DPKG_STATUS).unwrap_or_default();
+    catalog::left_settings(&text)
+}
+
+fn lock_list<T>(list: &Mutex<T>) -> MutexGuard<'_, T> {
+    list.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn installed_size(packages: &[String]) -> u64 {
@@ -916,18 +943,7 @@ fn install(app: &App, cache: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> 
 
 fn remove(app: &App, packages: &[String], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
     if let Origin::Flatpak(id) = app.origin {
-        // Saves and settings stay in the home directory.
-        return run(
-            &[
-                "flatpak",
-                "uninstall",
-                "--system",
-                "--noninteractive",
-                "-y",
-                id,
-            ],
-            report,
-        );
+        return removal::uninstall_flatpaks(&[id], report);
     }
     let names: Vec<&str> = packages.iter().map(String::as_str).collect();
     apt("remove", &names, report)?;

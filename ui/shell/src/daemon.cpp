@@ -205,6 +205,35 @@ void Daemon::askLeftovers()
     });
 }
 
+void Daemon::loadPrograms()
+{
+    m_programsAsked = true;
+    call("Apps", "Programs", {}, changeTimeout, [this](const QVariantList &answer) {
+        m_programs = parse(answer).array().toVariantList();
+        Q_EMIT programsChanged();
+    });
+}
+
+void Daemon::loadServices()
+{
+    m_servicesAsked = true;
+    call("Settings", "Services", {}, changeTimeout, [this](const QVariantList &answer) {
+        m_services = parse(answer).array().toVariantList();
+        Q_EMIT servicesChanged();
+    });
+}
+
+void Daemon::previewRemoval(const QStringList &ids)
+{
+    const auto list = QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(ids)).toJson(QJsonDocument::Compact));
+    call(
+        "Apps", "PreviewRemoval", {list}, changeTimeout,
+        [this](const QVariantList &answer) { Q_EMIT removalPreviewed(parse(answer).object().toVariantMap()); },
+        [this](const QDBusError &error) {
+            Q_EMIT failed(u"preview"_s, error.name().section(u'.', -1), error.message());
+        });
+}
+
 void Daemon::loadShares()
 {
     call("Shares", "List", {}, readTimeout, [this](const QVariantList &answer) {
@@ -469,6 +498,9 @@ void Daemon::onSettingChanged(const QString &key)
     if (key == "tweak"_L1 || key == "service"_L1) {
         loadTweaks();
     }
+    if (key == "service"_L1 && m_servicesAsked) {
+        loadServices();
+    }
     loadSettings();
     loadJournal();
     loadBoot();
@@ -568,12 +600,23 @@ void Daemon::onAppStatus(const QString &status)
     if (m_appStatus.value(u"phase"_s) == u"idle"_s && before != u"idle"_s) {
         loadApps();
         loadJournal();
+        if (m_programsAsked) {
+            loadPrograms();
+        }
+        // An installation may bring a service, and another one may go.
+        if (m_servicesAsked) {
+            loadServices();
+        }
         if (before == u"cleaning"_s) {
             Q_EMIT cleaned(m_appStatus.value(u"fault"_s).toString());
             return;
         }
         if (before == u"upgrading"_s) {
             Q_EMIT upgradeFinished(m_appStatus.value(u"fault"_s).toString());
+            return;
+        }
+        if (m_appStatus.value(u"app"_s).toString().isEmpty()) {
+            Q_EMIT programsMoved(before == u"installing"_s, m_appStatus.value(u"fault"_s).toString());
             return;
         }
         Q_EMIT appFinished(m_appStatus.value(u"app"_s).toString(), before == u"installing"_s,

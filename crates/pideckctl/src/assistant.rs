@@ -38,6 +38,13 @@ pub fn request(request: &Request) -> String {
         }
         Request::Install { id } => format!("{} {}", program(id), say("installieren", "install")),
         Request::Remove { id } => format!("{} {}", program(id), say("entfernen", "remove")),
+        Request::Uninstall { ids } => {
+            let names: Vec<&str> = ids
+                .iter()
+                .map(|id| id.split_once(':').map_or(id.as_str(), |(_, name)| name))
+                .collect();
+            format!("{} {}", say("Entfernen:", "Remove:"), names.join(", "))
+        }
         Request::Undo { entry } => {
             format!(
                 "{} {entry}",
@@ -52,6 +59,10 @@ pub fn request(request: &Request) -> String {
                 "Delete downloaded packages",
             ),
             Rubbish::Orphans => say("Ungenutzte Pakete entfernen", "Remove unused packages"),
+            Rubbish::Settings => say(
+                "Einstellungen entfernter Pakete löschen",
+                "Delete the settings of removed packages",
+            ),
             Rubbish::Log => say("Alte Systemmeldungen löschen", "Delete old system messages"),
         }
         .into(),

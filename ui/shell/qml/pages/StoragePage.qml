@@ -115,11 +115,13 @@ Item {
             id: rows
             x: 12; y: 46
             width: parent.width - 24
-            spacing: 6
+            spacing: leftBehind.visible ? 4 : 6
 
             component Rubbish: ActionRow {
                 property real size: -1
                 width: rows.width
+                // One more has to fit.
+                height: leftBehind.visible ? 58 : implicitHeight
                 enabled: size > 1e6 && !Storage.counting && Daemon.appStatus.phase === "idle"
                 value: size < 0 ? "…" : Fmt.bytes(size)
                 action: qsTr("Delete")
@@ -146,6 +148,21 @@ Item {
                     const names = page.spare.names;
                     page.confirmRequested(qsTr("Remove %n package(s)?", "", names.length), names.slice(0, 18).join(", ") + (names.length > 18 ? " …" : ""), qsTr("Remove"),
                         () => Daemon.carryOut({ do: "clean", what: "orphans" }));
+                }
+            }
+            Rubbish {
+                id: leftBehind
+                label: qsTr("Settings of removed packages")
+                detail: count === 1 ? qsTr("One package left some behind") : qsTr("%1 packages left some behind").arg(count)
+                readonly property int count: page.spare.settings?.length ?? 0
+                size: count
+                value: ""
+                visible: count > 0
+                enabled: Daemon.connected && Daemon.appStatus.phase === "idle"
+                onRequested: {
+                    const names = page.spare.settings;
+                    page.confirmRequested(qsTr("Delete the settings?"), names.slice(0, 14).join(", ") + (names.length > 14 ? " …" : "") + "\n\n" + qsTr("Whoever installs one of them again starts from the beginning."), qsTr("Delete"),
+                        () => Daemon.carryOut({ do: "clean", what: "settings" }));
                 }
             }
             Rubbish {

@@ -49,6 +49,10 @@ class Daemon : public QObject
     /// the packages. Empty until `askLeftovers` is answered.
     /// Shared folders of a NAS, see `shares::Listed` of the daemon.
     Q_PROPERTY(QVariantList shares READ shares NOTIFY sharesChanged)
+    /// What could be uninstalled, and services that can be switched. Empty
+    /// until somebody asks for them.
+    Q_PROPERTY(QVariantList programs READ programs NOTIFY programsChanged)
+    Q_PROPERTY(QVariantList services READ services NOTIFY servicesChanged)
     Q_PROPERTY(QVariantMap leftovers READ leftovers NOTIFY leftoversChanged)
     /// The running job with `phase`, `app`, `progress` and `fault`.
     Q_PROPERTY(QVariantMap appStatus READ appStatus NOTIFY appStatusChanged)
@@ -88,6 +92,8 @@ public:
     QVariantMap tweaks() const { return m_tweaks; }
     QVariantList shares() const { return m_shares; }
     QVariantMap leftovers() const { return m_leftovers; }
+    QVariantList programs() const { return m_programs; }
+    QVariantList services() const { return m_services; }
     QVariantMap appStatus() const { return m_appStatus; }
     QVariantMap boot() const { return m_boot; }
     QVariantMap bootLimits() const { return m_bootLimits; }
@@ -114,6 +120,10 @@ public:
     Q_INVOKABLE void loadHost();
     Q_INVOKABLE void loadTweaks();
     Q_INVOKABLE void askLeftovers();
+    Q_INVOKABLE void loadPrograms();
+    Q_INVOKABLE void loadServices();
+    /// Asks what else would go, the answer is `removalPreviewed`.
+    Q_INVOKABLE void previewRemoval(const QStringList &ids);
     /// `host`, `name`, `user` and `password`. Answers with `shareAdded` or
     /// `shareFailed`.
     Q_INVOKABLE void addShare(const QVariantMap &wish);
@@ -159,6 +169,11 @@ Q_SIGNALS:
     /// The updates of the system are through, `fault` is empty if they worked.
     void upgradeFinished(const QString &fault);
     void leftoversChanged();
+    void programsChanged();
+    void servicesChanged();
+    void removalPreviewed(const QVariantMap &removal);
+    /// Programs beyond the catalogue are gone or back.
+    void programsMoved(bool installed, const QString &fault);
     void sharesChanged();
     void shareAdded(const QString &id);
     /// `reason` is `password`, `missing`, `unreachable` or a message.
@@ -233,6 +248,10 @@ private:
     QVariantMap m_host;
     QVariantMap m_tweaks;
     QVariantMap m_leftovers;
+    QVariantList m_programs;
+    QVariantList m_services;
+    bool m_programsAsked = false;
+    bool m_servicesAsked = false;
     QVariantList m_shares;
     QVariantMap m_appStatus;
     QVariantMap m_bootLimits;

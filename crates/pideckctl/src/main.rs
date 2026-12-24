@@ -16,6 +16,7 @@ use pideck_core::assistant::{Level, Request, Rubbish};
 use pideck_core::boot::BootConfig;
 use pideck_core::health::Hidden;
 use pideck_core::journal::Status;
+use pideck_core::services::ServiceState;
 use pideck_core::snapshot::Snapshot;
 use pideck_core::store::Config;
 use pideck_core::stress::Verdict;
@@ -224,6 +225,12 @@ enum SystemAction {
         name: Option<String>,
         state: Option<Switch>,
     },
+    /// Show the services that start with the deck, or switch one
+    Service {
+        /// Such as cups or apt-daily.timer
+        name: Option<String>,
+        state: Option<Switch>,
+    },
     /// Show what only costs space, or delete it
     Clean { what: Option<Clean> },
     /// Show updates of the system, or install them
@@ -259,6 +266,8 @@ enum Clean {
     Orphans,
     /// Old messages of the system
     Log,
+    /// Settings of packages that are gone
+    Settings,
 }
 
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
@@ -304,6 +313,21 @@ enum AppAction {
     },
     Remove {
         id: String,
+    },
+    /// Show what could be uninstalled, the largest first
+    Installed {
+        /// Only what a handheld hardly needs
+        #[arg(long)]
+        spare: bool,
+    },
+    /// Uninstall programs beyond the catalogue
+    Uninstall {
+        /// Ids from `installed`, such as apt:gimp or group:kdegames
+        #[arg(required = true)]
+        ids: Vec<String>,
+        /// Do it, without this it only says what would go
+        #[arg(long)]
+        yes: bool,
     },
 }
 
@@ -609,12 +633,46 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
             }
             Ok(())
         }
+        Some(SystemAction::Service {
+            name: Some(name),
+            state,
+        }) => {
+            let unit = if name.contains('.') {
+                name
+            } else {
+                format!("{name}.service")
+            };
+            change(
+                client,
+                &Setting::Service(ServiceState {
+                    unit,
+                    enabled: state != Some(Switch::Off),
+                }),
+            )
+        }
+        Some(SystemAction::Service { name: None, .. }) => {
+            for one in client.services()? {
+                println!(
+                    "{:<4} {:<38} {:>4} MB  {}",
+                    if one.enabled {
+                        say("an", "on")
+                    } else {
+                        say("aus", "off")
+                    },
+                    one.unit,
+                    one.memory / 1_000_000,
+                    one.about
+                );
+            }
+            Ok(())
+        }
         Some(SystemAction::Session { id }) => change(client, &Setting::Session(id)),
         Some(SystemAction::Clean { what: Some(what) }) => {
             let what = match what {
                 Clean::Downloads => Rubbish::Downloads,
                 Clean::Orphans => Rubbish::Orphans,
                 Clean::Log => Rubbish::Log,
+                Clean::Settings => Rubbish::Settings,
             };
             client.carry_out(&Request::Clean { what })?;
             follow_job(client, "apt")
@@ -635,6 +693,14 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
             for name in found["names"].as_array().into_iter().flatten() {
                 println!("           {}", name.as_str().unwrap_or_default());
             }
+            let left = found["settings"].as_array().map_or(0, Vec::len);
+            println!(
+                "settings   {left:>6}     {}",
+                say(
+                    "Einstellungen entfernter Pakete",
+                    "settings of removed packages"
+                )
+            );
             println!(
                 "{}",
                 say(
@@ -686,11 +752,70 @@ fn app(client: &Client, action: Option<AppAction>) -> Result<()> {
             }
             return Ok(());
         }
+        Some(AppAction::Installed { spare }) => return installed(client, spare),
+        Some(AppAction::Uninstall { ids, yes }) => return uninstall(client, ids, yes),
         Some(AppAction::Install { id }) => (id, true),
         Some(AppAction::Remove { id }) => (id, false),
     };
     client.change_app(&id, install)?;
     follow_job(client, &id)
+}
+
+fn installed(client: &Client, spare: bool) -> Result<()> {
+    let mut all = client.programs()?;
+    all.retain(|one| !spare || one["kind"] == "group");
+    all.sort_by_key(|one| std::cmp::Reverse(one["size"].as_u64()));
+    for one in &all {
+        let name = one[say("name_de", "name")].as_str().unwrap_or_default();
+        println!(
+            "{:>5} MB  {:<36} {name}",
+            one["size"].as_u64().unwrap_or_default() / 1_000_000,
+            one["id"].as_str().unwrap_or_default(),
+        );
+    }
+    Ok(())
+}
+
+fn uninstall(client: &Client, ids: Vec<String>, yes: bool) -> Result<()> {
+    let found = client.preview_removal(&ids)?;
+    let names = |key: &str| {
+        let list = found[key].as_array().into_iter().flatten();
+        list.filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let blocked = names("blocked");
+    if !blocked.is_empty() {
+        bail!(
+            "{} {blocked}",
+            say(
+                "Geht nicht, noch gebraucht von:",
+                "Not possible, still needed by:"
+            )
+        );
+    }
+    let also = names("also");
+    if !also.is_empty() {
+        println!("{} {also}", say("Geht mit:", "Goes along:"));
+    }
+    println!("{} {}", say("Pakete:", "Packages:"), names("packages"));
+    println!(
+        "{} {} MB",
+        say("Frei werden", "Becomes free:"),
+        found["frees"].as_u64().unwrap_or_default() / 1_000_000
+    );
+    if !yes {
+        println!(
+            "{}",
+            say(
+                "Entfernen mit --yes. Der Verlauf bringt alles zurück.",
+                "Remove it with --yes. The journal brings everything back."
+            )
+        );
+        return Ok(());
+    }
+    client.carry_out(&Request::Uninstall { ids })?;
+    follow_job(client, "apt")
 }
 
 fn follow_job(client: &Client, name: &str) -> Result<()> {

@@ -60,15 +60,15 @@ Item {
     }
 
     Segmented {
-        anchors { right: parent.right; rightMargin: Theme.margin }
-        y: 10
-        padding: 13
+        x: Theme.margin
+        y: 66
         options: [
             { value: "games", label: qsTr("Games") },
             { value: "web", label: qsTr("Internet") },
             { value: "media", label: qsTr("Media") },
             { value: "code", label: qsTr("Code") },
             { value: "tools", label: qsTr("Tools") },
+            { value: "services", label: qsTr("Services") },
             { value: "desktops", label: qsTr("Desktops") }
         ]
         current: page.group
@@ -80,7 +80,7 @@ Item {
     }
     GridView {
         id: grid
-        anchors { fill: parent; topMargin: 60; leftMargin: Theme.margin - 8; rightMargin: Theme.margin - 12 }
+        anchors { fill: parent; topMargin: 118; leftMargin: Theme.margin - 8; rightMargin: Theme.margin - 12 }
         topMargin: 8
         leftMargin: 8
         bottomMargin: 12

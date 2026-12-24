@@ -14,6 +14,8 @@ pub enum Group {
     Media,
     Code,
     Tools,
+    /// Work in the background as soon as they are installed.
+    Services,
     Desktops,
 }
 
@@ -67,7 +69,7 @@ const fn app(
 
 pub const FLATHUB: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 
-use Group::{Code, Desktops, Games, Media, Tools, Web};
+use Group::{Code, Desktops, Games, Media, Services, Tools, Web};
 use Origin::{Apt, Download, Flatpak, Repository};
 
 pub const APPS: &[App] = &[
@@ -322,6 +324,70 @@ pub const APPS: &[App] = &[
         "AI assistant, needs an account of your own",
     ),
     app(
+        "unattended-upgrades",
+        "Security updates",
+        Services,
+        Apt(&["unattended-upgrades"]),
+        "Kommen jede Nacht von selbst",
+        "Arrive by themselves every night",
+    ),
+    app(
+        "avahi",
+        "Avahi",
+        Services,
+        Apt(&["avahi-daemon", "libnss-mdns"]),
+        "Das Deck als name.local im Heimnetz",
+        "The deck as name.local at home",
+    ),
+    app(
+        "earlyoom",
+        "EarlyOOM",
+        Services,
+        Apt(&["earlyoom"]),
+        "Greift ein, bevor der RAM voll ist",
+        "Steps in before the memory is full",
+    ),
+    app(
+        "fail2ban",
+        "Fail2ban",
+        Services,
+        Apt(&["fail2ban"]),
+        "Sperrt aus, wer SSH-Passwörter rät",
+        "Locks out who guesses SSH passwords",
+    ),
+    app(
+        "cockpit",
+        "Cockpit",
+        Services,
+        Apt(&["cockpit"]),
+        "Das Deck im Browser, Port 9090",
+        "The deck in a browser, port 9090",
+    ),
+    app(
+        "docker",
+        "Docker",
+        Services,
+        Apt(&["docker.io", "docker-compose"]),
+        "Container, mit Compose",
+        "Containers, with Compose",
+    ),
+    app(
+        "node-exporter",
+        "Node Exporter",
+        Services,
+        Apt(&["prometheus-node-exporter"]),
+        "Messwerte für Prometheus und Grafana",
+        "Readings for Prometheus and Grafana",
+    ),
+    app(
+        "smartd",
+        "SMART",
+        Services,
+        Apt(&["smartmontools"]),
+        "Achtet auf die Gesundheit der SSD",
+        "Watches the health of the SSD",
+    ),
+    app(
         "xfce",
         "XFCE",
         Desktops,
@@ -528,6 +594,15 @@ pub fn installed_packages(status: &str) -> HashSet<String> {
         }
     }
     found
+}
+
+/// Packages that were removed, but whose settings are still there.
+pub fn left_settings(status: &str) -> Vec<String> {
+    status
+        .split("\n\n")
+        .filter(|part| part.contains("\nStatus: deinstall ok config-files\n"))
+        .filter_map(|part| Some(field(part, "Package")?.to_owned()))
+        .collect()
 }
 
 fn paragraphs<'a>(

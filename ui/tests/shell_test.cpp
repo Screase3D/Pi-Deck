@@ -278,14 +278,14 @@ private Q_SLOTS:
         open("catalog");
         QTRY_VERIFY(!Daemon::instance()->apps().isEmpty());
         QVERIFY(!installed(u"ppsspp"_s));
-        const QPoint first{140, 190};
+        const QPoint first{140, 240};
         QTest::mouseClick(m_window, Qt::LeftButton, {}, first);
         QTRY_VERIFY(box->property("shown").toBool());
         // Installing does no harm, Enter is enough.
         key(Qt::Key_Return);
         QTRY_COMPARE(phase(), u"installing"_s);
         // One job at a time, and it goes on behind other pages.
-        QTest::mouseClick(m_window, Qt::LeftButton, {}, {400, 190});
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, {400, 240});
         QTest::qWait(200);
         QVERIFY(!box->property("shown").toBool());
         open("monitor");
@@ -301,6 +301,100 @@ private Q_SLOTS:
         QTRY_VERIFY(!box->property("shown").toBool());
         QTest::qWait(200);
         QCOMPARE(phase(), u"idle"_s);
+    }
+
+    void clearsOutWhatIsHardlyNeeded()
+    {
+        const auto daemon = Daemon::instance();
+        const auto has = [daemon](const QString &id) {
+            const auto all = daemon->programs();
+            return std::any_of(all.cbegin(), all.cend(), [&id](const QVariant &p) { return p.toMap().value(u"id"_s) == id; });
+        };
+        const auto idle = [daemon] { return daemon->appStatus().value(u"phase"_s) == u"idle"_s; };
+        const auto press = [this](const char *name) {
+            auto *button = below(page(), name);
+            button->forceActiveFocus();
+            key(Qt::Key_Return);
+        };
+        auto *box = item("confirm");
+        QTRY_VERIFY_WITH_TIMEOUT(idle(), 10000);
+        open("tidy");
+        QTRY_VERIFY(has(u"group:libreoffice"_s));
+        QTRY_VERIFY(focusOnPage());
+        QVERIFY(!below(page(), "uninstall")->isEnabled());
+        // The largest is on top, a touch ticks it.
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, {200, 158});
+        QTRY_COMPARE(page()->property("picked").toList().size(), 1);
+        press("uninstall");
+        QTRY_VERIFY(box->property("shown").toBool());
+        // The keyboard starts at "Cancel".
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QVERIFY(idle());
+        press("uninstall");
+        QTRY_VERIFY(box->property("shown").toBool());
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!idle());
+        QVERIFY(!m_window->property("jobNote").toString().isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!has(u"group:libreoffice"_s), 10000);
+        QTRY_VERIFY(focusOnPage());
+        QVERIFY(page()->property("picked").toList().isEmpty());
+
+        // The history brings it back.
+        const auto change = daemon->journal().first().toMap();
+        QCOMPARE(change.value(u"after"_s).toMap().value(u"key"_s).toString(), u"programs"_s);
+        daemon->undo(change.value(u"id"_s).toLongLong());
+        QTRY_VERIFY_WITH_TIMEOUT(has(u"group:libreoffice"_s), 10000);
+
+        // What the deck needs stays, and it says so.
+        QMetaObject::invokeMethod(page(), "toggle", Q_ARG(QString, u"apt:simulated-shell"_s));
+        press("uninstall");
+        QTRY_VERIFY(!page()->property("asking").toBool());
+        QTest::qWait(100);
+        QVERIFY(!box->property("shown").toBool());
+        press("all");
+        QTRY_VERIFY(page()->property("picked").toList().isEmpty());
+        open("start");
+    }
+
+    void programsLeadToWhereTheyGo()
+    {
+        open("apps");
+        QTRY_VERIFY(focusOnPage());
+        key(Qt::Key_F);
+        auto *menu = item("menuBox");
+        QTRY_VERIFY(menu->property("shown").toBool());
+        key(Qt::Key_Down);
+        key(Qt::Key_Return);
+        QTRY_COMPARE(route(), u"tidy"_s);
+        // These come from the test and not from a package.
+        QTRY_VERIFY(page()->property("wanted").toString().isEmpty());
+        QVERIFY(page()->property("picked").toList().isEmpty());
+        open("start");
+    }
+
+    void servicesCanBeSwitched()
+    {
+        const auto on = [](const QString &unit) {
+            const auto all = Daemon::instance()->services();
+            for (const auto &one : all) {
+                if (one.toMap().value(u"unit"_s) == unit) {
+                    return one.toMap().value(u"enabled"_s).toBool();
+                }
+            }
+            return false;
+        };
+        open("services");
+        QTRY_VERIFY(on(u"docker.service"_s));
+        QTRY_VERIFY(focusOnPage());
+        QTRY_VERIFY(focus()->property("on").isValid());
+        // The first one is useful, but off.
+        QVERIFY(!on(u"fstrim.timer"_s));
+        key(Qt::Key_Return);
+        QTRY_VERIFY(on(u"fstrim.timer"_s));
+        QTRY_VERIFY(focusOnPage());
+        open("start");
     }
 
     void areasOpenWhereTheUserLeftThem()

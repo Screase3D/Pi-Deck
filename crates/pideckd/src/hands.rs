@@ -77,6 +77,7 @@ impl Hands {
             Request::TryBoot { .. } => Action::Boot,
             Request::Install { .. }
             | Request::Remove { .. }
+            | Request::Uninstall { .. }
             | Request::Upgrade
             | Request::Clean { .. } => Action::Apps,
             Request::Restart { .. } | Request::StressTest { .. } => Action::Tune,
@@ -84,7 +85,7 @@ impl Hands {
                 let entry = *entry;
                 let before = self.0.engine.with(move |e| e.undoable(entry)).await?.before;
                 match &before {
-                    Setting::App(_) => Action::Apps,
+                    Setting::App(_) | Setting::Programs(_) => Action::Apps,
                     Setting::Boot(_) => {
                         let setting = before.clone();
                         let trial = self.0.engine.with(move |e| e.needs_trial(&setting)).await;
@@ -135,6 +136,10 @@ impl Hands {
                     .await?;
                 (Some(entry), "app")
             }
+            Request::Uninstall { ids } => (
+                Some(self.0.packages.uninstall(ids, source, uid, None).await?),
+                "programs",
+            ),
             Request::Upgrade => (
                 Some(self.0.packages.upgrade(source, uid).await?),
                 "packages",
@@ -182,6 +187,19 @@ impl Hands {
                 .change(&app.id, app.installed, source, uid, Some(id))
                 .await
                 .map(Some);
+        }
+        if let Setting::Programs(bundle) = &entry.before {
+            let packages = &self.0.packages;
+            let begun = if bundle.installed {
+                packages
+                    .restore(bundle.clone(), source, uid, Some(id))
+                    .await
+            } else {
+                packages
+                    .uninstall(bundle.ids.clone(), source, uid, Some(id))
+                    .await
+            };
+            return begun.map(Some);
         }
         if let Setting::Share(share) = &entry.before {
             return self

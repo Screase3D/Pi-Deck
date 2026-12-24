@@ -134,6 +134,15 @@ pub fn describe(setting: &Setting) -> String {
                 say("entfernt", "removed")
             }
         ),
+        Setting::Programs(bundle) => format!(
+            "{} {}",
+            bundle.names.join(", "),
+            if bundle.installed {
+                say("installiert", "installed")
+            } else {
+                say("entfernt", "removed")
+            }
+        ),
         Setting::Share(share) => format!(
             "{} //{}/{} {}",
             say("Freigabe", "shared folder"),

@@ -66,6 +66,8 @@ Item {
                 readonly property var modelData: JSON.parse(text)
                 // Older versions of packages are usually no longer on offer.
                 readonly property bool forGood: modelData.after.key === "packages"
+                // Their value says what they are about, once is enough.
+                readonly property bool whole: forGood || ["programs", "service", "tweak", "hide", "share"].includes(modelData.after.key)
                 readonly property bool active: modelData.status === "applied" && !modelData.undone_by && !forGood
                 width: list.width
                 height: 82
@@ -98,7 +100,7 @@ Item {
                     }
                     DeckText {
                         width: parent.width
-                        text: entry.forGood ? Fmt.settingValue(entry.modelData.after) : qsTr("%1 to %2").arg(Fmt.settingValue(entry.modelData.before)).arg(Fmt.settingValue(entry.modelData.after))
+                        text: (entry.whole ? Fmt.settingValue(entry.modelData.after) : qsTr("%1 to %2").arg(Fmt.settingValue(entry.modelData.before)).arg(Fmt.settingValue(entry.modelData.after)))
                               + (entry.modelData.undo_of ? qsTr(", undone") : "")
                         color: Theme.quiet
                     }
