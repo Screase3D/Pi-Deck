@@ -2,6 +2,7 @@
 //! comes up after switching on.
 
 use std::collections::BTreeMap;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -222,7 +223,15 @@ impl Linux {
     /// Writes in place, so that the file keeps its owner.
     fn write(&self, path: &str, text: &str) -> Result<()> {
         let path = self.root.join(path);
-        std::fs::write(&path, text).map_err(|e| Error::io(&path, e))
+        let fresh = !path.exists();
+        std::fs::write(&path, text).map_err(|e| Error::io(&path, e))?;
+        if fresh {
+            // The service writes for itself only, but the login screen and
+            // everybody else has to read these.
+            let readable = std::fs::Permissions::from_mode(0o644);
+            std::fs::set_permissions(&path, readable).map_err(|e| Error::io(&path, e))?;
+        }
+        Ok(())
     }
 
     fn login_screen(&self) -> Option<LoginScreen> {
