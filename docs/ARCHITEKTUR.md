@@ -120,6 +120,7 @@ Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie 
 | `watchdog` | `RuntimeWatchdogSec=15s`, startet ein hängendes Deck neu |
 | `skip-cloud-init` | die dokumentierte Datei `/etc/cloud/cloud-init.disabled` |
 | `boot-logo` | wählt das Plymouth-Thema `pideck` und baut danach die Startdateien aller Kernel neu, in einer eigenen Einheit (`pideck-splash`). Das vorige Thema merkt sich der Dienst |
+| `login-screen` | wählt das SDDM-Thema `pideck` in `/etc/sddm.conf.d/zz-pideck-theme.conf`. Ohne die Datei gilt wieder das vorige. Nur mit SDDM und dessen Programm für Qt 6 |
 
 Die Einstellungen des Bootloaders liest Pi-Deck nur. Ändern muss sie der Nutzer selbst mit `rpi-eeprom-config`, weil ein abgebrochenes Schreiben das Gerät unbrauchbar machen kann, bis man es über eine SD-Karte rettet. Beim Entfernen des Pakets verschwinden alle Dateien der Schalter.
 
@@ -161,6 +162,7 @@ SDDM → pideck-session → labwc → pideck-session inside → pideck-shell
 - **Passwörter:** Der Helfer meldet sich bei polkit als Agent an. Die Frage erscheint in der Oberfläche, die Antwort geht an das Prüfprogramm von polkit und wird nirgends gespeichert.
 - **Bildschirm aus:** Der Helfer lässt sich vom Compositor melden, wenn eine Weile keine Eingabe kam (`ext-idle-notify`). Programme, die ein Video zeigen, verhindern das selbst. Controller sieht der Compositor nicht, darum wartet die Oberfläche zusätzlich, bis auch von dort nichts mehr kam. Die nächste Eingabe schaltet wieder ein.
 - **Sperren:** `swaylock` in den Farben von Pi-Deck. Die Sperre liegt im Compositor (`ext-session-lock`), sie hält auch, wenn `swaylock` oder die Oberfläche abstürzt. Eigene Einblendungen, auch die Bildschirmtastatur, sind dann nicht zu sehen. Vor dem ersten Mal sagt die Oberfläche deshalb, dass es eine Tastatur braucht.
+- **Anmelden:** Pi-Deck ersetzt SDDM nicht, sondern bringt ein Thema dafür mit (`ui/login`). Ein eigener Anmeldedienst liefe als Root, müsste PAM, logind und den Wechsel der Konsole selbst beherrschen, und ein Fehler darin sperrt den Nutzer aus. Bei einem kaputten Thema nimmt SDDM sein eingebautes. Das Thema kennt nur QtQuick und das, was SDDM hineinreicht, `login_test.cpp` hat Stellvertreter dafür.
 - **Absturz:** Stürzt die Oberfläche ab, startet sie neu, offene Programme laufen weiter. Nach vier schnellen Abstürzen endet die Sitzung, und auf dem Anmeldebildschirm lässt sich der Desktop wählen.
 - **WLAN:** Unter KDE liegt das Passwort oft in KWallet, das es ohne Desktop nicht gibt. Die Oberfläche erkennt das am Verbindungsprofil und fragt vor dem Umschalten danach. NetworkManager speichert es dann selbst.
 - `tests/session.sh` startet die ganze Sitzung ohne Bildschirm und prüft den Weg in ein Programm und zurück.

@@ -183,6 +183,7 @@ QtObject {
         case "game-memory": return { icon: "chip", label: qsTr("More memory for games"), detail: qsTr("What nobody uses moves into compressed memory earlier") };
         case "foreground": return { icon: "game", label: qsTr("Your programs first"), detail: qsTr("Updates and services in the background wait when the processor is busy") };
         case "watchdog": return { icon: "restart", label: qsTr("Restart when the deck hangs"), detail: qsTr("The hardware does it by itself after 15 seconds without a sign of life") };
+        case "login-screen": return { icon: "lock", label: qsTr("Login screen of Pi-Deck"), detail: qsTr("Asks for the password after logging out, also for touch") };
         case "boot-logo": return { icon: "bolt", label: qsTr("Start screen of Pi-Deck"), detail: qsTr("From switching on until the interface is there") };
         case "skip-cloud-init": return { icon: "bolt", label: qsTr("Leave out the cloud setup"), detail: qsTr("Raspberry Pi OS looks for it at every start, a deck needs it only once") };
         }

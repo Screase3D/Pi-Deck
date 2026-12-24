@@ -583,7 +583,7 @@ private Q_SLOTS:
             for (const auto &one : all) {
                 // The start screen is a matter of taste and has its place in the settings.
                 const auto tweak = one.toMap();
-                count += tweak.value(u"on"_s).toBool() || tweak.value(u"id"_s) == "boot-logo"_L1 ? 0 : 1;
+                count += tweak.value(u"on"_s).toBool() || tweak.value(u"id"_s) == "boot-logo"_L1 || tweak.value(u"id"_s) == "login-screen"_L1 ? 0 : 1;
             }
             return count;
         };

@@ -13,6 +13,8 @@ Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Han
 | ![Bibliothek](docs/bilder/spiele.jpg) | ![Streaming](docs/bilder/streaming.jpg) |
 | **Takt** | **Assistent** |
 | ![Takt](docs/bilder/takt.jpg) | ![Befunde](docs/bilder/befunde.jpg) |
+| **Helles Aussehen** | **Anmelden** |
+| ![Helles Aussehen](docs/bilder/hell.jpg) | ![Anmelden](docs/bilder/anmeldung.jpg) |
 
 Die Bilder stammen aus der Simulation, die Spiele darin sind erfunden.
 

@@ -88,9 +88,9 @@ pub fn check_session(id: &str) -> Result<()> {
 // ------------------------------------------------------------ ini files
 
 /// Values of an ini file. Later ones win, like the login screens do it.
-type Ini = BTreeMap<(String, String), String>;
+pub(crate) type Ini = BTreeMap<(String, String), String>;
 
-fn read_ini(text: &str, into: &mut Ini) {
+pub(crate) fn read_ini(text: &str, into: &mut Ini) {
     let mut section = String::new();
     for line in text.lines().map(str::trim) {
         if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
