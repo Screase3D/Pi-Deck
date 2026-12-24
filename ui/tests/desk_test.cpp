@@ -121,6 +121,22 @@ private Q_SLOTS:
         QCOMPARE(active(), 1);
     }
 
+    void coloursGoToTheHelper()
+    {
+        auto *desk = Desk::create(nullptr, nullptr);
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        QCOMPARE(desk->colours().value(u"saturation"_s).toReal(), 1.0);
+        prefs->setProperty("tintSaturation", 130);
+        prefs->setProperty("tintBlack", 5);
+        QTRY_VERIFY(orders().contains(R"("saturation":1.3)"));
+        QTRY_COMPARE(desk->colours().value(u"black"_s).toReal(), 0.05);
+        prefs->setProperty("tintSaturation", 100);
+        prefs->setProperty("tintBlack", 0);
+        desk->setRange(u"full"_s);
+        QTRY_VERIFY(orders().contains(R"({"range":"full"})"));
+        QTRY_COMPARE(desk->range().value(u"now"_s).toString(), u"full"_s);
+    }
+
     void thePowerButtonAsks()
     {
         auto *desk = Desk::create(nullptr, nullptr);

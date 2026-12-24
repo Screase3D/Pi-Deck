@@ -40,6 +40,15 @@ class Desk : public QObject
     Q_PROPERTY(QVariantMap values READ values WRITE setValues NOTIFY valuesChanged)
     /// Colour temperature of the screen in Kelvin, 0 for its own.
     Q_PROPERTY(int warmth READ warmth WRITE setWarmth NOTIFY warmthChanged)
+    /// What is changed about the picture, see `Colours` in
+    /// crates/pideck-session/src/levels.rs.
+    Q_PROPERTY(QVariantMap colours READ colours WRITE setColours NOTIFY coloursChanged)
+    /// Levels on the HDMI cable: `now` and `next`, which is another one if the
+    /// change has to wait for the next start. Both are `automatic`, `full` or `limited`. Empty if there is no choice.
+    Q_PROPERTY(QVariantMap range READ range NOTIFY rangeChanged)
+    /// What the graphics hardware can do about colours: `curves` and `matrix`.
+    /// Empty until that is known.
+    Q_PROPERTY(QVariantMap means READ means NOTIFY meansChanged)
     /// The keyboard on the screen.
     Q_PROPERTY(bool keyboard READ keyboard WRITE setKeyboard NOTIFY keyboardChanged)
     /// All screens. Maps with `name`, `title`, `on`, `scale`, `turn`, `mode` and
@@ -75,6 +84,11 @@ public:
     QVariantMap values() const { return m_values; }
     void setValues(const QVariantMap &values);
     int warmth() const { return m_warmth; }
+    QVariantMap colours() const { return m_colours; }
+    void setColours(const QVariantMap &colours);
+    QVariantMap range() const { return m_range; }
+    QVariantMap means() const { return m_means; }
+    Q_INVOKABLE void setRange(const QString &range);
     void setWarmth(int kelvin);
     bool keyboard() const { return m_keyboard; }
     void setKeyboard(bool shown);
@@ -143,6 +157,9 @@ Q_SIGNALS:
     void lookChanged();
     void valuesChanged();
     void warmthChanged();
+    void coloursChanged();
+    void rangeChanged();
+    void meansChanged();
     void keyboardChanged();
     void noticesChanged();
     void outputsChanged();
@@ -185,6 +202,9 @@ private:
     QVariantMap m_look;
     QVariantMap m_values;
     int m_warmth = 0;
+    QVariantMap m_colours;
+    QVariantMap m_range;
+    QVariantMap m_means;
     bool m_keyboard = false;
     QVariantList m_outputs;
     QVariantMap m_input;

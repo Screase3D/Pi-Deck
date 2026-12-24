@@ -106,6 +106,9 @@ void Desk::sendAll()
     if (m_warmth > 0) {
         send(QJsonObject{{u"warmth"_s, m_warmth}});
     }
+    if (!m_colours.isEmpty()) {
+        send(QJsonObject{{u"colours"_s, QJsonObject::fromVariantMap(m_colours)}});
+    }
     if (m_restAfter > 0) {
         send(QJsonObject{{u"rest"_s, m_restAfter}});
     }
@@ -184,6 +187,12 @@ void Desk::take(const QJsonObject &news)
     } else if (news.contains("outputs"_L1)) {
         m_outputs = news["outputs"_L1].toArray().toVariantList();
         Q_EMIT outputsChanged();
+    } else if (news.contains("picture"_L1)) {
+        m_means = news["picture"_L1].toObject().toVariantMap();
+        Q_EMIT meansChanged();
+    } else if (news.contains("range"_L1)) {
+        m_range = news["range"_L1].toObject().toVariantMap();
+        Q_EMIT rangeChanged();
     } else if (news.contains("shot"_L1)) {
         const auto shot = news["shot"_L1].toObject();
         Q_EMIT pictureTaken(shot["path"_L1].toString(), shot["ok"_L1].toBool());
@@ -322,6 +331,21 @@ void Desk::setWarmth(int kelvin)
         Q_EMIT warmthChanged();
         send(QJsonObject{{u"warmth"_s, kelvin > 0 ? QJsonValue(kelvin) : QJsonValue()}});
     }
+}
+
+void Desk::setColours(const QVariantMap &colours)
+{
+    if (colours != m_colours) {
+        m_colours = colours;
+        Q_EMIT coloursChanged();
+        send(QJsonObject{{u"colours"_s, QJsonObject::fromVariantMap(colours)}});
+    }
+}
+
+void Desk::setRange(const QString &range)
+{
+    // The helper says when it is written down.
+    send(QJsonObject{{u"range"_s, range}});
 }
 
 void Desk::setKeyboard(bool shown)

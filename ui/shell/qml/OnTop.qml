@@ -51,6 +51,26 @@ Item {
         property: "warmth"
         value: onTop.warm ? Prefs.nightWarmth : 0
     }
+    Binding {
+        target: Tint
+        property: "chosen"
+        value: ({ saturation: Prefs.tintSaturation, contrast: Prefs.tintContrast, black: Prefs.tintBlack, mid: Prefs.tintMid, red: Prefs.tintRed, green: Prefs.tintGreen, blue: Prefs.tintBlue })
+    }
+    Binding {
+        target: Tint
+        property: "means"
+        value: Desk.means
+    }
+    Binding {
+        target: Tint
+        property: "level"
+        value: Backlight.picture
+    }
+    Binding {
+        target: Desk
+        property: "colours"
+        value: Tint.colours
+    }
 
     // The program has to be back on the screen first.
     Timer {

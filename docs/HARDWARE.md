@@ -30,7 +30,9 @@ Die Ergebnisse stammen vom Bezugsgerät am 23. Dezember 2026 mit Pi-Deck 0.4.0. 
 | Lüfter im Kernel | `grep . /sys/class/hwmon/hwmon*/name` | regelbar und mit Drehzahl, 5797 U/min bei 46 °C |
 | Welcher Lüfter hängt am FAN-Anschluss? | nachsehen | der hintere 4010, drei Adern: 5 V, Masse, PWM |
 | Touch-Gerät | `libinput list-devices` (als Root) | erkannt |
-| SSD und PCIe | `lspci -vv` (als Root), `LnkSta` | erkannt, PCIe Gen 2 |
+| SSD und PCIe | `lspci -vv` (als Root), `LnkSta` | erkannt, PCIe Gen 2. Mit Gen 3 läuft diese SSD nicht (Angabe vom 24. Dezember 2026) |
+| Farbkurven und Farbmatrix | Einstellungen, Anzeige, Farben des Bildschirms: der Hinweis unten rechts | offen, mit 6.18.65 wohl beides nicht |
+| HDMI-Pegel | dieselbe Seite: Es gibt die Auswahl nur, wenn der Treiber sie anbietet | offen |
 
 ## Bekannte Stolperstellen
 

@@ -174,7 +174,11 @@ Alles, was über Programmen liegt, zeichnet der Helfer selbst (`paint.rs`, Layer
 - **Mitteilungen:** Der Helfer ist in der eigenen Sitzung der Dienst `org.freedesktop.Notifications`. Höchstens drei sind gleichzeitig zu sehen, die letzten 40 stehen im Schnellmenü. Auszeichnungen im Text fallen weg, Bilder werden nur aus lokalen PNG-Dateien geladen.
 - **Bildschirmtastatur:** Sie benutzt das Layout des Nutzers und schickt echte Tastencodes, damit auch Terminals, Editoren und Spiele sie verstehen. Fenster machen ihr Platz.
 - **Messwerte:** Solange sie eingeschaltet sind, fragt die Oberfläche den Dienst auch im Hintergrund.
-- **Nachtlicht:** ändert die Farbkurven des Bildschirms (`wlr-gamma-control`). Beim Ende des Helfers gelten wieder die normalen Farben.
+- **Farben, Nachtlicht, Helligkeit:** Der Helfer meldet, was die Grafik kann (`picture`), und nimmt den besten Weg:
+  - *Farbkurven* über `wlr-gamma-control`: Kontrast, Schwarzwert, Farbstich, Nachtlicht, Helligkeit. Der Pi 5 mit BCM2712 C1 hat dafür keine Hardware, D0 erst mit neuerem Kernel.
+  - *Farbmatrix* (`CTM` am CRTC): Sättigung und, wenn es keine Kurven gibt, auch Farbstich, Nachtlicht und Helligkeit. Im Kernel von Raspberry Pi seit 21. Dezember 2026 (`rpi-6.18.y`, raspberrypi/linux#7835). labwc kennt sie nicht, darum leiht sich der Helfer mit `pidfd_getfd` die offene Karte von labwc (`card.rs`). Das geht nur beim selben Benutzer und nur ohne Yama `ptrace_scope` 1, das auf Raspberry Pi OS nicht aktiv ist.
+  - *Ohne beides* dunkelt eine durchsichtige schwarze Fläche ab, und Farben ändert nur ein Shader in der Oberfläche (`shaders/tint.frag`). Der übernimmt immer genau das, was die Hardware nicht kann, siehe `Tint.qml`.
+- **HDMI-Pegel:** Die Eigenschaft `Broadcast RGB` am Anschluss. Der Helfer setzt sie sofort über die geliehene Karte, `pideck-session` noch einmal, bevor labwc startet. Die Wahl steht in `~/.config/pideck/range.json`.
 - **Bildschirmfotos:** `grim`, abgelegt unter Bilder, Bildschirmfotos.
 
 **Aufnahmen** macht `wf-recorder` (x264, 30 Bilder, schnellste Stufe), denn der Pi 5 hat keinen Hardware-Encoder. Der Ton kommt vom Monitor der Standardausgabe, nicht vom Mikrofon. wf-recorder bemerkt das Ende erst mit der nächsten Änderung am Bildschirm, darum blendet Pi-Deck dann etwas ein.

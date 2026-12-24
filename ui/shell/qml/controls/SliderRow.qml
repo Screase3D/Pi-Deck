@@ -11,6 +11,8 @@ Item {
     property real value: 0
     property real from: 0
     property real step: 0.05
+    // Width of the label.
+    property int room: 96
     signal moved(real value)
 
     implicitHeight: 44
@@ -18,7 +20,7 @@ Item {
 
     DeckText {
         id: name
-        width: row.icon ? 34 : 96
+        width: row.icon ? 34 : row.room
         anchors.verticalCenter: parent.verticalCenter
         text: row.icon ? "" : row.label
         color: Theme.quiet

@@ -8,6 +8,8 @@ Item {
     // Set by the host while this page is the open one.
     property bool shown: false
     signal openRequested(string id)
+    // Where going back leads.
+    readonly property string above: "files"
     signal folderRequested(string path, string name)
     readonly property var hints: [
         { key: "Enter", label: Exchange.running ? qsTr("End") : qsTr("Start") },

@@ -821,6 +821,93 @@
     </message>
 </context>
 <context>
+    <name>ColoursPage</name>
+    <message>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Counts for everything on the screen, also for games</source>
+        <translation>Gilt für alles auf dem Bildschirm, auch für Spiele</translation>
+    </message>
+    <message>
+        <source>To the settings</source>
+        <translation>Zu den Einstellungen</translation>
+    </message>
+    <message>
+        <source>Colours of the screen</source>
+        <translation>Farben des Bildschirms</translation>
+    </message>
+    <message>
+        <source>This is how the screen shows it by itself</source>
+        <translation>So zeigt es der Bildschirm von sich aus</translation>
+    </message>
+    <message>
+        <source>Compare with before</source>
+        <translation>Mit vorher vergleichen</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Kontrast</translation>
+    </message>
+    <message>
+        <source>Black level</source>
+        <translation>Schwarzwert</translation>
+    </message>
+    <message>
+        <source>Midtones</source>
+        <translation>Mitteltöne</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>Levels on the HDMI cable</source>
+        <translation>Pegel auf dem HDMI-Kabel</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>Applies the next time you log in or switch on.</source>
+        <translation>Gilt ab dem nächsten Anmelden oder Einschalten.</translation>
+    </message>
+    <message>
+        <source>If black looks grey, try 0–255. If dark parts drown, try 16–235.</source>
+        <translation>Wirkt Schwarz grau, probiere 0–255. Saufen dunkle Stellen ab, probiere 16–235.</translation>
+    </message>
+    <message>
+        <source>Everywhere, only the saturation just in Pi-Deck</source>
+        <translation>Gilt überall, nur die Sättigung bloß in Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Saturation and tint everywhere, the rest only in Pi-Deck</source>
+        <translation>Sättigung und Farbstich gelten überall, der Rest nur in Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Only in Pi-Deck. Other programs need a newer kernel</source>
+        <translation>Gilt nur in Pi-Deck. Andere Programme brauchen einen neueren Kernel</translation>
+    </message>
+    <message>
+        <source>Saturation</source>
+        <translation>Sättigung</translation>
+    </message>
+</context>
+<context>
     <name>ConfirmBox</name>
     <message>
         <source>Cancel</source>
@@ -3043,6 +3130,10 @@
         <source>%1, then it plays from there</source>
         <translation>%1, dann läuft es von dort</translation>
     </message>
+    <message>
+        <source>Colours of the screen</source>
+        <translation>Farben des Bildschirms</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -4474,6 +4565,10 @@
         <source>theme light dark bright colours</source>
         <translation>theme hell dunkel farben design tag nacht</translation>
     </message>
+    <message>
+        <source>contrast gamma saturation pale washed out hdmi levels black</source>
+        <translation>kontrast gamma sättigung blass ausgewaschen hdmi pegel schwarz farbe</translation>
+    </message>
 </context>
 <context>
     <name>Session</name>
@@ -5312,6 +5407,26 @@
         <source>By time of day</source>
         <translation>Nach Tageszeit</translation>
     </message>
+    <message>
+        <source>Colours of the screen</source>
+        <translation>Farben des Bildschirms</translation>
+    </message>
+    <message>
+        <source>Contrast, black level and tint, with a test picture</source>
+        <translation>Kontrast, Schwarzwert und Farbstich, mit Testbild</translation>
+    </message>
+    <message>
+        <source>Own</source>
+        <translation>Eigene</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <source>The Raspberry Pi 5 needs a newer kernel for this</source>
+        <translation>Dafür braucht der Raspberry Pi 5 einen neueren Kernel</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -5813,6 +5928,13 @@
     </message>
 </context>
 <context>
+    <name>TestPicture</name>
+    <message>
+        <source>The more of the twelve fields you see, the better. Black should be black, not grey.</source>
+        <translation>Je mehr der zwölf Felder du siehst, desto besser. Schwarz soll schwarz sein, nicht grau.</translation>
+    </message>
+</context>
+<context>
     <name>TextField</name>
     <message>
         <source>Hide</source>
@@ -5836,6 +5958,21 @@
     <message>
         <source>Amber</source>
         <translation>Bernstein</translation>
+    </message>
+</context>
+<context>
+    <name>Tint</name>
+    <message>
+        <source>As it is</source>
+        <translation>Wie er ist</translation>
+    </message>
+    <message>
+        <source>Rich</source>
+        <translation>Kräftig</translation>
+    </message>
+    <message>
+        <source>Very rich</source>
+        <translation>Sehr kräftig</translation>
     </message>
 </context>
 <context>

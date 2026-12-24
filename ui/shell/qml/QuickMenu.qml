@@ -274,6 +274,7 @@ Item {
                 QuickTile {
                     width: tiles.third
                     visible: Desk.alone
+                    enabled: Tint.curves || Tint.matrix
                     icon: "moon"
                     label: qsTr("Night light")
                     on: Prefs.nightLight !== "off"
