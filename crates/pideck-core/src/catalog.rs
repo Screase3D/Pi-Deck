@@ -178,7 +178,7 @@ pub const APPS: &[App] = &[
         "telegram",
         "Telegram",
         Web,
-        Apt(&["telegram-desktop"]),
+        Flatpak("org.telegram.desktop"),
         "Nachrichten und Gruppen",
         "Messages and groups",
     ),
@@ -774,15 +774,19 @@ mod tests {
     #[ignore = "needs Debian 13"]
     fn debian_has_every_package() {
         const RASPBERRY_ONLY: &[&str] = &["code"];
+        let mut missing = Vec::new();
         for app in APPS {
             let Apt(packages) = app.origin else { continue };
             for package in packages.iter().filter(|p| !RASPBERRY_ONLY.contains(p)) {
                 let found = std::process::Command::new("apt-cache")
                     .args(["show", package])
                     .output();
-                assert!(found.unwrap().status.success(), "there is no {package}");
+                if !found.unwrap().status.success() {
+                    missing.push(*package);
+                }
             }
         }
+        assert!(missing.is_empty(), "not in Debian: {missing:?}");
     }
 
     #[test]
