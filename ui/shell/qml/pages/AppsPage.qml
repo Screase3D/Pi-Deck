@@ -70,6 +70,8 @@ Item {
         { key: "F", label: qsTr("More, or hold with the finger") },
         { key: "Esc", label: qsTr("Back") }
     ]
+    // The first program rather than the search above it.
+    readonly property Item entry: (grid.count > 0 && grid.contentHeight > 0 ? grid.itemAtIndex(0)?.tile : null) ?? kindButton
     readonly property string note: qsTr("%n program(s)", "", found.length)
 
     Row {
@@ -114,7 +116,9 @@ Item {
             required property var modelData
             width: grid.cellWidth
             height: grid.cellHeight
+            property alias tile: tile
             AppTile {
+                id: tile
                 anchors { fill: parent; rightMargin: 12; bottomMargin: 12 }
                 program: parent.modelData
                 running: Desk.windows.some(w => w.program === program.id)

@@ -5,6 +5,7 @@ from the interface go to the file $PIDECK_ORDERS."""
 import json
 import os
 import sys
+import tempfile
 
 windows = [
     {"id": 1, "app": "Alpha", "title": "Alpha", "active": False},
@@ -24,11 +25,20 @@ def show():
 if sys.argv[1:] != ["helper"]:
     sys.exit("only the helper is here")
 show()
+look = os.path.join(tempfile.gettempdir(), "pideck-stand-in.ppm")
+with open(look, "wb") as file:
+    file.write(b"P6\n4 2\n255\n" + bytes([90, 60, 200] * 8))
+tell({"look": {"id": 2, "path": look}})
+tell({"clip": "the first text"})
+tell({"clip": "the second text"})
 log = open(os.environ.get("PIDECK_ORDERS", os.devnull), "a")
 for line in sys.stdin:
     order = json.loads(line)
     print(json.dumps(order), file=log, flush=True)
     kind, value = (order, None) if isinstance(order, str) else next(iter(order.items()))
+    if kind in ("split", "fill", "paste"):
+        value = value if kind == "fill" else value["left" if kind == "split" else "window"]
+        kind = "activate"
     if kind in ("home", "activate"):
         for window in windows:
             window["active"] = window["id"] == value
