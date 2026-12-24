@@ -5,6 +5,7 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusObjectPath>
 #include <QHash>
 #include <QObject>
 #include <QTimer>
@@ -76,6 +77,9 @@ private:
     using Handler = std::function<void(const QVariantMap &)>;
     void readAll(const QString &service, const QString &path, const QString &interface, Handler handler);
     void write(const QString &service, const QString &path, const QString &interface, const QString &property, bool on);
+    /// Looks for the network below a tunnel.
+    void readBelow(QVariantMap state, QList<QDBusObjectPath> left);
+    void take(const QVariantMap &state, const QString &type);
     void readAccessPoint(const QString &device);
     using Answer = std::function<void(const QDBusMessage &)>;
     void ask(const QString &path, const QString &interface, const QString &method, const QVariantList &arguments,

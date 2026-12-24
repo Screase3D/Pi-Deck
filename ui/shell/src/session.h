@@ -29,6 +29,8 @@ public:
     /// A touchscreen is connected.
     bool touch() const;
 
+    /// The text in the clipboard. Only the program in front can read it.
+    Q_INVOKABLE static QString clipboard();
     /// Puts a text into the clipboard.
     Q_INVOKABLE static void copy(const QString &text);
     Q_INVOKABLE void powerOff();

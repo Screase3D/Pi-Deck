@@ -259,6 +259,12 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 - **Grenze:** Die Übertragung ist nicht verschlüsselt, denn für eine Adresse im Heimnetz gibt es kein Zertifikat, dem ein Handy ohne Warnung traut. Wer im selben WLAN mitliest, kann den Inhalt sehen. Der Assistent hat keinen Zugriff darauf
 - Den Code zeichnet `qrcode.*` selbst, geprüft mit zwei Lesern für die Versionen 1 bis 10
 
+## Unterwegs
+
+`tunnels.cpp` liest eine Datei, wie `wg-quick` sie versteht, und legt daraus über D-Bus eine Verbindung im NetworkManager an. Der Schlüssel liegt danach nur dort, für den Benutzer unlesbar. Er kommt in keinen Befehl, keine Zwischendatei und kein Protokoll. Befehle in der Datei (`PostUp` und Ähnliche) werden nicht übernommen, die Oberfläche sagt es dazu.
+
+„Von selbst“ schaltet nur beim Wechsel des Netzes, damit eine Entscheidung von Hand bis zum nächsten gilt. Zu Hause ist, was der Nutzer so nennt. Gemerkt werden nur die UUIDs der Verbindungen, keine Namen. Meldet NetworkManager eine Anmeldeseite, wartet der Tunnel. Ob die Gegenstelle antwortet, weiß NetworkManager nicht, „An“ heißt also nur: eingerichtet.
+
 ## KI-Assistent
 
 Drei Teile, die unabhängig voneinander nützen:

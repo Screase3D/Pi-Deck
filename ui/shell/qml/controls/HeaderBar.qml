@@ -104,7 +104,11 @@ Rectangle {
             Rectangle { x: 15; y: 1; width: 8; height: 8; radius: 4; color: Theme.accent }
             Tap { margin: 10; onHit: header.menuRequested() }
         }
-        SignalIcon { anchors.verticalCenter: parent.verticalCenter }
+        SignalIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            // Everything goes through a tunnel.
+            Glyph { x: 11; y: 9; visible: Tunnels.on; name: "lock"; tone: Theme.accent; size: 13 }
+        }
         DeckText {
             anchors.verticalCenter: parent.verticalCenter
             // Gives way to what is more important.

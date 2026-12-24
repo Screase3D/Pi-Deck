@@ -23,6 +23,7 @@ Eine Oberfläche, die aus einem Raspberry Pi 5 mit 7-Zoll-Touchdisplay einen Han
 - **Tuning:** Takt mit Probestart und automatischer Grenzsuche, Lüfterkurve, Profile, Leistungsmonitor, Schalter fürs System
 - **Entdecken:** Emulatoren, Browser, Werkzeuge und andere Desktops mit einem Fingertipp
 - **System:** Monitor, Prozesse, WLAN, Bluetooth, Ton, Bildschirme, SSH, Updates und tägliche Sicherung
+- **Unterwegs:** Tunnel mit WireGuard nach Hause, auf Wunsch in fremden Netzen von selbst
 - **Suche:** Super + Leertaste findet Programme, Spiele, Dateien, Projekte und Einstellungen
 - **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe, auch [vom Handy aus](docs/KI.md)
 - **Verlauf:** fast jede Änderung am System lässt sich zurücknehmen

@@ -20,7 +20,7 @@ Window {
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }, { id: "transfer", label: qsTr("Phone") }] },
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }] },
-        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
+        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "tunnel", label: "VPN" }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
         { id: "assistant", icon: "assistant", mark: (Daemon.assistant.report?.findings ?? []).length > 0, label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
         { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }] }
     ]
@@ -39,7 +39,7 @@ Window {
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
         games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
-        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
+        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", tunnel: "pages/TunnelPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
     function openWindow(program: string): var {
@@ -181,6 +181,7 @@ Window {
             case "film": onTop.film(); break;
             case "mute": Audio.muted = !Audio.muted; break;
             case "wifi": Network.wifiOn = !Network.wifiOn; break;
+            case "tunnel": Tunnels.set(Tunnels.list[0].id, !Tunnels.list[0].on); break;
             case "bluetooth": Bluetooth.on = !Bluetooth.on; break;
             case "night": Prefs.nightLight = Prefs.nightLight === "off" ? "evening" : "off"; break;
             case "values": Prefs.overlay = !Prefs.overlay; break;
@@ -954,6 +955,17 @@ Window {
     }
     Binding { target: Exchange; property: "games"; value: Games.home }
     Binding { target: Exchange; property: "plain"; value: Prefs.transferPlain }
+    Binding { target: Tunnels; property: "homes"; value: Prefs.tunnelHomes }
+    Binding { target: Tunnels; property: "away"; value: Prefs.tunnelAway }
+    Connections {
+        target: Tunnels
+        function onSwitched(name: string, on: bool): void {
+            window.tell(on ? qsTr("Foreign network, the tunnel %1 is on").arg(name) : qsTr("At home, the tunnel %1 is off").arg(name), false);
+        }
+        function onFailed(name: string, reason: string): void {
+            window.tell(reason === "text" ? qsTr("%1 describes no tunnel for WireGuard").arg(name) : qsTr("The tunnel %1 does not work: %2").arg(name).arg(reason), true);
+        }
+    }
     Connections {
         target: Exchange
         function onArrived(name: string, place: string, system: string): void {
