@@ -112,20 +112,26 @@ int main(int argc, char *argv[])
     screenshots.setFlags(QCommandLineOption::HiddenFromHelp);
     QCommandLineOption delay(u"screenshot-delay"_s, u"Milliseconds per page."_s, u"ms"_s, u"1500"_s);
     delay.setFlags(QCommandLineOption::HiddenFromHelp);
-    parser.addOptions({simulate, windowed, screenshots, delay});
+    const QCommandLineOption camera(u"camera"_s, QCoreApplication::translate("main", "Open only the camera."));
+    parser.addOptions({simulate, windowed, camera, screenshots, delay});
     parser.process(app);
+    const bool onlyCamera = parser.isSet(camera);
+    if (onlyCamera) {
+        // For the session it is a program like any other.
+        QGuiApplication::setDesktopFileName(u"io.github.screase3d.PiDeck.Camera"_s);
+    }
 
     QProcess simulatedDaemon;
     if (parser.isSet(simulate)) {
         Session::setSimulated();
         Daemon::useSessionBus();
-        if (!startSimulatedDaemon(simulatedDaemon)) {
+        if (!onlyCamera && !startSimulatedDaemon(simulatedDaemon)) {
             qWarning("pideckd was not found, there will be no readings");
         }
     }
 
     QQmlApplicationEngine engine;
-    auto *window = shell::open(engine);
+    auto *window = shell::open(engine, onlyCamera ? u"CameraWindow"_s : u"Main"_s);
     if (!window) {
         return 1;
     }

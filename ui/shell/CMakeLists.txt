@@ -1,5 +1,6 @@
 set(qml_files
     qml/Main.qml
+    qml/CameraWindow.qml
     qml/Theme.qml
     qml/Fmt.qml
     qml/FocusFrame.qml
@@ -83,6 +84,7 @@ set(qml_files
     qml/pages/TransferPage.qml
     qml/pages/ColoursPage.qml
     qml/controls/TestPicture.qml
+    qml/controls/TintEffect.qml
     qml/pages/TunnelPage.qml
     qml/pages/TweaksPage.qml
     qml/pages/UpdatePage.qml
@@ -159,6 +161,8 @@ qt_add_qml_module(deckshell
         src/qrcode.cpp src/qrcode.h
         src/projects.cpp src/projects.h
         src/recorder.cpp src/recorder.h
+        src/camera.cpp src/camera.h
+        src/cameraview.cpp src/cameraview.h
         src/sections.h
         src/session.cpp src/session.h
         src/shell.cpp src/shell.h

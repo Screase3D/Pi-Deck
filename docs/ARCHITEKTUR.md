@@ -234,6 +234,17 @@ Super + Leertaste holt Pi-Deck nach vorn und öffnet die Suche (`SearchBox.qml`)
 
 Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der serielle Monitor ist picocom in einem Terminal.
 
+## Kamera
+
+`pideck-shell --camera` ist ein Fenster für sich (`CameraWindow.qml`, `camera.*`) mit eigenem Desktop-Eintrag. Für die Sitzung ist es ein Programm wie jedes andere, stürzt es ab, merkt die Oberfläche nichts.
+
+- **Bild:** `rpicam-vid` schreibt ein JPEG nach dem anderen auf die Standardausgabe, `CameraView` zeigt das jeweils neueste. Es läuft nur, solange das Fenster vorn ist
+- **Foto:** Nur ein Programm kann die Kamera benutzen, darum endet `rpicam-vid` für die Aufnahme mit `rpicam-still` und startet danach neu
+- **Video:** Dieselben JPEGs gehen an `ffmpeg`. Der Pi 5 hat dafür keine Hardware, H.264 mit `ultrafast` reicht
+- **Drehung:** 180 Grad und Spiegeln macht der Sensor, 90 und 270 Grad die App
+- `rpicam-apps` gibt es nur bei Raspberry Pi, nicht in Debian. Es ist deshalb nur empfohlen, ohne sagt die App, was fehlt
+- `tests/camera` enthält Stellvertreter für alle vier Programme
+
 ## Dateien und NAS
 
 - SMB zuerst, NFS danach. Getestet wird gegen OpenMediaVault.

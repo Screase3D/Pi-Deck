@@ -61,6 +61,10 @@ Item {
         property: "means"
         value: Desk.means
     }
+    Connections {
+        target: Desk
+        function onMeansChanged(): void { Prefs.tintMeans = Object.keys(Desk.means).filter(m => Desk.means[m]).join(" ") || "none"; }
+    }
     Binding {
         target: Tint
         property: "level"

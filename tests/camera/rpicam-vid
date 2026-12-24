@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Stands in for rpicam-apps and ffmpeg. The name decides which one."""
+import os
+import pathlib
+import signal
+import sys
+import time
+
+# 64 x 48 pixels, as small as a JPEG with everything in it gets.
+picture = pathlib.Path(__file__).with_name("picture.jpg").read_bytes()
+name = pathlib.Path(sys.argv[0]).name
+mood = os.environ.get("PIDECK_CAMERA", "")
+signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
+
+if name == "rpicam-hello":
+    if mood == "none":
+        print("No cameras available!")
+    else:
+        print("Available cameras\n-----------------")
+        print("0 : ov5647 [2592x1944 10-bit GBRG] (/base/axi/pcie@1000120000/rp1/i2c@88000/ov5647@36)")
+elif name == "rpicam-vid":
+    if mood == "none":
+        sys.exit("ERROR: *** no cameras available ***")
+    if mood == "busy":
+        sys.exit("ERROR: *** failed to acquire camera, Pipeline handler in use by another process ***")
+    while True:
+        # Not always whole pictures at once.
+        sys.stdout.buffer.write(picture[:200])
+        sys.stdout.buffer.flush()
+        time.sleep(0.01)
+        sys.stdout.buffer.write(picture[200:])
+        sys.stdout.buffer.flush()
+        time.sleep(0.02)
+elif name == "rpicam-still":
+    pathlib.Path(sys.argv[sys.argv.index("--output") + 1]).write_bytes(picture)
+elif name == "ffmpeg":
+    data = sys.stdin.buffer.read()
+    pathlib.Path(sys.argv[-1]).write_bytes(data)

@@ -55,9 +55,12 @@ install -Dm644 -t "$root/usr/share/polkit-1/actions" \
     packaging/files/io.github.screase3d.pideck.policy
 DESTDIR=$root cmake --install "$ui" --strip >/dev/null
 install -Dm644 -t "$root/usr/share/applications" \
-    packaging/files/io.github.screase3d.PiDeck.desktop
+    packaging/files/io.github.screase3d.PiDeck.desktop \
+    packaging/files/io.github.screase3d.PiDeck.Camera.desktop
 install -Dm644 assets/logo/symbol.svg \
     "$root/usr/share/icons/hicolor/scalable/apps/io.github.screase3d.PiDeck.svg"
+install -Dm644 assets/logo/camera.svg \
+    "$root/usr/share/icons/hicolor/scalable/apps/io.github.screase3d.PiDeck.Camera.svg"
 install -Dm644 ui/shell/fonts/Inter-LICENSE.txt "$root/usr/share/doc/pideck/Inter-LICENSE.txt"
 install -Dm644 ui/shell/fonts/JetBrainsMono-LICENSE.txt "$root/usr/share/doc/pideck/JetBrainsMono-LICENSE.txt"
 install -Dm644 README.md "$root/usr/share/doc/pideck/README.md"
