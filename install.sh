@@ -277,6 +277,8 @@ start_graphical() {
     local before
     before=$(systemctl get-default 2>/dev/null) || before=
     [ "$before" != graphical.target ] || return 0
+    # The service makes this directory, but it may not have run yet.
+    as_root install -d -m 755 "${NOTE%/*}"
     # shellcheck disable=SC2016 # for the other shell
     as_root sh -c 'printf "%s\n" "$1" > "$2"' sh "${before:-multi-user.target}" "$NOTE"
     as_root systemctl --quiet set-default graphical.target || true
