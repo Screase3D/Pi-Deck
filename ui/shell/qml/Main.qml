@@ -210,7 +210,7 @@ Window {
 
     // For the test that looks at every page.
     function screenshotPages(): var {
-        const groups = ["display", "sound", "bluetooth", "input", "programs", "edge", "deck"].map(g => "settings-" + g);
+        const groups = ["display", "sound", "bluetooth", "input", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
         return Object.keys(pages).concat(groups, ["quickmenu", "setup"]);
     }
     function showForScreenshot(name: string): void {
@@ -880,6 +880,31 @@ Window {
         target: Streams
         function onUnreachable(name: string): void { window.tell(qsTr("%1 did not wake up").arg(name), true); }
         function onFailed(name: string): void { toast.show(qsTr("%1 could not be started").arg(name), true); }
+    }
+    Binding { target: Backup; property: "target"; value: Prefs.backupTarget; when: !Session.simulated }
+    Binding { target: Backup; property: "parts"; value: Prefs.backupParts }
+    Binding { target: Backup; property: "daily"; value: Prefs.backupDaily }
+    Binding { target: Backup; property: "gameFolders"; value: Games.places }
+    Binding { target: Backup; property: "projectFolders"; value: Projects.places }
+    Binding { target: Backup; property: "held"; value: !!Games.running.path }
+    Connections {
+        target: Backup
+        // Once is enough, the settings show the rest.
+        property bool complained: false
+        function onFinished(what: string, before: string, quietly: bool): void {
+            complained = false;
+            if (what === "save" && !quietly)
+                window.tell(qsTr("The backup is ready"), false);
+            else if (what === "restore")
+                confirm.ask(qsTr("Everything is back"), (before ? qsTr("What was there before is in %1.").arg(before.replace(Places.home, "~")) + " " : "") + qsTr("Pi-Deck starts again to use its old settings."), qsTr("Start again"), () => Session.restartShell(), true);
+        }
+        function onFailed(reason: string, quietly: bool): void {
+            if (reason === "stopped" || (quietly && complained))
+                return;
+            complained = quietly;
+            const known = { target: qsTr("The place for the backup cannot be reached"), space: qsTr("There is not enough room for the backup"), nothing: qsTr("There is nothing to save yet"), broken: qsTr("This backup cannot be read") };
+            window.tell(known[reason] ?? qsTr("The backup did not work: %1").arg(reason), true);
+        }
     }
     Binding { target: Exchange; property: "games"; value: Games.home }
     Binding { target: Exchange; property: "plain"; value: Prefs.transferPlain }

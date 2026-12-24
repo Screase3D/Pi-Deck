@@ -72,6 +72,10 @@ class Prefs : public QObject
     Q_PROPERTY(QString streamHost MEMBER m_streamHost NOTIFY changed)
     /// What arrives from a phone goes to the downloads, nothing is sorted.
     Q_PROPERTY(bool transferPlain MEMBER m_transferPlain NOTIFY changed)
+    /// See backup.h.
+    Q_PROPERTY(QString backupTarget MEMBER m_backupTarget NOTIFY changed)
+    Q_PROPERTY(QStringList backupParts MEMBER m_backupParts NOTIFY changed)
+    Q_PROPERTY(bool backupDaily MEMBER m_backupDaily NOTIFY changed)
     /// Program that opens whole projects, empty for the best one there is.
     Q_PROPERTY(QString editor MEMBER m_editor NOTIFY changed)
     /// Where to look for projects, empty for the usual places.
@@ -188,6 +192,9 @@ private:
     QString m_streamCodec = QStringLiteral("auto");
     QString m_streamHost;
     bool m_transferPlain = false;
+    QString m_backupTarget;
+    QStringList m_backupParts{QStringLiteral("games"), QStringLiteral("projects"), QStringLiteral("documents")};
+    bool m_backupDaily = false;
     QString m_editor;
     QStringList m_projectFolders;
     int m_serialSpeed = 115200;

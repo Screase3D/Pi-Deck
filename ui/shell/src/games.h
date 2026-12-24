@@ -32,6 +32,8 @@ class Games : public QObject
     Q_PROPERTY(QStringList folders READ folders WRITE setFolders NOTIFY foldersChanged)
     /// The folder new games belong into.
     Q_PROPERTY(QString home READ home NOTIFY foldersChanged)
+    /// Where it looks, whatever the setting says.
+    Q_PROPERTY(QStringList places READ where NOTIFY foldersChanged)
     /// What runs right now, `path`, `title` and `entry`. Empty without a game.
     /// Touch buttons by console, by path of a game, or for all with an empty key.
     /// See `Layout` in crates/pideck-session/src/pad.rs.
@@ -45,6 +47,7 @@ public:
     QVariantList consoles() const { return m_consoles; }
     bool looking() const { return m_looking; }
     QStringList folders() const { return m_folders; }
+    QStringList where() const;
     void setFolders(const QStringList &folders);
     QString home() const;
     QVariantMap running() const { return m_running; }
@@ -95,7 +98,6 @@ Q_SIGNALS:
 private:
     explicit Games(QObject *parent);
     void show();
-    QStringList where() const;
     QVariantMap find(const QString &path) const;
     void watch(qint64 pid, const QVariantMap &game);
     void count();

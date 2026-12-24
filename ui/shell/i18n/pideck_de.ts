@@ -42,6 +42,153 @@
     </message>
 </context>
 <context>
+    <name>BackupSettings</name>
+    <message>
+        <source>Saved games and emulators</source>
+        <translation>Spielstände und Emulatoren</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Projekte</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Dokumente</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
+        <source>Settings of Pi-Deck</source>
+        <translation>Einstellungen von Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Not the games themselves</source>
+        <translation>Nicht die Spiele selbst</translation>
+    </message>
+    <message>
+        <source>Without what can be built again</source>
+        <translation>Ohne alles, was sich neu bauen lässt</translation>
+    </message>
+    <message>
+        <source>Another folder</source>
+        <translation>Anderer Ordner</translation>
+    </message>
+    <message>
+        <source>Enter the path</source>
+        <translation>Pfad eingeben</translation>
+    </message>
+    <message>
+        <source>Where to?</source>
+        <translation>Wohin?</translation>
+    </message>
+    <message>
+        <source>A folder called Pi-Deck is created there.</source>
+        <translation>Dort entsteht ein Ordner namens Pi-Deck.</translation>
+    </message>
+    <message>
+        <source>Plug in a USB drive, or connect a NAS in the files first.</source>
+        <translation>Stecke einen USB-Stick an oder verbinde zuerst ein NAS unter „Dateien“.</translation>
+    </message>
+    <message>
+        <source>Which folder?</source>
+        <translation>Welcher Ordner?</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Verwenden</translation>
+    </message>
+    <message>
+        <source>A path begins with a slash.</source>
+        <translation>Ein Pfad beginnt mit einem Schrägstrich.</translation>
+    </message>
+    <message>
+        <source>Bring it back?</source>
+        <translation>Zurückholen?</translation>
+    </message>
+    <message>
+        <source>The state of %1 replaces the present one. Nothing is deleted, replaced files go to a folder of their own.</source>
+        <translation>Der Stand vom %1 ersetzt den jetzigen. Gelöscht wird nichts, ersetzte Dateien kommen in einen eigenen Ordner.</translation>
+    </message>
+    <message>
+        <source>Bring back</source>
+        <translation>Zurückholen</translation>
+    </message>
+    <message>
+        <source>What shall come back?</source>
+        <translation>Was soll zurück?</translation>
+    </message>
+    <message>
+        <source>Everything</source>
+        <translation>Alles</translation>
+    </message>
+    <message>
+        <source>Place</source>
+        <translation>Ort</translation>
+    </message>
+    <message>
+        <source>A NAS or a USB drive</source>
+        <translation>Ein NAS oder ein USB-Stick</translation>
+    </message>
+    <message>
+        <source>Not connected right now</source>
+        <translation>Gerade nicht verbunden</translation>
+    </message>
+    <message>
+        <source>On the disk of the deck, lost together with it</source>
+        <translation>Auf der SSD des Decks, ginge mit ihr verloren</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Verbunden</translation>
+    </message>
+    <message>
+        <source>none yet</source>
+        <translation>noch keiner</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Wählen</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <source>Every day by itself</source>
+        <translation>Jeden Tag von selbst</translation>
+    </message>
+    <message>
+        <source>As soon as the place can be reached and no game runs</source>
+        <translation>Sobald der Ort erreichbar ist und kein Spiel läuft</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Back up now</source>
+        <translation>Jetzt sichern</translation>
+    </message>
+    <message>
+        <source>Reading it back …</source>
+        <translation>Wird gegengelesen …</translation>
+    </message>
+    <message>
+        <source>Bringing back …</source>
+        <translation>Wird zurückgeholt …</translation>
+    </message>
+    <message>
+        <source>Saving …</source>
+        <translation>Wird gesichert …</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>Sicherungen</translation>
+    </message>
+</context>
+<context>
     <name>BluetoothSettings</name>
     <message>
         <source>Connecting …</source>
@@ -2526,6 +2673,46 @@
         <source>Text from the phone waits in Pi-Deck</source>
         <translation>Text vom Handy wartet in Pi-Deck</translation>
     </message>
+    <message>
+        <source>The backup is ready</source>
+        <translation>Die Sicherung ist fertig</translation>
+    </message>
+    <message>
+        <source>Everything is back</source>
+        <translation>Alles ist zurück</translation>
+    </message>
+    <message>
+        <source>What was there before is in %1.</source>
+        <translation>Was vorher da war, liegt in %1.</translation>
+    </message>
+    <message>
+        <source>Pi-Deck starts again to use its old settings.</source>
+        <translation>Pi-Deck startet neu, damit die alten Einstellungen gelten.</translation>
+    </message>
+    <message>
+        <source>Start again</source>
+        <translation>Neu starten</translation>
+    </message>
+    <message>
+        <source>The place for the backup cannot be reached</source>
+        <translation>Der Ort für die Sicherung ist nicht erreichbar</translation>
+    </message>
+    <message>
+        <source>There is not enough room for the backup</source>
+        <translation>Für die Sicherung ist zu wenig Platz</translation>
+    </message>
+    <message>
+        <source>There is nothing to save yet</source>
+        <translation>Es gibt noch nichts zu sichern</translation>
+    </message>
+    <message>
+        <source>This backup cannot be read</source>
+        <translation>Diese Sicherung lässt sich nicht lesen</translation>
+    </message>
+    <message>
+        <source>The backup did not work: %1</source>
+        <translation>Die Sicherung hat nicht geklappt: %1</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -3819,6 +4006,14 @@
         <source>handy upload receive send qr airdrop</source>
         <translation>handy übertragen empfangen senden qr airdrop</translation>
     </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sicherung</translation>
+    </message>
+    <message>
+        <source>save restore nas usb saved games</source>
+        <translation>backup sichern wiederherstellen nas usb spielstände</translation>
+    </message>
 </context>
 <context>
     <name>Session</name>
@@ -4629,6 +4824,10 @@
         <source>Also over other programs. A video or a controller keeps it on</source>
         <translation>Auch über anderen Programmen. Ein Video oder Controller hält ihn an</translation>
     </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sicherung</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -5392,7 +5591,7 @@
     </message>
     <message>
         <source>The deck still draws about a watt. These two lines in the bootloader change that:</source>
-        <translation>Das Deck zieht dann noch rund ein Watt. Diese zwei Zeilen im Bootloader ändern das:</translation>
+        <translation>Das Deck zieht dann noch rund ein Watt. Zwei Zeilen im Bootloader ändern das:</translation>
     </message>
 </context>
 <context>

@@ -87,6 +87,7 @@ Item {
         { value: "messages", icon: "bell", label: qsTr("Messages"), words: qsTr("notifications quiet") },
         { value: "warnings", icon: "warning", label: qsTr("Warnings"), words: qsTr("temperature heat voltage") },
         { value: "assistant", icon: "assistant", label: qsTr("Assistant"), words: qsTr("claude model rights") },
+        { value: "backup", icon: "archive", label: qsTr("Backup"), words: qsTr("save restore nas usb saved games") },
         { value: "deck", icon: "deck", label: qsTr("Deck"), words: qsTr("session login desktop hostname") },
         { value: "system", icon: "refresh", label: "Pi-Deck", words: qsTr("update version automatic") },
         { value: "about", icon: "info", label: qsTr("About"), words: qsTr("licence version") }

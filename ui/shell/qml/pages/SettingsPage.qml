@@ -11,6 +11,7 @@ Item {
     signal pickRequested(string title, var entries, string current, var callback)
     signal pictureRequested(var callback)
     signal noticeRequested(string text)
+    signal menuRequested(string title, string text, var entries, var callback, var refused)
     signal confirmRequested(string title, string text, string action, var callback)
     signal trialRequested(string title, string text, string action, var callback, var refused)
     readonly property var hints: [
@@ -36,6 +37,7 @@ Item {
         { id: "messages", icon: "bell", label: qsTr("Messages"), content: messages },
         { id: "warnings", icon: "warning", label: qsTr("Warnings"), content: warnings },
         { id: "assistant", icon: "assistant", label: qsTr("Assistant"), content: assistant },
+        { id: "backup", icon: "archive", label: qsTr("Backup"), content: backup },
         { id: "deck", icon: "deck", label: qsTr("Deck"), content: deck },
         { id: "system", icon: "refresh", label: "Pi-Deck", content: system },
         { id: "about", icon: "info", label: qsTr("About"), content: about }
@@ -438,6 +440,7 @@ Item {
         }
     }
     Component { id: sound; SoundSettings { owner: page } }
+    Component { id: backup; BackupSettings { owner: page } }
     Component { id: bluetooth; BluetoothSettings { owner: page } }
     Component { id: input; InputSettings { owner: page } }
     Component { id: programs; ProgramSettings { owner: page } }

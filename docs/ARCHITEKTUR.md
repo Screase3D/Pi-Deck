@@ -233,6 +233,16 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 - Löschen legt lokal in den Papierkorb, auf dem NAS in einen Ordner `.papierkorb` der Freigabe.
 - Spiele lassen sich vom NAS in die Bibliothek aufnehmen. Vor dem Start werden sie auf die SSD kopiert, damit ein WLAN-Aussetzer das Spiel nicht beendet.
 
+## Sicherung
+
+`backup.*` schreibt mit `tar` ein Archiv je Sicherung (zstd, sonst gzip) in einen Ordner auf dem NAS, einem Stick oder einer anderen Platte. Ganz vorn liegt `pi-deck-backup.json` mit Zeit, Inhalt und der Liste der von Hand installierten Pakete.
+
+- **Teile:** Spielstände der bekannten Emulatoren und Speicherdateien neben den Spielen, Projekte ohne `node_modules`, `target` und Ähnliches, Dokumente, Bilder. Die Spiele selbst und Zugangsdaten (`/etc/pideck/credentials`) sind nicht dabei
+- **Sicher geschrieben:** erst unter anderem Namen, dann einmal ganz gelesen, dann umbenannt. Bricht etwas ab, bleibt nichts Halbes liegen
+- **Von selbst:** Alle 20 Minuten prüft die Oberfläche, ob ein Tag um ist, das Ziel antwortet und kein Spiel läuft
+- **Zurück:** Das Archiv wird neben dem persönlichen Ordner ausgepackt, dann wandert Datei für Datei an ihren Platz. Ersetztes landet in `~/.local/share/pideck/before-<Zeit>`, neue Dateien bleiben
+- Das Archiv ist nicht verschlüsselt. Wer das NAS lesen darf, kann auch die Sicherung lesen
+
 ## Austausch mit dem Handy
 
 `door.*` ist ein kleiner Webserver in einem eigenen Thread, `exchange.*` sortiert, was ankommt. Er läuft nur, solange der Nutzer es will, und endet nach 15 Minuten ohne Zugriff.

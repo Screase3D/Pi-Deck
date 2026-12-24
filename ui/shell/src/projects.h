@@ -25,6 +25,8 @@ class Projects : public QObject
     Q_PROPERTY(QStringList folders READ folders WRITE setFolders NOTIFY foldersChanged)
     /// Where new ones go.
     Q_PROPERTY(QString home READ home NOTIFY foldersChanged)
+    /// Where it looks, whatever the setting says.
+    Q_PROPERTY(QStringList places READ where NOTIFY foldersChanged)
     /// Path of the project something is being done with.
     Q_PROPERTY(QString busy READ busy NOTIFY busyChanged)
     /// Microcontrollers and adapters with a serial port: maps with `port` and
@@ -41,6 +43,7 @@ public:
     QStringList folders() const { return m_folders; }
     void setFolders(const QStringList &folders);
     QString home() const;
+    QStringList where() const;
     QString busy() const { return m_busy; }
     QVariantList boards() const { return m_boards; }
     QStringList tools() const { return m_tools; }
@@ -83,7 +86,6 @@ Q_SIGNALS:
 
 private:
     explicit Projects(QObject *parent);
-    QStringList where() const;
     void run(const QString &what, const QString &path, const QStringList &arguments);
 
     QVariantList m_list;
