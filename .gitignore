@@ -8,3 +8,6 @@
 .env
 *.credentials
 .DS_Store
+# The trash of a test
+/files/
+/info/

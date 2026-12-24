@@ -20,6 +20,7 @@ const QStringList preferred{
     u"ppsspp"_s,   u"retroarch"_s, u"es-de"_s,    u"emulationstation"_s, u"moonlight"_s, u"steamlink"_s,
     u"kodi"_s,     u"chromium"_s,  u"chrome"_s,   u"firefox"_s,          u"pcmanfm"_s,   u"thunar"_s,
     u"nautilus"_s, u"dolphin"_s,   u"konsole"_s,  u"terminal"_s,         u"foot"_s,      u"vlc"_s,
+    u"pideck.camera"_s,
 };
 
 using Entry = QHash<QString, QString>;

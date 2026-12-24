@@ -17,6 +17,7 @@ class Session : public QObject
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool simulated READ simulated CONSTANT)
     /// The own session has just begun, this program was not started again.
+    Q_PROPERTY(bool own READ own CONSTANT)
     Q_PROPERTY(bool firstStart READ firstStart CONSTANT)
     Q_PROPERTY(bool touch READ touch NOTIFY inputChanged)
 
@@ -27,6 +28,8 @@ public:
 
     QString version() const;
     bool simulated() const;
+    /// The session belongs to Pi-Deck, there is no desktop.
+    bool own() const { return qEnvironmentVariableIsSet("PIDECK_SESSION"); }
     bool firstStart() const { return qgetenv("PIDECK_SESSION") == "first"; }
     /// A touchscreen is connected.
     bool touch() const;

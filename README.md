@@ -24,6 +24,7 @@ Die Bilder stammen aus der Simulation, die Spiele darin sind erfunden.
 - **Spiele:** Bibliothek nach Konsolen, eigene Touch-Tasten, Controller, Profil pro Spiel, anhalten beim Verlassen, Streaming vom PC mit Moonlight
 - **Dateien:** zwei Seiten nebeneinander, NAS über SMB, USB, Austausch mit dem Handy per QR-Code
 - **Code:** Projekte mit Stand aus Git, Editor, Terminal, Claude Code und serieller Monitor
+- **Kamera:** Fotos und Videos mit der Kamera am Flachbandkabel, mit Drehung, Zoom und Selbstauslöser
 - **Tuning:** Takt mit Probestart und automatischer Grenzsuche, Lüfterkurve, Profile, Leistungsmonitor, Schalter fürs System
 - **Entdecken:** Emulatoren, Browser, Werkzeuge und andere Desktops mit einem Fingertipp
 - **System:** Monitor, Prozesse, WLAN, Bluetooth, Ton, Bildschirme, SSH, Updates und tägliche Sicherung

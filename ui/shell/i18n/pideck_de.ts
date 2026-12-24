@@ -268,6 +268,188 @@
     </message>
 </context>
 <context>
+    <name>Camera</name>
+    <message>
+        <source>Camera</source>
+        <translation>Kamera</translation>
+    </message>
+</context>
+<context>
+    <name>CameraWindow</name>
+    <message>
+        <source>Camera</source>
+        <translation>Kamera</translation>
+    </message>
+    <message>
+        <source>Videos need the package ffmpeg</source>
+        <translation>Für Videos fehlt das Paket ffmpeg</translation>
+    </message>
+    <message>
+        <source>That did not work: %1</source>
+        <translation>Das hat nicht geklappt: %1</translation>
+    </message>
+    <message>
+        <source>The camera programs are missing</source>
+        <translation>Die Programme für die Kamera fehlen</translation>
+    </message>
+    <message>
+        <source>No camera found</source>
+        <translation>Keine Kamera gefunden</translation>
+    </message>
+    <message>
+        <source>Another program has the camera</source>
+        <translation>Ein anderes Programm benutzt die Kamera</translation>
+    </message>
+    <message>
+        <source>The camera does not answer</source>
+        <translation>Die Kamera antwortet nicht</translation>
+    </message>
+    <message>
+        <source>Install the package rpicam-apps, it comes from Raspberry Pi.</source>
+        <translation>Installiere das Paket rpicam-apps, es kommt von Raspberry Pi.</translation>
+    </message>
+    <message>
+        <source>Switch the deck off and check the ribbon cable at both ends. The contacts face the ones of the socket, and the latch has to be closed. On the camera board, press on the small connector at the lens as well.</source>
+        <translation>Schalte das Deck aus und prüfe das Flachbandkabel an beiden Enden. Die Kontakte zeigen zu denen der Buchse, der Riegel muss zu sein. Drücke auf der Kameraplatine auch den kleinen Stecker am Objektiv fest.</translation>
+    </message>
+    <message>
+        <source>Close it and try again.</source>
+        <translation>Schließe es und versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Often it is the cable: switch the deck off and plug it in again at both ends.</source>
+        <translation>Oft liegt es am Kabel: Deck ausschalten und beide Enden neu einstecken.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Noch einmal versuchen</translation>
+    </message>
+    <message>
+        <source>The picture is almost only red. Some camera boards have a red light that shines into the lens, so cover it with black tape. If that is not it, switch off and press the small connector at the lens and the ribbon cable in again.</source>
+        <translation>Das Bild ist fast nur rot. Manche Kameraplatinen haben ein rotes Licht, das ins Objektiv strahlt, klebe es schwarz ab. Hilft das nicht, Deck ausschalten und den kleinen Stecker am Objektiv und das Flachbandkabel neu eindrücken.</translation>
+    </message>
+    <message>
+        <source>The picture is black. Is there still a film or a cap on the lens?</source>
+        <translation>Das Bild ist schwarz. Klebt noch eine Folie oder Kappe auf dem Objektiv?</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Belichtung</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Licht</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>Sun</source>
+        <translation>Sonne</translation>
+    </message>
+    <message>
+        <source>Clouds</source>
+        <translation>Wolken</translation>
+    </message>
+    <message>
+        <source>Bulb</source>
+        <translation>Glühlampe</translation>
+    </message>
+    <message>
+        <source>Tube</source>
+        <translation>Leuchtröhre</translation>
+    </message>
+    <message>
+        <source>Indoors</source>
+        <translation>Innenraum</translation>
+    </message>
+    <message>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>Self-timer</source>
+        <translation>Selbstauslöser</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation>Spiegeln</translation>
+    </message>
+    <message>
+        <source>Sound in videos</source>
+        <translation>Ton in Videos</translation>
+    </message>
+    <message>
+        <source>From the microphone in use</source>
+        <translation>Vom benutzten Mikrofon</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>Take a photo</source>
+        <translation>Foto aufnehmen</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Your pictures</source>
+        <translation>Deine Bilder</translation>
+    </message>
+    <message>
+        <source>No pictures yet</source>
+        <translation>Noch keine Bilder</translation>
+    </message>
+    <message>
+        <source>Newer</source>
+        <translation>Neuer</translation>
+    </message>
+    <message>
+        <source>Older</source>
+        <translation>Älter</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Abspielen</translation>
+    </message>
+    <message>
+        <source>Into the trash</source>
+        <translation>In den Papierkorb</translation>
+    </message>
+    <message>
+        <source>Turn</source>
+        <translation>Drehung</translation>
+    </message>
+</context>
+<context>
     <name>CatalogCard</name>
     <message>
         <source>Installed</source>
@@ -6524,6 +6706,10 @@
     <message>
         <source>Start in a window on small screens too.</source>
         <translation>Auch auf kleinen Bildschirmen im Fenster starten.</translation>
+    </message>
+    <message>
+        <source>Open only the camera.</source>
+        <translation>Nur die Kamera öffnen.</translation>
     </message>
 </context>
 </TS>

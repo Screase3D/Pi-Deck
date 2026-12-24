@@ -2,6 +2,14 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.28.0
+
+Eine Kamera-App.
+
+- „Kamera“ steht unter Programme und macht Fotos in voller Auflösung und Videos, mit Drehung in 90-Grad-Schritten, Spiegeln, Belichtung, Weißabgleich, Zoom und Selbstauslöser
+- Deine Bilder liegen unter Bilder, Kamera und Videos, Kamera. In der App blätterst du sie durch und löschst sie in den Papierkorb
+- Findet sie keine Kamera oder ist das Bild nur rot oder schwarz, sagt sie, woran es oft liegt
+
 ## 0.27.1
 
 Schneller aus, ruhiger an.

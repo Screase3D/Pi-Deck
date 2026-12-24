@@ -350,16 +350,7 @@ Window {
         // choice of the user.
         layer.enabled: Tint.painting && GraphicsInfo.api !== GraphicsInfo.Software
         layer.textureSize: Qt.size(window.width, window.height)
-        layer.effect: ShaderEffect {
-            property real contrast: Tint.left("contrast")
-            property real black: Tint.left("black")
-            property real mid: Tint.left("mid")
-            property real saturation: Tint.left("saturation")
-            property real red: Tint.left("red")
-            property real green: Tint.left("green")
-            property real blue: Tint.left("blue")
-            fragmentShader: "qrc:/shaders/tint.frag.qsb"
-        }
+        layer.effect: TintEffect {}
         Rectangle { anchors.fill: parent; z: -1; visible: stage.layer.enabled; color: Theme.ground }
 
         readonly property Item scope: window.dialog ?? (quickMenu.shown ? quickMenu : setup.active ? setup.item : stage)

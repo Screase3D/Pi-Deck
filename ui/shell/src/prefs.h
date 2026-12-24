@@ -86,6 +86,17 @@ class Prefs : public QObject
     Q_PROPERTY(int tintGreen MEMBER m_tintGreen NOTIFY changed)
     Q_PROPERTY(int tintBlue MEMBER m_tintBlue NOTIFY changed)
     Q_PROPERTY(int tintSaturation MEMBER m_tintSaturation NOTIFY changed)
+    /// What the graphics hardware could do the last time, see `Desk::means`.
+    /// Other windows of Pi-Deck do not get to know it on their own.
+    Q_PROPERTY(QString tintMeans MEMBER m_tintMeans NOTIFY changed)
+    /// Which one, `auto` or a kind of light, and how it is mounted.
+    Q_PROPERTY(int cameraNumber MEMBER m_cameraNumber NOTIFY changed)
+    Q_PROPERTY(QString cameraBalance MEMBER m_cameraBalance NOTIFY changed)
+    Q_PROPERTY(int cameraTurn MEMBER m_cameraTurn NOTIFY changed)
+    Q_PROPERTY(bool cameraMirrored MEMBER m_cameraMirrored NOTIFY changed)
+    Q_PROPERTY(bool cameraSound MEMBER m_cameraSound NOTIFY changed)
+    /// Seconds before a photo.
+    Q_PROPERTY(int cameraTimer MEMBER m_cameraTimer NOTIFY changed)
     /// Asks for the password after the screen was off.
     Q_PROPERTY(bool lockAsleep MEMBER m_lockAsleep NOTIFY changed)
     /// The user knows what it takes to come back.
@@ -227,6 +238,13 @@ private:
     int m_tintGreen = 100;
     int m_tintBlue = 100;
     int m_tintSaturation = 100;
+    QString m_tintMeans;
+    int m_cameraNumber = 0;
+    QString m_cameraBalance = QStringLiteral("auto");
+    int m_cameraTurn = 0;
+    bool m_cameraMirrored = false;
+    bool m_cameraSound = false;
+    int m_cameraTimer = 0;
     bool m_lockAsleep = false;
     bool m_lockKnown = false;
     QString m_tunnelAway;

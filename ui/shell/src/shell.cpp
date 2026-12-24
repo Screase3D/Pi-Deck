@@ -34,7 +34,7 @@ void shell::translate()
     }
 }
 
-QQuickWindow *shell::open(QQmlApplicationEngine &engine)
+QQuickWindow *shell::open(QQmlApplicationEngine &engine, const QString &name)
 {
     qml_register_types_PiDeck();
     const auto fonts = QDir(u":/fonts"_s).entryInfoList();
@@ -44,7 +44,7 @@ QQuickWindow *shell::open(QQmlApplicationEngine &engine)
     engine.addImageProvider(u"glyph"_s, new Glyphs);
     engine.addImageProvider(u"qr"_s, new qrcode::Provider);
     engine.addImportPath(u"qrc:/qt/qml"_s);
-    engine.load(QUrl(u"qrc:/qt/qml/PiDeck/qml/Main.qml"_s));
+    engine.load(QUrl(u"qrc:/qt/qml/PiDeck/qml/%1.qml"_s.arg(name)));
     const auto roots = engine.rootObjects();
     auto *window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(roots.first());
     if (window) {

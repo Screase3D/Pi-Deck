@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Camera
+Name[de]=Kamera
+Comment=Photos and videos with the camera of the deck
+Comment[de]=Fotos und Videos mit der Kamera des Decks
+Exec=pideck-shell --camera
+Icon=io.github.screase3d.PiDeck.Camera
+Terminal=false
+Categories=Graphics;Photography;
+Keywords=photo;video;Foto;rpicam;
+StartupNotify=true
+SingleMainWindow=true
