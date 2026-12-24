@@ -1,4 +1,5 @@
 set(qml_files
+    qml/LockPicture.qml
     qml/Main.qml
     qml/CameraWindow.qml
     qml/Theme.qml

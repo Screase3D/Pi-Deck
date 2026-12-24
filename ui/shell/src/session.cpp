@@ -8,7 +8,9 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QInputDevice>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QVersionNumber>
@@ -145,6 +147,13 @@ bool Session::canLock()
     return isSimulated() || !QStandardPaths::findExecutable(u"swaylock"_s).isEmpty();
 }
 
+QString Session::lockPicture()
+{
+    const auto dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/pideck"_s;
+    QDir().mkpath(dir);
+    return dir + u"/lock.jpg"_s;
+}
+
 void Session::lock(const QColor &accent)
 {
     if (isSimulated()) {
@@ -154,7 +163,11 @@ void Session::lock(const QColor &accent)
     const auto tone = accent.name().sliced(1);
     const auto ground = u"141413"_s;
     const auto alarm = u"e5484d"_s;
-    QStringList arguments{u"--daemonize"_s, u"--ignore-empty-password"_s, u"--show-failed-attempts"_s, u"--indicator-idle-visible"_s,
+    QStringList arguments;
+    if (const auto picture = lockPicture(); QFileInfo::exists(picture)) {
+        arguments << u"--image"_s << picture << u"--scaling"_s << u"fill"_s;
+    }
+    arguments << QStringList{u"--daemonize"_s, u"--ignore-empty-password"_s, u"--show-failed-attempts"_s, u"--indicator-idle-visible"_s,
                           u"--indicator-radius"_s, u"70"_s, u"--indicator-thickness"_s, u"8"_s, u"--font"_s, u"Inter"_s};
     const std::initializer_list<std::pair<QString, QString>> colours{
         {u"--color"_s, ground},        {u"--inside-color"_s, ground},      {u"--inside-clear-color"_s, ground},

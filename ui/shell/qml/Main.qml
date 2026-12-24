@@ -1090,6 +1090,7 @@ Window {
         target: Pictures
         function onFailed(): void { toast.show(qsTr("The picture could not be read"), true); }
     }
+    LockPicture { anchors.fill: parent }
     // --------------------------------------------------------- games
     property var played: ({})
     // Also after a crash or an update in the middle of a game.
