@@ -1,6 +1,7 @@
 //! Pi-Deck system daemon. The only part of Pi-Deck that runs as root.
 
 mod auth;
+mod farewell;
 mod hands;
 mod log;
 mod notify;
@@ -231,6 +232,9 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     {
         let (shares, connection) = (shares.clone(), connection.clone());
         tokio::spawn(async move { shares.restore(&connection).await });
+    }
+    if !args.simulate {
+        tokio::spawn(farewell::watch(connection.clone(), shares.clone()));
     }
     let checks = tokio::spawn(updater.clone().check_daily());
 

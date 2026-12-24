@@ -131,6 +131,9 @@ private Q_SLOTS:
         QTest::failOnWarning(QRegularExpression(u"login/pideck"_s));
         m_view.setSource(QUrl::fromLocalFile(QStringLiteral(LOGIN_THEME "/Main.qml")));
         QCOMPARE(m_view.status(), QQuickView::Ready);
+        // Everything is in its place before anybody sees it.
+        QVERIFY(!item("pad")->property("visible").toBool());
+        QCOMPARE(item("form")->y(), 128.0);
         m_view.show();
         m_view.requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(&m_view));
@@ -165,6 +168,11 @@ private Q_SLOTS:
 
     void itWorksWithoutAKeyboard()
     {
+        // The field takes the focus back, only our own keyboard comes up.
+        item("enter")->forceActiveFocus();
+        hit(item("password"));
+        QVERIFY(item("password")->hasActiveFocus());
+        QVERIFY(!item("password")->property("activeFocusOnPress").toBool());
         hit(item("keys"));
         auto *pad = item("pad");
         QTRY_VERIFY(pad->isVisible());
