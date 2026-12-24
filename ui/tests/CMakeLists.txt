@@ -38,6 +38,10 @@ qt_add_executable(code-test code_test.cpp)
 target_link_libraries(code-test PRIVATE deckshell Qt6::Test)
 add_test(NAME code COMMAND code-test)
 
+qt_add_executable(tunnels-test tunnels_test.cpp)
+target_link_libraries(tunnels-test PRIVATE deckshell Qt6::Test)
+add_test(NAME tunnels COMMAND tunnels-test)
+
 qt_add_executable(streams-test streams_test.cpp)
 target_link_libraries(streams-test PRIVATE deckshell Qt6::Network Qt6::Test)
 add_test(NAME streams COMMAND streams-test)

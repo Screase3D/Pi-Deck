@@ -72,6 +72,9 @@ class Prefs : public QObject
     Q_PROPERTY(int streamRate MEMBER m_streamRate NOTIFY changed)
     Q_PROPERTY(QString streamCodec MEMBER m_streamCodec NOTIFY changed)
     Q_PROPERTY(QString streamHost MEMBER m_streamHost NOTIFY changed)
+    /// See tunnels.h. Networks only by their ids.
+    Q_PROPERTY(QString tunnelAway MEMBER m_tunnelAway NOTIFY changed)
+    Q_PROPERTY(QStringList tunnelHomes MEMBER m_tunnelHomes NOTIFY changed)
     /// What arrives from a phone goes to the downloads, nothing is sorted.
     Q_PROPERTY(bool transferPlain MEMBER m_transferPlain NOTIFY changed)
     /// See backup.h.
@@ -194,6 +197,8 @@ private:
     int m_streamRate = 20;
     QString m_streamCodec = QStringLiteral("auto");
     QString m_streamHost;
+    QString m_tunnelAway;
+    QStringList m_tunnelHomes;
     bool m_transferPlain = false;
     QString m_backupTarget;
     QStringList m_backupParts{QStringLiteral("games"), QStringLiteral("projects"), QStringLiteral("documents")};

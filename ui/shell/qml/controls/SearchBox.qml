@@ -74,7 +74,7 @@ Item {
         { kind: "power", value: "off", icon: "power", label: qsTr("Switch off"), words: qsTr("shutdown") },
         { kind: "power", value: "restart", icon: "restart", label: qsTr("Restart"), words: qsTr("reboot") },
         { kind: "power", value: "logout", icon: "logout", label: qsTr("Log out"), words: qsTr("desktop session") }
-    ].concat(Desk.alone ? [{ kind: "power", value: "screen", icon: "screen-off", label: qsTr("Screen off"), words: qsTr("dark display"), quiet: true }] : [])
+    ].concat(Tunnels.list.length > 0 ? [{ kind: "do", value: "tunnel", icon: "lock", label: (Tunnels.list[0].on ? qsTr("Switch the tunnel %1 off") : qsTr("Switch the tunnel %1 on")).arg(Tunnels.list[0].name), words: qsTr("vpn wireguard home"), quiet: true }] : [], Desk.alone ? [{ kind: "power", value: "screen", icon: "screen-off", label: qsTr("Screen off"), words: qsTr("dark display"), quiet: true }] : [])
     readonly property var settings: [
         { value: "look", icon: "palette", label: qsTr("Look"), words: qsTr("colour language animations") },
         { value: "start", icon: "home", label: qsTr("Start page"), words: qsTr("background picture order") },
@@ -82,8 +82,9 @@ Item {
         { value: "sound", icon: "sound", label: qsTr("Sound"), words: qsTr("volume headphones speaker microphone") },
         { value: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), words: qsTr("pair headphones controller") },
         { value: "input", icon: "keyboard", label: qsTr("Keyboard and mouse"), words: qsTr("layout touchpad pointer speed scroll") },
-        { value: "control", icon: "game", label: qsTr("Controls"), words: qsTr("controller profile games") },
-        { value: "edge", icon: "touch", label: qsTr("Edge and button"), words: qsTr("quick menu handle power button swipe") },
+        { value: "games", icon: "game", label: qsTr("Games"), words: qsTr("pause profile emulator resolution ppsspp retroarch") },
+        { value: "control", icon: "touch", label: qsTr("Controls"), words: qsTr("controller pointer first page") },
+        { value: "edge", icon: "power", label: qsTr("Edge and button"), words: qsTr("quick menu handle power button swipe") },
         { value: "programs", icon: "grid", label: qsTr("Programs"), words: qsTr("standard browser autostart editor") },
         { value: "messages", icon: "bell", label: qsTr("Messages"), words: qsTr("notifications quiet") },
         { value: "warnings", icon: "warning", label: qsTr("Warnings"), words: qsTr("temperature heat voltage") },
@@ -95,7 +96,7 @@ Item {
     ].filter(s => s.value !== "input" || Desk.alone)
     readonly property var pageWords: ({
         clock: qsTr("overclock voltage gpu ram"), fan: qsTr("cooling curve noise"), power: qsTr("watt energy power bank profile"), tweaks: qsTr("optimise tweaks services zram swap wifi latency bootloader"),
-        monitor: qsTr("temperature load cpu"), processes: qsTr("quit task manager"), network: qsTr("wlan wifi internet address"),
+        monitor: qsTr("temperature load cpu"), processes: qsTr("quit task manager"), network: qsTr("wlan wifi internet address"), tunnel: qsTr("vpn wireguard home on the road"),
         storage: qsTr("disk space clean up nvme"), updates: qsTr("upgrade packages system"), catalog: qsTr("install program store"),
         history: qsTr("journal undo changes"), layouts: qsTr("touch buttons gamepad psp"), games: qsTr("library roms emulator"), stream: qsTr("moonlight pc steam sunshine geforce"),
         files: qsTr("folder nas usb trash"), transfer: qsTr("handy upload receive send qr airdrop"), projects: qsTr("code git github"), check: qsTr("problem diagnosis"), chat: qsTr("ai claude ask")

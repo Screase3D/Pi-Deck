@@ -2816,6 +2816,22 @@
         <source>%1 has its old settings back</source>
         <translation>%1 hat seine alten Einstellungen zurück</translation>
     </message>
+    <message>
+        <source>Foreign network, the tunnel %1 is on</source>
+        <translation>Fremdes Netz, der Tunnel %1 ist an</translation>
+    </message>
+    <message>
+        <source>At home, the tunnel %1 is off</source>
+        <translation>Zu Hause, der Tunnel %1 ist aus</translation>
+    </message>
+    <message>
+        <source>%1 describes no tunnel for WireGuard</source>
+        <translation>%1 beschreibt keinen Tunnel für WireGuard</translation>
+    </message>
+    <message>
+        <source>The tunnel %1 does not work: %2</source>
+        <translation>Der Tunnel %1 funktioniert nicht: %2</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -3941,10 +3957,6 @@
         <translation>Bedienung</translation>
     </message>
     <message>
-        <source>controller profile games</source>
-        <translation>controller profil spiele</translation>
-    </message>
-    <message>
         <source>Edge and button</source>
         <translation>Rand und Taster</translation>
     </message>
@@ -4159,6 +4171,34 @@
     <message>
         <source>video film clip capture</source>
         <translation>video film clip mitschnitt</translation>
+    </message>
+    <message>
+        <source>Switch the tunnel %1 off</source>
+        <translation>Tunnel %1 ausschalten</translation>
+    </message>
+    <message>
+        <source>Switch the tunnel %1 on</source>
+        <translation>Tunnel %1 einschalten</translation>
+    </message>
+    <message>
+        <source>vpn wireguard home</source>
+        <translation>vpn wireguard zuhause heimnetz</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>pause profile emulator resolution ppsspp retroarch</source>
+        <translation>pause profil emulator auflösung ppsspp retroarch</translation>
+    </message>
+    <message>
+        <source>controller pointer first page</source>
+        <translation>controller mauszeiger erste seite</translation>
+    </message>
+    <message>
+        <source>vpn wireguard home on the road</source>
+        <translation>vpn wireguard zuhause heimnetz unterwegs</translation>
     </message>
 </context>
 <context>
@@ -5655,6 +5695,149 @@
     <message>
         <source>Keep</source>
         <translation>Behalten</translation>
+    </message>
+</context>
+<context>
+    <name>TunnelPage</name>
+    <message>
+        <source>Switch</source>
+        <translation>Umschalten</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>From the clipboard</source>
+        <translation>Aus der Zwischenablage</translation>
+    </message>
+    <message>
+        <source>The whole text of the file</source>
+        <translation>Der ganze Text der Datei</translation>
+    </message>
+    <message>
+        <source>Send it from the phone</source>
+        <translation>Vom Handy schicken</translation>
+    </message>
+    <message>
+        <source>Then come back here</source>
+        <translation>Danach hierher zurück</translation>
+    </message>
+    <message>
+        <source>Which tunnel?</source>
+        <translation>Welcher Tunnel?</translation>
+    </message>
+    <message>
+        <source>Your router or server gives you a file for WireGuard, it ends with .conf.</source>
+        <translation>Dein Router oder Server gibt dir eine Datei für WireGuard, sie endet auf .conf.</translation>
+    </message>
+    <message>
+        <source>Tunnel %1</source>
+        <translation>Tunnel %1</translation>
+    </message>
+    <message>
+        <source>There is no tunnel in the clipboard.</source>
+        <translation>In der Zwischenablage ist kein Tunnel.</translation>
+    </message>
+    <message>
+        <source>Commands in it are left out.</source>
+        <translation>Befehle darin werden nicht übernommen.</translation>
+    </message>
+    <message>
+        <source>%1 is there.</source>
+        <translation>%1 ist da.</translation>
+    </message>
+    <message>
+        <source>%1 is there</source>
+        <translation>%1 ist da</translation>
+    </message>
+    <message>
+        <source>The file holds the secret key and is not needed any more.</source>
+        <translation>Die Datei enthält den geheimen Schlüssel und wird nicht mehr gebraucht.</translation>
+    </message>
+    <message>
+        <source>Delete the file</source>
+        <translation>Datei löschen</translation>
+    </message>
+    <message>
+        <source>Being set up …</source>
+        <translation>Wird aufgebaut …</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>An</translation>
+    </message>
+    <message>
+        <source>although you are at home</source>
+        <translation>obwohl du zu Hause bist</translation>
+    </message>
+    <message>
+        <source>Comes on by itself elsewhere</source>
+        <translation>Geht unterwegs von selbst an</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+    <message>
+        <source>Remove %1?</source>
+        <translation>%1 entfernen?</translation>
+    </message>
+    <message>
+        <source>The deck forgets the key. To come back you need the file again.</source>
+        <translation>Das Deck vergisst den Schlüssel. Für einen neuen Versuch brauchst du die Datei wieder.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>On the road as at home</source>
+        <translation>Unterwegs wie zu Hause</translation>
+    </message>
+    <message>
+        <source>Through a tunnel with WireGuard the deck reaches your NAS and the PC you stream from, wherever you are. What you do in a hotel Wi-Fi stays private as well, if the tunnel carries everything.</source>
+        <translation>Durch einen Tunnel mit WireGuard erreicht das Deck von überall dein NAS und den PC, von dem du streamst. Geht alles durch den Tunnel, bleibt auch im Hotel-WLAN privat, was du tust.</translation>
+    </message>
+    <message>
+        <source>On the road</source>
+        <translation>Unterwegs</translation>
+    </message>
+    <message>
+        <source>By itself</source>
+        <translation>Von selbst</translation>
+    </message>
+    <message>
+        <source>%1, off at home</source>
+        <translation>%1, zu Hause aus</translation>
+    </message>
+    <message>
+        <source>On elsewhere, off at home</source>
+        <translation>Unterwegs an, zu Hause aus</translation>
+    </message>
+    <message>
+        <source>This is home</source>
+        <translation>Hier bin ich zu Hause</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Nicht verbunden</translation>
+    </message>
+    <message>
+        <source>What you switch by hand counts until the deck changes the network. If a Wi-Fi first shows a page to log in, the tunnel waits for it.</source>
+        <translation>Was du von Hand schaltest, gilt, bis das Deck das Netz wechselt. Zeigt ein WLAN erst eine Anmeldeseite, wartet der Tunnel darauf.</translation>
+    </message>
+    <message>
+        <source>Add a tunnel</source>
+        <translation>Tunnel hinzufügen</translation>
     </message>
 </context>
 <context>

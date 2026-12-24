@@ -2,6 +2,15 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.18.0
+
+Unterwegs wie zu Hause.
+
+- Tunnel mit WireGuard: Datei vom Router auf das Deck schicken oder einfügen, einschalten, und NAS und PC sind von überall erreichbar. Zu finden unter „System“, „VPN“
+- Auf Wunsch geht der Tunnel in fremden Netzen von selbst an und zu Hause wieder aus
+- Ein Schloss am Netzsymbol zeigt, dass alles durch den Tunnel geht. In der Suche schaltet „vpn“ ihn um
+- Mit einem Tunnel zeigt Pi-Deck weiter das WLAN darunter und dessen Adresse
+
 ## 0.17.0
 
 Spiele, die warten, und Emulatoren, die passen.

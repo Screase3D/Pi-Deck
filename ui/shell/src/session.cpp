@@ -19,6 +19,11 @@ bool simulation = false;
 constexpr int again = 75;
 }
 
+QString Session::clipboard()
+{
+    return QGuiApplication::clipboard()->text();
+}
+
 void Session::copy(const QString &text)
 {
     QGuiApplication::clipboard()->setText(text);

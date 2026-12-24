@@ -47,7 +47,8 @@ QString ownAddress()
     for (const auto *one = all; one && found.isEmpty(); one = one->ifa_next) {
         const auto name = QLatin1StringView(one->ifa_name);
         const bool made = name.startsWith("docker"_L1) || name.startsWith("br-"_L1) || name.startsWith("veth"_L1);
-        if (!one->ifa_addr || one->ifa_addr->sa_family != AF_INET || (one->ifa_flags & IFF_LOOPBACK) || made) {
+        // Tunnels go from point to point.
+        if (!one->ifa_addr || one->ifa_addr->sa_family != AF_INET || (one->ifa_flags & (IFF_LOOPBACK | IFF_POINTOPOINT)) || made) {
             continue;
         }
         char text[INET_ADDRSTRLEN] = {};
@@ -144,29 +145,57 @@ void Network::refresh()
     }
     readAll(nm, nmPath, nm, [this](const QVariantMap &state) {
         const auto type = state.value(u"PrimaryConnectionType"_s).toString();
-        m_wifiOn = state.value(u"WirelessEnabled"_s).toBool();
-        m_wifiPresent = state.value(u"WirelessHardwareEnabled"_s).toBool();
-        m_address = type.isEmpty() ? QString() : ownAddress();
-        m_kind = state.isEmpty() ? QString()
-            : type == "802-11-wireless"_L1 ? u"wifi"_s
-            : type == "802-3-ethernet"_L1  ? u"ethernet"_s
-            : type.isEmpty()               ? u"none"_s
-                                           : u"ethernet"_s;
-        if (m_kind != "wifi"_L1) {
-            m_name.clear();
-            m_strength = 0;
-            m_band = 0;
-            Q_EMIT changed();
+        if (type == "wireguard"_L1 || type == "vpn"_L1) {
+            // The tunnel goes through one of the others.
+            readBelow(state, qdbus_cast<QList<QDBusObjectPath>>(state.value(u"ActiveConnections"_s)));
             return;
         }
-        readAll(nm, path(state.value(u"PrimaryConnection"_s)), nm + u".Connection.Active"_s,
-                [this](const QVariantMap &active) {
-                    const auto devices = qdbus_cast<QList<QDBusObjectPath>>(active.value(u"Devices"_s));
-                    if (!devices.isEmpty()) {
-                        readAccessPoint(devices.first().path());
-                    }
-                });
+        take(state, type);
     });
+}
+
+void Network::readBelow(QVariantMap state, QList<QDBusObjectPath> left)
+{
+    if (left.isEmpty()) {
+        take(state, u"tunnel"_s);
+        return;
+    }
+    const auto one = left.takeFirst();
+    readAll(nm, one.path(), nm + u".Connection.Active"_s, [this, state, left, one](const QVariantMap &active) mutable {
+        const auto type = active.value(u"Type"_s).toString();
+        if (type == "802-11-wireless"_L1 || type == "802-3-ethernet"_L1) {
+            state[u"PrimaryConnection"_s] = QVariant::fromValue(one);
+            take(state, type);
+        } else {
+            readBelow(state, left);
+        }
+    });
+}
+
+void Network::take(const QVariantMap &state, const QString &type)
+{
+    m_wifiOn = state.value(u"WirelessEnabled"_s).toBool();
+    m_wifiPresent = state.value(u"WirelessHardwareEnabled"_s).toBool();
+    m_address = type.isEmpty() ? QString() : ownAddress();
+    m_kind = state.isEmpty() ? QString()
+        : type == "802-11-wireless"_L1 ? u"wifi"_s
+        : type == "802-3-ethernet"_L1  ? u"ethernet"_s
+        : type.isEmpty()               ? u"none"_s
+                                       : u"ethernet"_s;
+    if (m_kind != "wifi"_L1) {
+        m_name.clear();
+        m_strength = 0;
+        m_band = 0;
+        Q_EMIT changed();
+        return;
+    }
+    readAll(nm, path(state.value(u"PrimaryConnection"_s)), nm + u".Connection.Active"_s,
+            [this](const QVariantMap &active) {
+                const auto devices = qdbus_cast<QList<QDBusObjectPath>>(active.value(u"Devices"_s));
+                if (!devices.isEmpty()) {
+                    readAccessPoint(devices.first().path());
+                }
+            });
 }
 
 void Network::readAccessPoint(const QString &device)

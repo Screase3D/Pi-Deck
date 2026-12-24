@@ -79,6 +79,7 @@ set(qml_files
     qml/pages/StoragePage.qml
     qml/pages/StreamPage.qml
     qml/pages/TransferPage.qml
+    qml/pages/TunnelPage.qml
     qml/pages/TweaksPage.qml
     qml/pages/UpdatePage.qml
     qml/settings/BackupSettings.qml
@@ -159,6 +160,7 @@ qt_add_qml_module(deckshell
         src/storage.cpp src/storage.h
         src/streams.cpp src/streams.h
         src/transfers.cpp src/transfers.h
+        src/tunnels.cpp src/tunnels.h
 )
 target_include_directories(deckshell PUBLIC src)
 target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")
