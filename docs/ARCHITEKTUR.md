@@ -240,6 +240,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 - Verschieben löscht die Quelle erst nach bestandener Prüfung.
 - Löschen legt lokal in den Papierkorb, auf dem NAS in einen Ordner `.papierkorb` der Freigabe.
 - Spiele lassen sich vom NAS in die Bibliothek aufnehmen. Vor dem Start werden sie auf die SSD kopiert, damit ein WLAN-Aussetzer das Spiel nicht beendet.
+- **Fällt das NAS aus,** hängen nur Threads, die dafür da sind: `Folder` und `Transfers` haben eigene, der Rest der Oberfläche merkt nichts. Kopien unterscheiden am Fehlercode, ob ein Rechner weg ist (`fileops::isAway`), versuchen es dann alle fünf Sekunden und setzen an der Teildatei fort. Nach 15 Minuten ohne Fortschritt geben sie auf.
 
 ## Sicherung
 

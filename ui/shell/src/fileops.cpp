@@ -47,7 +47,7 @@ struct Closer
 
 fileops::Outcome failure(const QString &file, int code = errno)
 {
-    return {.error = qt_error_string(code), .file = file};
+    return {.error = qt_error_string(code), .file = file, .code = code};
 }
 
 /// Reads until the buffer is full or the file is over.
@@ -191,6 +191,7 @@ private:
             all.skipped += one.skipped;
             if (!one.ok()) {
                 all.error = one.error;
+                all.code = one.code;
                 all.file = one.file;
                 all.stopped = one.stopped;
                 break;
@@ -270,7 +271,8 @@ private:
         }
         if (read.result() != back.result()) {
             ::unlink(native(part).constData());
-            return failure(to, EIO);
+            // Nobody has gone away here, so no number.
+            return {.error = qt_error_string(EIO), .file = to};
         }
         ::fchmod(target.file, info.st_mode & 0777);
         const timespec times[] = {info.st_atim, info.st_mtim};
@@ -335,6 +337,7 @@ fileops::Outcome fileops::copy(const QStringList &paths, const QString &director
         all.skipped += one.skipped;
         if (!one.ok()) {
             all.error = one.error;
+            all.code = one.code;
             all.file = one.file;
             all.stopped = one.stopped;
             return all;
@@ -384,6 +387,7 @@ fileops::Outcome fileops::move(const QStringList &paths, const QString &director
         all.skipped += one.skipped;
         if (!one.ok()) {
             all.error = one.error;
+            all.code = one.code;
             all.file = one.file;
             all.stopped = one.stopped;
             return all;
@@ -509,6 +513,26 @@ QString fileops::freeName(const QString &directory, const QString &name)
             return wanted;
         }
     }
+}
+
+bool fileops::isAway(int code)
+{
+    switch (code) {
+    case EIO:
+    case EHOSTDOWN:
+    case EHOSTUNREACH:
+    case ENETDOWN:
+    case ENETUNREACH:
+    case ENETRESET:
+    case ENOTCONN:
+    case ECONNABORTED:
+    case ECONNREFUSED:
+    case ECONNRESET:
+    case ETIMEDOUT:
+    case ESTALE:
+        return true;
+    }
+    return false;
 }
 
 bool fileops::isRemote(const QString &path)

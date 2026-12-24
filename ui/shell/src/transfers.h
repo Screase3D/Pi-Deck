@@ -24,7 +24,7 @@ class Transfers : public QObject
     QML_SINGLETON
     /// Maps with `id`, `kind` (`copy`, `move`, `trash`, `remove`, `restore`,
     /// `unpack` or `pack`), `count`, `name` of the first file, `target`,
-    /// `state` (`asking`, `waiting`, `running`, `done`, `failed` or `stopped`),
+    /// `state` (`asking`, `waiting`, `running`, `away`, `done`, `failed` or `stopped`),
     /// `progress` from 0 to 1 or -1, `speed` in bytes per second, `rest` in
     /// seconds, `error` and `file`. The newest comes last.
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY changed)
@@ -90,7 +90,10 @@ private:
     explicit Transfers(QObject *parent);
     void add(const QString &kind, const QStringList &paths, const QString &target);
     void enqueue(const std::shared_ptr<Job> &job);
-    fileops::Outcome work(Job &job);
+    /// `paths` are those of the job, or what is left of them.
+    fileops::Outcome work(Job &job, const QStringList &paths);
+    /// The same, but it waits if a NAS goes away in the middle of it.
+    fileops::Outcome workWithPatience(const std::shared_ptr<Job> &job);
     fileops::Outcome runTool(Job &job, const QString &program, const QStringList &arguments, const QString &directory);
     std::shared_ptr<Job> find(int id) const;
     static QVariantMap describe(const Job &job);
