@@ -6,8 +6,10 @@ use std::io::Write;
 use serde::{Deserialize, Serialize};
 
 use crate::input::Input;
+use crate::levels::Colours;
 use crate::outputs::{Output, Wish};
 use crate::pad::Layout;
+use crate::range::Range;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Window {
@@ -16,6 +18,15 @@ pub struct Window {
     pub app: String,
     pub title: String,
     pub active: bool,
+}
+
+/// Depends on the graphics hardware and the kernel.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Means {
+    /// Brighter or darker, for each colour on its own.
+    pub curves: bool,
+    /// Colours mixed with each other.
+    pub matrix: bool,
 }
 
 /// To the interface.
@@ -50,6 +61,14 @@ pub enum News {
     },
     /// All screens that are plugged in.
     Outputs(Vec<Output>),
+    /// Levels on the HDMI cable, only if they can be chosen here.
+    Range {
+        now: Range,
+        /// Something else if it has to wait for the next start.
+        next: Range,
+    },
+    /// What can be done about the colours of everything on the screen.
+    Picture(Means),
     /// The last change of a screen did not work.
     Refused,
     /// Whether the keyboard on the screen is there.
@@ -194,6 +213,10 @@ pub enum Order {
     Pad(Option<Layout>),
     /// Warmer colours, in Kelvin. Nothing for the usual ones.
     Warmth(Option<u32>),
+    /// Makes up for what the screen does with colours.
+    Colours(Colours),
+    /// Levels on the HDMI cable.
+    Range(Range),
     /// The user sees the messages in the interface now.
     Hush,
     /// Saves a picture of the screen in this file.
@@ -244,6 +267,9 @@ mod tests {
             r#"{"values":{"corner":"top-left","readings":[{"text":"58 °C"},{"text":"2.4","tone":"accent"}]}}"#,
             r#"{"warmth":null}"#,
             r#"{"warmth":3400}"#,
+            r#"{"colours":{"contrast":0.4,"mid":-0.2,"saturation":1.3}}"#,
+            r#"{"colours":{}}"#,
+            r#"{"range":"limited"}"#,
             r#"{"keyboard":true}"#,
             r#"{"pad":null}"#,
             r#"{"pad":{"parts":[{"kind":"stick","x":120,"y":450}]}}"#,

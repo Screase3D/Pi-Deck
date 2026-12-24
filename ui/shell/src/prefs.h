@@ -76,6 +76,16 @@ class Prefs : public QObject
     Q_PROPERTY(QString streamHost MEMBER m_streamHost NOTIFY changed)
     /// `dark`, `bright` or `day`, which is bright from 7 to 19 o'clock.
     Q_PROPERTY(QString look MEMBER m_look NOTIFY changed)
+    /// In percent, for screens without a brightness of their own.
+    Q_PROPERTY(int pictureLevel MEMBER m_pictureLevel NOTIFY changed)
+    /// What `Tint.qml` does to the picture, in percent.
+    Q_PROPERTY(int tintContrast MEMBER m_tintContrast NOTIFY changed)
+    Q_PROPERTY(int tintBlack MEMBER m_tintBlack NOTIFY changed)
+    Q_PROPERTY(int tintMid MEMBER m_tintMid NOTIFY changed)
+    Q_PROPERTY(int tintRed MEMBER m_tintRed NOTIFY changed)
+    Q_PROPERTY(int tintGreen MEMBER m_tintGreen NOTIFY changed)
+    Q_PROPERTY(int tintBlue MEMBER m_tintBlue NOTIFY changed)
+    Q_PROPERTY(int tintSaturation MEMBER m_tintSaturation NOTIFY changed)
     /// Asks for the password after the screen was off.
     Q_PROPERTY(bool lockAsleep MEMBER m_lockAsleep NOTIFY changed)
     /// The user knows what it takes to come back.
@@ -209,6 +219,14 @@ private:
     QString m_streamCodec = QStringLiteral("auto");
     QString m_streamHost;
     QString m_look = QStringLiteral("dark");
+    int m_pictureLevel = 100;
+    int m_tintContrast = 0;
+    int m_tintBlack = 0;
+    int m_tintMid = 0;
+    int m_tintRed = 100;
+    int m_tintGreen = 100;
+    int m_tintBlue = 100;
+    int m_tintSaturation = 100;
     bool m_lockAsleep = false;
     bool m_lockKnown = false;
     QString m_tunnelAway;

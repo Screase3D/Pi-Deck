@@ -15,6 +15,7 @@ use crate::levels::{Level, Values};
 use crate::link::{News, Order, tell};
 use crate::paint::parse_tone;
 use crate::power;
+use crate::range;
 use crate::screen::{Role, Screen, State};
 use crate::server::{self, Call, Calls, Ended};
 
@@ -40,12 +41,14 @@ pub fn run() -> Result<()> {
         }
     };
     screen.state.settle();
+    tell_range();
 
     let mut stdin = std::io::stdin();
     let mut text = Vec::new();
     loop {
         screen.queue.dispatch_pending(&mut screen.state)?;
         screen.state.tick();
+        screen.state.mix();
         if screen.state.keys.stale {
             screen.state.draw_keys();
         }
@@ -117,6 +120,13 @@ pub fn run() -> Result<()> {
     }
 }
 
+fn tell_range() {
+    if let Some(now) = range::now() {
+        let next = range::wanted();
+        tell(&News::Range { now, next });
+    }
+}
+
 fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
     let state = &mut screen.state;
     match order {
@@ -167,6 +177,11 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
         },
         Order::Pad(layout) => state.show_pad(layout),
         Order::Warmth(kelvin) => state.set_warmth(kelvin),
+        Order::Colours(colours) => state.set_colours(colours.sane()),
+        Order::Range(range) => match range::set(range) {
+            Ok(()) => tell_range(),
+            Err(e) => eprintln!("the levels stay as they are: {e:#}"),
+        },
         Order::Hush => state.hush(),
         Order::Rest(seconds) => state.rest_after(seconds),
         Order::Shot(path) => take_picture(state, path),

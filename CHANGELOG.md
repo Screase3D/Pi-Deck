@@ -2,6 +2,17 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.26.0
+
+Kräftigere Farben für blasse Bildschirme.
+
+- Neue Seite „Farben des Bildschirms“ unter Einstellungen, Anzeige: Sättigung, Kontrast, Schwarzwert, Mitteltöne und Farbstich, mit Testbild und Vergleich. „Kräftig“ und „Sehr kräftig“ stellen alles auf einmal ein
+- Der Pi 5 kann Farben erst mit einem neueren Kernel für alle Programme ändern (Raspberry Pi OS nach 6.18.65). Bis dahin gilt es nur in Pi-Deck selbst, danach von allein überall
+- Pegel auf dem HDMI-Kabel wählbar: 0–255 oder 16–235. Passen Deck und Bildschirm da nicht zusammen, wirkt alles ausgewaschen
+- Helligkeit auch für Bildschirme ohne eigenen Regler, im Schnellmenü und mit den Tasten. Dann wird das Bild selbst dunkler
+- Das Nachtlicht ist ausgegraut, solange der Kernel es nicht kann. Bisher tat es auf dem Pi 5 so, als wäre es an
+- Zurück führt von Unterseiten erst eine Ebene hoch
+
 ## 0.25.0
 
 Es darf auch hell sein.

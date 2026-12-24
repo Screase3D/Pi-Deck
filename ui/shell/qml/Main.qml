@@ -22,7 +22,7 @@ Window {
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "tunnel", label: "VPN" }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
         { id: "assistant", icon: "assistant", mark: Daemon.findings.length > 0, label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
-        { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }] }
+        { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }].concat(Desk.alone || Session.simulated ? [{ id: "colours", label: qsTr("Colours of the screen") }] : []) }
     ]
     // Installing goes on while the user is on other pages.
     readonly property string jobNote: {
@@ -39,7 +39,7 @@ Window {
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml",
         games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
-        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", tunnel: "pages/TunnelPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", updates: "pages/UpdatePage.qml"
+        monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", tunnel: "pages/TunnelPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", colours: "pages/ColoursPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
     function openWindow(program: string): var {
@@ -346,6 +346,22 @@ Window {
         transformOrigin: Item.TopLeft
         focus: true
 
+        // What the graphics hardware cannot do. Nothing of this runs without a
+        // choice of the user.
+        layer.enabled: Tint.painting && GraphicsInfo.api !== GraphicsInfo.Software
+        layer.textureSize: Qt.size(window.width, window.height)
+        layer.effect: ShaderEffect {
+            property real contrast: Tint.left("contrast")
+            property real black: Tint.left("black")
+            property real mid: Tint.left("mid")
+            property real saturation: Tint.left("saturation")
+            property real red: Tint.left("red")
+            property real green: Tint.left("green")
+            property real blue: Tint.left("blue")
+            fragmentShader: "qrc:/shaders/tint.frag.qsb"
+        }
+        Rectangle { anchors.fill: parent; z: -1; visible: stage.layer.enabled; color: Theme.ground }
+
         readonly property Item scope: window.dialog ?? (quickMenu.shown ? quickMenu : setup.active ? setup.item : stage)
 
         Keys.onPressed: event => {
@@ -365,7 +381,7 @@ Window {
                 else if (quickMenu.shown)
                     quickMenu.close();
                 else if (!setup.active)
-                    window.open("start");
+                    window.open(host.page?.above ?? "start");
                 break;
             case Qt.Key_M:
             case Qt.Key_Menu:
@@ -471,8 +487,8 @@ Window {
             onWidthChanged: stage.tellRoom()
             y: header.height + 10
             // Keeps its entries while it fades out.
-            // The files need all the room there is, their pages lead to each other.
-            readonly property bool needed: window.area.pages.length > 1 && window.area.id !== "files"
+            // The files and the settings need the room, their pages lead to each other.
+            readonly property bool needed: window.area.pages.length > 1 && !["files", "settings"].includes(window.area.id)
             property var last: []
             onNeededChanged: if (needed) last = window.area.pages
             opacity: needed ? 1 : 0

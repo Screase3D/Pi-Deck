@@ -56,10 +56,11 @@ use wayland_protocols_wlr::output_power_management::v1::client::{
     zwlr_output_power_v1::{Mode, ZwlrOutputPowerV1},
 };
 
+use crate::card::{Card, Matrix};
 use crate::handle::Handle;
 use crate::keys::Keys;
-use crate::levels::{Level, Values};
-use crate::link::{News, Window, tell};
+use crate::levels::{Colours, Level, Values};
+use crate::link::{Means, News, Window, tell};
 use crate::notices::Notices;
 use crate::outputs::Outputs;
 use crate::pad::Pad;
@@ -83,6 +84,8 @@ pub enum Role {
     Keys,
     /// One of the buttons for games.
     Pad(u8),
+    /// Makes everything darker.
+    Shade,
 }
 
 /// Where something lies.
@@ -159,6 +162,11 @@ pub struct State {
     wake: Option<ExtIdleNotificationV1>,
     rest: Option<ExtIdleNotificationV1>,
     warmth: Option<u32>,
+    colours: Colours,
+    /// Nothing until the compositor has said something about curves.
+    means: Option<Means>,
+    /// What the card was told last. It may still have something from before.
+    matrix: Option<Option<Matrix>>,
     pub accent: Tone,
     pub handle: Handle,
     /// The handle is out of the picture until then.
@@ -215,6 +223,9 @@ impl Screen {
             wake: None,
             rest: None,
             warmth: None,
+            colours: Colours::default(),
+            means: None,
+            matrix: None,
             accent: Tone(232, 112, 58, 255),
             handle: Handle::default(),
             hidden: None,
@@ -226,6 +237,7 @@ impl Screen {
             pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
+        state.ask_for_curves();
         queue.roundtrip(&mut state)?;
         Ok(Self {
             connection,
@@ -381,6 +393,8 @@ impl State {
             self.take_away(role);
         }
         self.level = None;
+        self.take_away(Role::Shade);
+        self.show_shade();
         self.show_handle();
         self.show_values();
         self.show_notices();
@@ -549,6 +563,7 @@ impl State {
     pub fn hide_handle(&mut self, time: Duration) {
         self.hidden = Some(Instant::now() + time);
         self.show_handle();
+        self.show_shade();
     }
 
     fn draw_handle(&mut self) {
@@ -602,6 +617,7 @@ impl State {
         if self.hidden.is_some_and(|until| until <= now) {
             self.hidden = None;
             self.show_handle();
+            self.show_shade();
         }
         self.pad_tick(now);
         if self.notices.expire(now) {
@@ -647,13 +663,95 @@ impl State {
     /// Less blue light. Nothing means the colours of the screen itself.
     pub fn set_warmth(&mut self, kelvin: Option<u32>) {
         self.warmth = kelvin;
+        self.renew_gamma();
+    }
+
+    pub fn set_colours(&mut self, colours: Colours) {
+        if colours != self.colours {
+            self.colours = colours;
+            self.renew_gamma();
+            self.show_shade();
+        }
+    }
+
+    /// Something else than the screen would show by itself.
+    fn tinted(&self) -> bool {
+        // Curves do nothing about the saturation.
+        let plain = Colours {
+            saturation: self.colours.saturation,
+            ..Colours::default()
+        };
+        self.warmth.is_some() || self.colours != plain
+    }
+
+    /// Whether there are curves shows when somebody wants them.
+    fn ask_for_curves(&mut self) {
+        match (&self.tools.gamma, self.monitors.first_mut()) {
+            (Some(gamma), Some(first)) => {
+                let control = gamma.get_gamma_control(&first.output, &self.q, ());
+                first.gamma = Some((control, 0));
+            }
+            _ => self.learn(false),
+        }
+    }
+
+    fn learn(&mut self, curves: bool) {
+        if self.means.is_none() {
+            let matrix = Card::borrow().is_ok_and(|card| card.mixes());
+            let means = Means { curves, matrix };
+            self.means = Some(means);
+            tell(&News::Picture(means));
+        }
+    }
+
+    /// What the curves cannot do, or everything if there are none. The kernel
+    /// waits for the next picture each time, so many changes become one.
+    pub fn mix(&mut self) {
+        let Some(means) = self.means.filter(|m| m.matrix) else {
+            return;
+        };
+        let matrix = self.colours.matrix(self.warmth, !means.curves);
+        if self.matrix != Some(matrix) {
+            self.matrix = Some(matrix);
+            if let Err(e) = Card::borrow().and_then(|card| card.mix(matrix.as_ref())) {
+                eprintln!("no other colours: {e:#}");
+            }
+        }
+    }
+
+    /// Without any help of the card, something dark lies on top.
+    fn show_shade(&mut self) {
+        let none = Means::default();
+        let wanted = self.means == Some(none) && self.colours.level < 0.995;
+        if !wanted || self.hidden.is_some() {
+            self.take_away(Role::Shade);
+            return;
+        }
+        let (w, h) = self.size();
+        let mut canvas = Canvas::new(w, h, 1.0);
+        let dark = (1.0 - self.colours.level) as f32;
+        if let Some(black) = tiny_skia::Color::from_rgba(0.0, 0.0, 0.0, dark) {
+            canvas.pixels.fill(black);
+        }
+        let place = Place {
+            anchor: Anchor::all(),
+            margin: 0,
+            corner: None,
+            exclusive: false,
+            touch: false,
+        };
+        self.put(Role::Shade, place, canvas);
+    }
+
+    fn renew_gamma(&mut self) {
+        let tinted = self.tinted();
         for one in &mut self.monitors {
-            if kelvin.is_none() {
+            if !tinted {
                 if let Some((control, _)) = one.gamma.take() {
                     // Brings back what was there before.
                     control.destroy();
                 }
-            } else if one.gamma.is_none() {
+            } else if one.gamma.is_none() && self.means.is_none_or(|m| m.curves) {
                 if let Some(gamma) = &self.tools.gamma {
                     let control = gamma.get_gamma_control(&one.output, &self.q, ());
                     one.gamma = Some((control, 0));
@@ -664,15 +762,17 @@ impl State {
     }
 
     fn send_gamma(&self) {
-        let Some(kelvin) = self.warmth else { return };
+        if !self.tinted() {
+            return;
+        }
         for one in &self.monitors {
             let Some((control, size @ 1..)) = &one.gamma else {
                 continue;
             };
-            let table = crate::levels::gamma_table(kelvin, *size as usize);
+            let table = self.colours.table(self.warmth, *size as usize);
             match memory("pideck-gamma", &table) {
                 Ok(file) => control.set_gamma(file.as_fd()),
-                Err(e) => eprintln!("no warmer colours: {e:#}"),
+                Err(e) => eprintln!("no other colours: {e:#}"),
             }
         }
     }
@@ -997,7 +1097,9 @@ impl Dispatch<ZwlrGammaControlV1, ()> for State {
                         *known = size;
                     }
                 }
-                state.send_gamma();
+                state.learn(true);
+                // Goes away again if nobody wants it.
+                state.renew_gamma();
             }
             gamma::Event::Failed => {
                 control.destroy();
@@ -1006,6 +1108,8 @@ impl Dispatch<ZwlrGammaControlV1, ()> for State {
                         one.gamma = None;
                     }
                 }
+                state.learn(false);
+                state.show_shade();
             }
             _ => {}
         }

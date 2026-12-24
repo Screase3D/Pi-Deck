@@ -6,6 +6,7 @@
 //! about other windows.
 
 mod agent;
+mod card;
 mod handle;
 mod helper;
 mod input;
@@ -18,6 +19,7 @@ mod outputs;
 mod pad;
 mod paint;
 mod power;
+mod range;
 mod screen;
 mod server;
 
@@ -71,6 +73,9 @@ fn start() -> Result<()> {
         eprintln!("pideck-session: only the usual settings: {e:#}");
         config_dir()
     });
+    if let Err(e) = range::prepare() {
+        eprintln!("pideck-session: the screen keeps its levels: {e:#}");
+    }
     let this = std::env::current_exe().context("own path")?;
     let mut labwc = Command::new("labwc");
     labwc

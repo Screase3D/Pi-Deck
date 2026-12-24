@@ -352,6 +352,15 @@ Item {
                 text: Fmt.percent(Backlight.level * 100)
                 onMoved: value => Backlight.level = value
             }
+            ActionRow {
+                width: parent.width
+                visible: Desk.alone || Session.simulated
+                label: qsTr("Colours of the screen")
+                detail: qsTr("Contrast, black level and tint, with a test picture")
+                value: Tint.presets.find(p => p.value === Tint.preset)?.label ?? qsTr("Own")
+                action: qsTr("Change")
+                onRequested: page.openRequested("colours")
+            }
             ChoiceRow {
                 width: parent.width
                 label: qsTr("Darken the screen")
@@ -390,8 +399,9 @@ Item {
             ChoiceRow {
                 width: parent.width
                 visible: Desk.alone
+                enabled: Tint.curves || Tint.matrix
                 label: qsTr("Night light")
-                detail: Prefs.nightLight === "evening" ? qsTr("Warmer colours from %1 to %2").arg(Prefs.nightFrom + ":00").arg(Prefs.nightUntil + ":00") : qsTr("Warmer colours, easier on the eyes")
+                detail: !enabled ? qsTr("The Raspberry Pi 5 needs a newer kernel for this") : Prefs.nightLight === "evening" ? qsTr("Warmer colours from %1 to %2").arg(Prefs.nightFrom + ":00").arg(Prefs.nightUntil + ":00") : qsTr("Warmer colours, easier on the eyes")
                 options: [
                     { value: "off", label: qsTr("Off") },
                     { value: "evening", label: qsTr("In the evening") },

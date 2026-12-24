@@ -12,6 +12,7 @@ Rectangle {
     signal picked(var value)
 
     implicitHeight: 62
+    opacity: enabled ? 1 : 0.45
     radius: Theme.buttonRadius
     color: Theme.surface
     border.color: Theme.line

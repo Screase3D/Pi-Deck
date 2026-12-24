@@ -1,5 +1,6 @@
 #include "backlight.h"
 
+#include "prefs.h"
 #include "session.h"
 
 #include <QCoreApplication>
@@ -88,6 +89,13 @@ void Backlight::askKernel()
         const QDir dir(u"/sys/class/backlight"_s);
         const auto devices = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
         if (devices.isEmpty()) {
+            // Only our own session can change the picture.
+            if (qEnvironmentVariableIsSet("PIDECK_SESSION")) {
+                QMetaObject::invokeMethod(this, [this] {
+                    m_way = Way::Picture;
+                    take(Prefs::create(nullptr, nullptr)->property("pictureLevel").toInt(), 100);
+                });
+            }
             return;
         }
         const auto device = devices.first();
@@ -111,6 +119,12 @@ void Backlight::take(int value, int maximum)
     Q_EMIT changed();
 }
 
+qreal Backlight::picture() const
+{
+    // Even the darkest step can be read in a dark room.
+    return m_way == Way::Picture ? 0.15 + 0.85 * (m_resting ? 0 : m_level) : 1;
+}
+
 void Backlight::setLevel(qreal level)
 {
     // Never completely dark, or there would be no way back by touch.
@@ -125,6 +139,7 @@ void Backlight::rest(bool resting)
 {
     if (resting != m_resting && available()) {
         m_resting = resting;
+        Q_EMIT changed();
         if (!Session::isSimulated()) {
             m_send.start();
         }
@@ -133,6 +148,11 @@ void Backlight::rest(bool resting)
 
 void Backlight::send()
 {
+    if (m_way == Way::Picture) {
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        prefs->setProperty("pictureLevel", qRound(m_level * 100));
+        return;
+    }
     const qreal level = m_resting ? qMin(m_level, 0.05) : m_level;
     const int value = qMax(1, qRound(level * m_maximum));
     if (m_way == Way::Plasma) {

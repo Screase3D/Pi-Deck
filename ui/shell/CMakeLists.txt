@@ -7,6 +7,7 @@ set(qml_files
     qml/PadLayouts.qml
     qml/PageHost.qml
     qml/Scenes.qml
+    qml/Tint.qml
     qml/Setup.qml
     qml/Backdrop.qml
     qml/QuickMenu.qml
@@ -80,6 +81,8 @@ set(qml_files
     qml/pages/StoragePage.qml
     qml/pages/StreamPage.qml
     qml/pages/TransferPage.qml
+    qml/pages/ColoursPage.qml
+    qml/controls/TestPicture.qml
     qml/pages/TunnelPage.qml
     qml/pages/TweaksPage.qml
     qml/pages/UpdatePage.qml
@@ -91,7 +94,7 @@ set(qml_files
     qml/settings/ScreenSettings.qml
     qml/settings/SoundSettings.qml
 )
-set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/PadLayouts.qml qml/Scenes.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/PadLayouts.qml qml/Scenes.qml qml/Tint.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 if(PIDECK_QML_CACHE)
     set(cache_option "")
@@ -189,7 +192,7 @@ qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
 file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*.ttf)
 file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)
 file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
-qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} web/phone.html web/pin.html)
+qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} shaders/tint.frag.qsb web/phone.html web/pin.html)
 
 # Shown after an update.
 set(changes "${CMAKE_CURRENT_SOURCE_DIR}/../../CHANGELOG.md")

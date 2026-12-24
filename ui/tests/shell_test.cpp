@@ -127,6 +127,9 @@ private Q_SLOTS:
         key(Qt::Key_Backtab);
         QVERIFY(route() != "start"_L1);
         key(Qt::Key_Escape);
+        // The last page belongs to the settings and leads there first.
+        QCOMPARE(route(), u"settings"_s);
+        key(Qt::Key_Escape);
         QCOMPARE(route(), u"start"_s);
     }
 

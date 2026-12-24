@@ -36,3 +36,5 @@ for line in sys.stdin:
     elif kind == "close":
         windows = [w for w in windows if w["id"] != value]
         show()
+    elif kind == "range":
+        tell({"range": {"now": value, "next": value}})
