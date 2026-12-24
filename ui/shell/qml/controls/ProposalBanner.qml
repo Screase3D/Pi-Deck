@@ -15,7 +15,7 @@ Rectangle {
 
     height: 78
     color: Theme.raised
-    visible: opacity > 0
+    visible: shown || opacity > 0
     enabled: wanted
     opacity: wanted ? 1 : 0
     transform: Translate { y: (1 - banner.opacity) * 32 }

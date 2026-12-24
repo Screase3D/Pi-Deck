@@ -302,6 +302,23 @@ pub fn needed(packages: &[Package]) -> HashSet<&str> {
     found
 }
 
+/// What Pi-Deck recommends, but is not there. An update of the package does not
+/// bring it, and somebody may have left it out.
+pub fn missing_parts(status: &str) -> Vec<String> {
+    let there = crate::catalog::installed_packages(status);
+    status
+        .split("\n\n")
+        .find(|part| part.lines().any(|l| l == "Package: pideck"))
+        .and_then(|part| part.lines().find_map(|l| l.strip_prefix("Recommends: ")))
+        .into_iter()
+        .flat_map(|list| list.split(','))
+        .map(|one| one.split('|').filter_map(bare).collect::<Vec<_>>())
+        .filter(|one| !one.iter().any(|name| there.contains(name)))
+        .filter_map(|one| one.into_iter().next())
+        .filter(|name| package_name(name))
+        .collect()
+}
+
 /// Members of a list that goes. They were only there because of the list, but
 /// nobody has asked to remove them, so they become wanted for themselves.
 pub fn orphaned_members(
@@ -1020,6 +1037,14 @@ mod tests {
             ..Package::default()
         };
         assert!(keep(&[imager]).is_empty());
+    }
+
+    #[test]
+    fn knows_which_parts_are_missing() {
+        assert_eq!(missing_parts(STATUS), ["ffmpeg"]);
+        let other = STATUS.replace("git, ffmpeg", "git, ffmpeg | htop, -y");
+        assert!(missing_parts(&other).is_empty());
+        assert!(missing_parts("").is_empty());
     }
 
     #[test]

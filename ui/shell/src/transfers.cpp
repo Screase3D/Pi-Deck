@@ -10,6 +10,8 @@
 #include <QStorageInfo>
 #include <QThread>
 #include <algorithm>
+#include <cerrno>
+#include <cstdio>
 
 using namespace Qt::StringLiterals;
 
@@ -204,7 +206,17 @@ void Transfers::stop(int id)
     job->stop = true;
     if (job->state == "asking"_L1 || job->state == "waiting"_L1) {
         job->state = u"stopped"_s;
+        calm();
         Q_EMIT changed();
+    }
+}
+
+void Transfers::calm()
+{
+    const auto busy = std::ranges::any_of(
+        m_jobs, [](const auto &j) { return j->state == "running"_L1 || j->state == "waiting"_L1 || j->state == "away"_L1; });
+    if (!busy) {
+        m_tick.stop();
     }
 }
 
@@ -213,10 +225,6 @@ void Transfers::retry(int id)
     const auto job = find(id);
     if (!job || (job->state != "failed"_L1 && job->state != "stopped"_L1)) {
         return;
-    }
-    // What the first attempt has finished is not done again.
-    if (job->clash == fileops::Clash::Both) {
-        job->clash = fileops::Clash::Skip;
     }
     enqueue(job);
 }
@@ -240,8 +248,8 @@ void Transfers::enqueue(const std::shared_ptr<Job> &job)
     job->speed = 0;
     m_tick.start();
     Q_EMIT changed();
-    m_worker.start([this, job] {
-        if (job->stop) {
+    m_worker.start([this, job, turn = ++job->turn] {
+        if (job->stop || job->turn != turn) {
             return;
         }
         QMetaObject::invokeMethod(this, [this, job] {
@@ -264,11 +272,7 @@ void Transfers::enqueue(const std::shared_ptr<Job> &job)
             for (const auto &directory : directories) {
                 Q_EMIT touched(directory);
             }
-            const auto busy = std::ranges::any_of(
-                m_jobs, [](const auto &j) { return j->state == "running"_L1 || j->state == "waiting"_L1 || j->state == "away"_L1; });
-            if (!busy) {
-                m_tick.stop();
-            }
+            calm();
             Q_EMIT changed();
             Q_EMIT finished(describe(*job));
         });
@@ -313,10 +317,6 @@ fileops::Outcome Transfers::workWithPatience(const std::shared_ptr<Job> &job)
             if (paths.isEmpty()) {
                 return {};
             }
-        }
-        // Whatever is finished is not done again.
-        if (job->clash == fileops::Clash::Both) {
-            job->clash = fileops::Clash::Skip;
         }
         job->done = 0;
         job->total = 0;
@@ -378,7 +378,9 @@ fileops::Outcome Transfers::work(Job &job, const QStringList &paths)
 
     const auto amount = fileops::measure(paths, stopped);
     const QStorageInfo place(job.target);
-    if (place.isValid() && job.kind == "copy"_L1 && place.bytesAvailable() < amount.bytes) {
+    // Within one disk nothing has to be copied to move it.
+    const bool copies = job.kind == "copy"_L1 || (!paths.isEmpty() && QStorageInfo(paths.first()).device() != place.device());
+    if (place.isValid() && copies && place.bytesAvailable() < amount.bytes) {
         return {.error = tr("There is not enough space."), .file = job.target};
     }
     job.total = 2 * amount.bytes;
@@ -386,8 +388,8 @@ fileops::Outcome Transfers::work(Job &job, const QStringList &paths)
         job.done += bytes;
         return !job.stop;
     };
-    return job.kind == "move"_L1 ? fileops::move(paths, job.target, job.clash, report)
-                                 : fileops::copy(paths, job.target, job.clash, report);
+    return job.kind == "move"_L1 ? fileops::move(paths, job.target, job.clash, report, &job.attempt)
+                                 : fileops::copy(paths, job.target, job.clash, report, &job.attempt);
 }
 
 fileops::Outcome Transfers::runTool(Job &job, const QString &program, const QStringList &arguments,
@@ -433,13 +435,11 @@ void Transfers::rename(const QString &path, const QString &name)
         QString error;
         if (name.isEmpty() || name.contains(u'/') || name == "."_L1 || name == ".."_L1) {
             error = tr("This name is not possible.");
-        } else if (QFileInfo::exists(to)) {
+        } else if (QFileInfo::exists(to) || QFileInfo(to).isSymLink()) {
             error = tr("Something with this name is already there.");
-        } else {
-            QFile file(path);
-            if (!file.rename(to)) {
-                error = file.errorString();
-            }
+        } else if (::rename(QFile::encodeName(path).constData(), QFile::encodeName(to).constData()) != 0) {
+            // Qt would refuse links that lead nowhere.
+            error = qt_error_string(errno);
         }
         QMetaObject::invokeMethod(this, [this, path, directory, error] {
             Q_EMIT touched(directory);

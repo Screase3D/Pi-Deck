@@ -137,6 +137,49 @@ private Q_SLOTS:
         QCOMPARE(read(u"to/from/a.txt"_s), "one");
     }
 
+    void anotherAttemptGoesOn()
+    {
+        write(u"from/c.txt"_s, "four");
+        write(u"to/from/a.txt"_s, "somebody else's");
+        // Stops with the second file.
+        int left = 3;
+        const fileops::Report soon = [&left](qint64) { return --left > 0; };
+        fileops::Attempt attempt;
+        QVERIFY(fileops::copy({at(u"from"_s)}, at(u"to"_s), Clash::Both, soon, &attempt).stopped);
+        const auto other = u"to/from (2)"_s;
+        QVERIFY(QFileInfo(at(other)).isDir());
+        const auto again = fileops::copy({at(u"from"_s)}, at(u"to"_s), Clash::Both, m_go, &attempt);
+        QVERIFY(again.ok());
+        QCOMPARE(again.skipped, 0);
+        QCOMPARE(read(other + u"/sub/b.txt"_s), "two");
+        QCOMPARE(read(other + u"/c.txt"_s), "four");
+        QCOMPARE(read(u"to/from/a.txt"_s), "somebody else's");
+        QCOMPARE(QDir(at(u"to"_s)).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 2);
+        // Whatever has vanished from the target in the meantime comes again.
+        QFile::remove(at(other + u"/c.txt"_s));
+        QVERIFY(fileops::copy({at(u"from"_s)}, at(u"to"_s), Clash::Both, m_go, &attempt).ok());
+        QCOMPARE(read(other + u"/c.txt"_s), "four");
+        // Half of it was moved, the names below lead to the same places.
+        fileops::Attempt moving;
+        moving.targets.insert(at(u"from"_s), at(u"to/from (2)"_s));
+        moving.done = attempt.done;
+        QVERIFY(fileops::move({at(u"from"_s)}, at(u"to"_s), Clash::Both, m_go, &moving).ok());
+        QVERIFY(!QFileInfo::exists(at(u"from"_s)));
+        QCOMPARE(read(other + u"/a.txt"_s), "one");
+        // Once more has nothing left to do and says so.
+        QVERIFY(fileops::move({at(u"from"_s)}, at(u"to"_s), Clash::Both, m_go, &moving).ok());
+        QVERIFY(!QFileInfo::exists(at(u"to/from (3)"_s)));
+    }
+
+    void linksThatLeadNowhere()
+    {
+        QVERIFY(QFile::link(u"nothing"_s, at(u"from/lost"_s)));
+        QVERIFY(fileops::copy({at(u"from/lost"_s)}, at(u"to"_s), Clash::Skip, m_go).ok());
+        QCOMPARE(QFile::symLinkTarget(at(u"to/lost"_s)), at(u"to/nothing"_s));
+        QVERIFY(fileops::trash({at(u"from/lost"_s)}).ok());
+        QVERIFY(!QFileInfo(at(u"from/lost"_s)).isSymLink());
+    }
+
     void takesThingsOutOfTheTrash()
     {
         const auto path = at(u"from/sub"_s);

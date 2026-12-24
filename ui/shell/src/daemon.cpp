@@ -121,7 +121,7 @@ void Daemon::call(const char *interface, const char *method, const QVariantList 
     message.setInteractiveAuthorizationAllowed(true);
     auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, timeoutMs), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, watcher, handler = std::move(handler), onError = std::move(onError)] {
+            [this, watcher, timeoutMs, handler = std::move(handler), onError = std::move(onError)] {
                 watcher->deleteLater();
                 const auto reply = watcher->reply();
                 if (reply.type() != QDBusMessage::ErrorMessage) {
@@ -130,8 +130,10 @@ void Daemon::call(const char *interface, const char *method, const QVariantList 
                     return;
                 }
                 const QDBusError error(reply);
-                // Errors of the daemon itself carry its own prefix.
-                if (!error.name().startsWith(service)) {
+                // Errors of the daemon itself carry its own prefix. A long task
+                // that takes even longer does not mean that it is gone.
+                const bool slow = error.type() == QDBusError::NoReply && timeoutMs > readTimeout;
+                if (!error.name().startsWith(service) && !slow) {
                     setConnected(false);
                 }
                 if (onError) {
@@ -231,6 +233,16 @@ void Daemon::previewRemoval(const QStringList &ids)
         [this](const QVariantList &answer) { Q_EMIT removalPreviewed(parse(answer).object().toVariantMap()); },
         [this](const QDBusError &error) {
             Q_EMIT failed(u"preview"_s, error.name().section(u'.', -1), error.message());
+        });
+}
+
+void Daemon::selfTest(const QString &id)
+{
+    call(
+        "SelfTest", "Run", {id}, changeTimeout,
+        [this](const QVariantList &answer) { Q_EMIT selfTested(parse(answer).object().toVariantMap()); },
+        [this, id](const QDBusError &error) {
+            Q_EMIT selfTested({{u"id"_s, id}, {u"outcome"_s, u"failed"_s}, {u"reason"_s, QString()}, {u"facts"_s, error.message()}});
         });
 }
 

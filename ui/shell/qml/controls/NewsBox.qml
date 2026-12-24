@@ -26,7 +26,7 @@ Item {
     }
     function move(by: real): void { scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height, scroll.contentY + by)); }
 
-    visible: opacity > 0
+    visible: shown || opacity > 0
     opacity: 0
     Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
     Keys.onPressed: event => {

@@ -51,6 +51,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Takt, Spannung und GPU von Hand, PCIe-Generation, Kernelwechsel, alles mit Probestart
 - [ ] Schalter für WLAN, Speicher, Hintergrunddienste, Watchdog und Cloud-Einrichtung, Wirkung auf dem Deck gemessen
 - [ ] Programme und Pakete entfernen, Dienste abschalten, auf dem Deck geprüft und zurückgenommen
+- [ ] Selbsttest auf dem Deck durchgelaufen, Bericht ausgewertet und `docs/HARDWARE.md` danach berichtigt
 - [ ] Sicherung auf NAS oder USB, täglich von selbst, Wiederherstellung einmal wirklich durchgespielt
 - [ ] Updates mit Sicherung davor
 - [ ] Warnung bei Hitze und Unterspannung, auch über einem Spiel

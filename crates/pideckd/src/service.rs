@@ -3,6 +3,7 @@
 
 use pideck_core::assistant::Request;
 use pideck_core::boot::{self, BootConfig};
+use pideck_core::selftest::Check;
 use pideck_core::setting::Source;
 use pideck_core::store::Config;
 use pideck_core::tuner::Limits;
@@ -16,6 +17,7 @@ use crate::Shared;
 use crate::auth::{Action, Guard};
 use crate::hands::{Hands, action_for};
 use crate::packages::Packages;
+use crate::selftest::SelfTest;
 use crate::shares::Shares;
 use crate::updater::Updater;
 
@@ -636,6 +638,40 @@ impl AssistantApi {
     /// Ask for `Status` again.
     #[zbus(signal)]
     pub async fn changed(emitter: &SignalEmitter<'_>) -> zbus::Result<()>;
+}
+
+// --------------------------------------------------------------- self test
+
+pub struct SelfTestApi {
+    selftest: SelfTest,
+    guard: Guard,
+}
+
+impl SelfTestApi {
+    pub fn new(selftest: SelfTest, guard: Guard) -> Self {
+        Self { selftest, guard }
+    }
+}
+
+#[interface(name = "io.github.screase3d.PiDeck1.SelfTest")]
+impl SelfTestApi {
+    /// Names of all checks in a sensible order.
+    async fn checks(&self) -> Vec<String> {
+        Check::ALL.iter().map(|c| c.name().to_owned()).collect()
+    }
+
+    /// Carries out one of them, see `pideck_core::selftest::Answer`. Takes up to
+    /// half a minute and leaves everything the way it was.
+    async fn run(
+        &self,
+        name: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<String, ApiError> {
+        let check = Check::parse(&name)?;
+        self.guard.check(connection, &header, Action::Tune).await?;
+        to_json(&self.selftest.run(connection, check).await?)
+    }
 }
 
 // ----------------------------------------------------------------- updates

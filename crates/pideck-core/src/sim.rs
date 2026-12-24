@@ -438,6 +438,7 @@ impl Services for SimHandle {
             kernel: Vec::new(),
             clock_synced: Some(true),
             cuts_power: None,
+            missing: Vec::new(),
         }
     }
 
@@ -530,6 +531,10 @@ impl Tweaks for SimHandle {
             services: self.facts().optional,
             bootloader: self.bootloader(),
         }
+    }
+
+    fn closed(&self) -> Vec<String> {
+        Vec::new()
     }
 
     fn bootloader(&self) -> BTreeMap<String, String> {

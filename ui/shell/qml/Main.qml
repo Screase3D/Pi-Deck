@@ -21,7 +21,7 @@ Window {
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }, { id: "services", label: qsTr("Services") }] },
         { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "tunnel", label: "VPN" }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
-        { id: "assistant", icon: "assistant", mark: Daemon.findings.length > 0, label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "chat", label: qsTr("Conversation") }] },
+        { id: "assistant", icon: "assistant", mark: Daemon.findings.length > 0, label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "selftest", label: qsTr("Self test") }, { id: "chat", label: qsTr("Conversation") }] },
         { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }].concat(Desk.alone || Session.simulated ? [{ id: "colours", label: qsTr("Colours of the screen") }] : []) }
     ]
     // Installing goes on while the user is on other pages.
@@ -39,7 +39,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml", tidy: "pages/TidyPage.qml", services: "pages/ServicesPage.qml",
-        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", chat: "pages/ChatPage.qml",
+        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", selftest: "pages/SelfTestPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", tunnel: "pages/TunnelPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", colours: "pages/ColoursPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
@@ -111,7 +111,12 @@ Window {
     // first page.
     property var lastPages: ({})
     // `area` may still be the old one here.
-    onRouteChanged: lastPages[areas.find(a => a.pages.some(p => p.id === route)).id] = route
+    onRouteChanged: {
+        lastPages[areas.find(a => a.pages.some(p => p.id === route)).id] = route;
+        // Its questions belong to the page that was left.
+        if (exam.shown)
+            exam.close();
+    }
     function openArea(id: string): void { open(id === area.id ? id : lastPages[id] ?? id); }
     function step(by: int): void {
         const all = areas.reduce((ids, a) => ids.concat(a.pages.map(p => p.id)), []);
@@ -149,7 +154,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+    readonly property Item dialog: exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -433,6 +438,8 @@ Window {
             function onTrialRequested(title: string, text: string, action: string, callback: var, refused: var): void {
                 confirm.insist(title, text, action, callback, false, refused, 15);
             }
+            function onExamRequested(kind: string, question: var, callback: var): void { exam.ask(kind, question, callback); }
+            function onPadRequested(shown: bool): void { window.padShown = shown; }
             function onLockRequested(callback: var): void { window.withKey(callback); }
             function onNoticeRequested(text: string): void { toast.show(text, true); }
             function onNewsRequested(): void { news.open(""); }
@@ -655,6 +662,12 @@ Window {
             onClosed: window.refocus()
             onDismissed: Desk.goBack()
             onChosen: id => window.power(id)
+        }
+        ExamBox {
+            id: exam
+            objectName: "exam"
+            anchors.fill: parent
+            onClosed: window.refocus()
         }
         // Pulling at the right edge brings the quick menu in with the finger.
         Item {
@@ -1104,10 +1117,14 @@ Window {
         }
         function onFailed(name: string, error: string): void { window.tell(name + ": " + error, true); }
     }
+    // Touch buttons without a game, for the self test.
+    property bool padShown: false
     Binding {
         target: Desk
         property: "pad"
         value: {
+            if (window.padShown)
+                return PadLayouts.usual("gb");
             const game = window.played;
             if (!game.path)
                 return ({});

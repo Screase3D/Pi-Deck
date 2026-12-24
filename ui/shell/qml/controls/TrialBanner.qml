@@ -14,7 +14,7 @@ Rectangle {
 
     height: 64
     color: Theme.raised
-    visible: opacity > 0
+    visible: shown || opacity > 0
     opacity: wanted ? 1 : 0
     transform: Translate { y: (1 - banner.opacity) * 32 }
     Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }

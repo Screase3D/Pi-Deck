@@ -132,6 +132,8 @@ public:
     Q_INVOKABLE void removeApp(const QString &id);
     /// Looks for troubles, the result is in `assistant`.
     Q_INVOKABLE void checkHealth();
+    /// Carries out one check of the self test, the answer is `selfTested`.
+    Q_INVOKABLE void selfTest(const QString &id);
     /// Answers a suggestion of the assistant.
     Q_INVOKABLE void decide(int proposal, bool accept);
     /// Carries out the remedy of a finding.
@@ -170,6 +172,8 @@ Q_SIGNALS:
     void upgradeFinished(const QString &fault);
     void leftoversChanged();
     void programsChanged();
+    /// `id`, `outcome`, `reason` and `facts`.
+    void selfTested(const QVariantMap &answer);
     void servicesChanged();
     void removalPreviewed(const QVariantMap &removal);
     /// Programs beyond the catalogue are gone or back.

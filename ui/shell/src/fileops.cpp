@@ -106,12 +106,15 @@ qint64 goOn(int source, int target, qint64 size)
     return same ? there : 0;
 }
 
+/// Whoever wants both gets a free name before, so here it is only about what
+/// an earlier attempt has left, or about replacing.
 class Worker
 {
 public:
-    Worker(fileops::Clash clash, const fileops::Report &report)
+    Worker(fileops::Clash clash, const fileops::Report &report, fileops::Attempt &attempt)
         : m_clash(clash)
         , m_report(report)
+        , m_attempt(attempt)
     {
     }
 
@@ -122,27 +125,34 @@ public:
         if (::lstat(native(from).constData(), &info) != 0) {
             return failure(from);
         }
-        auto to = join(directory, name);
+        auto to = m_attempt.targets.value(from, join(directory, name));
+        const auto evade = [&] {
+            to = join(directory, fileops::freeName(directory, name));
+            m_attempt.targets.insert(from, to);
+        };
         struct stat there = {};
         const bool taken = ::lstat(native(to).constData(), &there) == 0;
         if (S_ISDIR(info.st_mode)) {
             if (taken && !S_ISDIR(there.st_mode)) {
-                to = join(directory, fileops::freeName(directory, name));
-            } else if (taken && m_clash == fileops::Clash::Both && !m_inside) {
-                to = join(directory, fileops::freeName(directory, name));
+                evade();
             }
             return copyDirectory(from, to, info);
         }
+        if (taken && m_attempt.done.contains(from) && (info.st_mode & S_IFMT) == (there.st_mode & S_IFMT)
+            && info.st_size == there.st_size) {
+            // Arrived with an earlier attempt.
+            return {.stopped = S_ISREG(info.st_mode) && !m_report(2 * qint64(info.st_size))};
+        }
         if (taken) {
-            if (there.st_dev == info.st_dev && there.st_ino == info.st_ino && m_clash != fileops::Clash::Both) {
+            if (there.st_dev == info.st_dev && there.st_ino == info.st_ino) {
                 // Onto itself.
                 return skip(info);
             }
             if (m_clash == fileops::Clash::Skip) {
                 return skip(info);
             }
-            if (m_clash == fileops::Clash::Both || S_ISDIR(there.st_mode)) {
-                to = join(directory, fileops::freeName(directory, name));
+            if (S_ISDIR(there.st_mode)) {
+                evade();
             }
         }
         if (S_ISLNK(info.st_mode)) {
@@ -157,12 +167,17 @@ public:
             if (::symlink(target.constData(), native(to).constData()) != 0) {
                 return skip(info);
             }
+            m_attempt.done.insert(from);
             return {};
         }
         if (!S_ISREG(info.st_mode)) {
             return skip(info);
         }
-        return copyFile(from, to, info);
+        const auto outcome = copyFile(from, to, info);
+        if (outcome.ok()) {
+            m_attempt.done.insert(from);
+        }
+        return outcome;
     }
 
 private:
@@ -181,7 +196,6 @@ private:
             return failure(to);
         }
         fileops::Outcome all;
-        const bool before = std::exchange(m_inside, true);
         const auto names = QDir(from).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
         for (const auto &name : names) {
             if (fileops::isPart(name)) {
@@ -197,7 +211,6 @@ private:
                 break;
             }
         }
-        m_inside = before;
         ::chmod(native(to).constData(), info.st_mode & 0777);
         const timespec times[] = {info.st_atim, info.st_mtim};
         ::utimensat(AT_FDCWD, native(to).constData(), times, 0);
@@ -285,9 +298,8 @@ private:
 
     fileops::Clash m_clash;
     const fileops::Report &m_report;
+    fileops::Attempt &m_attempt;
     std::unique_ptr<char[]> m_buffer;
-    /// Below a directory that is being copied.
-    bool m_inside = false;
 };
 
 bool isBelow(const QString &directory, const QString &path)
@@ -325,15 +337,21 @@ fileops::Amount fileops::measure(const QStringList &paths, const std::function<b
     return amount;
 }
 
-fileops::Outcome fileops::copy(const QStringList &paths, const QString &directory, Clash clash, const Report &report)
+fileops::Outcome fileops::copy(const QStringList &paths, const QString &directory, Clash clash, const Report &report, Attempt *attempt)
 {
-    Worker worker(clash, report);
+    Attempt first;
+    auto &notes = attempt ? *attempt : first;
+    Worker worker(clash == Clash::Both ? Clash::Skip : clash, report, notes);
     Outcome all;
     for (const auto &path : paths) {
         if (QFileInfo(path).isDir() && !QFileInfo(path).isSymLink() && isBelow(directory, path)) {
             return {.error = qt_error_string(EINVAL), .file = path};
         }
-        const auto one = worker.copy(path, directory, QFileInfo(path).fileName());
+        const auto name = QFileInfo(path).fileName();
+        if (clash == Clash::Both && !notes.targets.contains(path)) {
+            notes.targets.insert(path, join(directory, freeName(directory, name)));
+        }
+        const auto one = worker.copy(path, directory, name);
         all.skipped += one.skipped;
         if (!one.ok()) {
             all.error = one.error;
@@ -346,18 +364,26 @@ fileops::Outcome fileops::copy(const QStringList &paths, const QString &director
     return all;
 }
 
-fileops::Outcome fileops::move(const QStringList &paths, const QString &directory, Clash clash, const Report &report)
+fileops::Outcome fileops::move(const QStringList &paths, const QString &directory, Clash clash, const Report &report, Attempt *attempt)
 {
+    Attempt first;
+    auto &notes = attempt ? *attempt : first;
     Outcome all;
     for (const auto &path : paths) {
+        struct stat info = {};
+        if (notes.done.contains(path) && ::lstat(native(path).constData(), &info) != 0) {
+            // Moved with an earlier attempt.
+            continue;
+        }
+        const bool begun = notes.targets.contains(path);
         const auto name = QFileInfo(path).fileName();
-        auto to = join(directory, name);
+        auto to = notes.targets.value(path, join(directory, name));
         if (to == path) {
             ++all.skipped;
             continue;
         }
         const bool taken = QFileInfo::exists(to) || QFileInfo(to).isSymLink();
-        if (taken && clash == Clash::Skip) {
+        if (taken && clash == Clash::Skip && !begun) {
             ++all.skipped;
             if (!report(2 * measure({path}).bytes)) {
                 all.stopped = true;
@@ -365,14 +391,15 @@ fileops::Outcome fileops::move(const QStringList &paths, const QString &director
             }
             continue;
         }
-        if (taken && clash == Clash::Both) {
+        if (clash == Clash::Both && !begun) {
             to = join(directory, freeName(directory, name));
         }
         // Directories that are already there are merged, renaming cannot do that.
-        const bool merge = taken && clash == Clash::Replace && QFileInfo(to).isDir();
+        const bool merge = taken && (begun || (clash == Clash::Replace && QFileInfo(to).isDir()));
         if (!merge) {
             const auto bytes = 2 * measure({path}).bytes;
             if (::rename(native(path).constData(), native(to).constData()) == 0) {
+                notes.done.insert(path);
                 if (!report(bytes)) {
                     all.stopped = true;
                     return all;
@@ -383,7 +410,8 @@ fileops::Outcome fileops::move(const QStringList &paths, const QString &director
                 return failure(path);
             }
         }
-        const auto one = copy({path}, directory, clash, report);
+        notes.targets.insert(path, to);
+        const auto one = copy({path}, directory, clash, report, &notes);
         all.skipped += one.skipped;
         if (!one.ok()) {
             all.error = one.error;
@@ -397,6 +425,7 @@ fileops::Outcome fileops::move(const QStringList &paths, const QString &director
             if (const auto gone = remove({path}); !gone.ok()) {
                 return gone;
             }
+            notes.done.insert(path);
         }
     }
     return all;
@@ -406,6 +435,13 @@ fileops::Outcome fileops::trash(const QStringList &paths)
 {
     for (const auto &path : paths) {
         if (!isRemote(path)) {
+            // A link to nothing is not worth keeping, and Qt would refuse it.
+            if (const QFileInfo info(path); info.isSymLink() && !info.exists()) {
+                if (::unlink(native(path).constData()) != 0) {
+                    return failure(path);
+                }
+                continue;
+            }
             QFile file(path);
             if (!file.moveToTrash()) {
                 return {.error = file.errorString(), .file = path};

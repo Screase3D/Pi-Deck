@@ -17,6 +17,7 @@ pub mod power;
 pub mod profile;
 pub mod programs;
 pub mod redact;
+pub mod selftest;
 pub mod services;
 pub mod setting;
 pub mod share;

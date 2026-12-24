@@ -317,6 +317,7 @@ QtObject {
         case "install": return qsTr("Install %1").arg(appName(request.id));
         case "remove": return qsTr("Remove %1").arg(appName(request.id));
         case "uninstall": return qsTr("Remove %1").arg(request.ids.map(id => Daemon.programs.find(p => p.id === id)?.name ?? id.replace(/^\w+:/, "")).join(", "));
+        case "add-parts": return qsTr("Install the missing packages");
         case "undo": return qsTr("Take back change %1").arg(request.entry);
         case "restart": return qsTr("Start %1 again").arg(unitName(request.unit));
         case "upgrade": return qsTr("Update the system");
@@ -324,6 +325,129 @@ QtObject {
         case "stress-test": return qsTr("Stress test for %1 min").arg(Math.round(request.seconds / 60));
         }
         return JSON.stringify(request);
+    }
+
+    // What the self test looks at.
+    function check(id: string): string {
+        switch (id) {
+        case "software": return qsTr("Version and system");
+        case "parts": return qsTr("Extra packages");
+        case "sensors": return qsTr("Readings");
+        case "power": return qsTr("Power");
+        case "fan": return qsTr("Fan");
+        case "undo": return qsTr("Change and undo");
+        case "trial": return qsTr("Trial start");
+        case "watchdog": return qsTr("Watchdog");
+        case "ssd": return qsTr("SSD");
+        case "disk": return qsTr("Write and read");
+        case "switches": return qsTr("Switches");
+        case "secrets": return qsTr("Passwords");
+        case "services": return qsTr("Services");
+        case "packages": return qsTr("Packages");
+        case "time": return qsTr("Time");
+        case "online": return qsTr("Internet and updates");
+        case "shares": return qsTr("Shared folders");
+        case "health": return qsTr("Findings");
+        case "session": return qsTr("Session and screen");
+        case "graphics": return qsTr("Graphics");
+        case "load": return qsTr("Own consumption");
+        case "wifi": return qsTr("Wi-Fi");
+        case "bluetooth": return qsTr("Bluetooth");
+        case "gamepad": return qsTr("Touch buttons");
+        case "picture": return qsTr("Screenshot");
+        case "backup": return qsTr("Backup");
+        case "emulators": return qsTr("Emulators");
+        case "claude": return qsTr("Claude Code");
+        case "edges": return qsTr("Edges of the picture");
+        case "touch": return qsTr("Touch");
+        case "keys": return qsTr("Keyboard");
+        case "sound": return qsTr("Sound");
+        case "camera": return qsTr("Camera");
+        }
+        return id;
+    }
+    // One sentence for what is not as it should be.
+    function checkReason(id: string, reason: string): string {
+        switch (reason) {
+        case "": return "";
+        case "left-out": return qsTr("You left this out.");
+        case "desktop": return qsTr("Only in the session of Pi-Deck.");
+        }
+        switch (id + "/" + reason) {
+        case "software/old-service": return qsTr("Another version runs than the installed one, restart the deck.");
+        case "software/other-system": return qsTr("Made for Debian 13.");
+        case "parts/missing": return qsTr("Missing, see Findings:");
+        case "sensors/stands-still": return qsTr("The readings do not change.");
+        case "sensors/no-temperature": return qsTr("No sensible temperature.");
+        case "sensors/no-readings": return qsTr("Clock or memory is missing.");
+        case "sensors/no-gpu": return qsTr("The load of the GPU is missing.");
+        case "power/no-sensor": return qsTr("The power chip does not answer.");
+        case "power/implausible": return qsTr("These values cannot be right.");
+        case "power/no-throttle": return qsTr("The firmware does not tell whether it slows down.");
+        case "power/low-voltage": return qsTr("The voltage was too low since the start.");
+        case "fan/no-fan": return qsTr("No fan on the connector.");
+        case "fan/not-followed": return qsTr("The fan does not take the speed.");
+        case "fan/does-not-turn":
+        case "fan/seen": return qsTr("Driven, but it does not turn. Check the plug.");
+        case "undo/no-clock": return qsTr("The clock cannot be controlled here.");
+        case "undo/not-followed": return qsTr("The processor does not follow the profile.");
+        case "undo/not-undone": return qsTr("The way back did not work.");
+        case "undo/damaged": return qsTr("The history is damaged.");
+        case "trial/no-config": return qsTr("No config.txt was found.");
+        case "trial/never": return qsTr("Never used so far, see Tuning, Clock.");
+        case "watchdog/none": return qsTr("Not found.");
+        case "watchdog/off": return qsTr("Off, see Tuning, Optimise.");
+        case "ssd/no-ssd": return qsTr("None found.");
+        case "ssd/no-readings": return qsTr("Does not tell everything.");
+        case "ssd/hot": return qsTr("Gets hot.");
+        case "disk/damaged": return qsTr("Something else came back than was written!");
+        case "disk/full": return qsTr("Nearly full.");
+        case "disk/slow": return qsTr("Writes slowly.");
+        case "disk/read-only": return qsTr("Cannot be written to.");
+        case "switches/closed": return qsTr("The service cannot write there:");
+        case "secrets/missing": return qsTr("The folder is missing:");
+        case "secrets/open": return qsTr("Others can read them!");
+        case "services/failed": return qsTr("Failed:");
+        case "packages/broken": return qsTr("Something does not fit together:");
+        case "time/not-set": return qsTr("Not set from the internet.");
+        case "online/busy": return qsTr("An update is being worked on.");
+        case "online/offline": return qsTr("GitHub cannot be reached.");
+        case "online/update": return qsTr("There is a newer version:");
+        case "shares/none": return qsTr("None set up.");
+        case "shares/away": return qsTr("Not all of them answer.");
+        case "health/findings": return qsTr("See the page next to this one:");
+        case "health/damaged": return qsTr("The check did not work.");
+        case "session/no-helper": return qsTr("The helper of the session does not answer.");
+        case "graphics/software": return qsTr("The processor draws, not the GPU.");
+        case "graphics/slow": return qsTr("Not smooth.");
+        case "load/heavy": return qsTr("Needs more than it should.");
+        case "wifi/weak": return qsTr("Weak.");
+        case "wifi/offline": return qsTr("No connection.");
+        case "bluetooth/missing": return qsTr("No adapter found.");
+        case "bluetooth/off": return qsTr("Switched off.");
+        case "gamepad/missing": return qsTr("The controller did not appear.");
+        case "gamepad/no-rights": return qsTr("No right to make a controller, log in again.");
+        case "picture/missing": return qsTr("Did not work.");
+        case "backup/never": return qsTr("None yet, see Settings, Backup.");
+        case "backup/old": return qsTr("Older than a week.");
+        case "emulators/none": return qsTr("None installed.");
+        case "claude/missing": return qsTr("Not installed.");
+        case "claude/signed-out": return qsTr("Not signed in.");
+        case "edges/seen": return qsTr("The screen cuts something off or scales the picture.");
+        case "touch/missing": return qsTr("No touchscreen found.");
+        case "touch/off-target": return qsTr("Touches land beside the finger.");
+        case "touch/one-finger": return qsTr("Only one finger at a time.");
+        case "sound/missing": return qsTr("No program to play it.");
+        case "sound/silent": return qsTr("Playing did not work.");
+        case "sound/seen": return qsTr("Nothing to be heard, check the output in the quick menu.");
+        case "camera/missing": return qsTr("The programs are missing.");
+        case "camera/none": return qsTr("None found.");
+        case "camera/broken": return qsTr("Taking a photo did not work.");
+        case "camera/red":
+        case "camera/dark": return qsTr("Only one colour in the picture, check the flat cable.");
+        case "camera/seen": return qsTr("The picture is not right.");
+        }
+        return reason;
     }
 
     // Title and explanation of a trouble the health check has found.
@@ -347,6 +471,7 @@ QtObject {
         case "memory-full": return { title: qsTr("The memory is nearly full"), detail: qsTr("Processes shows what needs the most.") };
         case "out-of-memory": return { title: qsTr("The memory was full"), detail: qsTr("The system had to end %1.").arg(a.name) };
         case "slow-start": return { title: qsTr("The start takes longer than needed"), detail: qsTr("%1 costs %2 s and is not needed.").arg(unitName(a.unit)).arg(a.seconds) };
+        case "parts-missing": return { title: qsTr("Pi-Deck could do more"), detail: qsTr("These packages are missing: %1").arg(a.names) };
         case "halt-draw": return { title: qsTr("Switched off, the deck still draws power"), detail: qsTr("About a watt. Tuning, Optimise shows how the bootloader cuts it.") };
         case "time-unsynced": return { title: qsTr("The time is not set"), detail: qsTr("It comes from the internet. Is the deck online?") };
         }

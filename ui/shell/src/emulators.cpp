@@ -190,10 +190,14 @@ void Emulators::fit(const QString &id, bool on)
             // Without its own file it would not find its folders.
             reason = u"failed"_s;
         } else if (on) {
+            const auto last = QJsonDocument::fromJson(contents(memoryOf(emulator))).object();
             QJsonObject before;
             for (const auto &wish : emulator.wishes) {
                 const auto value = settings::read(text, wish);
-                before[wish.section + u'/' + wish.key] = value.isNull() ? QJsonValue() : QJsonValue(value);
+                const auto key = wish.section + u'/' + wish.key;
+                // Still ours, so the way back leads further.
+                const bool ours = last.contains(key) && value.compare(wish.value, Qt::CaseInsensitive) == 0;
+                before[key] = ours ? last.value(key) : value.isNull() ? QJsonValue() : QJsonValue(value);
             }
             // The way back first.
             if ((!isFitted(text, emulator) && !replace(memoryOf(emulator), QJsonDocument(before).toJson()))
@@ -207,7 +211,9 @@ void Emulators::fit(const QString &id, bool on)
                 // Without a note the program decides by itself again.
                 wish.value = before.value(wish.section + u'/' + wish.key).toString(QString());
             }
-            if (!replace(file, settings::write(text, wishes, emulator.style))) {
+            if (replace(file, settings::write(text, wishes, emulator.style))) {
+                QFile::remove(memoryOf(emulator));
+            } else {
                 reason = u"failed"_s;
             }
         }

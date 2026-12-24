@@ -79,6 +79,7 @@ impl Hands {
             | Request::Remove { .. }
             | Request::Uninstall { .. }
             | Request::Upgrade
+            | Request::AddParts
             | Request::Clean { .. } => Action::Apps,
             Request::Restart { .. } | Request::StressTest { .. } => Action::Tune,
             Request::Undo { entry } => {
@@ -138,6 +139,10 @@ impl Hands {
             }
             Request::Uninstall { ids } => (
                 Some(self.0.packages.uninstall(ids, source, uid, None).await?),
+                "programs",
+            ),
+            Request::AddParts => (
+                Some(self.0.packages.add_parts(source, uid).await?),
                 "programs",
             ),
             Request::Upgrade => (
@@ -234,8 +239,10 @@ impl Hands {
     pub async fn check(&self, connection: &Connection) -> Result<Report, ApiError> {
         let services = self.0.engine.with(|e| e.services()).await;
         let tweaks = self.0.engine.with(|e| e.tweaks()).await;
+        let packages = self.0.packages.clone();
         let look = move || {
             let mut facts = services.facts();
+            facts.missing = packages.missing_parts();
             let bootloader = tweaks.bootloader();
             facts.cuts_power = bootloader.get("POWER_OFF_ON_HALT").map(|v| v == "1");
             facts
@@ -347,7 +354,7 @@ impl Hands {
     }
 }
 
-async fn settings_changed(connection: &Connection, key: &str) {
+pub async fn settings_changed(connection: &Connection, key: &str) {
     let send = async {
         let emitter = SignalEmitter::new(connection, OBJECT_PATH)?;
         SettingsApi::changed(&emitter, key).await

@@ -8,8 +8,8 @@ use pideck_core::setting::Source;
 use serde::Serialize;
 
 use super::{
-    DPKG_STATUS, Outcome, Packages, Phase, apt, blocking, installed_size, lock_list, refresh_lists,
-    run, simulate, size_of,
+    DPKG_STATUS, Outcome, Packages, Phase, apt, blocking, installed_size, lock_list, plan_install,
+    refresh_lists, run, simulate, size_of,
 };
 use crate::service::ApiError;
 
@@ -70,7 +70,9 @@ fn system_language() -> String {
     programs::language(&locale).to_owned()
 }
 
-fn plan(ids: &[String], cache: &Path) -> Outcome<Planned> {
+/// With `back` this takes back an installation: what Pi-Deck likes to have may
+/// go then, it was not there before.
+fn plan(ids: &[String], back: bool, cache: &Path) -> Outcome<Planned> {
     let system = System::read()?;
     let stays = programs::needed(&system.packages);
     let there = |name: &str| system.packages.iter().any(|p| p.name == name);
@@ -128,7 +130,7 @@ fn plan(ids: &[String], cache: &Path) -> Outcome<Planned> {
         removal: Removal::default(),
     };
     if !asked.is_empty() {
-        decide(&system, &asked, cache, &mut planned)?;
+        decide(&system, &asked, back, cache, &mut planned)?;
     }
     planned.removal.packages = planned.bundle.packages.clone();
     planned.removal.frees = frees + installed_size(&planned.bundle.packages);
@@ -137,10 +139,19 @@ fn plan(ids: &[String], cache: &Path) -> Outcome<Planned> {
 
 /// Asks apt what would go along, and sees to it that nothing goes later just
 /// because the list it belonged to is gone.
-fn decide(system: &System, asked: &[String], cache: &Path, planned: &mut Planned) -> Outcome<()> {
+fn decide(
+    system: &System,
+    asked: &[String],
+    back: bool,
+    cache: &Path,
+    planned: &mut Planned,
+) -> Outcome<()> {
     let packages = &system.packages;
     let auto = programs::read_auto(&system.marks);
-    let stays = programs::keep(packages);
+    let mut stays = programs::keep(packages);
+    if back {
+        stays.retain(|name| !asked.iter().any(|a| a.as_str() == &**name));
+    }
     let words: Vec<&str> = asked.iter().map(String::as_str).collect();
 
     let first = simulate(&[], "remove", &words)?.remove;
@@ -319,7 +330,7 @@ impl Packages {
             return Ok(self.simulated_plan(&ids)?.removal);
         }
         let cache = self.0.cache.clone();
-        blocking(move || Ok(plan(&ids, &cache)?.removal))
+        blocking(move || Ok(plan(&ids, false, &cache)?.removal))
             .await
             .map_err(ApiError::Failed)
     }
@@ -366,7 +377,7 @@ impl Packages {
             self.simulated_plan(&ids).map_err(|e| e.message())
         } else {
             let cache = self.0.cache.clone();
-            blocking(move || plan(&ids, &cache)).await
+            blocking(move || plan(&ids, undo_of.is_some(), &cache)).await
         };
         let bundle = planned.and_then(|planned| match planned.removal.blocked.as_slice() {
             [] => Ok(planned.bundle),
@@ -393,6 +404,47 @@ impl Packages {
             ..bundle
         };
         self.move_bundle(bundle, source, uid, undo_of).await
+    }
+
+    /// Packages Pi-Deck works with that are not installed.
+    pub fn missing_parts(&self) -> Vec<String> {
+        if self.0.simulated_programs.is_some() {
+            return Vec::new();
+        }
+        let status = std::fs::read_to_string(DPKG_STATUS).unwrap_or_default();
+        programs::missing_parts(&status)
+    }
+
+    /// Installs them. Those the sources of this system do not have are left out.
+    pub async fn add_parts(&self, source: Source, uid: Option<u32>) -> Result<i64, ApiError> {
+        self.claim(Phase::Installing, None)?;
+        self.set(|_| {}).await;
+        let this = self.clone();
+        let found = blocking(move || {
+            let mut names = this.missing_parts();
+            names.retain(|name| plan_install(&[name]).is_ok_and(|plan| plan.remove.is_empty()));
+            if names.is_empty() {
+                Err("the sources of this system do not have them".to_owned())
+            } else {
+                Ok(names)
+            }
+        })
+        .await;
+        match found {
+            Ok(names) => {
+                let bundle = Bundle {
+                    ids: names.iter().map(|name| format!("apt:{name}")).collect(),
+                    names: names.clone(),
+                    installed: true,
+                    packages: names.clone(),
+                    // They came with Pi-Deck, and go with it.
+                    auto: names,
+                    kept: Vec::new(),
+                };
+                self.move_bundle(bundle, source, uid, None).await
+            }
+            Err(message) => Err(self.give_up(message).await),
+        }
     }
 
     async fn move_bundle(

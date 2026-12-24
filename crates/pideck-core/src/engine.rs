@@ -14,6 +14,7 @@ use crate::health::{self, Finding, Hidden, Situation};
 use crate::host::Host;
 use crate::journal::{Entry, Journal, Status};
 use crate::programs::Bundle;
+use crate::selftest::FanStep;
 use crate::services::{ServiceState, Services, SystemFacts};
 use crate::setting::Source;
 use crate::share::{Share, ShareState};
@@ -31,6 +32,8 @@ const SLOW_EVERY_WATCHED: u32 = 2;
 const SLOW_EVERY_IDLE: u32 = 10;
 /// A client counts as watching for this many ticks after its last request.
 const WATCH_TICKS: u32 = 10;
+/// Longer than any step of the self test.
+const HOLD_TICKS: u32 = 12;
 
 /// The parts of the board the engine drives itself.
 struct Hardware {
@@ -60,6 +63,8 @@ pub struct Engine {
     slow_due: u32,
     watched: u32,
     fan_fault_logged: bool,
+    /// A speed for a moment and the ticks that are left, for the self test.
+    fan_held: Option<(u8, u32)>,
 }
 
 impl Engine {
@@ -99,6 +104,7 @@ impl Engine {
             slow_due: 0,
             watched: 0,
             fan_fault_logged: false,
+            fan_held: None,
         };
         engine.recover()?;
         // The kernel forgets the clock limit on every boot.
@@ -346,11 +352,67 @@ impl Engine {
         }
     }
 
+    /// Holds the fan at a speed, whatever the curve says. Ends by itself after
+    /// a few seconds, or at once with `None`.
+    pub fn hold_fan(&mut self, percent: Option<u8>) {
+        self.fan_held = percent.map(|p| (p.min(100), HOLD_TICKS));
+        self.drive_fan(self.snapshot.temp_c);
+        if percent.is_none() {
+            self.let_fan_go();
+        }
+    }
+
+    /// Whoever had the fan before gets it back.
+    fn let_fan_go(&mut self) {
+        self.fan_held = None;
+        self.controller.reset();
+        if self.board.fan.present() && self.config.fan == FanSetting::Firmware {
+            if let Err(e) = self.board.fan.release(self.snapshot.temp_c) {
+                tracing::error!("cannot release the fan: {e}");
+            }
+        }
+    }
+
+    /// Speed of the fan in percent and its turns, read right now.
+    pub fn fan_now(&self) -> FanStep {
+        FanStep {
+            percent: self.board.fan.speed(),
+            rpm: self.board.fan.rpm(),
+        }
+    }
+
+    /// Whether the processor obeys this profile. `None` without control.
+    pub fn follows(&self, profile: Profile) -> Option<bool> {
+        let range = self.board.clock.range()?;
+        Some(self.board.clock.limit_khz()? == profile.limit_khz(range))
+    }
+
+    pub fn journal_is_sound(&self) -> bool {
+        self.journal.is_sound()
+    }
+
     fn drive_fan(&mut self, temp: Option<f32>) {
-        if !self.board.fan.present() || self.config.fan == FanSetting::Firmware {
+        if !self.board.fan.present() {
             return;
         }
-        let speed = self.controller.step(&self.active_curve(), temp);
+        let held = match self.fan_held {
+            Some((_, 0)) => {
+                self.let_fan_go();
+                None
+            }
+            Some((speed, left)) => {
+                self.fan_held = Some((speed, left - 1));
+                Some(speed)
+            }
+            None => None,
+        };
+        if held.is_none() && self.config.fan == FanSetting::Firmware {
+            return;
+        }
+        let speed = match held {
+            Some(speed) => speed,
+            None => self.controller.step(&self.active_curve(), temp),
+        };
         // The thermal governor of the kernel may have moved the fan meanwhile.
         if self.board.fan.speed() == Some(speed) {
             return;

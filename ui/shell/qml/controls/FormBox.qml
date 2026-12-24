@@ -55,7 +55,7 @@ Item {
         run(answer);
     }
 
-    visible: opacity > 0
+    visible: shown || opacity > 0
     opacity: 0
     Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 

@@ -32,6 +32,7 @@ Die Bilder stammen aus der Simulation, die Spiele darin sind erfunden.
 - **Unterwegs:** Tunnel mit WireGuard nach Hause, auf Wunsch in fremden Netzen von selbst
 - **Suche:** Super + Leertaste findet Programme, Spiele, Dateien, Projekte und Einstellungen
 - **KI-Assistent:** erkennt Probleme, erklärt sie und behebt sie nach Freigabe, auch [vom Handy aus](docs/KI.md)
+- **Selbsttest:** prüft Messwerte, Lüfter, SSD, Bildschirm, Touch, Ton und Kamera und schreibt einen Bericht
 - **Verlauf:** fast jede Änderung am System lässt sich zurücknehmen
 
 ## Installieren

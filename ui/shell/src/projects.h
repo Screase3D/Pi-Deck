@@ -93,6 +93,7 @@ private:
     QVariantList m_boards;
     QString m_busy;
     bool m_looking = false;
+    bool m_again = false;
     QStringList m_tools;
     QProcess m_git;
     QThreadPool m_worker;

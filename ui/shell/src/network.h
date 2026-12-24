@@ -85,6 +85,8 @@ private:
     void ask(const QString &path, const QString &interface, const QString &method, const QVariantList &arguments,
              Answer answer, Answer refusal = {});
     void readConnections();
+    /// Lets the adapter look around.
+    void search();
     void readPoints();
     void addPoint(const QString &path, const QVariantMap &point);
     void showNetworks();

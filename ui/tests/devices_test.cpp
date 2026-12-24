@@ -1,4 +1,5 @@
 // What other tools and files say about devices.
+#include "exam.h"
 #include "layouts.h"
 #include "mixer.h"
 #include "storage.h"
@@ -7,6 +8,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QtEndian>
 
 using namespace Qt::StringLiterals;
 
@@ -67,6 +69,40 @@ private Q_SLOTS:
             QCOMPARE(variants.size(), 1);
             QCOMPARE(variants.first().toMap().value(u"id"_s), layout.value(u"id"_s) == u"de"_s ? u"nodeadkeys"_s : u"intl"_s);
         }
+    }
+
+    void measuresWhatProcessesNeed()
+    {
+        // The name may hold spaces and brackets.
+        const QByteArray stat = "812 (pideck (shell) S 1 812 812 0 -1 4194304 1 0 0 0 300 100 0 0 20 0 9 0 1000 1 1";
+        const auto load = Exam::load(stat, "Name:\tx\nRssAnon:\t  143360 kB\nRssFile:\t 9 kB\n", 110, 100);
+        QCOMPARE(load.name, u"pideck (shell"_s);
+        QCOMPARE(load.memory, 140);
+        // Four seconds of work in a hundred.
+        QCOMPARE(load.cpu, 4.0);
+
+        const auto fine = Exam::judge({{u"pideckd"_s, 12, 0.4}, {u"pideck-shell"_s, 150, 30}});
+        QCOMPARE(fine.value(u"outcome"_s).toString(), u"passed"_s);
+        QCOMPARE(Exam::judge({{u"pideckd"_s, 12, 9}}).value(u"reason"_s).toString(), u"heavy"_s);
+        QCOMPARE(Exam::judge({}).value(u"outcome"_s).toString(), u"failed"_s);
+
+        const QByteArray devices = "I: Bus=0003\nN: Name=\"Pi-Deck touch buttons\"\nP: Phys=\n\nN: Name=\"rii \"X1\"\"\n";
+        QCOMPARE(Exam::inputs(devices), (QStringList{u"Pi-Deck touch buttons"_s, u"rii \"X1\""_s}));
+    }
+
+    void playsTonesAndWritesTables()
+    {
+        const auto wav = Exam::tones();
+        QVERIFY(wav.startsWith("RIFF"));
+        // Three times 0.45 seconds, two sides with two bytes.
+        QCOMPARE(wav.size(), 44 + 3 * 19845 * 4);
+        QCOMPARE(qFromLittleEndian<quint32>(wav.constData() + 40), quint32(wav.size() - 44));
+        QCOMPARE(qFromLittleEndian<quint32>(wav.constData() + 4), quint32(wav.size() - 8));
+
+        const auto text = Exam::table({QVariantMap{{u"title"_s, u"Fan"_s}, {u"result"_s, u"ok"_s}, {u"facts"_s, u"a | b\nc"_s}}}, u"# Test"_s, u"| x |"_s);
+        QVERIFY(text.startsWith("# Test\n\n| "_L1));
+        QVERIFY(text.contains("\n| Fan | ok | a \\| b c |\n"_L1));
+        QVERIFY(text.endsWith("| x |\n"_L1));
     }
 
     void countsWhatIsOnTheDisk()

@@ -19,6 +19,7 @@
 #include <QStorageInfo>
 #include <QTemporaryDir>
 #include <algorithm>
+#include <cstdio>
 
 using namespace Qt::StringLiterals;
 
@@ -88,6 +89,12 @@ qint64 sizeOf(const QString &path, bool project)
         }
     }
     return size;
+}
+
+/// Also for links that lead nowhere, which Qt would refuse.
+bool moveOver(const QString &from, const QString &to)
+{
+    return ::rename(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0 || QFile::rename(from, to);
 }
 
 struct Result
@@ -438,9 +445,16 @@ QString Backup::bringBack(const QString &path, const QString &home, const QStrin
         const auto root = stage.path() + u'/' + top;
         QStringList files;
         if (const QFileInfo info(root); info.isDir() && !info.isSymLink()) {
-            QDirIterator it(root, QDir::Files | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+            QDirIterator it(root, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+            QDir().mkpath(home + u'/' + top);
             while (it.hasNext()) {
-                files << it.next();
+                it.next();
+                if (it.fileInfo().isSymLink() || !it.fileInfo().isDir()) {
+                    files << it.filePath();
+                } else {
+                    // Empty ones count as well.
+                    QDir().mkpath(home + it.filePath().sliced(stage.path().size()));
+                }
             }
         } else if (info.exists() || info.isSymLink()) {
             files << root;
@@ -458,11 +472,11 @@ QString Backup::bringBack(const QString &path, const QString &home, const QStrin
                     continue;
                 }
                 QDir().mkpath(QFileInfo(before + name).path());
-                if (!QFile::rename(to, before + name)) {
+                if (!moveOver(to, before + name)) {
                     return to;
                 }
             }
-            if (!QFile::rename(from, to)) {
+            if (!moveOver(from, to)) {
                 return to;
             }
         }

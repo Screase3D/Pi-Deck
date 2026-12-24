@@ -7,6 +7,7 @@ use pideck_core::boot::BootConfig;
 use pideck_core::health::Severity;
 use pideck_core::host::Session;
 use pideck_core::journal::Entry;
+use pideck_core::selftest::Answer;
 use pideck_core::services::Unit;
 use pideck_core::snapshot::Machine;
 use pideck_core::trial::BootStatus;
@@ -280,6 +281,11 @@ impl Client {
         self.json("Assistant", "Check", &())
     }
 
+    /// Carries out one check of the self test, which takes a while.
+    pub fn self_test(&self, name: &str) -> Result<Answer> {
+        self.json("SelfTest", "Run", &(name,))
+    }
+
     pub fn propose(&self, request: &Request, reason: &str) -> Result<Proposal> {
         let request = serde_json::to_string(request)?;
         self.json("Assistant", "Propose", &(request.as_str(), reason))
@@ -322,13 +328,22 @@ fn explain(error: zbus::Error) -> anyhow::Error {
         );
     }
     if name.ends_with(".NotAuthorized") && message.starts_with("not allowed:") {
-        return anyhow!(
-            "{}",
-            say(
-                "nicht erlaubt, über SSH bitte mit sudo versuchen",
-                "not allowed, over SSH please try sudo"
-            )
-        );
+        return anyhow::Error::new(NotAllowed);
     }
     anyhow!("{message}")
 }
+
+/// The service wants somebody else to ask, whatever the question.
+#[derive(Debug)]
+pub struct NotAllowed;
+
+impl std::fmt::Display for NotAllowed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(say(
+            "nicht erlaubt, über SSH bitte mit sudo versuchen",
+            "not allowed, over SSH please try sudo",
+        ))
+    }
+}
+
+impl std::error::Error for NotAllowed {}

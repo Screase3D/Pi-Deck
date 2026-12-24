@@ -128,6 +128,8 @@ pub struct SystemFacts {
     pub clock_synced: Option<bool>,
     /// Whether switching off really cuts the power, `None` if unknown.
     pub cuts_power: Option<bool>,
+    /// Packages Pi-Deck works with that are not installed.
+    pub missing: Vec<String>,
 }
 
 pub trait Services: Send + Sync {
@@ -285,6 +287,7 @@ impl Services for Systemd {
             )
             .map(|text| text.trim() == "yes"),
             cuts_power: None,
+            missing: Vec::new(),
         }
     }
 

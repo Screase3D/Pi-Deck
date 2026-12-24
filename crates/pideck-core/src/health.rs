@@ -364,6 +364,18 @@ fn system(s: &Situation, found: &mut Vec<Finding>) {
             );
         }
     }
+    if !s.facts.missing.is_empty() {
+        let names = s.facts.missing.join(", ");
+        found.push(
+            finding(
+                "parts-missing",
+                Severity::Hint,
+                json!({"names": names}),
+                format!("Pi-Deck can do more with these packages: {names}."),
+            )
+            .remedy(Some(Request::AddParts)),
+        );
+    }
     if s.facts.cuts_power == Some(false) {
         found.push(finding(
             "halt-draw",
