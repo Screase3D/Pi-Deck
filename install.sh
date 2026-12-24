@@ -282,6 +282,19 @@ start_graphical() {
     as_root systemctl --quiet set-default graphical.target || true
 }
 
+# The Raspberry Pi Imager sets the time zone, but leaves the language English.
+offer_german() {
+    [ -z "$german" ] && [ -z "$yes" ] || return 0
+    case "$(readlink "$root/etc/localtime" 2>/dev/null)" in
+        */Europe/Berlin | */Europe/Vienna | */Europe/Zurich) ;;
+        *) return 0 ;;
+    esac
+    confirm "" "Switch the system to German? / Das System auf Deutsch umstellen?" || return 0
+    as_root sed -i 's/^# *\(de_DE.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+    as_root locale-gen >/dev/null || return 0
+    as_root update-locale LANG=de_DE.UTF-8 && german=1
+}
+
 # Makes the deck start into Pi-Deck. Everything goes through the service, so
 # the history of Pi-Deck can take it back.
 become_interface() {
@@ -342,6 +355,7 @@ install_deck() {
     [ -z "$lite" ] || add_programs
     [ -z "$new_login" ] || set_up_login
     if [ -n "$lite" ]; then
+        offer_german
         become_interface
     elif [ -n "$new_login" ]; then
         start_graphical

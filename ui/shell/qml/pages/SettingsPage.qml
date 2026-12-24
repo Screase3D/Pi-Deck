@@ -155,12 +155,24 @@ Item {
                 current: Prefs.look
                 onPicked: value => Prefs.look = value
             }
-            ChoiceRow {
+            Rectangle {
                 width: parent.width
-                label: qsTr("Colour")
-                options: Theme.accents
-                current: Prefs.accent
-                onPicked: value => Prefs.accent = value
+                height: 62
+                radius: Theme.buttonRadius
+                color: Theme.surface
+                border.color: Theme.line
+                DeckText {
+                    anchors { left: parent.left; leftMargin: 14; right: colours.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    text: qsTr("Colour")
+                    font.pixelSize: 15
+                    font.weight: Font.Medium
+                }
+                ColourPicker {
+                    id: colours
+                    anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter }
+                    width: 456
+                    size: 48
+                }
             }
             ChoiceRow {
                 width: parent.width
@@ -880,6 +892,16 @@ Item {
                 value: Fmt.session(deckColumn.host.session)
                 onRequested: page.pickRequested(qsTr("What should start?"), deckColumn.sessions.map(s => s.name), Fmt.session(deckColumn.host.session),
                     name => deckColumn.choose(deckColumn.sessions.find(s => s.name === name).id))
+            }
+            SwitchRow {
+                objectName: "autologin"
+                width: parent.width
+                enabled: Daemon.connected && ["sddm", "lightdm"].includes(deckColumn.host.login_screen) && !!deckColumn.host.session
+                label: qsTr("Start without a password")
+                detail: Daemon.connected && !deckColumn.host.login_screen ? qsTr("There is no login screen")
+                    : qsTr("Whoever switches the deck on is in. SSH and changes to the system still ask for it.")
+                on: deckColumn.host.autologin ?? false
+                onToggled: Daemon.change("autologin", on ? "" : Session.user)
             }
             ActionRow {
                 width: parent.width

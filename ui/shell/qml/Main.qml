@@ -33,10 +33,31 @@ Window {
             return qsTr("Updating the system") + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …");
         if (job.phase !== "installing" && job.phase !== "removing")
             return "";
+        const more = queue.length > 0 ? " · " + qsTr("%1 more").arg(queue.length) : "";
         const text = !job.app ? (job.phase === "installing" ? qsTr("Bringing back programs") : qsTr("Removing programs"))
                               : (job.phase === "installing" ? qsTr("Installing %1") : qsTr("Removing %1")).arg(Fmt.appName(job.app));
-        return text + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …");
+        return text + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …") + more;
     }
+    // Programs that wait for their turn, apt does one thing at a time.
+    property var queue: []
+    readonly property bool installing: (Daemon.appStatus.phase ?? "idle") !== "idle"
+    function enqueue(ids: var): void {
+        queue = queue.concat(ids.filter(id => !queue.includes(id) && Daemon.appStatus.app !== id));
+        nextInstall.restart();
+    }
+    Timer {
+        id: nextInstall
+        // The end of one is reported before the next may begin.
+        interval: 400
+        onTriggered: {
+            if (window.queue.length === 0 || window.installing || !Daemon.connected)
+                return;
+            const id = window.queue[0];
+            window.queue = window.queue.slice(1);
+            Daemon.installApp(id);
+        }
+    }
+    onInstallingChanged: if (!installing) nextInstall.restart()
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml", tidy: "pages/TidyPage.qml", services: "pages/ServicesPage.qml",
         games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", selftest: "pages/SelfTestPage.qml", chat: "pages/ChatPage.qml",
@@ -231,16 +252,19 @@ Window {
     }
 
     // For the test that looks at every page.
+    readonly property var setupShots: ["hello", "wifi", "look", "start", "programs", "deck", "done"]
     function screenshotPages(): var {
         const groups = ["start", "display", "sound", "bluetooth", "input", "games", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
-        return Object.keys(pages).concat(groups, ["quickmenu", "setup"]);
+        return Object.keys(pages).concat(groups, ["quickmenu"], setupShots.map(s => "setup-" + s));
     }
     function showForScreenshot(name: string): void {
         if (name === "quickmenu")
             quickMenu.open();
         else
             quickMenu.close();
-        setup.active = name === "setup";
+        setup.active = name.startsWith("setup-");
+        if (setup.active)
+            setup.item.show(name.slice(6));
         if (name.startsWith("settings-"))
             openSettings(name.slice(9));
         else if (pages[name])
@@ -454,6 +478,7 @@ Window {
             }
             function onPictureRequested(callback: var): void { pictures.ask(callback); }
             function onLaunchRequested(id: string): void { window.launch(id); }
+            function onInstallRequested(id: string): void { window.enqueue([id]); }
             function onToolsRequested(): void {
                 window.open("catalog");
                 host.page.group = "code";
@@ -485,10 +510,18 @@ Window {
             if (host.page?.taken !== undefined)
                 host.page.taken = pivot.x + pivot.width;
         }
+        function tellQueue(): void {
+            if (host.page?.queue !== undefined)
+                host.page.queue = window.queue;
+        }
         Connections {
             target: host
-            function onPageChanged(): void { stage.tellRoom(); }
+            function onPageChanged(): void {
+                stage.tellRoom();
+                stage.tellQueue();
+            }
         }
+        Connections { target: window; function onQueueChanged(): void { stage.tellQueue(); } }
         Pivot {
             id: pivot
             x: Theme.margin
@@ -556,9 +589,24 @@ Window {
             anchors.fill: parent
             active: !Prefs.setupDone
             source: "Setup.qml"
+            property bool zoneWanted: false
+            Connections {
+                target: Daemon
+                enabled: setup.zoneWanted
+                function onTimezonesFound(all: var): void {
+                    setup.zoneWanted = false;
+                    picker.ask(qsTr("Time zone"), all, Daemon.host.timezone, zone => Daemon.change("timezone", zone));
+                }
+            }
             Connections {
                 target: setup.item
+                function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
+                function onZoneRequested(): void {
+                    setup.zoneWanted = true;
+                    Daemon.askTimezones();
+                }
                 function onFinished(): void {
+                    window.enqueue(setup.item.chosen);
                     Prefs.setupDone = true;
                     Prefs.seenVersion = Session.version;
                     setup.active = false;

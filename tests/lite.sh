@@ -75,6 +75,19 @@ wait_for() { # seconds, command in the machine
     done
 }
 qmp() { python3 tests/qmp.py "$work/qmp" "$@"; }
+# Takes a picture and reads what is written on it.
+look() { # name, words that have to be there …
+    local name=$1 word text
+    shift
+    qmp shot "$pictures/$name.png"
+    convert "$pictures/$name.png" -resize 300% -colorspace gray "$work/large.png"
+    text=$(tesseract "$work/large.png" - -l deu+eng --psm 11 2>/dev/null | sed '/^[[:space:]]*$/d')
+    printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
+    echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
+    for word in "$@"; do
+        grep -qi -- "$word" <<< "$text" || { echo "there is no \"$word\" on the picture $name" >&2; return 1; }
+    done
+}
 restart() {
     in_deck sudo systemctl reboot || true
     sleep 8
@@ -86,7 +99,8 @@ collect() {
 trap 'collect last; kill $machine $site_server 2>/dev/null || true' ERR
 
 echo "== the machine starts"
-wait_for 240 cloud-init status --wait
+wait_for 240 test -e /var/lib/cloud/instance/boot-finished || { tail -n 40 "$pictures/serial.log"; exit 1; }
+in_deck "cloud-init status --long" || true
 in_deck "sudo sh -c 'printf \"WLR_RENDERER_ALLOW_SOFTWARE=1\nWLR_NO_HARDWARE_CURSORS=1\n\" >> /etc/environment'"
 
 echo "== the script"
@@ -99,16 +113,16 @@ restart
 wait_for 90 "pgrep -f sddm-greeter"
 sleep 12
 collect greeter
-qmp shot "$pictures/greeter.png"
 in_deck "ps -eo user,args | grep -E 'sddm|labwc|Xorg' | grep -v grep" | tee "$pictures/greeter.txt"
+look greeter Anmelden || { grep -iE 'sddm|labwc|greeter' "$pictures/greeter.log" | tail -n 40; exit 1; }
 grep -q 'labwc.*greeter' "$pictures/greeter.txt"
 
 echo "== logging in"
 qmp text "$password"
 qmp key ret
-wait_for 60 "pgrep -u deck -f pideck-shell"
-sleep 15
-qmp shot "$pictures/session.png"
+wait_for 60 "pgrep -u deck -f pideck-shell" || { collect session; grep -iE 'sddm|labwc|pideck' "$pictures/session.log" | tail -n 40; exit 1; }
+sleep 20
+look session Hallo Weiter
 in_deck "sudo pideckctl selftest" | tee "$pictures/selftest.txt" || true
 
 echo "== without a password"
@@ -117,7 +131,7 @@ restart
 wait_for 90 "pgrep -u deck -f pideck-shell"
 sleep 15
 collect autologin
-qmp shot "$pictures/autologin.png"
+look autologin Hallo
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5

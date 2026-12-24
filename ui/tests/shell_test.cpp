@@ -92,8 +92,11 @@ private Q_SLOTS:
         key(Qt::Key_Up, 3);
         key(Qt::Key_Down, 3);
         QCOMPARE(route(), u"start"_s);
-        for (int i = 0; i < 4; ++i) {
-            QMetaObject::invokeMethod(item("setup")->property("item").value<QObject *>(), "go", Q_ARG(int, i + 1));
+        auto *setup = item("setup")->property("item").value<QObject *>();
+        const auto steps = setup->property("steps").toList().size();
+        QVERIFY(steps > 4);
+        for (int i = 0; i < steps; ++i) {
+            QMetaObject::invokeMethod(setup, "go", Q_ARG(int, i + 1));
         }
         QTRY_VERIFY(!item("setup")->property("active").toBool());
         QTRY_VERIFY(focusOnPage());
@@ -285,14 +288,20 @@ private Q_SLOTS:
         // Installing does no harm, Enter is enough.
         key(Qt::Key_Return);
         QTRY_COMPARE(phase(), u"installing"_s);
-        // One job at a time, and it goes on behind other pages.
+        // One job at a time: the next one waits, and all goes on behind other
+        // pages.
+        QTRY_VERIFY(!box->property("shown").toBool());
         QTest::mouseClick(m_window, Qt::LeftButton, {}, {400, 240});
-        QTest::qWait(200);
-        QVERIFY(!box->property("shown").toBool());
+        QTRY_VERIFY(box->property("shown").toBool());
+        key(Qt::Key_Return);
+        QTRY_COMPARE(m_window->property("queue").toList().size(), 1);
+        QVERIFY(!installed(u"retroarch"_s));
         open("monitor");
         QVERIFY(!m_window->property("jobNote").toString().isEmpty());
         QTRY_VERIFY_WITH_TIMEOUT(installed(u"ppsspp"_s), 10000);
-        QVERIFY(m_window->property("jobNote").toString().isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(installed(u"retroarch"_s), 15000);
+        QVERIFY(m_window->property("queue").toList().isEmpty());
+        QTRY_VERIFY(m_window->property("jobNote").toString().isEmpty());
 
         // Removing starts at "Cancel".
         open("catalog");
@@ -635,7 +644,7 @@ private Q_SLOTS:
         QTRY_VERIFY(!network->scanning());
         const auto target = network->networks().at(1).toMap();
         QVERIFY(!target.value(u"known"_s).toBool());
-        QMetaObject::invokeMethod(page(), "choose", Q_ARG(QVariant, target));
+        QMetaObject::invokeMethod(below(page(), "wifiList"), "choose", Q_ARG(QVariant, target));
         auto *input = item("input");
         QTRY_VERIFY(input->property("shown").toBool());
         type("short");

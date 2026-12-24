@@ -475,6 +475,10 @@
         <source>From the maker</source>
         <translation>Vom Hersteller</translation>
     </message>
+    <message>
+        <source>Waits for its turn</source>
+        <translation>Wartet</translation>
+    </message>
 </context>
 <context>
     <name>CatalogPage</name>
@@ -572,6 +576,10 @@
     <message>
         <source>Services</source>
         <translation>Dienste</translation>
+    </message>
+    <message>
+        <source>Everyday</source>
+        <translation>Alltag</translation>
     </message>
 </context>
 <context>
@@ -2996,6 +3004,10 @@
         <source>These packages are missing: %1</source>
         <translation>Diese Pakete fehlen: %1</translation>
     </message>
+    <message>
+        <source>Start without a password</source>
+        <translation>Ohne Passwort starten</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -4122,6 +4134,14 @@
         <source>Self test</source>
         <translation>Selbsttest</translation>
     </message>
+    <message>
+        <source>%1 more</source>
+        <translation>noch %1</translation>
+    </message>
+    <message>
+        <source>Time zone</source>
+        <translation>Zeitzone</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -4238,58 +4258,6 @@
     <message>
         <source>Looking for networks …</source>
         <translation>Suche nach Netzen …</translation>
-    </message>
-    <message>
-        <source>The password is kept by the system, so that the Wi-Fi is there right after switching on.</source>
-        <translation>Das System merkt sich das Passwort. So ist das WLAN gleich nach dem Einschalten da.</translation>
-    </message>
-    <message>
-        <source>Password of the Wi-Fi</source>
-        <translation>WLAN-Passwort</translation>
-    </message>
-    <message>
-        <source>A Wi-Fi password has at least 8 characters.</source>
-        <translation>Ein WLAN-Passwort hat mindestens 8 Zeichen.</translation>
-    </message>
-    <message>
-        <source>That was not the right one.</source>
-        <translation>Das war nicht das richtige.</translation>
-    </message>
-    <message>
-        <source>Connecting …</source>
-        <translation>Verbindet …</translation>
-    </message>
-    <message>
-        <source>Connected</source>
-        <translation>Verbunden</translation>
-    </message>
-    <message>
-        <source>Company network</source>
-        <translation>Firmennetz</translation>
-    </message>
-    <message>
-        <source>Known</source>
-        <translation>Bekannt</translation>
-    </message>
-    <message>
-        <source>With password</source>
-        <translation>Mit Passwort</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>Offen</translation>
-    </message>
-    <message>
-        <source>No Wi-Fi adapter found.</source>
-        <translation>Kein WLAN-Adapter gefunden.</translation>
-    </message>
-    <message>
-        <source>The Wi-Fi is switched off.</source>
-        <translation>Das WLAN ist ausgeschaltet.</translation>
-    </message>
-    <message>
-        <source>No network in reach.</source>
-        <translation>Kein Netz in Reichweite.</translation>
     </message>
     <message>
         <source>Connection</source>
@@ -6625,6 +6593,18 @@
         <source>The Raspberry Pi 5 needs a newer kernel for this</source>
         <translation>Dafür braucht der Raspberry Pi 5 einen neueren Kernel</translation>
     </message>
+    <message>
+        <source>Start without a password</source>
+        <translation>Ohne Passwort starten</translation>
+    </message>
+    <message>
+        <source>There is no login screen</source>
+        <translation>Es gibt keinen Anmeldebildschirm</translation>
+    </message>
+    <message>
+        <source>Whoever switches the deck on is in. SSH and changes to the system still ask for it.</source>
+        <translation>Wer das Deck einschaltet, ist drin. SSH und Änderungen am System fragen weiter danach.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -6671,10 +6651,6 @@
     <message>
         <source>This is what the system service found.</source>
         <translation>Das hat der Systemdienst gefunden.</translation>
-    </message>
-    <message>
-        <source>The colour can be changed at any time.</source>
-        <translation>Such dir eine Farbe aus.</translation>
     </message>
     <message>
         <source>Pi-Deck can take the place of the desktop.</source>
@@ -6765,10 +6741,6 @@
         <translation>Auswählen</translation>
     </message>
     <message>
-        <source>Quick menu with profile, desktop and switching off</source>
-        <translation>Schnellmenü mit Profil, Desktop und Ausschalten</translation>
-    </message>
-    <message>
         <source>Window or full screen</source>
         <translation>Fenster oder Vollbild</translation>
     </message>
@@ -6783,6 +6755,158 @@
     <message>
         <source>Next</source>
         <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>Welcome</source>
+        <translation>Willkommen</translation>
+    </message>
+    <message>
+        <source>Hello!</source>
+        <translation>Hallo!</translation>
+    </message>
+    <message>
+        <source>A few questions, then the deck is yours. Everything can be changed later.</source>
+        <translation>Ein paar Fragen, dann gehört das Deck dir. Alles lässt sich später ändern.</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>WLAN</translation>
+    </message>
+    <message>
+        <source>Into the network</source>
+        <translation>Ab ins Netz</translation>
+    </message>
+    <message>
+        <source>Connected with %1.</source>
+        <translation>Verbunden mit %1.</translation>
+    </message>
+    <message>
+        <source>Connected with a cable, so this can wait.</source>
+        <translation>Per Kabel verbunden, das kann also warten.</translation>
+    </message>
+    <message>
+        <source>Touch your network.</source>
+        <translation>Tippe auf dein Netz.</translation>
+    </message>
+    <message>
+        <source>There is more under Settings, your own pictures too.</source>
+        <translation>Mehr gibt es in den Einstellungen, auch eigene Bilder.</translation>
+    </message>
+    <message>
+        <source>Pi-Deck is the interface of this deck.</source>
+        <translation>Pi-Deck ist die Oberfläche dieses Decks.</translation>
+    </message>
+    <message>
+        <source>Programs</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>What do you want to do?</source>
+        <translation>Was hast du vor?</translation>
+    </message>
+    <message>
+        <source>Choose what the deck should fetch for you.</source>
+        <translation>Wähle aus, was das Deck für dich holen soll.</translation>
+    </message>
+    <message>
+        <source>They are installed after the setup, while you look around.</source>
+        <translation>Sie kommen nach der Einrichtung, während du dich umsiehst.</translation>
+    </message>
+    <message>
+        <source>Time zone</source>
+        <translation>Zeitzone</translation>
+    </message>
+    <message>
+        <source>It is %1</source>
+        <translation>Es ist %1 Uhr</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Dunkel</translation>
+    </message>
+    <message>
+        <source>Bright</source>
+        <translation>Hell</translation>
+    </message>
+    <message>
+        <source>By time of day</source>
+        <translation>Nach Tageszeit</translation>
+    </message>
+    <message>
+        <source>Start screen of Pi-Deck</source>
+        <translation>Startbild von Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Start without a password</source>
+        <translation>Ohne Passwort starten</translation>
+    </message>
+    <message>
+        <source>Whoever switches the deck on is in. SSH and changes to the system still ask for it.</source>
+        <translation>Wer das Deck einschaltet, ist drin. SSH und Änderungen am System fragen weiter danach.</translation>
+    </message>
+    <message>
+        <source>Power button</source>
+        <translation>Power-Taster</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <translation>Fragen</translation>
+    </message>
+    <message>
+        <source>Screen off</source>
+        <translation>Bildschirm aus</translation>
+    </message>
+    <message>
+        <source>Switch off</source>
+        <translation>Ausschalten</translation>
+    </message>
+    <message>
+        <source>Quick menu</source>
+        <translation>Schnellmenü</translation>
+    </message>
+    <message>
+        <source>Pull at this edge to open it</source>
+        <translation>An diesem Rand ziehst du es auf</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
+    </message>
+    <message>
+        <source>The system service does not answer.</source>
+        <translation>Der Systemdienst antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>Edge</source>
+        <translation>Rand</translation>
+    </message>
+    <message>
+        <source>Pull at the left: quick menu, open programs, messages</source>
+        <translation>Links ziehen: Schnellmenü, offene Programme, Mitteilungen</translation>
+    </message>
+    <message>
+        <source>Pull at the right: quick menu, open programs, messages</source>
+        <translation>Rechts ziehen: Schnellmenü, offene Programme, Mitteilungen</translation>
+    </message>
+    <message>
+        <source>From a program to Pi-Deck and back</source>
+        <translation>Vom Programm zu Pi-Deck und zurück</translation>
+    </message>
+    <message>
+        <source>Super + Space</source>
+        <translation>Super + Leertaste</translation>
+    </message>
+    <message>
+        <source>Finds programs, files, games and settings</source>
+        <translation>Findet Programme, Dateien, Spiele und Einstellungen</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Später</translation>
     </message>
 </context>
 <context>
@@ -6880,6 +7004,13 @@
     <message>
         <source>on %1</source>
         <translation>auf %1</translation>
+    </message>
+</context>
+<context>
+    <name>StartTile</name>
+    <message>
+        <source>Already there</source>
+        <translation>Schon da</translation>
     </message>
 </context>
 <context>
@@ -7176,6 +7307,26 @@
     <message>
         <source>Amber</source>
         <translation>Bernstein</translation>
+    </message>
+    <message>
+        <source>Moss</source>
+        <translation>Moos</translation>
+    </message>
+    <message>
+        <source>Teal</source>
+        <translation>Petrol</translation>
+    </message>
+    <message>
+        <source>Sky</source>
+        <translation>Himmel</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violett</translation>
+    </message>
+    <message>
+        <source>Rose</source>
+        <translation>Rosé</translation>
     </message>
 </context>
 <context>
@@ -7827,6 +7978,69 @@
     <message>
         <source>What is new</source>
         <translation>Was ist neu</translation>
+    </message>
+</context>
+<context>
+    <name>WifiList</name>
+    <message>
+        <source>The password is kept by the system, so that the Wi-Fi is there right after switching on.</source>
+        <translation>Das System merkt sich das Passwort. So ist das WLAN gleich nach dem Einschalten da.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Password of the Wi-Fi</source>
+        <translation>WLAN-Passwort</translation>
+    </message>
+    <message>
+        <source>A Wi-Fi password has at least 8 characters.</source>
+        <translation>Ein WLAN-Passwort hat mindestens 8 Zeichen.</translation>
+    </message>
+    <message>
+        <source>That was not the right one.</source>
+        <translation>Das war nicht das richtige.</translation>
+    </message>
+    <message>
+        <source>Connecting …</source>
+        <translation>Verbindet …</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Verbunden</translation>
+    </message>
+    <message>
+        <source>Company network</source>
+        <translation>Firmennetz</translation>
+    </message>
+    <message>
+        <source>Known</source>
+        <translation>Bekannt</translation>
+    </message>
+    <message>
+        <source>With password</source>
+        <translation>Mit Passwort</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Offen</translation>
+    </message>
+    <message>
+        <source>No Wi-Fi adapter found.</source>
+        <translation>Kein WLAN-Adapter gefunden.</translation>
+    </message>
+    <message>
+        <source>The Wi-Fi is switched off.</source>
+        <translation>Das WLAN ist ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>Looking for networks …</source>
+        <translation>Suche nach Netzen …</translation>
+    </message>
+    <message>
+        <source>No network in reach.</source>
+        <translation>Kein Netz in Reichweite.</translation>
     </message>
 </context>
 <context>
