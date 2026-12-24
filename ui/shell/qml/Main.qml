@@ -89,6 +89,23 @@ Window {
         if (left && right && Desk.windows.some(w => w.id === left))
             Desk.split(left, right);
     }
+    // By its number on the start page.
+    function launchPinned(number: int): void {
+        const id = Prefs.pinned[number - 1] ?? "";
+        const moonlight = "game:moonlight:";
+        if (quickMenu.shown)
+            quickMenu.leave();
+        if (id === "") {
+            tell(qsTr("Nothing is pinned as number %1. Hold a program with the finger to pin it.").arg(number), false);
+        } else if (id.startsWith(moonlight)) {
+            const [host, app] = [id.slice(moonlight.length).split("/")[0], id.slice(id.indexOf("/", moonlight.length) + 1)];
+            Streams.start(host, app);
+        } else if (id.startsWith("game:")) {
+            Games.start(id.slice(5));
+        } else {
+            launch(id);
+        }
+    }
     // The one in front goes to a side, the one before it takes the other.
     function arrangeFront(where: string): void {
         const front = Desk.windows[0]?.id ?? 0;
@@ -203,7 +220,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+    readonly property Item dialog: clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -481,6 +498,7 @@ Window {
             function onEntryChanged(): void { Qt.callLater(window.settleFocus); }
             function onOpenRequested(id: string): void { window.open(id); }
             function onSetupRequested(): void { setup.active = true; }
+            function onKeysRequested(): void { keysBox.open(); }
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {
                 confirm.ask(title, text, action, callback);
             }
@@ -670,6 +688,7 @@ Window {
             onLaunchRequested: id => window.launch(id)
             onPictureRequested: onTop.takePicture()
             onFilmRequested: onTop.film()
+            onClipsRequested: window => clipBox.open(window)
             onHomeRequested: window.open("start")
             onOpenRequested: id => window.open(id)
         }
@@ -724,6 +743,19 @@ Window {
             onClosed: window.refocus()
             onDismissed: Desk.goBack()
             onChosen: (kind, value) => window.take(kind, value)
+        }
+        ClipBox {
+            id: clipBox
+            objectName: "clipBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onCopied: toast.show(qsTr("Ready to be pasted"), false)
+        }
+        KeysBox {
+            id: keysBox
+            objectName: "keysBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
         }
         LaunchCover {
             id: cover
@@ -881,8 +913,38 @@ Window {
         function onKeyPressed(name: string): void {
             if (window.dialog || setup.active)
                 return;
+            if (name.startsWith("app-")) {
+                window.launchPinned(Number(name.slice(4)));
+                return;
+            }
             switch (name) {
             case "search": window.openSearch(); break;
+            case "menu":
+                if (quickMenu.shown)
+                    quickMenu.close();
+                else if (window.active)
+                    quickMenu.open();
+                else
+                    Desk.openMenu();
+                break;
+            case "clipboard": case "help": {
+                const from = quickMenu.shown ? quickMenu.origin : Desk.takeOrigin();
+                if (quickMenu.shown)
+                    quickMenu.leave();
+                if (name === "clipboard") {
+                    clipBox.open(from);
+                } else {
+                    keysBox.origin = from;
+                    keysBox.open();
+                }
+                break;
+            }
+            case "settings":
+                if (quickMenu.shown)
+                    quickMenu.leave();
+                Desk.stay();
+                window.open("settings");
+                break;
             case "lock":
                 // Pressed over another program it must not wait for an answer
                 // nobody sees.

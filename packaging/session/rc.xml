@@ -81,6 +81,48 @@
     <keybind key="W-space">
       <action name="Execute" command="pideck-session key search"/>
     </keybind>
+    <keybind key="W-a">
+      <action name="Execute" command="pideck-session key menu"/>
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="Execute" command="pideck-session key menu"/>
+    </keybind>
+    <keybind key="W-v">
+      <action name="Execute" command="pideck-session key clipboard"/>
+    </keybind>
+    <keybind key="W-h">
+      <action name="Execute" command="pideck-session key help"/>
+    </keybind>
+    <keybind key="W-i">
+      <action name="Execute" command="pideck-session key settings"/>
+    </keybind>
+    <keybind key="W-1">
+      <action name="Execute" command="pideck-session key app-1"/>
+    </keybind>
+    <keybind key="W-2">
+      <action name="Execute" command="pideck-session key app-2"/>
+    </keybind>
+    <keybind key="W-3">
+      <action name="Execute" command="pideck-session key app-3"/>
+    </keybind>
+    <keybind key="W-4">
+      <action name="Execute" command="pideck-session key app-4"/>
+    </keybind>
+    <keybind key="W-5">
+      <action name="Execute" command="pideck-session key app-5"/>
+    </keybind>
+    <keybind key="W-6">
+      <action name="Execute" command="pideck-session key app-6"/>
+    </keybind>
+    <keybind key="W-7">
+      <action name="Execute" command="pideck-session key app-7"/>
+    </keybind>
+    <keybind key="W-8">
+      <action name="Execute" command="pideck-session key app-8"/>
+    </keybind>
+    <keybind key="W-9">
+      <action name="Execute" command="pideck-session key app-9"/>
+    </keybind>
     <keybind key="W-e">
       <action name="Execute" command="pideck-session key files"/>
     </keybind>

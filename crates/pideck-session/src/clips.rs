@@ -33,6 +33,8 @@ const MOST: u64 = 200_000;
 const PATIENCE: Duration = Duration::from_secs(2);
 /// Until the window is in front and listens.
 const SETTLE: Duration = Duration::from_millis(250);
+/// Some programs take their old text away right before they offer a new one.
+const PAUSE: Duration = Duration::from_millis(400);
 /// Says that something comes from here.
 const OWN: &str = "application/x-pideck-clip";
 /// Password managers add this one.
@@ -52,6 +54,8 @@ pub struct Clips {
     /// Kinds of every offer that is there.
     offers: HashMap<ObjectId, Vec<String>>,
     last: Arc<Mutex<Option<String>>>,
+    /// When to offer the last text again, because nobody offers any.
+    empty: Option<Instant>,
     /// When to press the keys that paste, and whether for a terminal.
     paste: Option<(Instant, bool)>,
 }
@@ -65,7 +69,10 @@ impl Clips {
     }
 
     pub fn next(&self) -> Option<Instant> {
-        self.paste.map(|(when, _)| when)
+        self.empty
+            .into_iter()
+            .chain(self.paste.map(|(when, _)| when))
+            .min()
     }
 }
 
@@ -136,6 +143,12 @@ impl State {
         const V: u32 = 47;
         const SHIFT: u32 = 1;
         const CONTROL: u32 = 1 << 2;
+        if self.clips.empty.take_if(|when| *when <= now).is_some() {
+            let last = self.clips.last.lock().unwrap().clone();
+            if let Some(last) = last {
+                self.copy_text(last);
+            }
+        }
         let Some((_, terminal)) = self.clips.paste.take_if(|(when, _)| *when <= now) else {
             return;
         };
@@ -148,12 +161,10 @@ impl State {
     fn selection(&mut self, chosen: Option<&ZwlrDataControlOfferV1>) {
         let Some(chosen) = chosen else {
             // The program that had it is gone.
-            let last = self.clips.last.lock().unwrap().clone();
-            if let Some(last) = last {
-                self.copy_text(last);
-            }
+            self.clips.empty = Some(Instant::now() + PAUSE);
             return;
         };
+        self.clips.empty = None;
         let kinds = self.clips.offers.get(&chosen.id());
         let Some(kind) = kinds.and_then(|k| choose(k)) else {
             return;

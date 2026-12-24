@@ -14,6 +14,8 @@ Item {
     signal filmRequested
     signal powerRequested
     signal openRequested(string id)
+    // With the window the user came from.
+    signal clipsRequested(int window)
     readonly property var presets: Daemon.settings.presets ?? {}
     readonly property var fan: Daemon.settings.config?.fan ?? {}
 
@@ -229,6 +231,20 @@ Item {
             height: 44
             Heading { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Quick menu"); font.pixelSize: 22 }
             DeckButton {
+                anchors { right: shut.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                visible: Desk.alone
+                width: 44; height: 44
+                padding: 0
+                icon: "paste"
+                Accessible.name: qsTr("Clipboard")
+                onClicked: {
+                    const window = menu.origin;
+                    menu.leave();
+                    menu.clipsRequested(window);
+                }
+            }
+            DeckButton {
+                id: shut
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 width: 44; height: 44
                 padding: 0

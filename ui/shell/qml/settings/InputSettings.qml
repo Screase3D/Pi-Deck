@@ -61,6 +61,13 @@ Column {
     }
     TextField { width: parent.width; placeholder: qsTr("Try it here") }
 
+    SwitchRow {
+        width: parent.width
+        label: qsTr("Remember what was copied")
+        detail: qsTr("The last texts until you log out, with Super + V. Never the ones a password manager marks")
+        on: Prefs.clipHistory
+        onToggled: Prefs.clipHistory = !Prefs.clipHistory
+    }
     Heading { text: qsTr("Mouse and touchpad"); height: 30 }
     Panel {
         width: parent.width

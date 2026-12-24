@@ -7,6 +7,7 @@ Item {
     // Set by the host while this page is the open one.
     property bool shown: false
     signal setupRequested
+    signal keysRequested
     signal openRequested(string id)
     signal inputRequested(var question, var callback)
     signal pickRequested(string title, var entries, string current, var callback)
@@ -173,6 +174,14 @@ Item {
                     width: 456
                     size: 48
                 }
+            }
+            SwitchRow {
+                width: parent.width
+                visible: Desk.alone || Session.simulated
+                label: qsTr("Other programs follow")
+                detail: qsTr("Dark or bright like Pi-Deck. Some only notice it at their next start")
+                on: Prefs.dressOthers
+                onToggled: Prefs.dressOthers = !Prefs.dressOthers
             }
             ChoiceRow {
                 width: parent.width
@@ -579,20 +588,12 @@ Item {
                 on: Prefs.hidePointer
                 onToggled: Prefs.hidePointer = !Prefs.hidePointer
             }
-            Item { width: 1; height: 2 }
-            Flow {
+            ActionRow {
                 width: parent.width
-                spacing: 20
-                KeyHint { key: "M"; label: qsTr("Quick menu") }
-                KeyHint { key: "Tab"; label: qsTr("Next area") }
-                KeyHint { key: "F11"; label: qsTr("Full screen") }
-                KeyHint { key: "F"; label: qsTr("Pin") }
-                KeyHint { visible: Desk.alone; key: "Super"; label: qsTr("Pi-Deck and back") }
-                KeyHint { visible: Desk.alone; key: "Super P"; label: qsTr("Picture of the screen") }
-                KeyHint { visible: Desk.alone; key: "Super K"; label: qsTr("Keyboard on the screen") }
-                KeyHint { visible: Desk.alone; key: "Super O"; label: qsTr("Readings") }
-                KeyHint { visible: Desk.alone && Session.canLock(); key: "Super L"; label: qsTr("Lock") }
-                KeyHint { key: "Esc"; label: qsTr("Back") }
+                label: qsTr("Keys")
+                detail: Desk.alone ? qsTr("Super + H shows them anywhere") : ""
+                action: qsTr("Show all")
+                onRequested: page.keysRequested()
             }
         }
     }

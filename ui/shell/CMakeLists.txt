@@ -17,6 +17,7 @@ set(qml_files
     qml/controls/Bubble.qml
     qml/controls/CatalogCard.qml
     qml/controls/ChoiceRow.qml
+    qml/controls/ClipBox.qml
     qml/controls/ClockBar.qml
     qml/controls/ColourPicker.qml
     qml/controls/ConfirmBox.qml
@@ -36,6 +37,7 @@ set(qml_files
     qml/controls/HistoryGraph.qml
     qml/controls/InputBox.qml
     qml/controls/KeyHint.qml
+    qml/controls/KeysBox.qml
     qml/controls/LaunchCover.qml
     qml/controls/MenuBox.qml
     qml/controls/NewsBox.qml
