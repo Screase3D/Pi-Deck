@@ -38,7 +38,9 @@ Item {
         { key: "Super ↑", label: qsTr("Whole screen") },
         { key: "Alt Tab", label: qsTr("Next program") },
         { key: "Alt F4", label: qsTr("Close the program") },
-        { key: "Super E C T", label: qsTr("Files, code, terminal") },
+        { key: "Super E", label: qsTr("Files") },
+        { key: "Super C", label: qsTr("Code") },
+        { key: "Super T", label: qsTr("Terminal") },
         { key: "Super I", label: qsTr("Settings") },
         { key: "Super K", label: qsTr("Keyboard on the screen") },
         { key: "Super P", label: qsTr("Picture of the screen") },
@@ -72,7 +74,7 @@ Item {
         Rectangle {
             id: cap
             anchors.verticalCenter: parent.verticalCenter
-            width: 112; height: 26
+            width: 124; height: 26
             radius: 5
             color: Theme.raised
             border.color: Theme.line
@@ -102,7 +104,7 @@ Item {
             flow: Grid.TopToBottom
             rows: Math.ceil(box.everywhere.length / 2)
             columnSpacing: 20
-            rowSpacing: 12
+            rowSpacing: 8
             Repeater {
                 model: box.everywhere
                 Item {
@@ -119,7 +121,7 @@ Item {
             x: grid.visible ? grid.x + grid.width + 28 : 28
             anchors.top: grid.top
             width: parent.width - x - 24
-            spacing: 12
+            spacing: 8
             Repeater { model: box.inside; Line {} }
         }
         DeckButton {
