@@ -8,8 +8,8 @@ use pideck_core::setting::Source;
 use serde::Serialize;
 
 use super::{
-    DPKG_STATUS, Outcome, Packages, Phase, apt, blocking, installed_size, lock_list, refresh_lists,
-    run, simulate, size_of,
+    DPKG_STATUS, Outcome, Packages, Phase, apt, blocking, installed_size, lock_list, plan_install,
+    refresh_lists, run, simulate, size_of,
 };
 use crate::service::ApiError;
 
@@ -393,6 +393,47 @@ impl Packages {
             ..bundle
         };
         self.move_bundle(bundle, source, uid, undo_of).await
+    }
+
+    /// Packages Pi-Deck works with that are not installed.
+    pub fn missing_parts(&self) -> Vec<String> {
+        if self.0.simulated_programs.is_some() {
+            return Vec::new();
+        }
+        let status = std::fs::read_to_string(DPKG_STATUS).unwrap_or_default();
+        programs::missing_parts(&status)
+    }
+
+    /// Installs them. Those the sources of this system do not have are left out.
+    pub async fn add_parts(&self, source: Source, uid: Option<u32>) -> Result<i64, ApiError> {
+        self.claim(Phase::Installing, None)?;
+        self.set(|_| {}).await;
+        let this = self.clone();
+        let found = blocking(move || {
+            let mut names = this.missing_parts();
+            names.retain(|name| plan_install(&[name]).is_ok_and(|plan| plan.remove.is_empty()));
+            if names.is_empty() {
+                Err("the sources of this system do not have them".to_owned())
+            } else {
+                Ok(names)
+            }
+        })
+        .await;
+        match found {
+            Ok(names) => {
+                let bundle = Bundle {
+                    ids: names.iter().map(|name| format!("apt:{name}")).collect(),
+                    names: names.clone(),
+                    installed: true,
+                    packages: names.clone(),
+                    // They came with Pi-Deck, and go with it.
+                    auto: names,
+                    kept: Vec::new(),
+                };
+                self.move_bundle(bundle, source, uid, None).await
+            }
+            Err(message) => Err(self.give_up(message).await),
+        }
     }
 
     async fn move_bundle(

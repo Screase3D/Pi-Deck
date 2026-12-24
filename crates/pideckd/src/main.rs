@@ -7,6 +7,7 @@ mod log;
 mod notify;
 mod packages;
 mod power;
+mod selftest;
 mod service;
 mod shares;
 mod updater;
@@ -29,8 +30,10 @@ use tokio::time::MissedTickBehavior;
 use crate::auth::Guard;
 use crate::hands::Hands;
 use crate::packages::Packages;
+use crate::selftest::SelfTest;
 use crate::service::{
-    AppsApi, AssistantApi, BootApi, JournalApi, SensorsApi, SettingsApi, SharesApi, UpdatesApi,
+    AppsApi, AssistantApi, BootApi, JournalApi, SelfTestApi, SensorsApi, SettingsApi, SharesApi,
+    UpdatesApi,
 };
 use crate::shares::Shares;
 use crate::updater::Updater;
@@ -89,7 +92,8 @@ fn main() -> Result<()> {
     let log = tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_env("PIDECK_LOG")
-                .unwrap_or_else(|_| "info".into()),
+                // zbus complains about its own farewell at every stop.
+                .unwrap_or_else(|_| "info,zbus=error".into()),
         )
         .with_writer(log::Priorities(to_journal))
         .with_ansi(!to_journal)
@@ -191,7 +195,7 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     );
     let engine = Shared(Arc::new(Mutex::new(engine)));
     let updater = Updater::new(engine.clone(), cache_dir.clone(), args.simulate);
-    let packages = Packages::new(engine.clone(), cache_dir, args.simulate);
+    let packages = Packages::new(engine.clone(), cache_dir.clone(), args.simulate);
     let shares = Shares::new(
         engine.clone(),
         args.simulate.then(|| state_dir.join("shares")),
@@ -201,6 +205,14 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
         updater.clone(),
         packages.clone(),
         shares.clone(),
+    );
+    let selftest = SelfTest::new(
+        engine.clone(),
+        hands.clone(),
+        shares.clone(),
+        updater.clone(),
+        cache_dir,
+        args.simulate,
     );
     let guard = Guard::new(args.simulate);
 
@@ -220,6 +232,7 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
         .serve_at(OBJECT_PATH, AppsApi::new(packages.clone(), guard))?
         .serve_at(OBJECT_PATH, SharesApi::new(shares.clone(), guard))?
         .serve_at(OBJECT_PATH, AssistantApi::new(engine.clone(), hands, guard))?
+        .serve_at(OBJECT_PATH, SelfTestApi::new(selftest, guard))?
         .serve_at(OBJECT_PATH, UpdatesApi::new(updater.clone(), guard))?
         .name(BUS_NAME)?
         .build()

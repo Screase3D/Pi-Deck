@@ -7,6 +7,7 @@ use pideck_core::boot::BootConfig;
 use pideck_core::health::Severity;
 use pideck_core::host::Session;
 use pideck_core::journal::Entry;
+use pideck_core::selftest::Answer;
 use pideck_core::services::Unit;
 use pideck_core::snapshot::Machine;
 use pideck_core::trial::BootStatus;
@@ -278,6 +279,11 @@ impl Client {
 
     pub fn check(&self) -> Result<Report> {
         self.json("Assistant", "Check", &())
+    }
+
+    /// Carries out one check of the self test, which takes a while.
+    pub fn self_test(&self, name: &str) -> Result<Answer> {
+        self.json("SelfTest", "Run", &(name,))
     }
 
     pub fn propose(&self, request: &Request, reason: &str) -> Result<Proposal> {

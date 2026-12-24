@@ -53,6 +53,8 @@ pub enum Request {
     Remove {
         id: String,
     },
+    /// Installs what Pi-Deck works with and what is not there.
+    AddParts,
     /// Removes programs beyond the catalogue, see `programs::Pick`.
     Uninstall {
         ids: Vec<String>,
@@ -98,7 +100,7 @@ impl Request {
                 .map(|_| ())
                 .ok_or_else(|| Error::NotFound(format!("not in the catalogue: {id}"))),
             Self::Uninstall { ids } => programs::check_picks(ids),
-            Self::Undo { .. } | Self::Upgrade | Self::Clean { .. } => Ok(()),
+            Self::Undo { .. } | Self::Upgrade | Self::AddParts | Self::Clean { .. } => Ok(()),
             Self::Restart { unit } => {
                 let plain = !unit.starts_with('-')
                     && unit.len() < 256

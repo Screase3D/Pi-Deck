@@ -117,6 +117,8 @@ pub trait Tweaks: Send + Sync {
     fn set(&self, id: Tweak, on: bool) -> Result<()>;
     fn overview(&self) -> Overview;
     fn bootloader(&self) -> BTreeMap<String, String>;
+    /// Places the switches write to, but cannot.
+    fn closed(&self) -> Vec<String>;
 }
 
 const WIFI: &str = "etc/NetworkManager/conf.d/90-pideck-wifi.conf";
@@ -592,6 +594,30 @@ impl Tweaks for System {
     fn bootloader(&self) -> BTreeMap<String, String> {
         self.ask_bootloader()
     }
+
+    fn closed(&self) -> Vec<String> {
+        let files = [
+            WIFI, MEMORY, WATCHDOG, NO_CLOUD, LOGIN, LOG, DOWNLOADS, MANUALS, INDEXER,
+        ];
+        let mut closed: Vec<String> = files
+            .iter()
+            .chain(&STOP)
+            .filter_map(|file| {
+                let directory = self.root.join(file).parent()?.to_path_buf();
+                // Belongs to something that is not installed.
+                if !directory.is_dir() {
+                    return None;
+                }
+                let probe = directory.join(".pideck-probe");
+                let open = std::fs::write(&probe, "").is_ok();
+                let _ = std::fs::remove_file(probe);
+                (!open).then(|| directory.display().to_string())
+            })
+            .collect();
+        closed.sort_unstable();
+        closed.dedup();
+        closed
+    }
 }
 
 #[cfg(test)]
@@ -806,6 +832,9 @@ mod tests {
         system.set(Tweak::QuickInstalls, false).unwrap();
         assert!(dir.path().join(MANUALS).exists());
         assert!(!dir.path().join(MANUALS_NOTE).exists());
+
+        assert!(system.closed().is_empty());
+        assert!(!dir.path().join("etc/xdg/.pideck-probe").exists());
 
         // The file of somebody else is left alone.
         system.write(INDEXER, "[Basic Settings]\n").unwrap();

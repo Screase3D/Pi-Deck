@@ -89,6 +89,12 @@ impl Shares {
             .collect()
     }
 
+    /// Where the folders are.
+    pub async fn paths(&self) -> Vec<PathBuf> {
+        let all = self.all().await;
+        all.iter().map(|share| self.path(share)).collect()
+    }
+
     /// After every start, nothing of it is kept by systemd.
     pub async fn restore(&self, connection: &Connection) {
         let table = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();

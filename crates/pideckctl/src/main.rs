@@ -5,6 +5,7 @@ mod client;
 mod doctor;
 mod mcp;
 mod probe;
+mod selftest;
 mod text;
 
 use std::io::Write;
@@ -123,6 +124,11 @@ enum Command {
     },
     /// Collect facts about this machine, only reads
     Doctor,
+    /// Find out what really works on this deck, takes about a minute
+    Selftest {
+        /// Only this one, such as fan
+        name: Option<String>,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -430,6 +436,7 @@ fn run(args: Args) -> Result<()> {
             undo => println!("{} {undo}", say("Zurückgenommen, Eintrag", "Undone, entry")),
         },
         Command::Update { action } => updates(&client, action)?,
+        Command::Selftest { name } => selftest::run(&client, name.as_deref())?,
         Command::Doctor => unreachable!("handled above"),
     }
     Ok(())

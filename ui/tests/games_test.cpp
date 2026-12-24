@@ -374,9 +374,18 @@ private Q_SLOTS:
         QCOMPARE(fitted.first().value(2).toString(), QString());
         QVERIFY(read().contains("autosave_interval = \"30\"") && read().contains("savestate_auto_load = \"true\""));
         QTRY_COMPARE(emulators->list().value(0).toMap().value(u"state"_s).toString(), u"fitted"_s);
-        emulators->fit(u"retroarch"_s, false);
+        // One was changed by hand. Set again, the way back still leads to the
+        // beginning.
+        QFile one(file);
+        const auto changed = read().replace("autosave_interval = \"30\"", "autosave_interval = \"99\"");
+        QVERIFY(one.open(QIODevice::WriteOnly) && one.write(changed) == changed.size());
+        one.close();
+        emulators->fit(u"retroarch"_s, true);
         QTRY_COMPARE(fitted.size(), 2);
-        QCOMPARE(read(), before);
+        emulators->fit(u"retroarch"_s, false);
+        QTRY_COMPARE(fitted.size(), 3);
+        QVERIFY(read().contains("autosave_interval = \"99\""));
+        QVERIFY(!read().contains("savestate_auto_load = \"true\""));
     }
 
     void findsEverythingThatBelongsToAGame()

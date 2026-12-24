@@ -234,6 +234,16 @@ void Daemon::previewRemoval(const QStringList &ids)
         });
 }
 
+void Daemon::selfTest(const QString &id)
+{
+    call(
+        "SelfTest", "Run", {id}, changeTimeout,
+        [this](const QVariantList &answer) { Q_EMIT selfTested(parse(answer).object().toVariantMap()); },
+        [this, id](const QDBusError &error) {
+            Q_EMIT selfTested({{u"id"_s, id}, {u"outcome"_s, u"failed"_s}, {u"reason"_s, QString()}, {u"facts"_s, error.message()}});
+        });
+}
+
 void Daemon::loadShares()
 {
     call("Shares", "List", {}, readTimeout, [this](const QVariantList &answer) {

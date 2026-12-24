@@ -61,6 +61,8 @@ private Q_SLOTS:
         put(m_home + u"/Projects/la[m]p/web/node_modules/a.js"_s, "x");
         put(m_home + u"/Documents/target/-- plan ä.txt"_s, "plan");
         put(m_home + u"/Secret/keys.txt"_s, "nobody asked for this");
+        QDir().mkpath(m_home + u"/Projects/la[m]p/empty/inside"_s);
+        QVERIFY(QFile::link(u"nowhere"_s, m_home + u"/Projects/la[m]p/lost"_s));
     }
 
     void findsWhatBelongsTogether()
@@ -97,6 +99,8 @@ private Q_SLOTS:
         // One was changed, one is lost, one is new.
         put(m_home + u"/Roms/GBA/Karts.sav"_s, "started again by accident");
         QFile::remove(m_home + u"/Projects/la[m]p/main.c"_s);
+        QFile::remove(m_home + u"/Projects/la[m]p/lost"_s);
+        QDir(m_home + u"/Projects/la[m]p/empty"_s).removeRecursively();
         put(m_home + u"/Projects/la[m]p/new.c"_s, "new");
         QDir(m_home + u"/Documents"_s).removeRecursively();
 
@@ -107,6 +111,8 @@ private Q_SLOTS:
         QCOMPARE(text(before + u"/Roms/GBA/Karts.sav"_s), "started again by accident");
         QCOMPARE(text(m_home + u"/Projects/la[m]p/main.c"_s), "int main() {}");
         QCOMPARE(text(m_home + u"/Projects/la[m]p/new.c"_s), "new");
+        QVERIFY(QFileInfo(m_home + u"/Projects/la[m]p/empty/inside"_s).isDir());
+        QVERIFY(QFileInfo(m_home + u"/Projects/la[m]p/lost"_s).isSymLink());
         // Untouched files are no reason to keep a second copy.
         QVERIFY(!QFile::exists(before + u"/Projects/la[m]p/.git/HEAD"_s));
         // Only what was asked for.

@@ -105,6 +105,9 @@ pub struct Updater(Arc<Inner>);
 
 impl Updater {
     pub fn new(engine: Shared, cache: PathBuf, simulated: bool) -> Self {
+        if !simulated {
+            tidy(&cache);
+        }
         Self(Arc::new(Inner {
             engine,
             cache,
@@ -360,6 +363,39 @@ where
         .unwrap_or_else(|e| Err(Fault::new(FaultKind::Failed, e.to_string())))
 }
 
+/// Every update leaves its package behind. The one before this version stays,
+/// for the way back by hand, older ones and broken downloads go.
+fn tidy(cache: &Path) {
+    let Ok(current) = semver::Version::parse(VERSION) else {
+        return;
+    };
+    let mut older = Vec::new();
+    for entry in fs::read_dir(cache).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let Some(rest) = name.to_str().and_then(|n| n.strip_prefix("pideck_")) else {
+            continue;
+        };
+        if rest.ends_with(".part") {
+            let _ = fs::remove_file(entry.path());
+            continue;
+        }
+        let version = rest
+            .strip_suffix(".deb")
+            .and_then(|r| r.split_once('_'))
+            .and_then(|(version, _)| semver::Version::parse(version).ok());
+        if let Some(version) = version.filter(|v| *v < current) {
+            older.push((version, entry.path()));
+        }
+    }
+    older.sort();
+    older.pop();
+    for (_, path) in older {
+        if let Err(e) = fs::remove_file(&path) {
+            tracing::warn!("cannot remove {}: {e}", path.display());
+        }
+    }
+}
+
 /// Debian's name for the architecture of this build.
 fn architecture() -> &'static str {
     match std::env::consts::ARCH {
@@ -610,6 +646,37 @@ mod tests {
         assert_eq!(written, 200_000);
         assert_eq!(*steps.borrow(), 100);
         assert_eq!(fs::read(&path).unwrap(), data);
+    }
+
+    #[test]
+    fn keeps_one_package_from_before() {
+        let dir = tempfile::tempdir().unwrap();
+        let current = format!("pideck_{VERSION}_arm64.deb");
+        for name in [
+            "pideck_0.1.0_arm64.deb",
+            "pideck_0.9.0_arm64.deb",
+            "pideck_0.10.0_arm64.deb",
+            "pideck_0.11.0_arm64.part",
+            "pideck_99.0.0_arm64.deb",
+            "other.deb",
+            &current,
+        ] {
+            fs::write(dir.path().join(name), "x").unwrap();
+        }
+        tidy(dir.path());
+        let mut left: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        left.sort();
+        let mut expected = vec![
+            "other.deb",
+            "pideck_0.10.0_arm64.deb",
+            &current,
+            "pideck_99.0.0_arm64.deb",
+        ];
+        expected.sort_unstable();
+        assert_eq!(left, expected);
     }
 
     #[test]

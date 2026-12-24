@@ -1146,6 +1146,68 @@
     </message>
 </context>
 <context>
+    <name>Exam</name>
+    <message>
+        <source>Check</source>
+        <translation>Prüfung</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Ergebnis</translation>
+    </message>
+    <message>
+        <source>Values</source>
+        <translation>Werte</translation>
+    </message>
+    <message>
+        <source>Self test</source>
+        <translation>Selbsttest</translation>
+    </message>
+    <message>
+        <source>Pi-Deck self test</source>
+        <translation>Pi-Deck Selbsttest</translation>
+    </message>
+</context>
+<context>
+    <name>ExamBox</name>
+    <message>
+        <source>up to %1 px off, %2 fingers</source>
+        <translation>bis %1 px daneben, %2 Finger</translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation>Leertaste</translation>
+    </message>
+    <message>
+        <source>Now two fingers at once</source>
+        <translation>Jetzt zwei Finger gleichzeitig</translation>
+    </message>
+    <message>
+        <source>Put them anywhere on the screen.</source>
+        <translation>Leg sie irgendwo auf den Bildschirm.</translation>
+    </message>
+    <message>
+        <source>Only one works</source>
+        <translation>Nur einer geht</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>Überspringen</translation>
+    </message>
+    <message>
+        <source>Again</source>
+        <translation>Noch einmal</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+</context>
+<context>
     <name>FanPage</name>
     <message>
         <source>Arrows</source>
@@ -2506,6 +2568,434 @@
         <source>Delete settings of removed packages</source>
         <translation>Einstellungen entfernter Pakete löschen</translation>
     </message>
+    <message>
+        <source>Install the missing packages</source>
+        <translation>Fehlende Pakete nachinstallieren</translation>
+    </message>
+    <message>
+        <source>Version and system</source>
+        <translation>Version und System</translation>
+    </message>
+    <message>
+        <source>Extra packages</source>
+        <translation>Zusatzpakete</translation>
+    </message>
+    <message>
+        <source>Readings</source>
+        <translation>Messwerte</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Strom</translation>
+    </message>
+    <message>
+        <source>Fan</source>
+        <translation>Lüfter</translation>
+    </message>
+    <message>
+        <source>Change and undo</source>
+        <translation>Ändern und zurück</translation>
+    </message>
+    <message>
+        <source>Trial start</source>
+        <translation>Probestart</translation>
+    </message>
+    <message>
+        <source>Watchdog</source>
+        <translation>Watchdog</translation>
+    </message>
+    <message>
+        <source>SSD</source>
+        <translation>SSD</translation>
+    </message>
+    <message>
+        <source>Write and read</source>
+        <translation>Schreiben und lesen</translation>
+    </message>
+    <message>
+        <source>Switches</source>
+        <translation>Schalter</translation>
+    </message>
+    <message>
+        <source>Passwords</source>
+        <translation>Zugangsdaten</translation>
+    </message>
+    <message>
+        <source>Services</source>
+        <translation>Dienste</translation>
+    </message>
+    <message>
+        <source>Packages</source>
+        <translation>Pakete</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Uhrzeit</translation>
+    </message>
+    <message>
+        <source>Internet and updates</source>
+        <translation>Internet und Updates</translation>
+    </message>
+    <message>
+        <source>Shared folders</source>
+        <translation>Freigaben</translation>
+    </message>
+    <message>
+        <source>Findings</source>
+        <translation>Befunde</translation>
+    </message>
+    <message>
+        <source>Session and screen</source>
+        <translation>Sitzung und Bildschirm</translation>
+    </message>
+    <message>
+        <source>Graphics</source>
+        <translation>Grafik</translation>
+    </message>
+    <message>
+        <source>Own consumption</source>
+        <translation>Eigener Verbrauch</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>WLAN</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Touch buttons</source>
+        <translation>Touch-Tasten</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Bildschirmfoto</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sicherung</translation>
+    </message>
+    <message>
+        <source>Emulators</source>
+        <translation>Emulatoren</translation>
+    </message>
+    <message>
+        <source>Claude Code</source>
+        <translation>Claude Code</translation>
+    </message>
+    <message>
+        <source>Edges of the picture</source>
+        <translation>Bildrand</translation>
+    </message>
+    <message>
+        <source>Touch</source>
+        <translation>Touch</translation>
+    </message>
+    <message>
+        <source>Keyboard</source>
+        <translation>Tastatur</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Kamera</translation>
+    </message>
+    <message>
+        <source>You left this out.</source>
+        <translation>Von dir übersprungen.</translation>
+    </message>
+    <message>
+        <source>Only in the session of Pi-Deck.</source>
+        <translation>Nur in der Sitzung von Pi-Deck.</translation>
+    </message>
+    <message>
+        <source>Another version runs than the installed one, restart the deck.</source>
+        <translation>Es läuft eine andere Version als die installierte, starte das Deck neu.</translation>
+    </message>
+    <message>
+        <source>Made for Debian 13.</source>
+        <translation>Gemacht für Debian 13.</translation>
+    </message>
+    <message>
+        <source>Missing, see Findings:</source>
+        <translation>Es fehlt, siehe Befunde:</translation>
+    </message>
+    <message>
+        <source>The readings do not change.</source>
+        <translation>Die Messwerte ändern sich nicht.</translation>
+    </message>
+    <message>
+        <source>No sensible temperature.</source>
+        <translation>Keine brauchbare Temperatur.</translation>
+    </message>
+    <message>
+        <source>Clock or memory is missing.</source>
+        <translation>Takt oder RAM fehlt.</translation>
+    </message>
+    <message>
+        <source>The load of the GPU is missing.</source>
+        <translation>Die Auslastung der GPU fehlt.</translation>
+    </message>
+    <message>
+        <source>The power chip does not answer.</source>
+        <translation>Der Stromchip antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>These values cannot be right.</source>
+        <translation>Diese Werte können nicht stimmen.</translation>
+    </message>
+    <message>
+        <source>The firmware does not tell whether it slows down.</source>
+        <translation>Die Firmware sagt nicht, ob sie bremst.</translation>
+    </message>
+    <message>
+        <source>The voltage was too low since the start.</source>
+        <translation>Seit dem Start war die Spannung zu niedrig.</translation>
+    </message>
+    <message>
+        <source>No fan on the connector.</source>
+        <translation>Kein Lüfter am Anschluss.</translation>
+    </message>
+    <message>
+        <source>The fan does not take the speed.</source>
+        <translation>Der Lüfter nimmt die Drehzahl nicht an.</translation>
+    </message>
+    <message>
+        <source>Driven, but it does not turn. Check the plug.</source>
+        <translation>Angesteuert, dreht aber nicht. Prüfe den Stecker.</translation>
+    </message>
+    <message>
+        <source>The clock cannot be controlled here.</source>
+        <translation>Der Takt lässt sich hier nicht steuern.</translation>
+    </message>
+    <message>
+        <source>The processor does not follow the profile.</source>
+        <translation>Der Prozessor folgt dem Profil nicht.</translation>
+    </message>
+    <message>
+        <source>The way back did not work.</source>
+        <translation>Das Zurücknehmen hat nicht geklappt.</translation>
+    </message>
+    <message>
+        <source>The history is damaged.</source>
+        <translation>Der Verlauf ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>No config.txt was found.</source>
+        <translation>Keine config.txt gefunden.</translation>
+    </message>
+    <message>
+        <source>Never used so far, see Tuning, Clock.</source>
+        <translation>Noch nie benutzt, siehe Tuning, Takt.</translation>
+    </message>
+    <message>
+        <source>Not found.</source>
+        <translation>Nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>Off, see Tuning, Optimise.</source>
+        <translation>Aus, siehe Tuning, Optimieren.</translation>
+    </message>
+    <message>
+        <source>None found.</source>
+        <translation>Keine gefunden.</translation>
+    </message>
+    <message>
+        <source>Does not tell everything.</source>
+        <translation>Verrät nicht alles.</translation>
+    </message>
+    <message>
+        <source>Gets hot.</source>
+        <translation>Wird heiß.</translation>
+    </message>
+    <message>
+        <source>Something else came back than was written!</source>
+        <translation>Es kam etwas anderes zurück als geschrieben wurde!</translation>
+    </message>
+    <message>
+        <source>Nearly full.</source>
+        <translation>Fast voll.</translation>
+    </message>
+    <message>
+        <source>Writes slowly.</source>
+        <translation>Schreibt langsam.</translation>
+    </message>
+    <message>
+        <source>Cannot be written to.</source>
+        <translation>Lässt sich nicht beschreiben.</translation>
+    </message>
+    <message>
+        <source>The service cannot write there:</source>
+        <translation>Dort darf der Dienst nicht schreiben:</translation>
+    </message>
+    <message>
+        <source>The folder is missing:</source>
+        <translation>Der Ordner fehlt:</translation>
+    </message>
+    <message>
+        <source>Others can read them!</source>
+        <translation>Andere können sie lesen!</translation>
+    </message>
+    <message>
+        <source>Failed:</source>
+        <translation>Ausgefallen:</translation>
+    </message>
+    <message>
+        <source>Something does not fit together:</source>
+        <translation>Da passt etwas nicht zusammen:</translation>
+    </message>
+    <message>
+        <source>Not set from the internet.</source>
+        <translation>Nicht aus dem Internet gestellt.</translation>
+    </message>
+    <message>
+        <source>An update is being worked on.</source>
+        <translation>Es läuft gerade ein Update.</translation>
+    </message>
+    <message>
+        <source>GitHub cannot be reached.</source>
+        <translation>GitHub ist nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>There is a newer version:</source>
+        <translation>Es gibt eine neuere Version:</translation>
+    </message>
+    <message>
+        <source>None set up.</source>
+        <translation>Keine eingerichtet.</translation>
+    </message>
+    <message>
+        <source>Not all of them answer.</source>
+        <translation>Nicht alle antworten.</translation>
+    </message>
+    <message>
+        <source>See the page next to this one:</source>
+        <translation>Siehe die Seite nebenan:</translation>
+    </message>
+    <message>
+        <source>The check did not work.</source>
+        <translation>Die Prüfung hat nicht geklappt.</translation>
+    </message>
+    <message>
+        <source>The helper of the session does not answer.</source>
+        <translation>Der Helfer der Sitzung antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>The processor draws, not the GPU.</source>
+        <translation>Es zeichnet der Prozessor, nicht die GPU.</translation>
+    </message>
+    <message>
+        <source>Not smooth.</source>
+        <translation>Nicht flüssig.</translation>
+    </message>
+    <message>
+        <source>Needs more than it should.</source>
+        <translation>Braucht mehr als es sollte.</translation>
+    </message>
+    <message>
+        <source>Weak.</source>
+        <translation>Schwach.</translation>
+    </message>
+    <message>
+        <source>No connection.</source>
+        <translation>Keine Verbindung.</translation>
+    </message>
+    <message>
+        <source>No adapter found.</source>
+        <translation>Kein Adapter gefunden.</translation>
+    </message>
+    <message>
+        <source>Switched off.</source>
+        <translation>Ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>The controller did not appear.</source>
+        <translation>Der Controller ist nicht erschienen.</translation>
+    </message>
+    <message>
+        <source>No right to make a controller, log in again.</source>
+        <translation>Kein Recht für einen Controller, melde dich neu an.</translation>
+    </message>
+    <message>
+        <source>Did not work.</source>
+        <translation>Hat nicht geklappt.</translation>
+    </message>
+    <message>
+        <source>None yet, see Settings, Backup.</source>
+        <translation>Noch keine, siehe Einstellungen, Sicherung.</translation>
+    </message>
+    <message>
+        <source>Older than a week.</source>
+        <translation>Älter als eine Woche.</translation>
+    </message>
+    <message>
+        <source>None installed.</source>
+        <translation>Keine installiert.</translation>
+    </message>
+    <message>
+        <source>Not installed.</source>
+        <translation>Nicht installiert.</translation>
+    </message>
+    <message>
+        <source>Not signed in.</source>
+        <translation>Nicht angemeldet.</translation>
+    </message>
+    <message>
+        <source>The screen cuts something off or scales the picture.</source>
+        <translation>Der Bildschirm schneidet etwas ab oder skaliert das Bild.</translation>
+    </message>
+    <message>
+        <source>No touchscreen found.</source>
+        <translation>Kein Touchscreen gefunden.</translation>
+    </message>
+    <message>
+        <source>Touches land beside the finger.</source>
+        <translation>Berührungen landen neben dem Finger.</translation>
+    </message>
+    <message>
+        <source>Only one finger at a time.</source>
+        <translation>Nur ein Finger gleichzeitig.</translation>
+    </message>
+    <message>
+        <source>No program to play it.</source>
+        <translation>Kein Programm zum Abspielen.</translation>
+    </message>
+    <message>
+        <source>Playing did not work.</source>
+        <translation>Das Abspielen hat nicht geklappt.</translation>
+    </message>
+    <message>
+        <source>Nothing to be heard, check the output in the quick menu.</source>
+        <translation>Nichts zu hören, prüfe die Ausgabe im Schnellmenü.</translation>
+    </message>
+    <message>
+        <source>The programs are missing.</source>
+        <translation>Die Programme fehlen.</translation>
+    </message>
+    <message>
+        <source>Taking a photo did not work.</source>
+        <translation>Das Foto hat nicht geklappt.</translation>
+    </message>
+    <message>
+        <source>Only one colour in the picture, check the flat cable.</source>
+        <translation>Nur eine Farbe im Bild, prüfe das Flachbandkabel.</translation>
+    </message>
+    <message>
+        <source>The picture is not right.</source>
+        <translation>Das Bild stimmt nicht.</translation>
+    </message>
+    <message>
+        <source>Pi-Deck could do more</source>
+        <translation>Pi-Deck könnte mehr</translation>
+    </message>
+    <message>
+        <source>These packages are missing: %1</source>
+        <translation>Diese Pakete fehlen: %1</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -3627,6 +4117,10 @@
     <message>
         <source>The programs are gone</source>
         <translation>Die Programme sind entfernt</translation>
+    </message>
+    <message>
+        <source>Self test</source>
+        <translation>Selbsttest</translation>
     </message>
 </context>
 <context>
@@ -5070,6 +5564,153 @@
     <message>
         <source>systemd daemon autostart background docker switch off</source>
         <translation>dienste systemd autostart hintergrund docker abschalten</translation>
+    </message>
+    <message>
+        <source>test hardware report works broken</source>
+        <translation>test hardware bericht prüfen funktioniert kaputt</translation>
+    </message>
+</context>
+<context>
+    <name>SelfTestPage</name>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>The fan and the profile change for a moment</source>
+        <translation>Lüfter und Profil ändern sich kurz</translation>
+    </message>
+    <message>
+        <source>Touch the circles</source>
+        <translation>Tippe auf die Kreise</translation>
+    </message>
+    <message>
+        <source>One after the other, always the one that moves.</source>
+        <translation>Einen nach dem anderen, immer den, der sich bewegt.</translation>
+    </message>
+    <message>
+        <source>Press these keys</source>
+        <translation>Drück diese Tasten</translation>
+    </message>
+    <message>
+        <source>In any order. Esc skips this.</source>
+        <translation>In beliebiger Reihenfolge. Esc überspringt das.</translation>
+    </message>
+    <message>
+        <source>Do you see the whole frame?</source>
+        <translation>Siehst du den ganzen Rahmen?</translation>
+    </message>
+    <message>
+        <source>All four sides, and fine lines instead of grey areas in the corners.</source>
+        <translation>Alle vier Seiten, und in den Ecken feine Linien statt grauer Flächen.</translation>
+    </message>
+    <message>
+        <source>Did you hear the fan?</source>
+        <translation>Hast du den Lüfter gehört?</translation>
+    </message>
+    <message>
+        <source>It ran at full speed for four seconds, then slowly for four seconds.</source>
+        <translation>Er lief vier Sekunden voll und dann vier Sekunden langsam.</translation>
+    </message>
+    <message>
+        <source>Did you hear three tones?</source>
+        <translation>Hast du drei Töne gehört?</translation>
+    </message>
+    <message>
+        <source>First on the left, then on the right, then on both sides.</source>
+        <translation>Erst links, dann rechts, dann auf beiden Seiten.</translation>
+    </message>
+    <message>
+        <source>Is the photo right?</source>
+        <translation>Stimmt das Foto?</translation>
+    </message>
+    <message>
+        <source>Sharp, the right way up and with natural colours.</source>
+        <translation>Scharf, richtig herum und mit natürlichen Farben.</translation>
+    </message>
+    <message>
+        <source>The report is in the clipboard</source>
+        <translation>Der Bericht ist in der Zwischenablage</translation>
+    </message>
+    <message>
+        <source>The report could not be written</source>
+        <translation>Der Bericht ließ sich nicht schreiben</translation>
+    </message>
+    <message>
+        <source>%1 fps</source>
+        <translation>%1 Bilder/s</translation>
+    </message>
+    <message>
+        <source>ok</source>
+        <translation>ok</translation>
+    </message>
+    <message>
+        <source>unclear</source>
+        <translation>unklar</translation>
+    </message>
+    <message>
+        <source>failed</source>
+        <translation>Fehler</translation>
+    </message>
+    <message>
+        <source>Does everything work?</source>
+        <translation>Funktioniert alles?</translation>
+    </message>
+    <message>
+        <source>Nothing is broken</source>
+        <translation>Nichts ist kaputt</translation>
+    </message>
+    <message>
+        <source>Everything works</source>
+        <translation>Alles funktioniert</translation>
+    </message>
+    <message>
+        <source>Takes about two minutes. The deck checks most of it alone, at the end it asks you about the screen, keys, sound and camera. Nothing is changed for good.</source>
+        <translation>Dauert etwa zwei Minuten. Das meiste prüft das Deck allein, am Ende fragt es dich nach Bildschirm, Tasten, Ton und Kamera. Dauerhaft ändert sich nichts.</translation>
+    </message>
+    <message>
+        <source>%1 fine, %2 unclear, %3 failed, %4 left out</source>
+        <translation>%1 gut, %2 unklar, %3 Fehler, %4 ausgelassen</translation>
+    </message>
+    <message>
+        <source>Everything again</source>
+        <translation>Alles noch einmal</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Starten</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Bericht</translation>
+    </message>
+    <message>
+        <source>Results and hardware, without names, addresses or passwords. Touch a line to repeat it.</source>
+        <translation>Ergebnisse und Hardware, ohne Namen, Adressen oder Passwörter. Tippe auf eine Zeile, um sie zu wiederholen.</translation>
+    </message>
+    <message>
+        <source>To the phone</source>
+        <translation>Aufs Handy</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>One thing does not work</source>
+        <translation>Ein Punkt klappt nicht</translation>
+    </message>
+    <message>
+        <source>%1 things do not work</source>
+        <translation>%1 Punkte klappen nicht</translation>
     </message>
 </context>
 <context>

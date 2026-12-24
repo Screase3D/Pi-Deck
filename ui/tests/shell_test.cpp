@@ -2,6 +2,7 @@
 // as a simulation on the session bus, see tests/interface.sh.
 #include "chat.h"
 #include "daemon.h"
+#include "exam.h"
 #include "idle.h"
 #include "network.h"
 #include "prefs.h"
@@ -356,6 +357,75 @@ private Q_SLOTS:
         press("all");
         QTRY_VERIFY(page()->property("picked").toList().isEmpty());
         open("start");
+    }
+
+    void theSelfTestGoesThroughEverything()
+    {
+        auto *exam = item("exam");
+        const auto answer = [exam](const char *text) {
+            QMetaObject::invokeMethod(exam, "finish", Q_ARG(QVariant, QString::fromLatin1(text)));
+        };
+        const auto kind = [exam] { return exam->property("shown").toBool() ? exam->property("kind").toString() : QString(); };
+        const auto outcome = [this](const QString &id) {
+            return page()->property("answers").value<QJSValue>().property(id).property(u"outcome"_s).toString();
+        };
+        open("selftest");
+        QTRY_VERIFY(focusOnPage());
+        const auto profile = config().value(u"profile"_s);
+        // Enter begins. The fan has no wire for its speed in the simulation.
+        key(Qt::Key_Return);
+        QTRY_VERIFY(page()->property("working").toBool());
+        QTRY_COMPARE_WITH_TIMEOUT(kind(), u"question"_s, 30000);
+        answer("yes");
+        QTRY_COMPARE(outcome(u"fan"_s), u"passed"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(kind(), u"edges"_s, 40000);
+        QCOMPARE(outcome(u"undo"_s), u"passed"_s);
+        QCOMPARE(outcome(u"gamepad"_s), u"passed"_s);
+        answer("no");
+
+        // Five circles, then two fingers.
+        QTRY_COMPARE(kind(), u"touch"_s);
+        QTest::qWait(300);
+        for (const QPoint &spot : {QPoint{72, 72}, {950, 74}, {952, 528}, {66, 530}, {512, 152}}) {
+            QTest::mouseClick(m_window, Qt::LeftButton, {}, spot);
+        }
+        QTRY_VERIFY(exam->property("several").toBool());
+        static auto *screen = QTest::createTouchDevice();
+        QTest::touchEvent(m_window, screen).press(0, QPoint(300, 300), m_window).press(1, QPoint(600, 300), m_window);
+        QTRY_COMPARE_WITH_TIMEOUT(outcome(u"touch"_s), u"passed"_s, 3000);
+        QTest::touchEvent(m_window, screen).release(0, QPoint(300, 300), m_window).release(1, QPoint(600, 300), m_window);
+
+        QTRY_COMPARE(kind(), u"keys"_s);
+        QTest::qWait(200);
+        for (const auto one : {Qt::Key_Up, Qt::Key_Down, Qt::Key_Left, Qt::Key_Right, Qt::Key_Return, Qt::Key_Space}) {
+            key(one);
+        }
+        QTRY_COMPARE(outcome(u"keys"_s), u"passed"_s);
+        QTRY_COMPARE(kind(), u"question"_s);
+        answer("skip");
+        QTRY_COMPARE(outcome(u"sound"_s), u"skipped"_s);
+        QTRY_COMPARE(kind(), u"question"_s);
+        answer("yes");
+        QTRY_VERIFY(page()->property("finished").toBool());
+        QCOMPARE(outcome(u"edges"_s), u"failed"_s);
+        // Everything is the way it was.
+        QTRY_COMPARE(config().value(u"profile"_s), profile);
+        QVERIFY(!m_window->property("padShown").toBool());
+
+        QSignalSpy reported(Exam::create(nullptr, nullptr), &Exam::reported);
+        below(page(), "copy")->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_COMPARE(reported.size(), 1);
+        const auto text = reported.first().at(1).toString();
+        QVERIFY(text.contains("| CPU "_L1) || text.contains("5.0"_L1));
+        QVERIFY(text.count(u'\n') > 33);
+        QFile::remove(reported.first().first().toString());
+
+        // Leaving ends it.
+        QMetaObject::invokeMethod(page(), "begin", Q_ARG(QVariant, QVariantList({u"time"_s, u"edges"_s})));
+        open("start");
+        QTest::qWait(300);
+        QVERIFY(!exam->property("shown").toBool());
     }
 
     void programsLeadToWhereTheyGo()

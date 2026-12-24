@@ -93,6 +93,13 @@ impl Journal {
         Ok(Self { db })
     }
 
+    /// The file is not damaged.
+    pub fn is_sound(&self) -> bool {
+        self.db
+            .query_row("PRAGMA quick_check(1)", [], |row| row.get::<_, String>(0))
+            .is_ok_and(|answer| answer == "ok")
+    }
+
     pub fn begin(
         &mut self,
         source: Source,

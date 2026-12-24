@@ -75,12 +75,15 @@ private:
         QStringList paths;
         QString target;
         fileops::Clash clash = fileops::Clash::Skip;
+        fileops::Attempt attempt;
         QString state;
         QString error;
         QString file;
         std::atomic<qint64> total = 0;
         std::atomic<qint64> done = 0;
         std::atomic_bool stop = false;
+        /// Counts the attempts, a stopped one may still wait for its turn.
+        std::atomic_int turn = 0;
         QElapsedTimer begun;
         /// Smoothed, in bytes per second.
         double speed = 0;
@@ -98,6 +101,8 @@ private:
     std::shared_ptr<Job> find(int id) const;
     static QVariantMap describe(const Job &job);
     void measureSpeed();
+    /// Nothing has to be measured while nothing happens.
+    void calm();
 
     QList<std::shared_ptr<Job>> m_jobs;
     QThreadPool m_worker;

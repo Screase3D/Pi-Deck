@@ -283,19 +283,25 @@ void Network::scan()
                 }
                 m_device = path;
                 readPoints();
+                search();
             });
         }
+        // Known from the last time.
         if (!m_device.isEmpty()) {
-            const auto search = [this](const QDBusMessage &) {
-                QTimer::singleShot(4000, this, &Network::readPoints);
-            };
-            ask(m_device, nm + u".Device.Wireless"_s, u"RequestScan"_s, {QVariantMap()}, search, search);
+            readPoints();
+            search();
         }
     });
     QTimer::singleShot(5000, this, [this] {
         m_scanning = false;
         Q_EMIT networksChanged();
     });
+}
+
+void Network::search()
+{
+    const auto done = [this](const QDBusMessage &) { QTimer::singleShot(4000, this, &Network::readPoints); };
+    ask(m_device, nm + u".Device.Wireless"_s, u"RequestScan"_s, {QVariantMap()}, done, done);
 }
 
 void Network::readConnections()

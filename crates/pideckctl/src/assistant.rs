@@ -52,6 +52,11 @@ pub fn request(request: &Request) -> String {
             )
         }
         Request::Restart { unit } => format!("{} {unit}", say("Neu starten:", "Start again:")),
+        Request::AddParts => say(
+            "Fehlende Teile nachinstallieren",
+            "Install the missing parts",
+        )
+        .into(),
         Request::Upgrade => say("System aktualisieren", "Update the system").into(),
         Request::Clean { what } => match what {
             Rubbish::Downloads => say(

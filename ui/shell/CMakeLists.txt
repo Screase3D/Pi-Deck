@@ -23,6 +23,7 @@ set(qml_files
     qml/controls/DeckSlider.qml
     qml/controls/DeckText.qml
     qml/controls/DeviceRow.qml
+    qml/controls/ExamBox.qml
     qml/controls/FanIcon.qml
     qml/controls/FilePane.qml
     qml/controls/FooterBar.qml
@@ -78,6 +79,7 @@ set(qml_files
     qml/pages/PowerPage.qml
     qml/pages/ProjectsPage.qml
     qml/pages/ProcessPage.qml
+    qml/pages/SelfTestPage.qml
     qml/pages/ServicesPage.qml
     qml/pages/SettingsPage.qml
     qml/pages/StartPage.qml
@@ -142,6 +144,7 @@ qt_add_qml_module(deckshell
         src/door.cpp src/door.h
         src/drives.cpp src/drives.h
         src/emulators.cpp src/emulators.h
+        src/exam.cpp src/exam.h
         src/exchange.cpp src/exchange.h
         src/finder.cpp src/finder.h
         src/folder.cpp src/folder.h

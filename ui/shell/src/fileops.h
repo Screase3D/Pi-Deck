@@ -2,6 +2,8 @@
 // and belongs into a thread of its own.
 #pragma once
 
+#include <QHash>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <functional>
@@ -37,16 +39,25 @@ struct Amount
     int files = 0;
 };
 
+/// What another attempt has to know about the one before.
+struct Attempt
+{
+    /// Where something goes that has been begun or got another name.
+    QHash<QString, QString> targets = {};
+    /// Files that have arrived, and whatever was moved as a whole.
+    QSet<QString> done = {};
+};
+
 Amount measure(const QStringList &paths, const std::function<bool()> &stop = {});
 
 /// Copies files and directories into a directory. Everything goes to a file
 /// next to the target first, which is compared with the source and then gets
 /// its name. If that breaks off, the next attempt goes on from there.
-Outcome copy(const QStringList &paths, const QString &directory, Clash clash, const Report &report);
+Outcome copy(const QStringList &paths, const QString &directory, Clash clash, const Report &report, Attempt *attempt = nullptr);
 
 /// Renames where possible. Otherwise the source only goes once the copy was
 /// compared.
-Outcome move(const QStringList &paths, const QString &directory, Clash clash, const Report &report);
+Outcome move(const QStringList &paths, const QString &directory, Clash clash, const Report &report, Attempt *attempt = nullptr);
 
 /// Into the trash of this disk, on a NAS into `.papierkorb` of the share.
 Outcome trash(const QStringList &paths);
