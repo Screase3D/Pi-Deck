@@ -53,3 +53,9 @@ add_test(NAME phone COMMAND phone-test)
 qt_add_executable(backup-test backup_test.cpp)
 target_link_libraries(backup-test PRIVATE deckshell Qt6::Test)
 add_test(NAME backup COMMAND backup-test)
+
+# The login screen runs in the program of SDDM, so only QtQuick is there.
+qt_add_executable(login-test login_test.cpp)
+target_link_libraries(login-test PRIVATE Qt6::Quick Qt6::Test)
+target_compile_definitions(login-test PRIVATE LOGIN_THEME="${CMAKE_BINARY_DIR}/login/pideck")
+add_test(NAME login COMMAND login-test)

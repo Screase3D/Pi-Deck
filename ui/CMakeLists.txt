@@ -29,6 +29,7 @@ add_compile_options(-Wall -Wextra)
 add_compile_definitions(QT_NO_CAST_FROM_ASCII QT_NO_KEYWORDS)
 
 add_subdirectory(shell)
+add_subdirectory(login)
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     add_subdirectory(tests)

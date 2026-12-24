@@ -205,6 +205,16 @@ Item {
                 Timer { interval: 2000; repeat: true; running: logo.offer.busy; onTriggered: Daemon.loadTweaks() }
             }
             SwitchRow {
+                readonly property var offer: (Daemon.tweaks.tweaks ?? []).find(t => t.id === "login-screen") ?? ({ on: false, possible: false })
+                width: parent.width
+                visible: offer.possible
+                enabled: Daemon.connected
+                label: Fmt.tweak("login-screen").label
+                detail: Fmt.tweak("login-screen").detail
+                on: offer.on
+                onToggled: Daemon.change("tweak", { id: "login-screen", on: !on })
+            }
+            SwitchRow {
                 width: parent.width
                 label: qsTr("Animations")
                 detail: qsTr("Switched off, everything happens at once")

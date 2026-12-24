@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=Pi-Deck
+Description=Login screen of Pi-Deck, also for touch
+Author=Screase3D
+License=MIT
+Type=sddm-theme
+Version=1
+Website=https://github.com/Screase3D/Pi-Deck
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=pideck
+Theme-API=2.0
+QtVersion=6

@@ -4,7 +4,7 @@ set -e
 if [ "$1" = remove ]; then
     # The switches of the system go back to how they were.
     rm -f /etc/sysctl.d/90-pideck-memory.conf /etc/NetworkManager/conf.d/90-pideck-wifi.conf \
-        /etc/systemd/system.conf.d/90-pideck-watchdog.conf
+        /etc/systemd/system.conf.d/90-pideck-watchdog.conf /etc/sddm.conf.d/zz-pideck-theme.conf
     if grep -qs Pi-Deck /etc/cloud/cloud-init.disabled; then
         rm -f /etc/cloud/cloud-init.disabled
     fi

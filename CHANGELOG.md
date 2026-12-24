@@ -2,6 +2,14 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.27.0
+
+Ein eigener Anmeldebildschirm.
+
+- Der Bildschirm nach dem Abmelden sieht aus wie Pi-Deck: Uhr, Passwort, Wahl zwischen Pi-Deck und Desktop, Neustart und Ausschalten. Er hat eine eigene Bildschirmtastatur, falls die Rii nicht dran ist
+- Einschalten unter Einstellungen, Aussehen, „Anmeldebildschirm von Pi-Deck“. Ausschalten bringt den von KDE zurück
+- Es bleibt SDDM, nur mit eigenem Aussehen. Geht daran etwas kaputt, zeigt SDDM seinen eigenen einfachen Bildschirm, und die Anmeldung klappt trotzdem
+
 ## 0.26.0
 
 Kräftigere Farben für blasse Bildschirme.

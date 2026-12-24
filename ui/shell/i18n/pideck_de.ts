@@ -2036,6 +2036,14 @@
         <source>shown</source>
         <translation>zu sehen</translation>
     </message>
+    <message>
+        <source>Login screen of Pi-Deck</source>
+        <translation>Anmeldebildschirm von Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Asks for the password after logging out, also for touch</source>
+        <translation>Fragt nach dem Abmelden nach dem Passwort, auch mit dem Finger</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>

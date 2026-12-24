@@ -17,7 +17,7 @@ Item {
     readonly property Item entry: rows.count > 0 ? rows.itemAt(0) : null
     onShownChanged: if (shown) Daemon.loadTweaks()
 
-    readonly property var tweaks: (Daemon.tweaks.tweaks ?? []).filter(t => (t.possible || t.on) && t.id !== "boot-logo")
+    readonly property var tweaks: (Daemon.tweaks.tweaks ?? []).filter(t => (t.possible || t.on) && !["boot-logo", "login-screen"].includes(t.id))
     readonly property var services: Daemon.tweaks.services ?? []
     readonly property var bootloader: Daemon.tweaks.bootloader ?? ({})
     // Everything that is not yet how it should be.

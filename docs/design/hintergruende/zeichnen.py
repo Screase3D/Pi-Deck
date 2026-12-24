@@ -18,6 +18,7 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parents[2] / "ui/shell/images"
+LOGIN = OUT.parents[1] / "login/background.jpg"
 W, H = 1024, 410
 SCALE = 1.5
 
@@ -348,8 +349,8 @@ def slashes():
     for _ in range(80):
         back += circle(rnd.uniform(0, W), rnd.uniform(0, 130), rnd.choice([0.7, 1, 1.4]), "#F8E4CC", opacity=f"{rnd.uniform(0.25, 0.9):.2f}")
     back += circle(576, 262, 78, "#FFE0AC") + circle(576, 262, 112, "#FFD9A0", opacity=0.16) + circle(576, 262, 150, "#FFD9A0", opacity=0.1)
-    for y, w in [(120, 190), (134, 110), (176, 150)]:
-        x = rnd.uniform(60, 760)
+    # Away from the text, also from the one of the login screen.
+    for x, y, w in [(712, 118, 190), (404, 136, 96), (838, 172, 150)]:
         back += rect(x, y, w, 5, "#F2B184", rx=2.5, opacity=0.35) + rect(x + 34, y + 9, w * 0.5, 4, "#F2B184", rx=2, opacity=0.25)
     back += path(smooth([(-20, 286), (150, 268), (360, 292), (560, 276), (760, 296), (1050, 270)], H + 10), "#8A3F45")
     # Two leaning blocks, each with a side in the shade.
@@ -664,6 +665,9 @@ def main():
                 print(name, part, x, y, w, h)
             render(svg(W, H, defs, whole), png)
             subprocess.run(["convert", png, "-resize", "320x", "-quality", "86", OUT / f"{name}-small.jpg"], check=True)
+            if name == "slashes":
+                # The login screen shows it without anything moving.
+                subprocess.run(["convert", png, "-quality", "88", LOGIN], check=True)
             if pathlib.Path("/tmp/scenes").is_dir():
                 subprocess.run(["convert", png, f"/tmp/scenes/{name}.png"], check=True)
 

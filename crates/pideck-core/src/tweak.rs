@@ -28,16 +28,20 @@ pub enum Tweak {
     SkipCloudInit,
     /// The picture while the deck starts and switches off.
     BootLogo,
+    /// Our theme for SDDM, which asks for the password after switching on or
+    /// logging out.
+    LoginScreen,
 }
 
 impl Tweak {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::WifiAwake,
         Self::GameMemory,
         Self::Foreground,
         Self::Watchdog,
         Self::SkipCloudInit,
         Self::BootLogo,
+        Self::LoginScreen,
     ];
 
     pub fn name(self) -> &'static str {
@@ -48,6 +52,7 @@ impl Tweak {
             Self::Watchdog => "watchdog",
             Self::SkipCloudInit => "skip-cloud-init",
             Self::BootLogo => "boot-logo",
+            Self::LoginScreen => "login-screen",
         }
     }
 
@@ -98,6 +103,10 @@ const WIFI: &str = "etc/NetworkManager/conf.d/90-pideck-wifi.conf";
 const MEMORY: &str = "etc/sysctl.d/90-pideck-memory.conf";
 const WATCHDOG: &str = "etc/systemd/system.conf.d/90-pideck-watchdog.conf";
 const NO_CLOUD: &str = "etc/cloud/cloud-init.disabled";
+
+/// The name puts it after everything a desktop writes there.
+const LOGIN: &str = "etc/sddm.conf.d/zz-pideck-theme.conf";
+const LOGIN_THEME: &str = "usr/share/sddm/themes/pideck/Main.qml";
 
 const THEMES: &str = "usr/share/plymouth/themes";
 const OLD_THEME: &str = "var/lib/pideck/splash-before";
@@ -320,6 +329,28 @@ impl System {
         ])
     }
 
+    /// Nothing is replaced: without our file, the theme from before counts.
+    fn set_login_screen(&self, on: bool) -> Result<()> {
+        if !on {
+            return self.remove(LOGIN);
+        }
+        // SDDM reads this one last.
+        let mut own = crate::host::Ini::new();
+        let text = self.read("etc/sddm.conf").unwrap_or_default();
+        crate::host::read_ini(&text, &mut own);
+        let fixed = own.get(&("Theme".into(), "Current".into()));
+        if fixed.is_some_and(|theme| !theme.is_empty() && theme != "pideck") {
+            return Err(Error::Failed(
+                "/etc/sddm.conf has a theme of its own, remove it there".into(),
+            ));
+        }
+        self.write(
+            LOGIN,
+            "# Written by Pi-Deck. Delete it for the login screen from before.\n\
+             [Theme]\nCurrent=pideck\n",
+        )
+    }
+
     fn splash_busy(&self) -> bool {
         matches!(
             self.property(Some(SPLASH_UNIT), "ActiveState").as_str(),
@@ -408,6 +439,15 @@ impl Tweaks for System {
                         .is_some_and(|line| line.split_whitespace().any(|w| w == "splash"));
                 (possible && self.theme() == "pideck", possible)
             }
+            Tweak::LoginScreen => {
+                // The theme needs the greeter of SDDM for Qt 6.
+                let sddm = std::fs::read_link(
+                    self.root.join("etc/systemd/system/display-manager.service"),
+                )
+                .is_ok_and(|to| to.ends_with("sddm.service"));
+                let possible = sddm && there("usr/bin/sddm-greeter-qt6") && there(LOGIN_THEME);
+                (there(LOGIN), possible)
+            }
         };
         let busy = id == Tweak::BootLogo && possible && self.splash_busy();
         Offer {
@@ -433,6 +473,7 @@ impl Tweaks for System {
             ),
             Tweak::SkipCloudInit => self.remove(NO_CLOUD),
             Tweak::BootLogo => self.set_boot_logo(on),
+            Tweak::LoginScreen => self.set_login_screen(on),
         }
     }
 
@@ -587,6 +628,38 @@ mod tests {
         assert!(calls.contains("--wait --collect plymouth-set-default-theme pideck\n"));
         assert!(calls.contains("--wait --collect plymouth-set-default-theme pix\n"));
         assert_eq!(calls.matches("update-initramfs -u -k all").count(), 2);
+    }
+
+    #[test]
+    fn the_login_screen_can_always_be_taken_back() {
+        let (dir, system, _) = system();
+        assert!(!system.state(Tweak::LoginScreen).possible);
+        for path in [LOGIN_THEME, "usr/bin/sddm-greeter-qt6"] {
+            system.write(path, "").unwrap();
+        }
+        let link = dir
+            .path()
+            .join("etc/systemd/system/display-manager.service");
+        std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink("/usr/lib/systemd/system/sddm.service", link).unwrap();
+        assert!(system.state(Tweak::LoginScreen).possible);
+        system.set(Tweak::LoginScreen, true).unwrap();
+        assert!(system.state(Tweak::LoginScreen).on);
+        assert!(
+            system
+                .read(LOGIN)
+                .unwrap()
+                .ends_with("[Theme]\nCurrent=pideck\n")
+        );
+        system.set(Tweak::LoginScreen, false).unwrap();
+        assert!(!dir.path().join(LOGIN).exists());
+
+        // What the user has written there by hand counts more than ours.
+        system
+            .write("etc/sddm.conf", "[Theme]\nCurrent=maui\n")
+            .unwrap();
+        assert!(system.set(Tweak::LoginScreen, true).is_err());
+        assert!(!system.state(Tweak::LoginScreen).on);
     }
 
     #[test]
