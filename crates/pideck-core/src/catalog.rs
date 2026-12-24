@@ -400,6 +400,53 @@ pub fn upgrade_versions(text: &str) -> (Versions, Versions) {
     (before, after)
 }
 
+/// A program of Flatpak that has a new version.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FlatpakUpdate {
+    pub id: String,
+    pub version: String,
+    /// Bytes to download.
+    pub download: u64,
+}
+
+/// Reads `flatpak remote-ls --updates --columns=application,version,download-size`.
+/// Its columns are separated by tabs, and not everything has a version.
+pub fn flatpak_updates(text: &str) -> Vec<FlatpakUpdate> {
+    text.lines()
+        .filter_map(|line| {
+            let mut columns = line.split('\t').map(str::trim);
+            let id = columns.next().filter(|id| id.contains('.'))?;
+            let version = columns.next().unwrap_or_default();
+            Some(FlatpakUpdate {
+                id: id.to_owned(),
+                version: if version.is_empty() { "?" } else { version }.to_owned(),
+                download: bytes(columns.next().unwrap_or_default()),
+            })
+        })
+        .collect()
+}
+
+/// `25.3 MB`, with an ordinary space or one that does not break.
+fn bytes(text: &str) -> u64 {
+    let Some((number, unit)) = text.split_once([' ', '\u{a0}', '\u{202f}', '?']) else {
+        return 0;
+    };
+    let factor = match unit.trim().to_lowercase().as_str() {
+        "kb" => 1e3,
+        "mb" => 1e6,
+        "gb" => 1e9,
+        _ => 1.0,
+    };
+    (number.replace(',', ".").parse::<f64>().unwrap_or(0.0) * factor) as u64
+}
+
+/// What people call a program of Flatpak.
+pub fn flatpak_name(id: &str) -> &str {
+    APPS.iter()
+        .find(|app| matches!(app.origin, Flatpak(own) if own == id))
+        .map_or(id, |app| app.name)
+}
+
 /// What apt would do.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Plan {
@@ -582,6 +629,21 @@ mod tests {
         assert_eq!(plan.remove, ["old-thing"]);
         assert_eq!(plan.collateral(&["foo".into()]), ["old-thing"]);
         assert!(plan.collateral(&["old-thing".into()]).is_empty());
+    }
+
+    #[test]
+    fn reads_what_flatpak_would_update() {
+        let found = flatpak_updates(
+            "org.ppsspp.PPSSPP\t1.20\t25.3\u{a0}MB\norg.kde.Platform\t\t1.1 GB\nLooking for updates…\n\n",
+        );
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].version, "1.20");
+        assert_eq!(found[0].download, 25_300_000);
+        assert_eq!(found[1].version, "?");
+        assert_eq!(found[1].download, 1_100_000_000);
+        assert_eq!(flatpak_name("org.ppsspp.PPSSPP"), "PPSSPP");
+        assert_eq!(flatpak_name("org.kde.Platform"), "org.kde.Platform");
+        assert_eq!(bytes("nothing"), 0);
     }
 
     #[test]

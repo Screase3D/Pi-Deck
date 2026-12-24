@@ -9,6 +9,12 @@ if [ "$1" = remove ]; then
         rm -f /etc/cloud/cloud-init.disabled
     fi
 fi
+# The start screen goes with the package, so another one has to take its place.
+if [ "$1" = remove ] && [ -x /usr/sbin/plymouth-set-default-theme ] && [ "$(plymouth-set-default-theme 2>/dev/null)" = pideck ]; then
+    old=$(cat /var/lib/pideck/splash-before 2>/dev/null || true)
+    [ -d "/usr/share/plymouth/themes/${old:-none}" ] || old=text
+    plymouth-set-default-theme -R "$old" || true
+fi
 if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
     if [ "$(systemctl show --value --property=CPUWeight system.slice 2>/dev/null)" = 30 ]; then
         systemctl set-property system.slice CPUWeight= || true

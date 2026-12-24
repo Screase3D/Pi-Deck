@@ -177,6 +177,19 @@ Item {
                 onPicked: value => Prefs.headline = value
             }
             SwitchRow {
+                id: logo
+                readonly property var offer: (Daemon.tweaks.tweaks ?? []).find(t => t.id === "boot-logo") ?? ({ on: false, possible: false, busy: false })
+                Component.onCompleted: Daemon.loadTweaks()
+                width: parent.width
+                visible: offer.possible
+                enabled: Daemon.connected && !offer.busy
+                label: Fmt.tweak("boot-logo").label
+                detail: offer.busy ? qsTr("Being set up, please do not pull the cable now") : Fmt.tweak("boot-logo").detail
+                on: offer.on
+                onToggled: Daemon.change("tweak", { id: "boot-logo", on: !on })
+                Timer { interval: 2000; repeat: true; running: logo.offer.busy; onTriggered: Daemon.loadTweaks() }
+            }
+            SwitchRow {
                 width: parent.width
                 label: qsTr("Animations")
                 detail: qsTr("Switched off, everything happens at once")

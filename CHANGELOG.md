@@ -2,6 +2,14 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.16.0
+
+Startbild, Aufnahmen und Updates für alles.
+
+- Eigenes Startbild vom Einschalten bis zur Oberfläche und beim Ausschalten, unter „Aussehen“ einschaltbar
+- Bildschirm aufnehmen mit Ton: Super + R, im Schnellmenü lange auf „Bild“, oder über die Suche
+- Updates des Systems schließen jetzt auch Programme von Flathub ein, also PPSSPP, RetroArch und Moonlight
+
 ## 0.15.0
 
 Sicherung auf NAS oder USB-Stick.

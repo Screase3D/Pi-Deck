@@ -42,6 +42,7 @@ chmod 755 "$root"
 install -Dm755 -t "$root/usr/bin" "$bin/pideckd" "$bin/pideckctl" "$bin/pideck-session"
 install -Dm644 -t "$root/usr/share/pideck/session" packaging/session/rc.xml packaging/session/themerc-override
 install -Dm644 -t "$root/usr/share/wayland-sessions" packaging/session/pideck.desktop
+install -Dm644 -t "$root/usr/share/plymouth/themes/pideck" packaging/splash/*.png packaging/splash/pideck.plymouth packaging/splash/pideck.script
 install -Dm644 -t "$root/usr/share/xdg-desktop-portal" packaging/session/pideck-portals.conf
 install -Dm644 -t "$root/usr/lib/systemd/system" packaging/files/pideckd.service
 install -Dm644 -t "$root/usr/lib/udev/rules.d" packaging/files/70-pideck.rules

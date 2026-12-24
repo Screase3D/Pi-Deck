@@ -575,7 +575,9 @@ private Q_SLOTS:
             int count = 0;
             const auto all = Daemon::instance()->tweaks().value(u"tweaks"_s).toList();
             for (const auto &one : all) {
-                count += one.toMap().value(u"on"_s).toBool() ? 0 : 1;
+                // The start screen is a matter of taste and has its place in the settings.
+                const auto tweak = one.toMap();
+                count += tweak.value(u"on"_s).toBool() || tweak.value(u"id"_s) == "boot-logo"_L1 ? 0 : 1;
             }
             return count;
         };

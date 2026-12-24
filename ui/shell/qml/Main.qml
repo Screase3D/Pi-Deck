@@ -178,6 +178,7 @@ Window {
         case "do":
             switch (value) {
             case "picture": onTop.takePicture(); break;
+            case "film": onTop.film(); break;
             case "mute": Audio.muted = !Audio.muted; break;
             case "wifi": Network.wifiOn = !Network.wifiOn; break;
             case "bluetooth": Bluetooth.on = !Bluetooth.on; break;
@@ -505,6 +506,7 @@ Window {
             onSettingsRequested: group => window.openSettings(group)
             onLaunchRequested: id => window.launch(id)
             onPictureRequested: onTop.takePicture()
+            onFilmRequested: onTop.film()
             onHomeRequested: window.open("start")
             onOpenRequested: id => window.open(id)
         }

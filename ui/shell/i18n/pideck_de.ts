@@ -1889,6 +1889,14 @@
         <source>For sticks with a SIM card, disturbs ESP32 boards</source>
         <translation>Für Sticks mit SIM-Karte, stört ESP32-Boards</translation>
     </message>
+    <message>
+        <source>Start screen of Pi-Deck</source>
+        <translation>Startbild von Pi-Deck</translation>
+    </message>
+    <message>
+        <source>From switching on until the interface is there</source>
+        <translation>Vom Einschalten bis zur Oberfläche</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -2968,6 +2976,26 @@
         <source>The picture could not be saved</source>
         <translation>Das Bild ließ sich nicht speichern</translation>
     </message>
+    <message>
+        <source>Recording</source>
+        <translation>Aufnahme läuft</translation>
+    </message>
+    <message>
+        <source>Recording saved</source>
+        <translation>Aufnahme gespeichert</translation>
+    </message>
+    <message>
+        <source>Recording needs the package wf-recorder</source>
+        <translation>Aufnehmen braucht das Paket wf-recorder</translation>
+    </message>
+    <message>
+        <source>The recording did not work: %1</source>
+        <translation>Die Aufnahme hat nicht geklappt: %1</translation>
+    </message>
+    <message>
+        <source>Recording ends</source>
+        <translation>Aufnahme endet</translation>
+    </message>
 </context>
 <context>
     <name>PadLayouts</name>
@@ -3573,6 +3601,17 @@
         <source>Next title</source>
         <translation>Nächster Titel</translation>
     </message>
+    <message>
+        <source>Stop %1</source>
+        <translation>Stopp %1</translation>
+    </message>
+</context>
+<context>
+    <name>Recorder</name>
+    <message>
+        <source>Recordings</source>
+        <translation>Aufnahmen</translation>
+    </message>
 </context>
 <context>
     <name>Scenes</name>
@@ -4013,6 +4052,18 @@
     <message>
         <source>save restore nas usb saved games</source>
         <translation>backup sichern wiederherstellen nas usb spielstände</translation>
+    </message>
+    <message>
+        <source>Stop the recording</source>
+        <translation>Aufnahme beenden</translation>
+    </message>
+    <message>
+        <source>Record the screen</source>
+        <translation>Bildschirm aufnehmen</translation>
+    </message>
+    <message>
+        <source>video film clip capture</source>
+        <translation>video film clip mitschnitt</translation>
     </message>
 </context>
 <context>
@@ -4827,6 +4878,10 @@
     <message>
         <source>Backup</source>
         <translation>Sicherung</translation>
+    </message>
+    <message>
+        <source>Being set up, please do not pull the cable now</source>
+        <translation>Wird eingerichtet, bitte jetzt nicht das Kabel ziehen</translation>
     </message>
 </context>
 <context>

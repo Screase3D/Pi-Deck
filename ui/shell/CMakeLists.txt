@@ -149,6 +149,7 @@ qt_add_qml_module(deckshell
         src/programs.cpp src/programs.h
         src/qrcode.cpp src/qrcode.h
         src/projects.cpp src/projects.h
+        src/recorder.cpp src/recorder.h
         src/sections.h
         src/session.cpp src/session.h
         src/shell.cpp src/shell.h

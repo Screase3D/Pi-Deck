@@ -26,15 +26,18 @@ pub enum Tweak {
     Watchdog,
     /// The setup of cloud servers does not run at every start.
     SkipCloudInit,
+    /// The picture while the deck starts and switches off.
+    BootLogo,
 }
 
 impl Tweak {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::WifiAwake,
         Self::GameMemory,
         Self::Foreground,
         Self::Watchdog,
         Self::SkipCloudInit,
+        Self::BootLogo,
     ];
 
     pub fn name(self) -> &'static str {
@@ -44,6 +47,7 @@ impl Tweak {
             Self::Foreground => "foreground",
             Self::Watchdog => "watchdog",
             Self::SkipCloudInit => "skip-cloud-init",
+            Self::BootLogo => "boot-logo",
         }
     }
 
@@ -68,6 +72,9 @@ pub struct Offer {
     pub on: bool,
     /// What it is about exists here.
     pub possible: bool,
+    /// Still being set up, the deck should not lose its power now.
+    #[serde(default)]
+    pub busy: bool,
 }
 
 /// Everything the page about optimisations shows.
@@ -91,6 +98,10 @@ const WIFI: &str = "etc/NetworkManager/conf.d/90-pideck-wifi.conf";
 const MEMORY: &str = "etc/sysctl.d/90-pideck-memory.conf";
 const WATCHDOG: &str = "etc/systemd/system.conf.d/90-pideck-watchdog.conf";
 const NO_CLOUD: &str = "etc/cloud/cloud-init.disabled";
+
+const THEMES: &str = "usr/share/plymouth/themes";
+const OLD_THEME: &str = "var/lib/pideck/splash-before";
+const SPLASH_UNIT: &str = "pideck-splash.service";
 
 /// Reading back from compressed memory is quick and needs no reading ahead.
 const VALUES: [(&str, &str); 4] = [
@@ -250,6 +261,72 @@ impl System {
         self.order(&["systemctl", "daemon-reexec"])
     }
 
+    fn theme(&self) -> String {
+        (self.run)(&["plymouth-set-default-theme"])
+            .map(|text| text.trim().to_owned())
+            .unwrap_or_default()
+    }
+
+    /// The picture is part of the files the kernel starts with. Building them
+    /// takes a while, so that goes on in the background.
+    fn set_boot_logo(&self, on: bool) -> Result<()> {
+        if self.splash_busy() {
+            return Err(Error::Failed(
+                "the start screen is still being set up, that takes about a minute".into(),
+            ));
+        }
+        let plain = |name: &str| {
+            !name.is_empty()
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
+                && self.root.join(THEMES).join(name).is_dir()
+        };
+        let theme = if on {
+            let old = self.theme();
+            if old != "pideck" && plain(&old) {
+                self.write(OLD_THEME, &old)?;
+            }
+            "pideck".to_owned()
+        } else {
+            // The one of Raspberry Pi OS if nobody knows better.
+            let old = self.read(OLD_THEME).unwrap_or_default();
+            [old.trim(), "pix", "spinner", "text"]
+                .into_iter()
+                .find(|name| plain(name))
+                .ok_or_else(|| Error::NotFound("no other start screen".into()))?
+                .to_owned()
+        };
+        // Both write to places that are closed to the daemon.
+        self.order(&[
+            "systemd-run",
+            "--quiet",
+            "--wait",
+            "--collect",
+            "plymouth-set-default-theme",
+            &theme,
+        ])?;
+        let unit = format!("--unit={SPLASH_UNIT}");
+        self.order(&[
+            "systemd-run",
+            "--quiet",
+            "--collect",
+            &unit,
+            "--property=Nice=5",
+            "update-initramfs",
+            "-u",
+            "-k",
+            "all",
+        ])
+    }
+
+    fn splash_busy(&self) -> bool {
+        matches!(
+            self.property(Some(SPLASH_UNIT), "ActiveState").as_str(),
+            "active" | "activating"
+        )
+    }
+
     fn property(&self, unit: Option<&str>, name: &str) -> String {
         let property = format!("--property={name}");
         let mut command = vec!["systemctl", "show", "--value", &property];
@@ -323,8 +400,22 @@ impl Tweaks for System {
                 there("dev/watchdog0"),
             ),
             Tweak::SkipCloudInit => (there(NO_CLOUD), there("usr/bin/cloud-init")),
+            Tweak::BootLogo => {
+                let possible = there("usr/sbin/plymouth-set-default-theme")
+                    && there("usr/share/plymouth/themes/pideck/pideck.plymouth")
+                    && self
+                        .read("proc/cmdline")
+                        .is_some_and(|line| line.split_whitespace().any(|w| w == "splash"));
+                (possible && self.theme() == "pideck", possible)
+            }
         };
-        Offer { id, on, possible }
+        let busy = id == Tweak::BootLogo && possible && self.splash_busy();
+        Offer {
+            id,
+            on,
+            possible,
+            busy,
+        }
     }
 
     fn set(&self, id: Tweak, on: bool) -> Result<()> {
@@ -341,6 +432,7 @@ impl Tweaks for System {
                 "Written by Pi-Deck, delete it to run cloud-init.\n",
             ),
             Tweak::SkipCloudInit => self.remove(NO_CLOUD),
+            Tweak::BootLogo => self.set_boot_logo(on),
         }
     }
 
@@ -391,6 +483,7 @@ mod tests {
                 match command {
                     [.., "--property=CPUWeight", "system.slice"] => Some("30\n".into()),
                     [.., "--property=RuntimeWatchdogUSec"] => Some("infinity\n".into()),
+                    ["plymouth-set-default-theme"] => Some("pix\n".into()),
                     ["vcgencmd", "bootloader_config"] => {
                         Some("[all]\nBOOT_UART=1\nBOOT_ORDER=0xf416\nPOWER_OFF_ON_HALT=0\n".into())
                     }
@@ -477,6 +570,23 @@ mod tests {
         assert!(system.state(Tweak::SkipCloudInit).on);
         system.set(Tweak::SkipCloudInit, false).unwrap();
         assert!(!dir.path().join(NO_CLOUD).exists());
+    }
+
+    #[test]
+    fn the_start_screen_comes_and_goes() {
+        let (dir, system, calls) = system();
+        assert!(!system.state(Tweak::BootLogo).possible);
+        for name in ["pideck", "pix"] {
+            std::fs::create_dir_all(dir.path().join(THEMES).join(name)).unwrap();
+        }
+        system.set(Tweak::BootLogo, true).unwrap();
+        // The stand-in says `pix` when somebody asks for the present one.
+        assert_eq!(system.read(OLD_THEME).unwrap(), "pix");
+        system.set(Tweak::BootLogo, false).unwrap();
+        let calls = calls.lock().unwrap().join("\n");
+        assert!(calls.contains("--wait --collect plymouth-set-default-theme pideck\n"));
+        assert!(calls.contains("--wait --collect plymouth-set-default-theme pix\n"));
+        assert_eq!(calls.matches("update-initramfs -u -k all").count(), 2);
     }
 
     #[test]

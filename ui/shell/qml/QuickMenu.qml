@@ -11,6 +11,7 @@ Item {
     signal settingsRequested(string group)
     signal launchRequested(string id)
     signal pictureRequested
+    signal filmRequested
     signal powerRequested
     signal openRequested(string id)
     readonly property var presets: Daemon.settings.presets ?? {}
@@ -291,11 +292,21 @@ Item {
                 QuickTile {
                     width: tiles.third
                     visible: Desk.alone
-                    icon: "camera"
-                    label: qsTr("Picture")
+                    icon: Recorder.running ? "stop" : "camera"
+                    label: Recorder.running ? qsTr("Stop %1").arg(Math.floor(Recorder.seconds / 60) + ":" + String(Recorder.seconds % 60).padStart(2, "0")) : qsTr("Picture")
+                    on: Recorder.running
                     onToggled: {
+                        if (Recorder.running) {
+                            Recorder.toggle();
+                            return;
+                        }
                         menu.close();
                         menu.pictureRequested();
+                    }
+                    // Holding films instead.
+                    onHeld: {
+                        menu.close();
+                        menu.filmRequested();
                     }
                 }
                 QuickTile {

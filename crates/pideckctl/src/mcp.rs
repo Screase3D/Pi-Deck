@@ -636,7 +636,7 @@ fn tools() -> Vec<Value> {
         change(
             "set_tweak",
             "Use a switch of the system",
-            "wifi-awake: no power saving of the Wi-Fi, quicker streaming and SSH, costs a little power. game-memory: uses compressed memory earlier. foreground: services in the background get less processor time. watchdog: restarts a deck that hangs. skip-cloud-init: quicker start.",
+            "wifi-awake: no power saving of the Wi-Fi, quicker streaming and SSH, costs a little power. game-memory: uses compressed memory earlier. foreground: services in the background get less processor time. watchdog: restarts a deck that hangs. skip-cloud-init: quicker start. boot-logo: the start screen of Pi-Deck, needs a minute with power.",
             json!({
                 "tweak": {"type": "string", "enum": Tweak::ALL.map(Tweak::name)},
                 "on": {"type": "boolean"},
