@@ -25,6 +25,8 @@ struct Outcome
     bool stopped = false;
     /// Links and devices a file system cannot keep, or what was already there.
     int skipped = 0;
+    /// The number behind `error`, 0 if there is none.
+    int code = 0;
 
     bool ok() const { return error.isEmpty() && !stopped; }
 };
@@ -60,6 +62,9 @@ QStringList clashes(const QStringList &paths, const QString &directory);
 
 /// `name (2).txt`, or the name itself if nothing is there.
 QString freeName(const QString &directory, const QString &name);
+
+/// This number means that another computer does not answer any more.
+bool isAway(int code);
 
 /// The disk belongs to another computer.
 bool isRemote(const QString &path);

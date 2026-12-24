@@ -8,6 +8,7 @@
 #include <QGuiApplication>
 #include <QProcess>
 #include <QQmlApplicationEngine>
+#include <QThreadPool>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QStandardPaths>
@@ -87,6 +88,8 @@ int main(int argc, char *argv[])
     previousHandler = qInstallMessageHandler(countWarnings);
 
     QGuiApplication app(argc, argv);
+    // They mostly wait, for files, services or other programs.
+    QThreadPool::globalInstance()->setMaxThreadCount(8);
     QGuiApplication::setApplicationName(u"pideck-shell"_s);
     QGuiApplication::setApplicationDisplayName(u"Pi-Deck"_s);
     QGuiApplication::setApplicationVersion(QStringLiteral(PIDECK_VERSION));

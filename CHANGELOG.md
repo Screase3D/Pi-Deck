@@ -2,6 +2,14 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.21.0
+
+Ein NAS darf verschwinden.
+
+- Bricht das WLAN beim Kopieren ab oder schläft das NAS ein, wartet Pi-Deck bis zu 15 Minuten und macht danach an derselben Stelle weiter
+- Ein Ordner auf dem NAS kommt von selbst zurück, sobald es wieder antwortet. Bisher hieß es, es gäbe ihn nicht mehr
+- Behoben: Hing das NAS, blieben auch Seiten leer, die nichts damit zu tun haben, zum Beispiel die Prozesse
+
 ## 0.20.0
 
 Sperren.

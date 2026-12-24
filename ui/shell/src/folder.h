@@ -104,6 +104,9 @@ private:
     qint64 m_free = -1;
     /// Answers for a directory the user has left are not shown.
     int m_question = 0;
+    /// What the open question is about, and whether to ask it once more.
+    QString m_asked;
+    bool m_again = false;
     QFileSystemWatcher m_watcher;
     QTimer m_soon;
     QTimer m_patience;

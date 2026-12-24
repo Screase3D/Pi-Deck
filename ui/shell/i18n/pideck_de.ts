@@ -1897,6 +1897,10 @@
         <source>From switching on until the interface is there</source>
         <translation>Vom Einschalten bis zur Oberfläche</translation>
     </message>
+    <message>
+        <source>Waiting for the other computer</source>
+        <translation>Wartet auf den anderen Rechner</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>

@@ -237,6 +237,9 @@ QtObject {
         const what = job.count > 1 ? qsTr("%n thing(s)", "", job.count) : job.name ?? "";
         const words = { copy: qsTr("Copying %1"), move: qsTr("Moving %1"), trash: qsTr("Throwing away %1"), remove: qsTr("Deleting %1"), restore: qsTr("Putting back %1"), unpack: qsTr("Unpacking %1"), pack: qsTr("Packing %1") };
         const text = (words[job.kind] ?? "").arg(what);
+        // A NAS that has gone, or one that is about to.
+        if (job.state === "away" || job.speed > 0 && job.speed < 2000)
+            return qsTr("Waiting for the other computer");
         return job.speed > 0 ? text + " · " + bytes(job.speed) + "/s · " + remaining(job.rest) : text;
     }
     function remaining(seconds: real): string {

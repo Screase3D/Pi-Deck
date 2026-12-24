@@ -17,6 +17,9 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+/// Where the service puts folders of other computers, see `PLACE` in share.rs.
+constexpr auto shares = "/media/pideck/"_L1;
+
 const auto trashPath = u"trash:/"_s;
 
 QString kindOf(const QFileInfo &info)
@@ -172,19 +175,39 @@ void Folder::refresh()
     if (m_path.isEmpty()) {
         return;
     }
+    // The answer may take long, asking again would only hold on to one more
+    // thread.
+    const auto key = m_path + (m_hidden ? u'+' : u'-');
+    if (m_loading && key == m_asked) {
+        m_again = true;
+        return;
+    }
+    m_asked = key;
+    m_again = false;
     const int question = ++m_question;
     m_loading = true;
     m_patience.start();
     Q_EMIT loadingChanged();
-    // A NAS that has gone may hold on to this thread for a while.
+    // A NAS that has gone may hold on to this thread for a while. It must not
+    // take them from everything else.
+    static QThreadPool near;
+    static QThreadPool far;
+    near.setMaxThreadCount(4);
+    far.setMaxThreadCount(4);
     const QPointer<Folder> self(this);
-    QThreadPool::globalInstance()->start([self, question, path = m_path, hidden = m_hidden, order = m_order] {
+    (m_path.startsWith(shares) ? far : near).start([self, question, path = m_path, hidden = m_hidden, order = m_order] {
         auto listing = list(path, hidden);
         sort(listing.entries, order);
         // This list may be gone by then, the program itself is not.
-        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, question, listing] {
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, question, order, listing]() mutable {
             if (self && question == self->m_question) {
+                if (order != self->m_order) {
+                    sort(listing.entries, self->m_order);
+                }
                 self->show(listing);
+                if (self->m_again) {
+                    self->refresh();
+                }
             }
         });
     });
@@ -229,7 +252,10 @@ void Folder::show(const Listing &listing)
         }
         Q_EMIT chosenChanged();
     }
-    if (listing.problem.isEmpty()) {
+    if (listing.problem == "slow"_L1) {
+        // Comes back by itself.
+        m_regular.start();
+    } else if (listing.problem.isEmpty()) {
         if (listing.remote) {
             m_regular.start();
         } else if (m_watcher.directories().isEmpty()) {
@@ -249,6 +275,10 @@ Folder::Listing Folder::list(const QString &path, bool hidden)
     if (!info.isDir()) {
         // An empty trash may not even exist.
         listing.problem = trash ? QString() : u"missing"_s;
+        // It is not gone if the whole NAS is.
+        if (const auto share = path.section(u'/', 0, 3); path.startsWith(shares) && !QFileInfo(share).isDir()) {
+            listing.problem = u"slow"_s;
+        }
         return listing;
     }
     if (!info.isReadable() || !info.isExecutable()) {
