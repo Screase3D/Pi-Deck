@@ -79,12 +79,25 @@ Window {
         case "off": Session.powerOff(); break;
         case "restart": Session.reboot(); break;
         case "logout": Desk.logOut(); break;
+        case "lock": lock(); break;
         case "screen":
             Desk.goBack();
             Desk.screenOff();
             break;
         }
     }
+    // Whoever has never done it should know first how to come back.
+    function withKey(then: var): void {
+        if (Prefs.lockKnown) {
+            then();
+            return;
+        }
+        confirm.ask(qsTr("How you come back"), qsTr("Unlocking takes the password of %1 and a keyboard, the one on the screen does not show up there.").arg(Session.user), qsTr("Understood"), () => {
+            Prefs.lockKnown = true;
+            then();
+        }, true);
+    }
+    function lock(): void { withKey(() => Session.lock(Theme.accent)); }
     property string route: pages[Prefs.startPage] ? Prefs.startPage : "start"
     readonly property var area: areas.find(a => a.pages.some(p => p.id === route))
 
@@ -170,7 +183,7 @@ Window {
         case "line": Programs.runLine(value); break;
         case "web": Programs.open((engines[Prefs.webSearch] ?? engines.duckduckgo) + encodeURIComponent(value)); break;
         case "profile": Daemon.change("profile", value); break;
-        case "power": value === "screen" ? power("screen") : confirm.ask(value === "off" ? qsTr("Switch off?") : value === "restart" ? qsTr("Restart?") : qsTr("Log out?"), qsTr("Open programs are closed."), qsTr("Yes"), () => window.power(value), true); break;
+        case "power": ["screen", "lock"].includes(value) ? power(value) : confirm.ask(value === "off" ? qsTr("Switch off?") : value === "restart" ? qsTr("Restart?") : qsTr("Log out?"), qsTr("Open programs are closed."), qsTr("Yes"), () => window.power(value), true); break;
         case "result":
             Session.copy(value);
             tell(qsTr("%1 is in the clipboard").arg(value), false);
@@ -394,6 +407,7 @@ Window {
             function onTrialRequested(title: string, text: string, action: string, callback: var, refused: var): void {
                 confirm.insist(title, text, action, callback, false, refused, 15);
             }
+            function onLockRequested(callback: var): void { window.withKey(callback); }
             function onNoticeRequested(text: string): void { toast.show(text, true); }
             function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
             function onFormRequested(question: var, callback: var): void { form.ask(question, callback); }
@@ -709,11 +723,23 @@ Window {
     Connections {
         target: Desk
         function onAppeared(program: string): void { cover.close(); }
+        function onAsleepChanged(asleep: bool): void {
+            if (asleep && Prefs.lockAsleep && Session.canLock())
+                Session.lock(Theme.accent);
+        }
         function onKeyPressed(name: string): void {
             if (window.dialog || setup.active)
                 return;
             switch (name) {
             case "search": window.openSearch(); break;
+            case "lock":
+                // Pressed over another program it must not wait for an answer
+                // nobody sees.
+                if (Session.canLock() && (Prefs.lockKnown || window.active))
+                    window.lock();
+                else if (Session.canLock())
+                    window.tell(qsTr("Lock once from the power menu first"), false);
+                break;
             case "files": case "code":
                 if (quickMenu.shown)
                     quickMenu.leave();

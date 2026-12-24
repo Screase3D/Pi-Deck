@@ -9,6 +9,7 @@
 #include <QDBusPendingReply>
 #include <QInputDevice>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QQmlEngine>
 
 using namespace Qt::StringLiterals;
@@ -85,6 +86,41 @@ void Session::askLogind(const QString &method)
             Q_EMIT failed(watcher->error().message());
         }
     });
+}
+
+QString Session::user()
+{
+    return isSimulated() ? u"deck"_s : qEnvironmentVariable("USER");
+}
+
+bool Session::canLock()
+{
+    return isSimulated() || !QStandardPaths::findExecutable(u"swaylock"_s).isEmpty();
+}
+
+void Session::lock(const QColor &accent)
+{
+    if (isSimulated()) {
+        return;
+    }
+    // The compositor keeps the screen locked even if this program dies.
+    const auto tone = accent.name().sliced(1);
+    const auto ground = u"141413"_s;
+    const auto alarm = u"e5484d"_s;
+    QStringList arguments{u"--daemonize"_s, u"--ignore-empty-password"_s, u"--show-failed-attempts"_s, u"--indicator-idle-visible"_s,
+                          u"--indicator-radius"_s, u"70"_s, u"--indicator-thickness"_s, u"8"_s, u"--font"_s, u"Inter"_s};
+    const std::initializer_list<std::pair<QString, QString>> colours{
+        {u"--color"_s, ground},        {u"--inside-color"_s, ground},      {u"--inside-clear-color"_s, ground},
+        {u"--inside-ver-color"_s, ground}, {u"--inside-wrong-color"_s, ground}, {u"--ring-color"_s, u"3a3936"_s},
+        {u"--ring-clear-color"_s, tone},   {u"--ring-ver-color"_s, tone},      {u"--ring-wrong-color"_s, alarm},
+        {u"--key-hl-color"_s, tone},       {u"--bs-hl-color"_s, alarm},        {u"--separator-color"_s, u"00000000"_s},
+        {u"--line-color"_s, u"00000000"_s}, {u"--line-clear-color"_s, u"00000000"_s}, {u"--line-ver-color"_s, u"00000000"_s},
+        {u"--line-wrong-color"_s, u"00000000"_s}, {u"--text-color"_s, u"f5f4ef"_s},   {u"--text-clear-color"_s, u"f5f4ef"_s},
+        {u"--text-ver-color"_s, u"f5f4ef"_s},     {u"--text-wrong-color"_s, alarm}};
+    for (const auto &[option, value] : colours) {
+        arguments << option << value;
+    }
+    QProcess::startDetached(u"swaylock"_s, arguments);
 }
 
 void Session::powerOff()

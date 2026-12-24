@@ -13,6 +13,7 @@ Item {
     signal noticeRequested(string text)
     signal menuRequested(string title, string text, var entries, var callback, var refused)
     signal confirmRequested(string title, string text, string action, var callback)
+    signal lockRequested(var callback)
     signal trialRequested(string title, string text, string action, var callback, var refused)
     readonly property var hints: [
         { key: "Enter", label: qsTr("Choose") },
@@ -365,6 +366,14 @@ Item {
                 current: Prefs.offAfter
                 onPicked: value => Prefs.offAfter = value
             }
+            SwitchRow {
+                width: parent.width
+                visible: (Desk.alone || Session.simulated) && Session.canLock()
+                label: qsTr("Lock with the screen off")
+                detail: qsTr("Then the deck asks for your password. Super + L locks it at once.")
+                on: Prefs.lockAsleep
+                onToggled: on ? Prefs.lockAsleep = false : page.lockRequested(() => Prefs.lockAsleep = true)
+            }
             ChoiceRow {
                 width: parent.width
                 visible: Desk.alone
@@ -537,6 +546,7 @@ Item {
                 KeyHint { visible: Desk.alone; key: "Super P"; label: qsTr("Picture of the screen") }
                 KeyHint { visible: Desk.alone; key: "Super K"; label: qsTr("Keyboard on the screen") }
                 KeyHint { visible: Desk.alone; key: "Super O"; label: qsTr("Readings") }
+                KeyHint { visible: Desk.alone && Session.canLock(); key: "Super L"; label: qsTr("Lock") }
                 KeyHint { key: "Esc"; label: qsTr("Back") }
             }
         }

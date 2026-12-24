@@ -89,6 +89,9 @@
     <keybind key="W-r">
       <action name="Execute" command="pideck-session key film"/>
     </keybind>
+    <keybind key="W-l">
+      <action name="Execute" command="pideck-session key lock"/>
+    </keybind>
     <keybind key="W-o">
       <action name="Execute" command="pideck-session key values"/>
     </keybind>

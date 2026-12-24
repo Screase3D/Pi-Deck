@@ -2875,6 +2875,22 @@
             <numerusform>%n Titelbilder gefunden</numerusform>
         </translation>
     </message>
+    <message>
+        <source>How you come back</source>
+        <translation>So kommst du zurück</translation>
+    </message>
+    <message>
+        <source>Unlocking takes the password of %1 and a keyboard, the one on the screen does not show up there.</source>
+        <translation>Zum Entsperren brauchst du das Passwort von %1 und eine Tastatur, die auf dem Bildschirm erscheint dort nicht.</translation>
+    </message>
+    <message>
+        <source>Understood</source>
+        <translation>Verstanden</translation>
+    </message>
+    <message>
+        <source>Lock once from the power menu first</source>
+        <translation>Sperre zuerst einmal über das Ein/Aus-Menü</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -3233,6 +3249,10 @@
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Sperren</translation>
     </message>
 </context>
 <context>
@@ -4243,6 +4263,14 @@
         <source>vpn wireguard home on the road</source>
         <translation>vpn wireguard zuhause heimnetz unterwegs</translation>
     </message>
+    <message>
+        <source>Lock</source>
+        <translation>Sperren</translation>
+    </message>
+    <message>
+        <source>password keep out</source>
+        <translation>passwort schutz</translation>
+    </message>
 </context>
 <context>
     <name>Session</name>
@@ -5052,6 +5080,18 @@
     <message>
         <source>Games</source>
         <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>Lock with the screen off</source>
+        <translation>Sperren, wenn der Bildschirm ausgeht</translation>
+    </message>
+    <message>
+        <source>Then the deck asks for your password. Super + L locks it at once.</source>
+        <translation>Danach fragt das Deck nach deinem Passwort. Super + L sperrt sofort.</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Sperren</translation>
     </message>
 </context>
 <context>
