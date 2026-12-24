@@ -57,6 +57,7 @@ use wayland_protocols_wlr::output_power_management::v1::client::{
 };
 
 use crate::card::{Card, Matrix};
+use crate::clips::Clips;
 use crate::glance::{self, Glance};
 use crate::handle::Handle;
 use crate::keys::{self, Keys};
@@ -171,6 +172,8 @@ pub struct State {
     /// What the card was told last. It may still have something from before.
     matrix: Option<Option<Matrix>>,
     pub accent: Tone,
+    /// What other programs were told last, bright or not and the accent.
+    pub dress: Option<(bool, Tone)>,
     pub handle: Handle,
     /// The handle is out of the picture until then.
     hidden: Option<Instant>,
@@ -180,6 +183,7 @@ pub struct State {
     pub keys: Keys,
     pub pad: Pad,
     pub glance: Glance,
+    pub clips: Clips,
     /// Two windows that share the screen, left and right.
     pub pair: Option<(u32, u32)>,
     /// Whether another program was in front the last time.
@@ -215,6 +219,7 @@ impl Screen {
         outputs.manager = globals.bind(&q, 1..=4, ()).ok();
         glance::forget(None);
         let glance = Glance::new(globals.bind(&q, 1..=3, ()).ok());
+        let clips = Clips::new(globals.bind(&q, 1..=2, ()).ok());
         let mut state = State {
             monitors: monitors(&globals, &q),
             tools,
@@ -235,6 +240,7 @@ impl Screen {
             means: None,
             matrix: None,
             accent: Tone(232, 112, 58, 255),
+            dress: None,
             handle: Handle::default(),
             hidden: None,
             notices: Notices::default(),
@@ -243,10 +249,12 @@ impl Screen {
             keys: Keys::default(),
             pad: Pad::default(),
             glance,
+            clips,
             pair: None,
             pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
+        state.watch_clips();
         state.ask_for_curves();
         queue.roundtrip(&mut state)?;
         Ok(Self {
@@ -366,8 +374,17 @@ impl State {
     }
 
     fn press_for_compositor(&self, code: u32) {
-        /// Super and Control, where every keymap has them.
-        const HELD: u32 = (1 << 6) | (1 << 2);
+        // Super and Control.
+        self.press((1 << 6) | (1 << 2), code);
+    }
+
+    pub fn seat(&self) -> &WlSeat {
+        &self.tools.seat
+    }
+
+    /// Presses a key once. What is held is where every keymap has it: 1 for
+    /// Shift, 4 for Control and 64 for Super.
+    pub fn press(&self, held: u32, code: u32) {
         let Some(keyboard) = self.virtual_keyboard() else {
             return;
         };
@@ -375,7 +392,7 @@ impl State {
         text.push(0);
         if let Ok(file) = memory("pideck-keymap", &text) {
             keyboard.keymap(1, file.as_fd(), text.len() as u32);
-            keyboard.modifiers(HELD, 0, 0, 0);
+            keyboard.modifiers(held, 0, 0, 0);
             keyboard.key(0, code, 1);
             keyboard.key(1, code, 0);
             keyboard.modifiers(0, 0, 0, 0);
@@ -712,6 +729,7 @@ impl State {
             .chain(self.hidden)
             .chain(self.pad.next())
             .chain(self.glance.next())
+            .chain(self.clips.next())
             .min()
     }
 
@@ -728,6 +746,7 @@ impl State {
         }
         self.pad_tick(now);
         self.glance_tick(now);
+        self.clips_tick(now);
         if self.notices.expire(now) {
             self.show_notices();
         }
