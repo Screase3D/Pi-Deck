@@ -1,0 +1,53 @@
+import QtQuick
+import PiDeck
+
+Column {
+    id: games
+
+    spacing: 8
+    Component.onCompleted: Emulators.refresh()
+
+    ChoiceRow {
+        width: parent.width
+        label: qsTr("Profile for games")
+        detail: qsTr("Afterwards everything is as before. Each game can have its own.")
+        options: [
+            { value: "keep", label: qsTr("as it is") }, { value: "quiet", label: Fmt.profile("quiet") },
+            { value: "balanced", label: Fmt.profile("balanced") }, { value: "turbo", label: Fmt.profile("turbo") }
+        ]
+        current: Prefs.gameProfile
+        onPicked: value => Prefs.gameProfile = value
+    }
+    SwitchRow {
+        width: parent.width
+        visible: Desk.alone || Session.simulated
+        label: qsTr("Pause when you leave")
+        detail: qsTr("A game stands still while something else is in front, and takes no power. Streaming goes on.")
+        on: Prefs.pauseGames
+        onToggled: Prefs.pauseGames = !Prefs.pauseGames
+    }
+    Heading { topPadding: 10; text: qsTr("Emulators"); font.pixelSize: 18 }
+    Repeater {
+        model: Emulators.list.length
+        SwitchRow {
+            required property int index
+            readonly property var emulator: Emulators.list[index] ?? ({})
+            width: games.width
+            enabled: emulator.state !== "new"
+            label: qsTr("Fit %1 to the deck").arg(emulator.name ?? "")
+            detail: emulator.state === "new" ? qsTr("Start it once, then its settings are there")
+                : emulator.id === "ppsspp" ? qsTr("Twice the resolution of a PSP, as this screen can show, instead of three times")
+                : qsTr("Goes on where you left, saves every 30 seconds, Start and Select together open the menu")
+            on: emulator.state === "fitted"
+            onToggled: Emulators.fit(emulator.id, !on)
+        }
+    }
+    DeckText {
+        width: parent.width
+        wrapMode: Text.Wrap
+        elide: Text.ElideNone
+        color: Theme.quiet
+        font.pixelSize: 14
+        text: Emulators.list.length > 0 ? qsTr("Switched off, your own settings come back.") : qsTr("PPSSPP and RetroArch are in the catalogue.")
+    }
+}

@@ -449,6 +449,7 @@ bool Desk::resume(const QString &program)
 
 void Desk::close(int window)
 {
+    Q_EMIT closing(window);
     send(QJsonObject{{u"close"_s, window}});
 }
 

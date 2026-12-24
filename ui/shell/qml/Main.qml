@@ -870,9 +870,53 @@ Window {
         }
         function onFailed(title: string): void { toast.show(qsTr("%1 could not be started").arg(title), true); }
         function onMissing(game: var, player: string, cores: var): void {
+            if (Emulators.canFetch(game.console)) {
+                confirm.ask(qsTr("RetroArch needs a core for %1").arg(game.consoleName), qsTr("%1 comes from buildbot.libretro.com, where RetroArch gets it from as well. It is a few megabytes, then the game starts.").arg(cores[0]), qsTr("Get it"), () => {
+                    window.wanted = game.path;
+                    Emulators.fetch(game.console);
+                    toast.show(qsTr("The core is being fetched …"), false);
+                }, true);
+                return;
+            }
             const name = { ppsspp: "PPSSPP", mgba: "mGBA", dolphin: "Dolphin", scummvm: "ScummVM" }[player] ?? "RetroArch";
-            const retro = name === "RetroArch" ? " " + qsTr("In RetroArch, load the core %1 under Online Updater.").arg(cores[0]) : "";
-            confirm.ask(qsTr("Nothing here plays %1").arg(game.consoleName), qsTr("%1 can do it, you find it among the programs.").arg(name) + retro, qsTr("Show"), () => window.open("catalog"), true);
+            confirm.ask(qsTr("Nothing here plays %1").arg(game.consoleName), qsTr("%1 can do it, you find it among the programs.").arg(name), qsTr("Show"), () => window.open("catalog"), true);
+        }
+    }
+    // The game that waits for its core.
+    property string wanted: ""
+    Connections {
+        target: Emulators
+        function onFetched(): void {
+            const game = window.wanted;
+            window.wanted = "";
+            Games.start(game);
+        }
+        function onFetchFailed(system: string, reason: string): void {
+            window.wanted = "";
+            toast.show(reason === "missing" ? qsTr("There is no core for this processor") : reason === "offline" ? qsTr("The server cannot be reached") : reason === "disk" ? qsTr("The core could not be saved") : qsTr("The core arrived damaged"), true);
+        }
+        function onFitted(name: string, on: bool, reason: string): void {
+            toast.show(reason === "running" ? qsTr("%1 is still open. Close it first.").arg(name) : reason !== "" ? qsTr("The settings of %1 could not be changed").arg(name) : on ? qsTr("%1 fits the deck now").arg(name) : qsTr("%1 has its old settings back").arg(name), reason !== "");
+        }
+    }
+    // A game stands still while something else is in front. One that streams
+    // would lose its connection.
+    readonly property var gameWindow: Games.running.entry ? openWindow(Games.running.entry) : undefined
+    property bool leaving: false
+    readonly property bool gameLeft: Prefs.pauseGames && Desk.alone && !!gameWindow && !gameWindow.active && !leaving && Games.running.console !== "stream"
+    onGameLeftChanged: {
+        if (!gameLeft)
+            Games.paused = false;
+    }
+    // It has to hear first that nobody presses its buttons any more.
+    Timer { interval: 700; running: window.gameLeft && !Games.paused; onTriggered: Games.paused = true }
+    // Asked to close, it needs its time to save.
+    Timer { interval: 15000; running: window.leaving; onTriggered: window.leaving = false }
+    Connections {
+        target: Desk
+        function onClosing(id: int): void {
+            if (window.gameWindow?.id === id)
+                window.leaving = true;
         }
     }
     Binding { target: Games; property: "folders"; value: Prefs.gameFolders }

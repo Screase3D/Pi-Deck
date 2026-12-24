@@ -1917,6 +1917,57 @@
     </message>
 </context>
 <context>
+    <name>GameSettings</name>
+    <message>
+        <source>Profile for games</source>
+        <translation>Profil für Spiele</translation>
+    </message>
+    <message>
+        <source>Afterwards everything is as before. Each game can have its own.</source>
+        <translation>Danach gilt wieder das vorige. Jedes Spiel kann ein eigenes haben.</translation>
+    </message>
+    <message>
+        <source>as it is</source>
+        <translation>unverändert</translation>
+    </message>
+    <message>
+        <source>Pause when you leave</source>
+        <translation>Anhalten, wenn du gehst</translation>
+    </message>
+    <message>
+        <source>A game stands still while something else is in front, and takes no power. Streaming goes on.</source>
+        <translation>Ein Spiel steht still, solange etwas anderes vorn ist, und braucht keine Leistung. Streaming läuft weiter.</translation>
+    </message>
+    <message>
+        <source>Emulators</source>
+        <translation>Emulatoren</translation>
+    </message>
+    <message>
+        <source>Fit %1 to the deck</source>
+        <translation>%1 ans Deck anpassen</translation>
+    </message>
+    <message>
+        <source>Start it once, then its settings are there</source>
+        <translation>Einmal starten, dann gibt es Einstellungen zum Anpassen</translation>
+    </message>
+    <message>
+        <source>Twice the resolution of a PSP, as this screen can show, instead of three times</source>
+        <translation>Doppelte PSP-Auflösung, passend zum Bildschirm, statt dreifacher</translation>
+    </message>
+    <message>
+        <source>Goes on where you left, saves every 30 seconds, Start and Select together open the menu</source>
+        <translation>Geht weiter, wo du warst, sichert alle 30 Sekunden, Start und Select zusammen öffnen das Menü</translation>
+    </message>
+    <message>
+        <source>Switched off, your own settings come back.</source>
+        <translation>Beim Ausschalten kommen deine eigenen Einstellungen zurück.</translation>
+    </message>
+    <message>
+        <source>PPSSPP and RetroArch are in the catalogue.</source>
+        <translation>PPSSPP und RetroArch gibt es im Katalog.</translation>
+    </message>
+</context>
+<context>
     <name>GamesPage</name>
     <message>
         <source>Back</source>
@@ -2574,10 +2625,6 @@
         <translation>%1 hat sich gleich wieder beendet</translation>
     </message>
     <message>
-        <source>In RetroArch, load the core %1 under Online Updater.</source>
-        <translation>Lade in RetroArch unter Online-Aktualisierung den Kern %1.</translation>
-    </message>
-    <message>
         <source>Nothing here plays %1</source>
         <translation>Für %1 fehlt ein Emulator</translation>
     </message>
@@ -2720,6 +2767,54 @@
     <message>
         <source>The backup did not work: %1</source>
         <translation>Die Sicherung hat nicht geklappt: %1</translation>
+    </message>
+    <message>
+        <source>RetroArch needs a core for %1</source>
+        <translation>RetroArch braucht einen Kern für %1</translation>
+    </message>
+    <message>
+        <source>%1 comes from buildbot.libretro.com, where RetroArch gets it from as well. It is a few megabytes, then the game starts.</source>
+        <translation>%1 kommt von buildbot.libretro.com, wo ihn auch RetroArch selbst holt. Es sind ein paar Megabyte, danach startet das Spiel.</translation>
+    </message>
+    <message>
+        <source>Get it</source>
+        <translation>Holen</translation>
+    </message>
+    <message>
+        <source>The core is being fetched …</source>
+        <translation>Der Kern wird geholt …</translation>
+    </message>
+    <message>
+        <source>There is no core for this processor</source>
+        <translation>Für diesen Prozessor gibt es keinen Kern</translation>
+    </message>
+    <message>
+        <source>The server cannot be reached</source>
+        <translation>Der Server ist nicht erreichbar</translation>
+    </message>
+    <message>
+        <source>The core could not be saved</source>
+        <translation>Der Kern ließ sich nicht speichern</translation>
+    </message>
+    <message>
+        <source>The core arrived damaged</source>
+        <translation>Der Kern kam beschädigt an</translation>
+    </message>
+    <message>
+        <source>%1 is still open. Close it first.</source>
+        <translation>%1 ist noch offen. Schließe es zuerst.</translation>
+    </message>
+    <message>
+        <source>The settings of %1 could not be changed</source>
+        <translation>Die Einstellungen von %1 ließen sich nicht ändern</translation>
+    </message>
+    <message>
+        <source>%1 fits the deck now</source>
+        <translation>%1 passt jetzt zum Deck</translation>
+    </message>
+    <message>
+        <source>%1 has its old settings back</source>
+        <translation>%1 hat seine alten Einstellungen zurück</translation>
     </message>
 </context>
 <context>
@@ -4848,18 +4943,6 @@
         <translation>Steuerkreuz und Tasten bedienen Pi-Deck, die mittlere Taste öffnet das Schnellmenü</translation>
     </message>
     <message>
-        <source>Profile for games</source>
-        <translation>Profil für Spiele</translation>
-    </message>
-    <message>
-        <source>Afterwards everything is as before. Each game can have its own.</source>
-        <translation>Danach gilt wieder das vorige. Jedes Spiel kann ein eigenes haben.</translation>
-    </message>
-    <message>
-        <source>as it is</source>
-        <translation>unverändert</translation>
-    </message>
-    <message>
         <source>Games on the start page</source>
         <translation>Spiele auf der Startseite</translation>
     </message>
@@ -4882,6 +4965,10 @@
     <message>
         <source>Being set up, please do not pull the cable now</source>
         <translation>Wird eingerichtet, bitte jetzt nicht das Kabel ziehen</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
     </message>
 </context>
 <context>
@@ -5780,6 +5867,10 @@
     <message>
         <source>Close %1</source>
         <translation>%1 schließen</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>Angehalten</translation>
     </message>
 </context>
 <context>

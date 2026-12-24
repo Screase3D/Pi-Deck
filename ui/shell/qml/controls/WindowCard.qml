@@ -12,6 +12,8 @@ Rectangle {
         return Programs.of(window.program ?? "", window.app ?? "");
     }
     readonly property string name: program.name ?? window.app ?? ""
+    // A game that waits until it is in front again.
+    property bool paused: false
     signal chosen
     signal closeRequested
 
@@ -52,7 +54,7 @@ Rectangle {
         DeckText {
             width: parent.width
             visible: text !== "" && text !== card.name
-            text: card.window.title ?? ""
+            text: card.paused ? qsTr("Paused") : card.window.title ?? ""
             color: Theme.quiet
             font.pixelSize: 14
         }

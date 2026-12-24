@@ -83,6 +83,7 @@ set(qml_files
     qml/pages/UpdatePage.qml
     qml/settings/BackupSettings.qml
     qml/settings/BluetoothSettings.qml
+    qml/settings/GameSettings.qml
     qml/settings/InputSettings.qml
     qml/settings/ProgramSettings.qml
     qml/settings/ScreenSettings.qml
@@ -99,6 +100,7 @@ endif()
 # Everything but main, so that the tests can use it.
 qt_add_library(deckcore STATIC
     src/consoles.cpp src/consoles.h
+    src/cores.cpp src/cores.h
     src/discs.cpp src/discs.h
     src/fileops.cpp src/fileops.h
     src/launcher.cpp src/launcher.h
@@ -128,6 +130,7 @@ qt_add_qml_module(deckshell
         src/desk.cpp src/desk.h
         src/door.cpp src/door.h
         src/drives.cpp src/drives.h
+        src/emulators.cpp src/emulators.h
         src/exchange.cpp src/exchange.h
         src/finder.cpp src/finder.h
         src/folder.cpp src/folder.h

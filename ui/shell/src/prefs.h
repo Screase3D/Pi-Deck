@@ -60,6 +60,8 @@ class Prefs : public QObject
     Q_PROPERTY(qreal scrollSpeed MEMBER m_scrollSpeed NOTIFY changed)
     /// A profile, or `keep`. Every game can have its own.
     Q_PROPERTY(QString gameProfile MEMBER m_gameProfile NOTIFY changed)
+    /// A game stands still while something else is in front.
+    Q_PROPERTY(bool pauseGames MEMBER m_pauseGames NOTIFY changed)
     /// What it was before the game that runs now.
     Q_PROPERTY(QString profileBefore MEMBER m_profileBefore NOTIFY changed)
     /// Where games are, empty for the usual places.
@@ -184,6 +186,7 @@ private:
     QStringList m_companions;
     bool m_mountDrives = true;
     QString m_gameProfile = QStringLiteral("turbo");
+    bool m_pauseGames = true;
     QString m_profileBefore;
     QStringList m_gameFolders;
     QString m_streamSize = QStringLiteral("720");

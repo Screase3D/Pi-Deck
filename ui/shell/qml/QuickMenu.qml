@@ -117,6 +117,7 @@ Item {
                         required property var modelData
                         width: both.width
                         window: modelData
+                        paused: Games.paused && modelData.program === Games.running.entry
                         // A finger would reach the area that closes the menu as well.
                         MouseArea { anchors.fill: parent; z: -1 }
                         onChosen: menu.show(modelData.id)

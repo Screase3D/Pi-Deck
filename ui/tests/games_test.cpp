@@ -1,12 +1,20 @@
 #include "consoles.h"
+#include "cores.h"
 #include "discs.h"
+#include "emulators.h"
 #include "games.h"
 
 #include <QDir>
 #include <QFile>
+#include <QProcess>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
+#include <csignal>
 #include <zlib.h>
 
 using namespace Qt::StringLiterals;
@@ -84,6 +92,46 @@ QByteArray cso(const QByteArray &disc)
     }
     index += le(quint32(begin + quint32(body.size())));
     return "CISO" + le<quint32>(24) + le(quint64(disc.size())) + le<quint32>(2048) + QByteArray("\1\0\0\0", 4) + index + body;
+}
+
+/// An archive with one packed file, as the server of RetroArch hands them out.
+QByteArray zip(const QByteArray &name, const QByteArray &data)
+{
+    QByteArray packed(data.size() + 1024, '\0');
+    z_stream stream = {};
+    deflateInit2(&stream, 9, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY);
+    stream.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(data.constData()));
+    stream.avail_in = uInt(data.size());
+    stream.next_out = reinterpret_cast<Bytef *>(packed.data());
+    stream.avail_out = uInt(packed.size());
+    deflate(&stream, Z_FINISH);
+    packed.truncate(packed.size() - qsizetype(stream.avail_out));
+    deflateEnd(&stream);
+    const auto check = quint32(crc32(0, reinterpret_cast<const Bytef *>(data.constData()), uInt(data.size())));
+    const auto common = le<quint16>(0) + le<quint16>(8) + le<quint32>(0) + le(check) + le(quint32(packed.size()))
+        + le(quint32(data.size())) + le(quint16(name.size())) + le<quint16>(0);
+    const auto file = "PK\3\4" + le<quint16>(20) + common + name + packed;
+    const auto entry = "PK\1\2" + le<quint16>(20) + le<quint16>(20) + common + QByteArray(14, '\0') + name;
+    return file + entry + "PK\5\6" + QByteArray(4, '\0') + le<quint16>(1) + le<quint16>(1) + le(quint32(entry.size()))
+        + le(quint32(file.size())) + le<quint16>(0);
+}
+
+QByteArray library()
+{
+    auto data = QByteArray("\177ELF\2\1\1").leftJustified(5000, '\0');
+    data.replace(16, 4, le<quint16>(3) + le(quint16(cores::processor() == "aarch64"_L1 ? 0xb7 : 0x3e)));
+    return data;
+}
+
+/// `T` for a process that stands still.
+char stateOf(qint64 process)
+{
+    QFile file(u"/proc/%1/stat"_s.arg(process));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return '-';
+    }
+    const auto text = file.readAll();
+    return text.at(text.lastIndexOf(')') + 2);
 }
 
 } // namespace
@@ -193,6 +241,141 @@ private Q_SLOTS:
         QCOMPARE(byConsole[u"gba"_s].title, u"Orbit Neun"_s);
         QVERIFY(byConsole[u"gba"_s].cover.endsWith("covers/Orbit_Neun (Europe) [!].png"_L1));
         QCOMPARE(byConsole[u"snes"_s].title, u"The Legend"_s);
+    }
+
+    void changesOnlyItsOwnLines()
+    {
+        const settings::Wish size{u"Graphics"_s, u"InternalResolution"_s, u"2"_s};
+        const settings::Wish full{u"Graphics"_s, u"FullScreen"_s, u"True"_s};
+        const settings::Wish touch{u"Control"_s, u"ShowTouchControls"_s, u"False"_s};
+        const QByteArray ini("[General]\nInternalResolution = 7\n; InternalResolution = 8\n\n[Graphics]\nInternalResolution = 0\nVerticalSync = True\n\n[Sound]\nEnable = True\n");
+        const auto fresh = settings::write(ini, {size, full, touch}, settings::Style::Plain);
+        QCOMPARE(fresh, QByteArray("[General]\nInternalResolution = 7\n; InternalResolution = 8\n\n[Graphics]\nInternalResolution = 2\nVerticalSync = True\nFullScreen = True\n\n[Sound]\nEnable = True\n\n[Control]\nShowTouchControls = False\n"));
+        QCOMPARE(settings::read(fresh, size), u"2"_s);
+        QVERIFY(settings::read(ini, full).isNull());
+        auto gone = full;
+        gone.value = QString();
+        QVERIFY(settings::read(settings::write(fresh, {gone}, settings::Style::Plain), full).isNull());
+
+        const settings::Wish save{{}, u"savestate_auto_save"_s, u"true"_s};
+        QCOMPARE(settings::write("a = \"1\"\nsavestate_auto_save = \"false\"\nb = \"\"\n", {save}, settings::Style::Quoted), QByteArray("a = \"1\"\nsavestate_auto_save = \"true\"\nb = \"\"\n"));
+        QCOMPARE(settings::write("a = \"1\"\n", {save}, settings::Style::Quoted), QByteArray("a = \"1\"\nsavestate_auto_save = \"true\"\n"));
+        QCOMPARE(settings::read("b = \"\"", {{}, u"b"_s, {}}), u""_s);
+        QVERIFY(!settings::read("b = \"\"", {{}, u"b"_s, {}}).isNull());
+    }
+
+    void unpacksOnlyWhatIsWhole()
+    {
+        const auto core = library();
+        const auto archive = zip("mgba_libretro.so", core);
+        QCOMPARE(cores::unpack(archive, "mgba_libretro.so"), core);
+        QVERIFY(cores::isLibrary(core));
+        QVERIFY(!cores::isLibrary("<html>"));
+        QVERIFY(cores::unpack(archive, "other.so").isEmpty());
+        QVERIFY(cores::unpack("<html>", "mgba_libretro.so").isEmpty());
+        for (qsizetype i = 0; i < archive.size(); ++i) {
+            auto broken = archive;
+            broken[i] = char(broken[i] ^ 0x41);
+            const auto got = cores::unpack(broken, "mgba_libretro.so");
+            QVERIFY(got.isEmpty() || got == core);
+            cores::unpack(archive.first(i), "mgba_libretro.so");
+        }
+    }
+
+    void standsStillWithItsChildren()
+    {
+        QTemporaryDir runtime;
+        qputenv("XDG_RUNTIME_DIR", runtime.path().toUtf8());
+        QFile::setPermissions(runtime.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        auto *games = Games::create(nullptr, nullptr);
+        QSignalSpy ended(games, &Games::finished);
+        const consoles::Launch launch{u"/bin/sh"_s, {u"-c"_s, u"sleep 60 & wait"_s}, u"test"_s, u"test"_s};
+        QVERIFY(games->run(launch, {{u"path"_s, u"/r/a"_s}, {u"title"_s, u"A"_s}}, u"/"_s));
+        qint64 shell = 0;
+        const auto mine = Games::family(QCoreApplication::applicationPid());
+        // Started apart from this one, so it is found by what it runs.
+        QVERIFY(mine.contains(QCoreApplication::applicationPid()));
+        QTRY_VERIFY([&shell] {
+            const auto all = Games::family(1) + Games::family(QCoreApplication::applicationPid());
+            for (const auto id : all) {
+                QFile file(u"/proc/%1/cmdline"_s.arg(id));
+                if (file.open(QIODevice::ReadOnly) && file.readAll().startsWith(QByteArray("/bin/sh\0-c\0sleep 60", 19))) {
+                    shell = id;
+                }
+            }
+            return shell > 0 && Games::family(shell).size() == 2;
+        }());
+        const auto child = Games::family(shell).last();
+        games->setPaused(true);
+        QTRY_COMPARE(stateOf(shell), 'T');
+        QTRY_COMPARE(stateOf(child), 'T');
+        games->setPaused(false);
+        QTRY_VERIFY(stateOf(shell) == 'S' && stateOf(child) == 'S');
+        QVERIFY(!QFile::exists(runtime.filePath(u"pideck-paused"_s)));
+        games->setPaused(true);
+        QTRY_COMPARE(stateOf(child), 'T');
+        ::kill(pid_t(shell), SIGKILL);
+        QTRY_COMPARE(ended.size(), 1);
+        QVERIFY(!games->paused());
+        QTRY_COMPARE(stateOf(child), 'S');
+        ::kill(pid_t(child), SIGKILL);
+    }
+
+    void fetchesACore()
+    {
+        const auto bin = QFileInfo(write(u"bin/retroarch"_s, "#!/bin/sh\n")).path();
+        QFile::setPermissions(bin + u"/retroarch"_s, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        qputenv("PATH", bin.toUtf8() + ':' + qgetenv("PATH"));
+        qputenv("XDG_CONFIG_HOME", m_dir.filePath(u"config"_s).toUtf8());
+        qputenv("XDG_DATA_HOME", m_dir.filePath(u"data"_s).toUtf8());
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        qputenv("PIDECK_CORES", u"http://127.0.0.1:%1"_s.arg(server.serverPort()).toUtf8());
+        QStringList asked;
+        connect(&server, &QTcpServer::newConnection, this, [&server, &asked] {
+            auto *socket = server.nextPendingConnection();
+            connect(socket, &QTcpSocket::readyRead, socket, [socket, &asked] {
+                const auto name = socket->readAll().split(' ').value(1);
+                asked << QString::fromLatin1(name);
+                const bool there = name == "/vbam_libretro.so.zip";
+                const auto body = there ? zip("vbam_libretro.so", library()) : QByteArray("no");
+                socket->write(QByteArray(there ? "HTTP/1.1 200 OK" : "HTTP/1.1 404 Not Found") + "\r\nConnection: close\r\nContent-Length: "
+                              + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                socket->disconnectFromHost();
+            });
+        });
+        auto *emulators = Emulators::create(nullptr, nullptr);
+        QSignalSpy fetched(emulators, &Emulators::fetched);
+        QSignalSpy failed(emulators, &Emulators::fetchFailed);
+        QVERIFY(emulators->canFetch(u"gba"_s));
+        emulators->fetch(u"gba"_s);
+        QTRY_COMPARE(fetched.size(), 1);
+        QCOMPARE(asked, (QStringList{u"/mgba_libretro.so.zip"_s, u"/vbam_libretro.so.zip"_s}));
+        QVERIFY(QFile::exists(m_dir.filePath(u"config/retroarch/cores/vbam_libretro.so"_s)));
+        QVERIFY(consoles::launch(*consoles::find(u"gba"_s), u"/r/a.gba"_s, {}, Games::place()).ok());
+        emulators->fetch(u"gg"_s);
+        QTRY_COMPARE(failed.size(), 1);
+        QCOMPARE(failed.first().value(1).toString(), u"missing"_s);
+
+        // Fits it and brings the old settings back.
+        const auto file = m_dir.filePath(u"config/retroarch/retroarch.cfg"_s);
+        emulators->refresh();
+        QTRY_COMPARE(emulators->list().value(0).toMap().value(u"state"_s).toString(), u"new"_s);
+        const QByteArray before("autosave_interval = \"0\"\nvideo_fullscreen = \"true\"\n");
+        write(u"config/retroarch/retroarch.cfg"_s, before);
+        QSignalSpy fitted(emulators, &Emulators::fitted);
+        const auto read = [&file] {
+            QFile one(file);
+            return one.open(QIODevice::ReadOnly) ? one.readAll() : QByteArray();
+        };
+        emulators->fit(u"retroarch"_s, true);
+        QTRY_COMPARE(fitted.size(), 1);
+        QCOMPARE(fitted.first().value(2).toString(), QString());
+        QVERIFY(read().contains("autosave_interval = \"30\"") && read().contains("savestate_auto_load = \"true\""));
+        QTRY_COMPARE(emulators->list().value(0).toMap().value(u"state"_s).toString(), u"fitted"_s);
+        emulators->fit(u"retroarch"_s, false);
+        QTRY_COMPARE(fitted.size(), 2);
+        QCOMPARE(read(), before);
     }
 };
 
