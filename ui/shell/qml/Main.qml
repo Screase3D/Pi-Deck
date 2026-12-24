@@ -211,7 +211,7 @@ Window {
 
     // For the test that looks at every page.
     function screenshotPages(): var {
-        const groups = ["display", "sound", "bluetooth", "input", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
+        const groups = ["display", "sound", "bluetooth", "input", "games", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
         return Object.keys(pages).concat(groups, ["quickmenu", "setup"]);
     }
     function showForScreenshot(name: string): void {

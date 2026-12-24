@@ -5872,6 +5872,10 @@
         <source>Paused</source>
         <translation>Angehalten</translation>
     </message>
+    <message>
+        <source>Runs</source>
+        <translation>Läuft</translation>
+    </message>
 </context>
 <context>
     <name>main</name>

@@ -195,8 +195,11 @@ Der Helfer der Sitzung zeichnet jede Taste als eigene kleine Fläche (`pad.rs`).
 
 ## Spiele
 
-- **Bibliothek** (`games.cpp`): Ordner nach Konsolen, dazu Endungen, wenn sie eindeutig sind. Titel und Bild von PSP-Spielen kommen aus der Datei selbst (`discs.cpp`, ISO, CSO und PBP). Aus dem Netz holt Pi-Deck nichts.
+- **Bibliothek** (`games.cpp`): Ordner nach Konsolen, dazu Endungen, wenn sie eindeutig sind. Titel und Bild von PSP-Spielen kommen aus der Datei selbst (`discs.cpp`, ISO, CSO und PBP). Bilder und Namen aus dem Netz holt Pi-Deck nicht.
 - **Emulatoren** (`consoles.cpp`): Zuerst der eigene Emulator einer Konsole, dann RetroArch mit passendem Kern. Programme von Flathub bekommen den Ordner des Spiels nur lesend gezeigt.
+- **Kerne** (`emulators.cpp`, `cores.cpp`): Fehlt einer, kommt er nach Rückfrage über HTTPS von `buildbot.libretro.com`, der Quelle, die auch RetroArch selbst benutzt. Debian liefert nur einen Teil der Kerne, und der von Flathub sieht die des Systems nicht. Der Server signiert nicht, geprüft werden Prüfsumme des Archivs, Dateiname und Prozessor. Der Kern läuft als normaler Benutzer
+- **Anpassen:** ändert nur einzelne Zeilen in `ppsspp.ini` und `retroarch.cfg`. Die alten Werte liegen in `~/.local/share/pideck/before-*.json` und kommen beim Ausschalten zurück. Läuft der Emulator, passiert nichts, denn er überschreibt die Datei am Ende
+- **Anhalten:** Ist das Fenster des Spiels 0,7 Sekunden nicht vorn, bekommen das Programm und seine Kinder `SIGSTOP`, beim Zurückkommen und vor dem Schließen `SIGCONT`. Ihre Nummern stehen in `$XDG_RUNTIME_DIR/pideck-paused`. Stirbt die Oberfläche, weckt die nächste sie auf
 - **Ende eines Spiels** meldet der Kernel über `pidfd`. Danach gilt wieder das vorige Profil. Startet die Oberfläche mitten im Spiel neu, stellt sie das Profil sofort zurück und zählt die Zeit nicht weiter.
 - **Controller** (`controllers.cpp`) liest die Oberfläche selbst und macht daraus Tasten, solange sie vorn ist. Über einem Spiel zählt nur die mittlere Taste.
 

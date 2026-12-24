@@ -2,6 +2,16 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.17.0
+
+Spiele, die warten, und Emulatoren, die passen.
+
+- Verlässt du ein Spiel, steht es still und braucht keine Leistung, bis du zurückkommst. Streaming läuft weiter. Abschaltbar in den Einstellungen unter „Spiele“
+- Fehlt RetroArch der Kern für eine Konsole, holt Pi-Deck ihn auf Wunsch und startet danach das Spiel
+- PPSSPP und RetroArch mit einem Schalter ans Deck anpassen: passende Auflösung, weiterspielen, wo du warst, und Spielstände, die alle 30 Sekunden gesichert werden. Beim Ausschalten kommen deine eigenen Einstellungen zurück
+- Das Schnellmenü nennt das laufende Spiel beim Namen
+- Was du gleich nach dem Anmelden startest, bleibt nicht mehr hinter Pi-Deck stehen
+
 ## 0.16.0
 
 Startbild, Aufnahmen und Updates für alles.
