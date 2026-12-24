@@ -2,6 +2,13 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.20.0
+
+Sperren.
+
+- Super + L, das Ein/Aus-Menü und die Suche sperren das Deck. Zurück geht es mit dem Passwort und einer Tastatur
+- Auf Wunsch sperrt es sich auch, wenn der Bildschirm ausgeht (Einstellungen, „Anzeige“)
+
 ## 0.19.0
 
 Titelbilder.

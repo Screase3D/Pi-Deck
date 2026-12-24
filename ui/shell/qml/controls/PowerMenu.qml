@@ -15,7 +15,7 @@ Item {
         { id: "off", icon: "power", label: qsTr("Switch off") },
         { id: "restart", icon: "restart", label: qsTr("Restart") },
         { id: "logout", icon: "logout", label: qsTr("Log out") }
-    ].concat(Desk.alone ? [{ id: "screen", icon: "screen-off", label: qsTr("Screen off") }] : [])
+    ].concat(Desk.alone && Session.canLock() ? [{ id: "lock", icon: "lock", label: qsTr("Lock") }] : [], Desk.alone ? [{ id: "screen", icon: "screen-off", label: qsTr("Screen off") }] : [])
 
     function open(): void {
         shown = true;

@@ -61,6 +61,7 @@ Die Oberfläche steht danach als „Pi-Deck“ im Startmenü oder startet mit `p
 | Super + T | Terminal |
 | Super + K | Bildschirmtastatur |
 | Super + P oder Druck | Bildschirmfoto |
+| Super + L | Sperren |
 | Super + R | Bildschirm aufnehmen, noch einmal gedrückt endet die Aufnahme |
 | Super + O | Messwerte über dem Programm |
 | Alt + Tab | nächstes Fenster |

@@ -1,6 +1,7 @@
 // What the interface asks of the desktop session it runs in.
 #pragma once
 
+#include <QColor>
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 
@@ -34,6 +35,13 @@ public:
     /// Puts a text into the clipboard.
     Q_INVOKABLE static void copy(const QString &text);
     Q_INVOKABLE void powerOff();
+    /// Who is logged in.
+    Q_PROPERTY(QString user READ user CONSTANT)
+    static QString user();
+    /// There is a program that keeps others out.
+    Q_INVOKABLE static bool canLock();
+    /// Nothing can be seen or used until the user has entered the password.
+    Q_INVOKABLE void lock(const QColor &accent);
     Q_INVOKABLE void reboot();
     /// Starts this program again, needed after an update.
     Q_INVOKABLE void restartShell();
