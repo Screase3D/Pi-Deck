@@ -86,6 +86,20 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 - Liegt ein Token in `/etc/pideck/credentials/github-token`, benutzt ihn der Dienst. Nötig ist er nur für ein privates Repo.
 - **Offen:** Die Prüfsumme schützt vor Übertragungsfehlern, aber nicht vor einem übernommenen GitHub-Konto. Als Nächstes kommt eine Signatur mit eigenem Schlüssel dazu.
 
+### Installation
+
+`install.sh` sieht erst nach und handelt dann. Die Weiche ist, ob schon ein Desktop da ist (`/usr/share/wayland-sessions` und `xsessions`, ohne Pi-Deck und labwc selbst):
+
+| Gefunden | Was dazukommt |
+|---|---|
+| Desktop und Login-Manager | nur `pideck`, dazu Ton, Portal oder NetworkManager, falls sie fehlen |
+| Desktop ohne Login-Manager | dasselbe, SDDM auf Nachfrage |
+| nichts davon (Lite) | SDDM auf labwc, Ton, Portale, NetworkManager, Schriften und schlanke Programme. Pi-Deck wird die Sitzung, das Startziel `graphical.target` |
+
+Es installiert nur Pakete aus Debian und das eine `.deb` von Pi-Deck. Was es zusätzlich holt, ist als „automatisch“ markiert und geht bei der Deinstallation mit `apt autoremove` wieder. Ein eigenes Abbild gibt es bewusst nicht: Das müsste bei jeder Version von Raspberry Pi OS neu gebaut und auf jedem Modell geprüft werden.
+
+`tests/install.sh` spielt die Fälle mit Attrappen durch. `tests/lite.sh` nimmt eine virtuelle Maschine mit Debian 13 ohne Desktop, installiert mit dem echten Skript, meldet sich am Bildschirm an und deinstalliert wieder (`.github/workflows/lite.yml`). Was davon am Pi hängt, zeigt nur das Deck.
+
 ### Programme
 
 Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`). Zum Installieren kommt über D-Bus nur die Kennung eines Eintrags, nie ein Paketname, eine Adresse oder ein Befehl.
@@ -101,6 +115,8 @@ Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`)
 - **Zurücknehmen:** Das Journal merkt sich, welche Pakete mit einem Programm neu kamen. Beim Entfernen gehen genau diese mit, sofern sie nach Auskunft von apt niemand sonst braucht. Bei Flatpak bleiben Spielstände, Laufzeitumgebungen ohne Programm gehen mit.
 - **Abbruch:** Nach einem Stromausfall steht der Eintrag als unterbrochen im Verlauf. Repariert wird nichts von selbst, die Liste zeigt immer, was wirklich installiert ist.
 - **Herkunft prüfen:** apt und Flatpak prüfen Signaturen. Chrome kommt über HTTPS direkt von Google, und das Paket muss den erwarteten Namen tragen.
+
+- **Mehrere hintereinander:** Der Dienst nimmt weiter nur einen Auftrag an. Die Warteschlange liegt in der Oberfläche (`Main.qml`), jedes Programm bekommt so seinen eigenen Eintrag im Verlauf. Abmelden leert sie.
 
 Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und haben keinen Rückweg, den der Dienst garantieren könnte.
 
@@ -195,6 +211,8 @@ SDDM → pideck-session → labwc → pideck-session inside → pideck-shell
 - **Bildschirm aus:** Der Helfer lässt sich vom Compositor melden, wenn eine Weile keine Eingabe kam (`ext-idle-notify`). Programme, die ein Video zeigen, verhindern das selbst. Controller sieht der Compositor nicht, darum wartet die Oberfläche zusätzlich, bis auch von dort nichts mehr kam. Die nächste Eingabe schaltet wieder ein.
 - **Sperren:** `swaylock` in den Farben von Pi-Deck. Die Sperre liegt im Compositor (`ext-session-lock`), sie hält auch, wenn `swaylock` oder die Oberfläche abstürzt. Eigene Einblendungen, auch die Bildschirmtastatur, sind dann nicht zu sehen. Vor dem ersten Mal sagt die Oberfläche deshalb, dass es eine Tastatur braucht.
 - **Anmelden:** Pi-Deck ersetzt SDDM nicht, sondern bringt ein Thema dafür mit (`ui/login`). Ein eigener Anmeldedienst liefe als Root, müsste PAM, logind und den Wechsel der Konsole selbst beherrschen, und ein Fehler darin sperrt den Nutzer aus. Bei einem kaputten Thema nimmt SDDM sein eingebautes. Das Thema kennt nur QtQuick und das, was SDDM hineinreicht, `login_test.cpp` hat Stellvertreter dafür.
+- **Anmelden ohne Desktop:** Mit `packaging/greeter/sddm.conf` läuft der Anmeldebildschirm auf labwc (`pideck-session greeter`) statt auf Xorg. Xorg findet auf dem Pi 5 ohne Zusatzpaket die Grafikkarte nicht, und so fehlt es ganz. `install.sh` legt die Datei nur ab, wenn es SDDM selbst installiert hat.
+- **Ohne Passwort starten:** `Setting::Autologin` schreibt Nutzer und Sitzung in eine eigene Datei von SDDM. Erlaubt sind nur Menschen mit Konto auf dem Gerät, und der Assistent darf es nicht einschalten.
 - **Absturz:** Stürzt die Oberfläche ab, startet sie neu, offene Programme laufen weiter. Nach vier schnellen Abstürzen endet die Sitzung, und auf dem Anmeldebildschirm lässt sich der Desktop wählen.
 - **WLAN:** Unter KDE liegt das Passwort oft in KWallet, das es ohne Desktop nicht gibt. Die Oberfläche erkennt das am Verbindungsprofil und fragt vor dem Umschalten danach. NetworkManager speichert es dann selbst.
 - `tests/session.sh` startet die ganze Sitzung ohne Bildschirm und prüft den Weg in ein Programm und zurück.
