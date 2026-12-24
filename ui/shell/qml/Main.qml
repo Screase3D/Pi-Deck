@@ -148,7 +148,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: powerMenu.shown ? powerMenu : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+    readonly property Item dialog: powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -409,6 +409,7 @@ Window {
             }
             function onLockRequested(callback: var): void { window.withKey(callback); }
             function onNoticeRequested(text: string): void { toast.show(text, true); }
+            function onNewsRequested(): void { news.open(""); }
             function onToldRequested(text: string): void { toast.show(text, false); }
             function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
             function onFormRequested(question: var, callback: var): void { form.ask(question, callback); }
@@ -517,11 +518,27 @@ Window {
                 target: setup.item
                 function onFinished(): void {
                     Prefs.setupDone = true;
+                    Prefs.seenVersion = Session.version;
                     setup.active = false;
                     window.refocus();
                     if (!Session.simulated)
                         window.offerSession();
                 }
+            }
+        }
+        NewsBox {
+            id: news
+            objectName: "news"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        // Once after every update.
+        Timer {
+            interval: 1500
+            running: Prefs.setupDone && Prefs.seenVersion !== Session.version && !Session.simulated && window.active && window.dialog === null && !quickMenu.shown
+            onTriggered: {
+                news.open(Prefs.seenVersion);
+                Prefs.seenVersion = Session.version;
             }
         }
         QuickMenu {

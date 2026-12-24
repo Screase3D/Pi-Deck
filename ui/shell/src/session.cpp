@@ -8,8 +8,10 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QInputDevice>
+#include <QFile>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QVersionNumber>
 #include <QQmlEngine>
 
 using namespace Qt::StringLiterals;
@@ -86,6 +88,51 @@ void Session::askLogind(const QString &method)
             Q_EMIT failed(watcher->error().message());
         }
     });
+}
+
+QVariantList Session::news(const QString &since)
+{
+    QFile file(u":/CHANGELOG.md"_s);
+    return file.open(QIODevice::ReadOnly) ? news(QString::fromUtf8(file.readAll()), since) : QVariantList();
+}
+
+QVariantList Session::news(const QString &text, const QString &since)
+{
+    const auto from = QVersionNumber::fromString(since);
+    QVariantList list;
+    QVariantMap one;
+    QStringList points;
+    const auto finish = [&] {
+        if (!one.isEmpty()) {
+            one.insert(u"points"_s, points);
+            list << one;
+        }
+        one.clear();
+        points.clear();
+    };
+    const auto lines = text.split(u'\n');
+    for (const auto &line : lines) {
+        if (line.startsWith("## "_L1)) {
+            finish();
+            const auto version = line.sliced(3).trimmed();
+            if (!from.isNull() && QVersionNumber::fromString(version) <= from) {
+                break;
+            }
+            one.insert(u"version"_s, version);
+        } else if (one.isEmpty() || line.trimmed().isEmpty()) {
+            continue;
+        } else if (line.startsWith("- "_L1)) {
+            points << line.sliced(2).trimmed().remove(u'`').remove("**"_L1);
+        } else if (points.isEmpty() && !one.contains(u"title"_s)) {
+            auto title = line.trimmed();
+            if (title.endsWith(u'.')) {
+                title.chop(1);
+            }
+            one.insert(u"title"_s, title);
+        }
+    }
+    finish();
+    return list;
 }
 
 QString Session::user()

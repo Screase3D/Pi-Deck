@@ -144,6 +144,8 @@ class Prefs : public QObject
     /// The way without a desktop was offered once.
     Q_PROPERTY(bool sessionOffered MEMBER m_sessionOffered NOTIFY changed)
     Q_PROPERTY(bool setupDone MEMBER m_setupDone NOTIFY changed)
+    /// The version whose news were shown last.
+    Q_PROPERTY(QString seenVersion MEMBER m_seenVersion NOTIFY changed)
     /// Capacity printed on the power bank in mAh.
     Q_PROPERTY(int powerBank MEMBER m_powerBank NOTIFY changed)
     /// Program started last, see `Programs`.
@@ -241,6 +243,7 @@ private:
     QString m_assistantModel;
     bool m_autostart = false;
     bool m_setupDone = false;
+    QString m_seenVersion;
     bool m_sessionOffered = false;
     int m_powerBank = 20'000;
     QString m_lastProgram;

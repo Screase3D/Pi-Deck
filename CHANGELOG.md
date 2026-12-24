@@ -2,6 +2,12 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.23.0
+
+Was ist neu.
+
+- Nach einem Update zeigt Pi-Deck einmal, was sich seit der letzten Version geändert hat. Später steht es unter „System“, „Updates“
+
 ## 0.22.0
 
 Spiele vom NAS.

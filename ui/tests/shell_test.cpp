@@ -612,6 +612,31 @@ private Q_SLOTS:
         QVERIFY(!menu->property("shown").toBool());
     }
 
+    void tellsWhatIsNew()
+    {
+        const auto text = u"# Changes\n\nIntro.\n\n## 0.10.0\n\nTen.\n\n- one\n- `two` **three**\n\n## 0.9.0\n\nNine.\n\n- old\n"_s;
+        const auto all = Session::news(text, {});
+        QCOMPARE(all.size(), 2);
+        QCOMPARE(all.first().toMap().value(u"title"_s).toString(), u"Ten"_s);
+        QCOMPARE(all.first().toMap().value(u"points"_s).toStringList(), (QStringList{u"one"_s, u"two three"_s}));
+        QCOMPARE(Session::news(text, u"0.9.0"_s).size(), 1);
+        QCOMPARE(Session::news(text, u"0.10.0"_s).size(), 0);
+        // The real one belongs to this version.
+        QCOMPARE(Session::news({}).first().toMap().value(u"version"_s).toString(), QStringLiteral(PIDECK_VERSION));
+
+        open("updates");
+        auto *button = below(page(), "showNews");
+        QTRY_VERIFY(button && button->isVisible());
+        button->forceActiveFocus();
+        key(Qt::Key_Return);
+        auto *news = below(m_window->contentItem(), "news");
+        QTRY_VERIFY(news && news->property("shown").toBool());
+        key(Qt::Key_Down);
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!news->property("shown").toBool());
+        QTRY_VERIFY(focusOnPage());
+    }
+
     void everySettingHasItsPlace()
     {
         open("settings");

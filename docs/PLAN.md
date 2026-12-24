@@ -39,6 +39,8 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] WLAN, Name, Zeitzone, SSH und Updates des Systems
 - [ ] Mitteilungen, Bildschirmtastatur, Messwerte, Bildschirmfotos und Nachtlicht über anderen Programmen
 - [ ] Bluetooth, Ton, Eingabegeräte und Standardprogramme
+- [ ] Sperren mit Super + L und zusammen mit dem Bildschirm
+- [ ] Nach einem Update einmal zeigen, was neu ist
 - [ ] Deutsch und Englisch, umschaltbar in den Einstellungen
 - [ ] Bildschirm dunkelt ab, die weckende Berührung löst nichts aus
 - [ ] Ziel im Leerlauf auf dem Deck: unter 2 % CPU und unter 200 MB RAM
@@ -48,8 +50,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Auto-Tuner findet ein stabiles Limit und übersteht Abstürze
 - [ ] Takt, Spannung und GPU von Hand, PCIe-Generation, Kernelwechsel, alles mit Probestart
 - [ ] Schalter für WLAN, Speicher, Hintergrunddienste, Watchdog und Cloud-Einrichtung, Wirkung auf dem Deck gemessen
-- [ ] Täglich von selbst auf das NAS
-- [ ] Sicherung auf NAS oder USB, Wiederherstellung einmal wirklich durchgespielt
+- [ ] Sicherung auf NAS oder USB, täglich von selbst, Wiederherstellung einmal wirklich durchgespielt
 - [ ] Updates mit Sicherung davor
 - [ ] Warnung bei Hitze und Unterspannung, auch über einem Spiel
 - [ ] Reaktion auf Unterspannung
@@ -58,6 +59,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 - [ ] Datei-Explorer mit zwei Seiten, NAS über SMB, Kopieren mit Prüfsumme und Fortsetzen
 - [ ] NAS fällt aus: Oberfläche bleibt flüssig, Verbindung kommt von selbst zurück
+- [ ] Tunnel mit WireGuard nach Hause, in fremden Netzen von selbst
 - [ ] Suche über Programme, Einstellungen, Spiele, Projekte und Dateien
 - [ ] Projekte mit Stand aus Git, Editor, Terminal, Claude Code und seriellem Monitor
 - [ ] Terminal mit Touch-Tasten und SSH-Zielen
@@ -70,7 +72,9 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Schnellmenü und Leistungsanzeige über dem Spiel
 - [ ] Layout-Editor für Touch und Rii, Layout pro Spiel
 - [ ] Streaming mit Moonlight, PC wecken, GeForce NOW im Browser
-- [ ] Spiele vom NAS
+- [ ] Spiele vom NAS, geholt oder direkt, und sichtbar, wenn es nicht da ist
+- [ ] Spiele stehen still, solange etwas anderes vorn ist
+- [ ] PPSSPP und RetroArch angepasst, Kerne und Titelbilder auf Wunsch aus dem Netz
 
 ## Meilenstein 6: KI-Assistent
 

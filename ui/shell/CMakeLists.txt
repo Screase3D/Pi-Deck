@@ -34,6 +34,7 @@ set(qml_files
     qml/controls/KeyHint.qml
     qml/controls/LaunchCover.qml
     qml/controls/MenuBox.qml
+    qml/controls/NewsBox.qml
     qml/controls/NoticeRow.qml
     qml/controls/PadPart.qml
     qml/controls/Panel.qml
@@ -189,5 +190,10 @@ file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*
 file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)
 file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
 qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} web/phone.html web/pin.html)
+
+# Shown after an update.
+set(changes "${CMAKE_CURRENT_SOURCE_DIR}/../../CHANGELOG.md")
+set_source_files_properties("${changes}" PROPERTIES QT_RESOURCE_ALIAS CHANGELOG.md)
+qt_add_resources(deckshell changes PREFIX / FILES "${changes}")
 
 install(TARGETS pideck-shell RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

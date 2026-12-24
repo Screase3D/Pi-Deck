@@ -3242,6 +3242,17 @@
     </message>
 </context>
 <context>
+    <name>NewsBox</name>
+    <message>
+        <source>What is new</source>
+        <translation>Was ist neu</translation>
+    </message>
+    <message>
+        <source>Let&apos;s go</source>
+        <translation>Los geht’s</translation>
+    </message>
+</context>
+<context>
     <name>NoticeRow</name>
     <message>
         <source>Remove this message</source>
@@ -6246,6 +6257,10 @@
     <message>
         <source>Update</source>
         <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>What is new</source>
+        <translation>Was ist neu</translation>
     </message>
 </context>
 <context>

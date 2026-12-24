@@ -3,6 +3,7 @@
 
 #include <QColor>
 #include <QObject>
+#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
 class QJSEngine;
@@ -35,6 +36,10 @@ public:
     /// Puts a text into the clipboard.
     Q_INVOKABLE static void copy(const QString &text);
     Q_INVOKABLE void powerOff();
+    /// What has changed after this version, or everything without one. Maps
+    /// with `version`, `title` and `points`, the newest first.
+    Q_INVOKABLE static QVariantList news(const QString &since);
+    static QVariantList news(const QString &text, const QString &since);
     /// Who is logged in.
     Q_PROPERTY(QString user READ user CONSTANT)
     static QString user();
