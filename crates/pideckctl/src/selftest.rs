@@ -6,7 +6,7 @@ use std::io::Write;
 use anyhow::Result;
 use pideck_core::selftest::{Answer, Check, Outcome};
 
-use crate::client::Client;
+use crate::client::{Client, NotAllowed};
 use crate::text::say;
 
 fn title(check: Check) -> &'static str {
@@ -47,21 +47,27 @@ pub fn run(client: &Client, only: Option<&str>) -> Result<()> {
         Some(name) => vec![Check::parse(name)?],
         None => Check::ALL.to_vec(),
     };
-    println!(
-        "| {} | {} | {} |\n|---|---|---|",
-        say("Prüfung", "Check"),
-        say("Ergebnis", "Result"),
-        say("Werte", "Values")
-    );
     let mut failed = 0;
-    for check in checks {
+    for (n, check) in checks.into_iter().enumerate() {
         // One that does not answer must not hide the others.
-        let answer = client.self_test(check.name()).unwrap_or_else(|e| Answer {
-            id: check,
-            outcome: Outcome::Failed,
-            facts: format!("{e:#}"),
-            reason: String::new(),
-        });
+        let answer = match client.self_test(check.name()) {
+            Ok(answer) => answer,
+            Err(e) if e.is::<NotAllowed>() => return Err(e),
+            Err(e) => Answer {
+                id: check,
+                outcome: Outcome::Failed,
+                facts: format!("{e:#}"),
+                reason: String::new(),
+            },
+        };
+        if n == 0 {
+            println!(
+                "| {} | {} | {} |\n|---|---|---|",
+                say("Prüfung", "Check"),
+                say("Ergebnis", "Result"),
+                say("Werte", "Values")
+            );
+        }
         failed += usize::from(answer.outcome == Outcome::Failed);
         let words: Vec<&str> = [answer.facts.as_str(), answer.reason.as_str()]
             .into_iter()

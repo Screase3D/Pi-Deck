@@ -328,13 +328,22 @@ fn explain(error: zbus::Error) -> anyhow::Error {
         );
     }
     if name.ends_with(".NotAuthorized") && message.starts_with("not allowed:") {
-        return anyhow!(
-            "{}",
-            say(
-                "nicht erlaubt, über SSH bitte mit sudo versuchen",
-                "not allowed, over SSH please try sudo"
-            )
-        );
+        return anyhow::Error::new(NotAllowed);
     }
     anyhow!("{message}")
 }
+
+/// The service wants somebody else to ask, whatever the question.
+#[derive(Debug)]
+pub struct NotAllowed;
+
+impl std::fmt::Display for NotAllowed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(say(
+            "nicht erlaubt, über SSH bitte mit sudo versuchen",
+            "not allowed, over SSH please try sudo",
+        ))
+    }
+}
+
+impl std::error::Error for NotAllowed {}
