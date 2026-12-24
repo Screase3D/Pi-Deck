@@ -34,6 +34,7 @@ D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 | `Assistant` | `Status`, `Check`, `Propose`, `Decide`, `CarryOut` | `Changed` |
 | `Journal` | `List`, `Undo` | |
 | `Boot` | `Status`, `TryOut`, `Keep`, `Cancel`, `Search`, `Test` | |
+| `SelfTest` | `Checks`, `Run` | |
 | `Updates` | `Status`, `Check`, `Install` | `StatusChanged` |
 
 Strukturierte Daten gehen als JSON über den Bus. So benutzen Oberfläche, Kommandozeile und MCP-Server dasselbe Format, und die Kodierung ist in `pideck-core` mit Tests festgehalten. Weitere Bereiche (Pakete, NAS) kommen mit ihren Meilensteinen dazu.
@@ -79,6 +80,8 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 - Geladen wird nur, was zu Architektur und Versionsnummer passt. Vor der Installation prüft der Dienst die SHA-256-Summe und ob das Paket wirklich `pideck` in der erwarteten Version ist.
 - `apt` läuft in einer eigenen Unit (`pideck-update`), weil das Paket den Dienst selbst austauscht. Ob es geklappt hat, stellt der neue Dienst beim Start fest.
 - Zurücknehmen im Verlauf installiert die vorige Version.
+- Beim Start löscht der Dienst alte Pakete aus `/var/cache/pideck`, das vorige bleibt für den Weg von Hand.
+- Ein Update installiert keine empfohlenen Pakete, damit es klein bleibt und nicht an fremden Quellen scheitert. Was dadurch fehlt, meldet der Befund `parts-missing`. Seine Abhilfe (`Request::AddParts`) installiert genau die Pakete aus dem Feld `Recommends` von `pideck` und steht wie jedes Programm im Verlauf.
 - Der Dienst sieht einmal am Tag nach, installiert aber nie von selbst.
 - Liegt ein Token in `/etc/pideck/credentials/github-token`, benutzt ihn der Dienst. Nötig ist er nur für ein privates Repo.
 - **Offen:** Die Prüfsumme schützt vor Übertragungsfehlern, aber nicht vor einem übernommenen GitHub-Konto. Als Nächstes kommt eine Signatur mit eigenem Schlüssel dazu.
@@ -149,6 +152,17 @@ Der Dienst warnt, wenn die Temperatur fünf Sekunden über der eingestellten Gre
 ### Strom
 
 `vcgencmd pmic_read_adc` liefert die Eingangsspannung und die Werte der einzelnen Schienen, `get_throttled` die Ereignisse. Display, USB und Wandlerverluste misst der Pi nicht. Dieser Anteil wird über einen einstellbaren Grundwert geschätzt und in der Oberfläche so benannt. Das PD-Modul meldet keinen Akkustand, die Restlaufzeit ergibt sich aus Kapazität und Verbrauch.
+
+### Selbsttest
+
+Der Selbsttest beantwortet, was auf diesem Deck wirklich geht. Er hat zwei Hälften:
+
+- **Der Dienst** (`crates/pideck-core/src/selftest.rs`, `crates/pideckd/src/selftest.rs`) kennt 18 Punkte. Über D-Bus kommt nur der Name eines Punktes. Die Antwort besteht aus Ergebnis (`passed`, `doubt`, `failed`, `skipped`), Messwerten und einem Grund als Kennung. Die Regeln dazu sind reine Funktionen mit Tests, das Messen sitzt im Dienst.
+- **Die Oberfläche** (`exam.*`, `SelfTestPage.qml`, `ExamBox.qml`) prüft, was ohne Bildschirm nicht geht: Grafik, Flüssigkeit, Bildrand, Farben, Touch, Tasten, Ton und Kamera. Wo nur ein Mensch es sehen oder hören kann, fragt sie.
+
+Dauerhaft ändert der Test nichts. Der Lüfter läuft kurz voll und dann langsam, was von selbst nach zwölf Sekunden endet, und über 80 °C gilt weiter die Notregel. „Ändern und zurück“ schaltet das Profil um und nimmt das über das Journal zurück. Ob ein Probestart hier schon einmal geklappt hat, steht im Verlauf, neu gestartet wird für den Test nicht.
+
+Der Bericht landet unter `~/Documents`, mit den Fakten aus `pideckctl doctor` und ohne Adressen und Namen von Rechnern.
 
 ## Oberfläche
 
@@ -274,6 +288,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 - Alles Langsame läuft in eigenen Threads: Ordner lesen (`folder.cpp`), Aufträge nacheinander (`transfers.cpp`). Die Dateiarbeit selbst (`fileops.cpp`) kennt keine Oberfläche und ist einzeln getestet.
 - Sticks und Karten kommen über UDisks2, eingehängt mit den Rechten des Nutzers.
 - Verschieben löscht die Quelle erst nach bestandener Prüfung.
+- Ein zweiter Versuch weiß, was der erste geschafft hat und unter welchem Namen (`fileops::Attempt`). Angekommenes zählt nur, wenn es am Ziel noch in gleicher Größe liegt.
 - Löschen legt lokal in den Papierkorb, auf dem NAS in einen Ordner `.papierkorb` der Freigabe.
 - **Spiele vom NAS** (`games.cpp`): Die Bibliothek nimmt zusätzliche Ordner auf. Was auf einer Freigabe liegt, merkt sie sich in `~/.cache/pideck/far-games.json`, damit es auch ohne NAS zu sehen ist. Ab 100 MB fragt sie vor dem Start, ob das Spiel auf die SSD soll, denn dann beendet ein WLAN-Aussetzer es nicht. Geholt wird mit `Transfers`, samt allen Dateien, die ein Cue-Sheet nennt. Die Kopie steht danach in der Bibliothek an Stelle des Originals.
 - **Fällt das NAS aus,** hängen nur Threads, die dafür da sind: `Folder` und `Transfers` haben eigene, der Rest der Oberfläche merkt nichts. Kopien unterscheiden am Fehlercode, ob ein Rechner weg ist (`fileops::isAway`), versuchen es dann alle fünf Sekunden und setzen an der Teildatei fort. Nach 15 Minuten ohne Fortschritt geben sie auf.
@@ -314,7 +329,7 @@ Drei Teile, die unabhängig voneinander nützen:
 
 ### Wer entscheidet
 
-Jeder Wunsch des Assistenten kommt als eine von acht festen Anfragen (`assistant::Request`) über `Assistant.Propose` beim Dienst an. Alle anderen D-Bus-Aufrufe weisen den Assistenten ab.
+Jeder Wunsch des Assistenten kommt als eine von wenigen festen Anfragen (`assistant::Request`) über `Assistant.Propose` beim Dienst an. Alle anderen D-Bus-Aufrufe weisen den Assistenten ab.
 
 | Stufe | Bedeutung |
 |---|---|

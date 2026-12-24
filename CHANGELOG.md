@@ -2,6 +2,25 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.30.0
+
+Das Deck prüft sich selbst.
+
+- Neuer Selbsttest beim Assistenten, neben den Befunden. 33 Punkte in etwa zwei Minuten: Messwerte, Strom, Lüfter, SSD, Zurücknehmen, Dienste, Freigaben und mehr prüft das Deck allein. Danach fragt es dich nach Rand, Farben, Touch, Tasten, Ton und Kamera
+- Am Ende steht ein Bericht unter Dokumente. Er lässt sich kopieren oder per QR-Code aufs Handy holen. Im Terminal macht `pideckctl selftest` dasselbe für alles, was keine Fragen braucht
+- Neuer Befund „Pi-Deck könnte mehr“: Updates haben Pakete, die erst später dazukamen, nie nachinstalliert, etwa für Bildschirmaufnahme, Sperre und Kamera. „Beheben“ holt sie nach
+
+Dazu habe ich den Code durchgesehen und Fehler behoben:
+
+- Verschieben auf eine andere Platte oder das NAS ließ nach einer Unterbrechung die Originale stehen. Jetzt geht es genau dort weiter, wo es aufgehört hat, und legt auch keine zweite Kopie an
+- Beim Verschieben auf eine andere Platte wird vorher geprüft, ob der Platz reicht
+- Eine Sicherung stellt jetzt auch leere Ordner und Verknüpfungen ohne Ziel wieder her
+- Verknüpfungen ohne Ziel lassen sich umbenennen und löschen
+- „Einstellungen anpassen“ bei PPSSPP und RetroArch fand nach zweimaligem Anpassen nicht mehr zu deinen alten Werten zurück
+- Die WLAN-Suche fand nach einem Neustart des Netzwerkdienstes nichts mehr
+- Dauerte eine Aufgabe sehr lange, zeigte Pi-Deck kurz keine Verbindung zum Systemdienst
+- Alte Update-Pakete werden gelöscht, nur das vorige bleibt
+
 ## 0.29.0
 
 Das Deck entrümpeln.
