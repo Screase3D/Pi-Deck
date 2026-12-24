@@ -11,6 +11,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <algorithm>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -151,7 +152,12 @@ Projects::State Projects::parse(const QByteArray &status)
 
 void Projects::refresh()
 {
-    if (Session::isSimulated() || m_looking) {
+    if (Session::isSimulated()) {
+        return;
+    }
+    if (m_looking) {
+        // Something has changed since it began.
+        m_again = true;
         return;
     }
     m_looking = true;
@@ -196,6 +202,9 @@ void Projects::refresh()
             Q_EMIT toolsChanged();
             Q_EMIT lookingChanged();
             Q_EMIT listChanged();
+            if (std::exchange(m_again, false)) {
+                refresh();
+            }
         });
     });
 }

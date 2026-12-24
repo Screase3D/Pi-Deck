@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <arpa/inet.h>
 #include <ifaddrs.h>
+#include <memory>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <tuple>
@@ -276,20 +277,17 @@ void Network::scan()
     readConnections();
     ask(nmPath, nm, u"GetDevices"_s, {}, [this](const QDBusMessage &reply) {
         const auto devices = qdbus_cast<QList<QDBusObjectPath>>(reply.arguments().value(0));
+        // Asked every time, its path changes when NetworkManager starts again
+        // or an adapter is plugged in.
+        auto found = std::make_shared<bool>(false);
         for (const auto &device : devices) {
-            readAll(nm, device.path(), nm + u".Device"_s, [this, path = device.path()](const QVariantMap &state) {
-                if (state.value(u"DeviceType"_s).toUInt() != deviceWifi || !m_device.isEmpty()) {
-                    return;
+            readAll(nm, device.path(), nm + u".Device"_s, [this, found, path = device.path()](const QVariantMap &state) {
+                if (state.value(u"DeviceType"_s).toUInt() == deviceWifi && !std::exchange(*found, true)) {
+                    m_device = path;
+                    readPoints();
+                    search();
                 }
-                m_device = path;
-                readPoints();
-                search();
             });
-        }
-        // Known from the last time.
-        if (!m_device.isEmpty()) {
-            readPoints();
-            search();
         }
     });
     QTimer::singleShot(5000, this, [this] {
