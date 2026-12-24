@@ -6,6 +6,7 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QProcess>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -132,6 +133,13 @@ private Q_SLOTS:
         put(other + u"/pi-deck-2026-01-01-0000.tar.gz"_s, "not an archive");
         QVERIFY(Backup::read(other).isEmpty());
         QVERIFY(!Backup::bringBack(other + u"/pi-deck-2026-01-01-0000.tar.gz"_s, m_home, {u"games"_s}, m_home + u"/before2"_s, carryOn).isEmpty());
+        QCOMPARE(text(m_home + u"/Roms/GBA/Karts.sav"_s), "three stars");
+
+        // One that somebody has changed reaches for files outside of it.
+        put(other + u"/pi-deck-backup.json"_s, R"({"version":1,"parts":{"games":["../../../Roms"]}})");
+        const auto changed = other + u"/pi-deck-2026-01-02-0000.tar.gz"_s;
+        QCOMPARE(QProcess::execute(u"tar"_s, {u"-czf"_s, changed, u"-C"_s, other, u"pi-deck-backup.json"_s}), 0);
+        QCOMPARE(Backup::bringBack(changed, m_home, {u"games"_s}, m_home + u"/before3"_s, carryOn), u"broken"_s);
         QCOMPARE(text(m_home + u"/Roms/GBA/Karts.sav"_s), "three stars");
     }
 
