@@ -20,6 +20,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <algorithm>
+#include <csignal>
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <utility>
@@ -65,6 +66,43 @@ QString besides(const QFileInfo &game)
     return {};
 }
 
+struct Status
+{
+    qint64 parent = 0;
+    /// When it was started, which tells it from a later one with its number.
+    QByteArray begin;
+};
+
+Status status(qint64 process)
+{
+    QFile file(u"/proc/%1/stat"_s.arg(process));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    // The name in brackets may contain anything.
+    const auto text = file.readAll();
+    const auto fields = text.mid(text.lastIndexOf(')') + 2).split(' ');
+    return fields.size() > 19 ? Status{fields[1].toLongLong(), fields[19]} : Status{};
+}
+
+void release(const QString &notes)
+{
+    QFile file(notes);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const auto lines = file.readAll().split('\n');
+    // Those at the end first, so that nobody waits for a child.
+    for (auto line = lines.crbegin(); line != lines.crend(); ++line) {
+        const auto parts = line->split(' ');
+        const auto id = parts.first().toLongLong();
+        if (parts.size() == 2 && id > 1 && !parts[1].isEmpty() && status(id).begin == parts[1]) {
+            ::kill(pid_t(id), SIGCONT);
+        }
+    }
+    file.remove();
+}
+
 } // namespace
 
 Games *Games::create(QQmlEngine *, QJSEngine *)
@@ -84,6 +122,68 @@ QString Games::padFile()
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/pideck/pads.json"_s;
 }
 
+QString Games::pausedFile()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/pideck-paused"_s;
+}
+
+QList<qint64> Games::family(qint64 process)
+{
+    QHash<qint64, QList<qint64>> children;
+    const auto folders = QDir(u"/proc"_s).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const auto &folder : folders) {
+        bool number = false;
+        const auto id = folder.toLongLong(&number);
+        if (number) {
+            children[status(id).parent] << id;
+        }
+    }
+    QList<qint64> all{process};
+    for (qsizetype i = 0; i < all.size(); ++i) {
+        all << children.value(all[i]);
+    }
+    return all;
+}
+
+void Games::hold(qint64 process, bool still)
+{
+    if (!still) {
+        release(pausedFile());
+        return;
+    }
+    QByteArray notes;
+    const auto all = family(process);
+    for (const auto id : all) {
+        notes += QByteArray::number(id) + ' ' + status(id).begin + '\n';
+    }
+    // First the note, then the pause.
+    QFile file(pausedFile());
+    if (!file.open(QIODevice::WriteOnly) || file.write(notes) != notes.size() || !file.flush()) {
+        return;
+    }
+    for (const auto id : all) {
+        ::kill(pid_t(id), SIGSTOP);
+    }
+}
+
+void Games::setPaused(bool paused)
+{
+    if (paused == m_paused || (paused && m_running.isEmpty())) {
+        return;
+    }
+    if (paused) {
+        count();
+        m_minute.stop();
+    } else {
+        m_time.start();
+        m_counted = 0;
+        m_minute.start();
+    }
+    m_paused = paused;
+    m_signals.start([process = m_pid, paused] { hold(process, paused); });
+    Q_EMIT pausedChanged();
+}
+
 void Games::setPad(const QString &key, const QVariantMap &layout)
 {
     if (layout.isEmpty()) {
@@ -101,6 +201,7 @@ Games::Games(QObject *parent)
     : QObject(parent)
 {
     m_worker.setMaxThreadCount(1);
+    m_signals.setMaxThreadCount(1);
     m_minute.setInterval(60'000);
     connect(&m_minute, &QTimer::timeout, this, [this] {
         // A flat power bank must not cost the whole evening.
@@ -122,6 +223,8 @@ Games::Games(QObject *parent)
         show();
         return;
     }
+    // Whatever an interface before this one has left standing goes on.
+    m_signals.start([] { release(pausedFile()); });
     // The first look needs it anyway, a few kilobytes.
     m_worker.start([this] {
         const auto memory = readMap(memoryFile());
@@ -137,6 +240,8 @@ Games::Games(QObject *parent)
 
 Games::~Games()
 {
+    setPaused(false);
+    m_signals.waitForDone();
     m_worker.waitForDone();
     if (m_process >= 0) {
         ::close(m_process);
@@ -428,9 +533,14 @@ bool Games::run(const consoles::Launch &launch, const QVariantMap &game, const Q
     show();
     if (!m_running.isEmpty()) {
         // Another one takes over.
-        count();
+        if (m_paused) {
+            setPaused(false);
+        } else {
+            count();
+        }
     }
-    m_running = {{u"path"_s, path}, {u"title"_s, game.value(u"title"_s)}, {u"entry"_s, launch.entry}};
+    m_running = {{u"path"_s, path}, {u"title"_s, game.value(u"title"_s)}, {u"entry"_s, launch.entry},
+                 {u"console"_s, game.value(u"console"_s)}};
     Q_EMIT runningChanged();
     watch(pid, game);
     Q_EMIT started(game, launch.entry);
@@ -443,7 +553,9 @@ void Games::count()
     const auto path = m_running.value(u"path"_s).toString();
     const int now = int(m_time.elapsed() / 1000);
     auto entry = m_memory.value(path).toMap();
-    entry[u"seconds"_s] = entry.value(u"seconds"_s).toInt() + now - std::exchange(m_counted, now);
+    const int more = now - std::exchange(m_counted, now);
+    m_played += more;
+    entry[u"seconds"_s] = entry.value(u"seconds"_s).toInt() + more;
     m_memory[path] = entry;
     save();
 }
@@ -452,6 +564,8 @@ void Games::watch(qint64 pid, const QVariantMap &game)
 {
     m_time.start();
     m_counted = 0;
+    m_played = 0;
+    m_pid = pid;
     m_end.reset();
     if (m_process >= 0) {
         ::close(m_process);
@@ -470,8 +584,14 @@ void Games::watch(qint64 pid, const QVariantMap &game)
         m_end->setEnabled(false);
         ::close(std::exchange(m_process, -1));
         m_minute.stop();
-        count();
-        const int seconds = m_counted;
+        if (m_paused) {
+            m_paused = false;
+            m_signals.start([] { release(pausedFile()); });
+            Q_EMIT pausedChanged();
+        } else {
+            count();
+        }
+        const int seconds = m_played;
         m_running.clear();
         Q_EMIT runningChanged();
         show();

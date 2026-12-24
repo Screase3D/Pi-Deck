@@ -161,5 +161,6 @@ bool Processes::stop(int pid, qulonglong started)
         || QFileInfo(dir).ownerId() != getuid()) {
         return false;
     }
-    return ::kill(pid, SIGTERM) == 0;
+    // A paused one would not hear it.
+    return ::kill(pid, SIGTERM) == 0 && ::kill(pid, SIGCONT) == 0;
 }

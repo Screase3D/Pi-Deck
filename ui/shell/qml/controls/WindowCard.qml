@@ -11,7 +11,11 @@ Rectangle {
         Programs.list;
         return Programs.of(window.program ?? "", window.app ?? "");
     }
-    readonly property string name: program.name ?? window.app ?? ""
+    readonly property string name: game?.title ?? program.name ?? window.app ?? ""
+    // The game this window belongs to, see `Games.running`.
+    property var game: null
+    // It waits until it is in front again.
+    property bool paused: false
     signal chosen
     signal closeRequested
 
@@ -52,7 +56,7 @@ Rectangle {
         DeckText {
             width: parent.width
             visible: text !== "" && text !== card.name
-            text: card.window.title ?? ""
+            text: card.paused ? qsTr("Paused") : card.game ? qsTr("Runs") : card.window.title ?? ""
             color: Theme.quiet
             font.pixelSize: 14
         }

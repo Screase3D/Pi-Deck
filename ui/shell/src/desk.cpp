@@ -449,11 +449,14 @@ bool Desk::resume(const QString &program)
 
 void Desk::close(int window)
 {
+    Q_EMIT closing(window);
     send(QJsonObject{{u"close"_s, window}});
 }
 
 void Desk::expect(const QString &program)
 {
+    // The user wants to see this one, whatever else is starting.
+    m_holding.stop();
     m_expected = program;
     m_patience.start();
 }

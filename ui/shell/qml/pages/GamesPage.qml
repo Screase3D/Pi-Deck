@@ -167,7 +167,7 @@ Item {
                     if (players.length > 1)
                         page.next("player", players.map(p => p.id), page.game.player || players[0].id);
                     else if (players.length === 0)
-                        page.openRequested("catalog");
+                        Games.start(page.game.path);
                 }
             }
         }

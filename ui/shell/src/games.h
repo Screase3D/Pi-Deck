@@ -39,6 +39,8 @@ class Games : public QObject
     /// See `Layout` in crates/pideck-session/src/pad.rs.
     Q_PROPERTY(QVariantMap pads READ pads NOTIFY padsChanged)
     Q_PROPERTY(QVariantMap running READ running NOTIFY runningChanged)
+    /// The game stands still, with everything that belongs to it.
+    Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
 
 public:
     static Games *create(QQmlEngine *, QJSEngine *);
@@ -51,6 +53,8 @@ public:
     void setFolders(const QStringList &folders);
     QString home() const;
     QVariantMap running() const { return m_running; }
+    bool paused() const { return m_paused; }
+    void setPaused(bool paused);
     QVariantMap pads() const { return m_pads; }
     /// An empty layout brings the usual one back.
     Q_INVOKABLE void setPad(const QString &key, const QVariantMap &layout);
@@ -79,6 +83,8 @@ public:
     /// A readable title out of the name of a file.
     static QString tidy(const QString &name);
     static consoles::Place place();
+    /// A process and everything it has started.
+    static QList<qint64> family(qint64 process);
 
     /// Starts something that counts as a game, also from somewhere else.
     bool run(const consoles::Launch &launch, const QVariantMap &game, const QString &directory);
@@ -89,6 +95,7 @@ Q_SIGNALS:
     void foldersChanged();
     void padsChanged();
     void runningChanged();
+    void pausedChanged();
     void started(const QVariantMap &game, const QString &entry);
     void finished(const QVariantMap &game, int seconds);
     /// Nothing can play it. `player` could be installed.
@@ -104,6 +111,9 @@ private:
     void save();
     static QString memoryFile();
     static QString padFile();
+    /// Processes that stand still, in case the interface ends before them.
+    static QString pausedFile();
+    static void hold(qint64 process, bool still);
 
     QList<Found> m_found;
     QVariantList m_list;
@@ -117,8 +127,14 @@ private:
     QVariantMap m_pads;
     std::unique_ptr<QSocketNotifier> m_end;
     int m_process = -1;
+    qint64 m_pid = 0;
+    bool m_paused = false;
     QElapsedTimer m_time;
     QTimer m_minute;
     int m_counted = 0;
+    /// Seconds since it was started, without the pauses.
+    int m_played = 0;
     QThreadPool m_worker;
+    /// Apart from the other, which may wait for a NAS.
+    QThreadPool m_signals;
 };

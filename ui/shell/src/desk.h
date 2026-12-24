@@ -137,6 +137,8 @@ Q_SIGNALS:
     /// The key was pressed while the interface was already in front.
     void homePressed();
     void powerPressed();
+    /// The user wants to close this window.
+    void closing(int window);
     void keyPressed(const QString &name);
     void lookChanged();
     void valuesChanged();

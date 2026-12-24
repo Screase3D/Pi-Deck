@@ -31,8 +31,9 @@ Item {
         { id: "sound", icon: "sound", label: qsTr("Sound"), content: sound },
         { id: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), content: bluetooth }
     ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard and mouse"), content: input }] : []).concat([
-        { id: "control", icon: "game", label: qsTr("Controls"), content: control },
-        { id: "edge", icon: "touch", label: qsTr("Edge and button"), content: edge },
+        { id: "games", icon: "game", label: qsTr("Games"), content: games },
+        { id: "control", icon: "touch", label: qsTr("Controls"), content: control },
+        { id: "edge", icon: "power", label: qsTr("Edge and button"), content: edge },
         { id: "programs", icon: "grid", label: qsTr("Programs"), content: programs },
         { id: "messages", icon: "bell", label: qsTr("Messages"), content: messages },
         { id: "warnings", icon: "warning", label: qsTr("Warnings"), content: warnings },
@@ -454,6 +455,7 @@ Item {
     }
     Component { id: sound; SoundSettings { owner: page } }
     Component { id: backup; BackupSettings { owner: page } }
+    Component { id: games; GameSettings {} }
     Component { id: bluetooth; BluetoothSettings { owner: page } }
     Component { id: input; InputSettings { owner: page } }
     Component { id: programs; ProgramSettings { owner: page } }
@@ -515,17 +517,6 @@ Item {
                 detail: Controllers.names.length > 0 ? Controllers.names.join(", ") : qsTr("Cross and buttons lead through Pi-Deck, the one in the middle opens the quick menu")
                 on: Prefs.controller
                 onToggled: Prefs.controller = !on
-            }
-            ChoiceRow {
-                width: parent.width
-                label: qsTr("Profile for games")
-                detail: qsTr("Afterwards everything is as before. Each game can have its own.")
-                options: [
-                    { value: "keep", label: qsTr("as it is") }, { value: "quiet", label: Fmt.profile("quiet") },
-                    { value: "balanced", label: Fmt.profile("balanced") }, { value: "turbo", label: Fmt.profile("turbo") }
-                ]
-                current: Prefs.gameProfile
-                onPicked: value => Prefs.gameProfile = value
             }
             SwitchRow {
                 width: parent.width
