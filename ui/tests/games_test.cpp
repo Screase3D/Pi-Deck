@@ -379,6 +379,25 @@ private Q_SLOTS:
         QCOMPARE(read(), before);
     }
 
+    void findsEverythingThatBelongsToAGame()
+    {
+        write(u"disc/a (1).bin"_s, "x");
+        write(u"disc/b.bin"_s, "x");
+        write(u"disc/other.bin"_s, "x");
+        write(u"secret.bin"_s, "x");
+        const auto cue = write(u"disc/game.cue"_s, "FILE \"a (1).bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\nFILE b.bin BINARY\r\nFILE \"../secret.bin\" BINARY\r\nFILE gone.bin BINARY\r\n");
+        const auto list = write(u"disc/game.m3u"_s, "# discs\ngame.cue\ngame.m3u\n");
+        const auto name = [this](const QString &file) { return m_dir.filePath(u"disc/"_s + file); };
+        QCOMPARE(Games::filesOf(cue), (QStringList{cue, name(u"a (1).bin"_s), name(u"b.bin"_s)}));
+        QCOMPARE(Games::filesOf(list), (QStringList{list, cue, name(u"a (1).bin"_s), name(u"b.bin"_s)}));
+        write(u"disc/track01.raw"_s, "x");
+        const auto gdi = write(u"disc/game.gdi"_s, "3\n1 0 4 2352 track01.raw 0\n2 600 0 2352 \"b.bin\" 0\n");
+        QCOMPARE(Games::filesOf(gdi), (QStringList{gdi, name(u"track01.raw"_s), name(u"b.bin"_s)}));
+        write(u"home/psp/x"_s, "x");
+        QCOMPARE(Games::folderOf(u"psp"_s, m_dir.filePath(u"home"_s)), m_dir.filePath(u"home/psp"_s));
+        QCOMPARE(Games::folderOf(u"gba"_s, m_dir.filePath(u"home"_s)), m_dir.filePath(u"home/GBA"_s));
+    }
+
     void knowsWhatTheServerCallsThem()
     {
         QCOMPARE(Covers::names(u"Karts & Co (Europe)"_s, u"Karts & Co"_s).first(), u"Karts _ Co (Europe)"_s);

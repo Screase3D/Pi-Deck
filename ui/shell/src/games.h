@@ -24,11 +24,13 @@ class Games : public QObject
     QML_SINGLETON
     /// Maps with `path`, `title`, `console` (an id), `consoleName`, `cover`,
     /// `seconds` played, `last` time, `favourite`, `profile` and `player`.
+    /// Games on a NAS have `remote` and `away` if it does not answer. One that
+    /// was fetched from there has the original as `source`.
     Q_PROPERTY(QVariantList list READ list NOTIFY listChanged)
     /// Consoles that have games, maps with `id` and `name`.
     Q_PROPERTY(QVariantList consoles READ consoles NOTIFY listChanged)
     Q_PROPERTY(bool looking READ looking NOTIFY lookingChanged)
-    /// Where to look. Empty means the usual places.
+    /// Where to look apart from the usual places.
     Q_PROPERTY(QStringList folders READ folders WRITE setFolders NOTIFY foldersChanged)
     /// The folder new games belong into.
     Q_PROPERTY(QString home READ home NOTIFY foldersChanged)
@@ -60,8 +62,13 @@ public:
     Q_INVOKABLE void setPad(const QString &key, const QVariantMap &layout);
 
     Q_INVOKABLE void refresh();
-    /// The answer is `started`, `missing` or `failed`.
-    Q_INVOKABLE void start(const QString &path);
+    /// The answer is `started`, `missing`, `failed`, `away` or `distant`.
+    /// Big games on a NAS only start with `anyway`.
+    Q_INVOKABLE void start(const QString &path, bool anyway = false);
+    /// Copies a game from a NAS to the deck.
+    Q_INVOKABLE void fetch(const QString &path);
+    /// Deletes what was fetched, the original stays.
+    Q_INVOKABLE void giveBack(const QString &path);
     /// `profile`, `player`, `pad` or `favourite` of one game.
     Q_INVOKABLE void set(const QString &path, const QString &key, const QVariant &value);
     /// Players that could be used, maps with `id` and `name`.
@@ -79,7 +86,15 @@ public:
         QString scene = {};
         /// The cover is only the small picture out of the game itself.
         bool stopgap = false;
+        qint64 size = 0;
+        bool remote = false;
+        /// Only remembered, the NAS does not answer.
+        bool away = false;
     };
+    /// All files a game consists of. The sheet of a disc names the others.
+    static QStringList filesOf(const QString &path);
+    /// The folder of a console, however it is written.
+    static QString folderOf(const QString &console, const QString &home);
     /// Everything below these folders. `covers` is where pictures out of games
     /// go, `fetched` where covers from the network are.
     static QList<Found> scan(const QStringList &folders, const QString &covers, const QString &fetched = {});
@@ -108,11 +123,18 @@ Q_SIGNALS:
     /// Nothing can play it. `player` could be installed.
     void missing(const QVariantMap &game, const QString &player, const QStringList &cores);
     void failed(const QString &title);
+    /// The NAS it lies on does not answer.
+    void away(const QVariantMap &game);
+    /// A big one that lies on a NAS.
+    void distant(const QVariantMap &game);
 
 private:
     explicit Games(QObject *parent);
     void show();
+    static void keepFar(const QList<Found> &games);
+    static QList<Found> knownFar();
     QVariantMap find(const QString &path) const;
+    QVariantMap remembered(const QString &path) const;
     void watch(qint64 pid, const QVariantMap &game);
     void count();
     void save();
@@ -142,6 +164,8 @@ private:
     /// Seconds since it was started, without the pauses.
     int m_played = 0;
     QThreadPool m_worker;
+    /// Looking may take long on a NAS.
+    QThreadPool m_scanner;
     /// Apart from the other, which may wait for a NAS.
     QThreadPool m_signals;
 };

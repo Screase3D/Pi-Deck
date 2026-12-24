@@ -33,6 +33,7 @@ Item {
 
     Rectangle {
         id: picture
+        opacity: tile.game.away && tile.game.remote ? 0.5 : 1
         width: parent.width
         height: parent.height - 50
         radius: Theme.radius
@@ -62,6 +63,15 @@ Item {
             font.family: Theme.display
             font.weight: Font.ExtraBold
             font.pixelSize: 38
+        }
+        // On a NAS.
+        Rectangle {
+            anchors { left: parent.left; bottom: parent.bottom; margins: 7 }
+            visible: tile.game.remote ?? false
+            width: 28; height: 28; radius: 6
+            color: Theme.ground
+            opacity: 0.86
+            Glyph { anchors.centerIn: parent; name: "server"; size: 17; tone: tile.game.away ? Theme.quiet : Theme.text }
         }
         Glyph {
             anchors { right: parent.right; top: parent.top; margins: 8 }

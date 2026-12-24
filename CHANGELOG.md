@@ -2,6 +2,16 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.22.0
+
+Spiele vom NAS.
+
+- Freigaben, USB-Sticks und beliebige Ordner lassen sich in die Bibliothek aufnehmen, in den Einstellungen unter „Spiele“ oder in den Dateien unter „Mehr“
+- Große Spiele holt Pi-Deck auf Wunsch aufs Deck, mit Fortschritt, und gibt sie später mit einem Tipp zurück. Spielzeit und Einstellungen wandern mit
+- Ist das NAS nicht da, bleiben seine Spiele abgedunkelt sichtbar
+- Neue Spiele in den Ordnern erscheinen gleich nach dem Kopieren
+- Abmelden und Ausschalten warten nicht mehr auf ein NAS, das nicht antwortet
+
 ## 0.21.0
 
 Ein NAS darf verschwinden.

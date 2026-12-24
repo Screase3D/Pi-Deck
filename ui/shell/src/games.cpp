@@ -2,7 +2,9 @@
 
 #include "covers.h"
 #include "discs.h"
+#include "fileops.h"
 #include "session.h"
+#include "transfers.h"
 
 #include <QCollator>
 #include <QCoreApplication>
@@ -21,6 +23,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <algorithm>
+#include <functional>
 #include <csignal>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -29,6 +32,11 @@
 using namespace Qt::StringLiterals;
 
 namespace {
+
+/// Where the service puts folders of other computers, see `PLACE` in share.rs.
+constexpr auto shares = "/media/pideck/"_L1;
+/// From this size on a game is better fetched than played from a NAS.
+constexpr double big = 100 << 20;
 
 /// The kernel tells when a program ends, even if it is not our child.
 int openProcess(qint64 pid)
@@ -203,6 +211,7 @@ Games::Games(QObject *parent)
 {
     m_worker.setMaxThreadCount(1);
     m_signals.setMaxThreadCount(1);
+    m_scanner.setMaxThreadCount(1);
     m_minute.setInterval(60'000);
     connect(&m_minute, &QTimer::timeout, this, [this] {
         // A flat power bank must not cost the whole evening.
@@ -224,6 +233,13 @@ Games::Games(QObject *parent)
         show();
         return;
     }
+    // Something was copied or deleted there.
+    connect(Transfers::create(nullptr, nullptr), &Transfers::touched, this, [this](const QString &directory) {
+        const auto places = where();
+        if (std::ranges::any_of(places, [&directory](const QString &place) { return directory == place || directory.startsWith(place + u'/'); })) {
+            refresh();
+        }
+    });
     // Whatever an interface before this one has left standing goes on.
     m_signals.start([] { release(pausedFile()); });
     // The first look needs it anyway, a few kilobytes.
@@ -244,6 +260,7 @@ Games::~Games()
     setPaused(false);
     m_signals.waitForDone();
     m_worker.waitForDone();
+    m_scanner.waitForDone();
     if (m_process >= 0) {
         ::close(m_process);
     }
@@ -260,14 +277,16 @@ void Games::setFolders(const QStringList &folders)
 
 QStringList Games::where() const
 {
-    if (!m_folders.isEmpty()) {
-        return m_folders;
-    }
     const auto home = QDir::homePath();
     QStringList usual;
     for (const auto &name : {u"/Roms"_s, u"/roms"_s, u"/ROMs"_s, u"/Games"_s, u"/Spiele"_s, u"/RetroPie/roms"_s}) {
         if (QFileInfo(home + name).isDir()) {
             usual << home + name;
+        }
+    }
+    for (const auto &folder : m_folders) {
+        if (!usual.contains(folder)) {
+            usual << folder;
         }
     }
     return usual;
@@ -276,7 +295,8 @@ QStringList Games::where() const
 QString Games::home() const
 {
     const auto places = where();
-    return places.isEmpty() ? QDir::homePath() + u"/Roms"_s : places.first();
+    // Not on a NAS or a stick, that may not be there tomorrow.
+    return places.isEmpty() || !places.first().startsWith(QDir::homePath()) ? QDir::homePath() + u"/Roms"_s : places.first();
 }
 
 void Games::makeFolders()
@@ -344,7 +364,7 @@ QList<Games::Found> Games::scan(const QStringList &folders, const QString &cover
                 continue;
             }
             // The image belongs to the sheet next to it.
-            Found game{file.filePath(), tidy(file.fileName()), console, besides(file)};
+            Found game{.path = file.filePath(), .title = tidy(file.fileName()), .console = console, .cover = besides(file), .size = file.size()};
             if (game.cover.isEmpty() && !fetched.isEmpty()) {
                 if (const auto picture = Covers::place(fetched, game); QFileInfo::exists(picture)) {
                     game.cover = picture;
@@ -409,8 +429,42 @@ void Games::refresh()
     m_looking = true;
     Q_EMIT lookingChanged();
     const auto covers = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/pideck/covers"_s;
-    m_worker.start([this, folders = where(), covers] {
-        const auto found = scan(folders, covers, coverFolder());
+    m_scanner.start([this, folders = where(), covers] {
+        const auto isFar = [](const QString &folder) { return folder.startsWith(shares); };
+        QStringList near;
+        std::ranges::copy_if(folders, std::back_inserter(near), std::not_fn(isFar));
+        auto found = scan(near, covers, coverFolder());
+        if (near.size() < folders.size()) {
+            // What is known already until the NAS has answered.
+            const auto known = knownFar();
+            QMetaObject::invokeMethod(this, [this, found = found + known] {
+                m_found = found;
+                show();
+            });
+            QList<Found> far;
+            for (const auto &folder : folders) {
+                if (!isFar(folder)) {
+                    continue;
+                }
+                // Without a NAS there is an empty folder in its place.
+                if (fileops::isRemote(folder)) {
+                    auto games = scan({folder}, covers, coverFolder());
+                    for (auto &game : games) {
+                        game.remote = true;
+                    }
+                    far << games;
+                } else {
+                    for (auto game : known) {
+                        if (game.path.startsWith(folder + u'/')) {
+                            game.away = true;
+                            far << game;
+                        }
+                    }
+                }
+            }
+            keepFar(far);
+            found << far;
+        }
         QMetaObject::invokeMethod(this, [this, found] {
             m_found = found;
             m_looking = false;
@@ -420,6 +474,122 @@ void Games::refresh()
                 refresh();
             }
         });
+    });
+}
+
+namespace {
+
+QString farFile()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/pideck/far-games.json"_s;
+}
+
+} // namespace
+
+void Games::keepFar(const QList<Found> &games)
+{
+    QVariantList list;
+    for (const auto &game : games) {
+        list << QVariantMap{{u"path"_s, game.path},   {u"title"_s, game.title}, {u"console"_s, game.console},
+                            {u"cover"_s, game.cover}, {u"scene"_s, game.scene}, {u"stopgap"_s, game.stopgap},
+                            {u"size"_s, double(game.size)}};
+    }
+    write(farFile(), {{u"games"_s, list}});
+}
+
+QList<Games::Found> Games::knownFar()
+{
+    QList<Found> games;
+    const auto list = readMap(farFile()).value(u"games"_s).toList();
+    for (const auto &one : list) {
+        const auto map = one.toMap();
+        games << Found{.path = map.value(u"path"_s).toString(),
+                       .title = map.value(u"title"_s).toString(),
+                       .console = map.value(u"console"_s).toString(),
+                       .cover = map.value(u"cover"_s).toString(),
+                       .scene = map.value(u"scene"_s).toString(),
+                       .stopgap = map.value(u"stopgap"_s).toBool(),
+                       .size = qint64(map.value(u"size"_s).toDouble()),
+                       .remote = true};
+    }
+    return games;
+}
+
+QString Games::folderOf(const QString &console, const QString &home)
+{
+    const auto *known = ::consoles::find(console);
+    const auto there = QDir(home).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const auto &one : there) {
+        if (known && known->folders.contains(one.toLower())) {
+            return home + u'/' + one;
+        }
+    }
+    return home + u'/' + (known ? known->folders.first().toUpper() : console);
+}
+
+QStringList Games::filesOf(const QString &path)
+{
+    QStringList files{path};
+    const QFileInfo info(path);
+    static const QStringList sheets{u"cue"_s, u"gdi"_s, u"m3u"_s};
+    // One sheet may name another one, a list of discs does.
+    for (qsizetype i = 0; i < files.size() && files.size() < 200; ++i) {
+        const auto ending = QFileInfo(files[i]).suffix().toLower();
+        QFile file(files[i]);
+        if (!sheets.contains(ending) || file.size() > 256 * 1024 || !file.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+        const auto lines = QString::fromUtf8(file.readAll()).split(u'\n');
+        for (const auto &line : lines) {
+            const auto text = line.trimmed();
+            QString name;
+            if (ending == "m3u"_L1) {
+                name = text.startsWith(u'#') ? QString() : text;
+            } else if (ending == "cue"_L1) {
+                static const QRegularExpression entry(u"^FILE\\s+(?:\"([^\"]+)\"|(\\S+))"_s, QRegularExpression::CaseInsensitiveOption);
+                const auto match = entry.match(text);
+                name = match.captured(1).isEmpty() ? match.captured(2) : match.captured(1);
+            } else {
+                static const QRegularExpression entry(u"^\\d+\\s+\\d+\\s+\\d+\\s+\\d+\\s+(?:\"([^\"]+)\"|(\\S+))"_s);
+                const auto match = entry.match(text);
+                name = match.captured(1).isEmpty() ? match.captured(2) : match.captured(1);
+            }
+            // Only what lies next to it.
+            if (name.isEmpty() || name.contains(u'/') || name.contains(u'\\')) {
+                continue;
+            }
+            if (const auto one = info.path() + u'/' + name; !files.contains(one) && QFileInfo(one).isFile()) {
+                files << one;
+            }
+        }
+    }
+    return files;
+}
+
+void Games::fetch(const QString &path)
+{
+    const auto game = find(path);
+    if (game.isEmpty() || !game.value(u"remote"_s).toBool()) {
+        return;
+    }
+    m_scanner.start([this, path, console = game.value(u"console"_s).toString(), base = home()] {
+        const auto files = filesOf(path);
+        const auto target = folderOf(console, base);
+        QDir().mkpath(target);
+        QMetaObject::invokeMethod(this, [files, target] { Transfers::create(nullptr, nullptr)->copy(files, target); });
+    });
+}
+
+void Games::giveBack(const QString &path)
+{
+    // Only with the original at hand.
+    const auto game = find(path);
+    if (game.value(u"source"_s).toString().isEmpty() || game.value(u"away"_s).toBool()) {
+        return;
+    }
+    m_scanner.start([this, path] {
+        const auto files = filesOf(path);
+        QMetaObject::invokeMethod(this, [files] { Transfers::create(nullptr, nullptr)->remove(files); });
     });
 }
 
@@ -434,10 +604,35 @@ void Games::show()
     m_list.clear();
     m_consoles.clear();
     QStringList there;
+    // What was fetched from a NAS takes the place of the original.
+    const auto key = [](const Found &game) { return game.console + u'/' + QFileInfo(game.path).fileName(); };
+    QHash<QString, const Found *> far;
+    QSet<QString> near;
     for (const auto &game : std::as_const(m_found)) {
+        if (game.remote) {
+            far.insert(key(game), &game);
+        } else {
+            near.insert(key(game));
+        }
+    }
+    for (const auto &game : std::as_const(m_found)) {
+        if (game.remote && near.contains(key(game))) {
+            continue;
+        }
+        const auto *source = game.remote ? nullptr : far.value(key(game));
         const auto *console = ::consoles::find(game.console);
         there << game.console;
         auto map = m_memory.value(game.path).toMap();
+        if (source) {
+            const auto before = m_memory.value(source->path).toMap();
+            if (map.isEmpty()) {
+                map = before;
+            }
+            map.insert(u"source"_s, source->path);
+        }
+        map.insert(u"remote"_s, game.remote);
+        map.insert(u"away"_s, source ? source->away : game.away);
+        map.insert(u"size"_s, double(game.size));
         map.insert(u"path"_s, game.path);
         map.insert(u"title"_s, game.title);
         map.insert(u"console"_s, game.console);
@@ -467,13 +662,23 @@ QVariantMap Games::find(const QString &path) const
     return {};
 }
 
+/// What is known about a game. One that was fetched from a NAS goes on where
+/// the original was left.
+QVariantMap Games::remembered(const QString &path) const
+{
+    if (const auto it = m_memory.constFind(path); it != m_memory.cend()) {
+        return it->toMap();
+    }
+    return m_memory.value(find(path).value(u"source"_s).toString()).toMap();
+}
+
 void Games::set(const QString &path, const QString &key, const QVariant &value)
 {
     static const QStringList allowed{u"profile"_s, u"player"_s, u"pad"_s, u"favourite"_s};
     if (!allowed.contains(key) || path.isEmpty()) {
         return;
     }
-    auto entry = m_memory.value(path).toMap();
+    auto entry = remembered(path);
     entry[key] = value;
     m_memory[path] = entry;
     save();
@@ -521,12 +726,22 @@ QVariantList Games::playersFor(const QString &console) const
     return list;
 }
 
-void Games::start(const QString &path)
+void Games::start(const QString &path, bool anyway)
 {
     const auto game = find(path);
     const auto *console = ::consoles::find(game.value(u"console"_s).toString());
     if (!console) {
         return;
+    }
+    if (game.value(u"remote"_s).toBool()) {
+        if (game.value(u"away"_s).toBool()) {
+            Q_EMIT away(game);
+            return;
+        }
+        if (!anyway && game.value(u"size"_s).toDouble() > big) {
+            Q_EMIT distant(game);
+            return;
+        }
     }
     if (Session::isSimulated()) {
         Q_EMIT missing(game, console->players.value(0, u"retroarch"_s), console->cores);
@@ -549,7 +764,7 @@ bool Games::run(const consoles::Launch &launch, const QVariantMap &game, const Q
         return false;
     }
     const auto path = game.value(u"path"_s).toString();
-    auto entry = m_memory.value(path).toMap();
+    auto entry = remembered(path);
     entry[u"last"_s] = QDateTime::currentMSecsSinceEpoch();
     m_memory[path] = entry;
     save();
@@ -575,7 +790,7 @@ void Games::count()
 {
     const auto path = m_running.value(u"path"_s).toString();
     const int now = int(m_time.elapsed() / 1000);
-    auto entry = m_memory.value(path).toMap();
+    auto entry = remembered(path);
     const int more = now - std::exchange(m_counted, now);
     m_played += more;
     entry[u"seconds"_s] = entry.value(u"seconds"_s).toInt() + more;
