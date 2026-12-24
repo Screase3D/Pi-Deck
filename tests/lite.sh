@@ -126,7 +126,8 @@ qmp text "$password"
 qmp key ret
 wait_for 60 "pgrep -u deck -f pideck-shell" || { collect session; grep -iE 'sddm|labwc|pideck' "$pictures/session.log" | tail -n 40; exit 1; }
 sleep 20
-look session Hallo Weiter
+# Letters on coloured buttons are not recognised.
+look session Hallo Willkommen Programme Fertig
 in_deck "sudo pideckctl selftest" | tee "$pictures/selftest.txt" || true
 
 echo "== without a password"
