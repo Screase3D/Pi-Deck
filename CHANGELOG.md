@@ -19,6 +19,7 @@ Dazu habe ich den Code durchgesehen und Fehler behoben:
 - „Einstellungen anpassen“ bei PPSSPP und RetroArch fand nach zweimaligem Anpassen nicht mehr zu deinen alten Werten zurück
 - Die WLAN-Suche fand nach einem Neustart des Netzwerkdienstes nichts mehr
 - Dauerte eine Aufgabe sehr lange, zeigte Pi-Deck kurz keine Verbindung zum Systemdienst
+- Suche und Abfragen nehmen Tasten sofort an, vorher ging bei schnellem Tippen der erste Druck verloren
 - Alte Update-Pakete werden gelöscht, nur das vorige bleibt
 
 ## 0.29.0
