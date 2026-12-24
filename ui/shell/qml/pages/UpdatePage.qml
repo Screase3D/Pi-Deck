@@ -24,6 +24,7 @@ Item {
     property bool looking: false
     readonly property int count: found ? found.upgrade.length + (found.install?.length ?? 0) : 0
     readonly property bool upgrading: Daemon.appStatus.phase === "upgrading"
+    signal newsRequested
     signal confirmRequested(string title, string text, string action, var callback)
 
     Panel {
@@ -121,6 +122,13 @@ Item {
                 enabled: !page.busy && Daemon.connected
                 text: qsTr("Check now")
                 onClicked: Daemon.checkForUpdate()
+            }
+            DeckButton {
+                height: 58
+                fontSize: 16
+                objectName: "showNews"
+                text: qsTr("What is new")
+                onClicked: page.newsRequested()
             }
         }
     }
