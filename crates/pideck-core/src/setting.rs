@@ -51,6 +51,9 @@ pub enum Setting {
     Ssh(bool),
     /// What the login screen starts.
     Session(String),
+    /// Who is logged in after switching on without a password. Empty for
+    /// nobody.
+    Autologin(String),
     /// Clock, voltage and other settings in `config.txt`.
     Boot(BootConfig),
     /// A program of the catalogue.
@@ -82,6 +85,7 @@ impl Setting {
             Self::Timezone(_) => "timezone",
             Self::Ssh(_) => "ssh",
             Self::Session(_) => "session",
+            Self::Autologin(_) => "autologin",
             Self::Boot(_) => "boot",
             Self::App(_) => "app",
             Self::Programs(_) => "programs",
@@ -99,6 +103,7 @@ impl Setting {
             Self::Hostname(name) => host::check_hostname(name),
             Self::Timezone(zone) => host::check_timezone(zone),
             Self::Session(id) => host::check_session(id),
+            Self::Autologin(user) => host::check_user(user),
             Self::Programs(bundle) => programs::check_picks(&bundle.ids),
             Self::Service(service) => services::check_switchable(&service.unit),
             Self::BaseWatts(w) if !(0.0..=30.0).contains(w) => {

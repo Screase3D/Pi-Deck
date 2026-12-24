@@ -4,7 +4,7 @@ set -e
 if [ "$1" = remove ]; then
     # The switches of the system go back to how they were.
     rm -f /etc/sysctl.d/90-pideck-memory.conf /etc/NetworkManager/conf.d/90-pideck-wifi.conf \
-        /etc/systemd/system.conf.d/90-pideck-watchdog.conf /etc/sddm.conf.d/zz-pideck-theme.conf \
+        /etc/systemd/system.conf.d/90-pideck-watchdog.conf /etc/sddm.conf.d/zz-pideck-theme.conf /etc/sddm.conf.d/10-pideck-greeter.conf \
         /etc/systemd/system.conf.d/90-pideck-stop.conf /etc/systemd/user.conf.d/90-pideck-stop.conf \
         /etc/systemd/journald.conf.d/90-pideck-log.conf /etc/apt/apt.conf.d/90pideck-downloads
     if grep -qs Pi-Deck /etc/xdg/baloofilerc; then

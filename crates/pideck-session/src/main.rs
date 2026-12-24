@@ -43,6 +43,7 @@ fn main() -> ExitCode {
         None => start(),
         Some("inside") => inside(),
         Some("helper") => helper::run(),
+        Some("greeter") => greeter(),
         Some("home") => call("Home"),
         Some("power") => power::pressed(),
         Some("key") => key(),
@@ -105,9 +106,25 @@ fn start() -> Result<()> {
     bail!("labwc: {}", labwc.exec())
 }
 
+/// The ground of the login screen, for a deck without a desktop. SDDM starts
+/// this as a user of its own and puts its screen on top.
+fn greeter() -> Result<()> {
+    let mut labwc = Command::new("labwc");
+    labwc
+        .arg("--config-dir")
+        .arg(Path::new(CONFIG).with_file_name("greeter"));
+    for (key, value) in keyboard::settings() {
+        labwc.env(key, value);
+    }
+    bail!("labwc: {}", labwc.exec())
+}
+
 /// Runs the interface and starts it again if it crashes. When it ends by
 /// itself, the session is over.
 fn inside() -> Result<()> {
+    // Documents, pictures and the like, in the language of the user. A desktop
+    // does that at every login.
+    let _ = Command::new("xdg-user-dirs-update").status();
     // Programs started through D-Bus or systemd need to find the screen.
     let _ = Command::new("dbus-update-activation-environment")
         .args(["--systemd", "WAYLAND_DISPLAY", "DISPLAY"])

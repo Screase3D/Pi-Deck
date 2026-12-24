@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- labwc below the login screen: one window that fills everything, and no
+     key that leads anywhere else. -->
+<labwc_config>
+  <core>
+    <decoration>client</decoration>
+    <gap>0</gap>
+  </core>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="ToggleFullscreen"/>
+    </windowRule>
+  </windowRules>
+  <keyboard>
+    <!-- One binding is enough to leave out the usual ones. -->
+    <keybind key="W-F12"><action name="None"/></keybind>
+  </keyboard>
+  <mouse>
+    <context name="Root"/>
+  </mouse>
+</labwc_config>

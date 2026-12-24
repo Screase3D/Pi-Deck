@@ -51,6 +51,7 @@ pub fn action_for(setting: &Setting) -> Action {
         | Setting::Timezone(_)
         | Setting::Ssh(_)
         | Setting::Session(_)
+        | Setting::Autologin(_)
         | Setting::Share(_)
         | Setting::Tweak(_)
         | Setting::Service(_) => Action::System,

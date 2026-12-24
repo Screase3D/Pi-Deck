@@ -1,0 +1,73 @@
+# Installs the package with install.sh in a fresh Debian without a desktop and
+# looks whether the machine starts into Pi-Deck.
+name: Without a desktop
+
+on:
+  pull_request:
+    paths:
+      - install.sh
+      - packaging/**
+      - tests/lite.sh
+      - tests/qmp.py
+      - crates/pideck-session/**
+      - crates/pideck-core/src/host.rs
+      - ui/login/**
+      - .github/workflows/lite.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git gcc g++ libc6-dev cargo dpkg-dev xz-utils file \
+            cmake make zlib1g-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-l10n-tools
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: lite-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: lite-${{ hashFiles('Cargo.lock') }}-
+      - run: packaging/build-deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pideck-amd64
+          path: dist/
+          if-no-files-found: error
+
+  machine:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pideck-amd64
+          path: dist
+      - name: Install tools
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage
+      - name: Install, log in, remove
+        run: tests/lite.sh dist/pideck_*_amd64.deb pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: without-a-desktop
+          path: pictures/

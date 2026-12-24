@@ -67,6 +67,8 @@ pub struct Host {
     pub ssh: Option<bool>,
     pub session: Option<String>,
     pub sessions: Vec<Session>,
+    pub autologin_user: Option<String>,
+    pub login_screen: Option<String>,
 }
 
 /// See `packages::Preview` of the daemon.

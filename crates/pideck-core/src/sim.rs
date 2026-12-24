@@ -106,6 +106,8 @@ pub fn board() -> (Board, SimHandle) {
                 .into(),
             session: Some("plasma".into()),
             autologin: true,
+            autologin_user: Some("deck".into()),
+            login_screen: Some("sddm".into()),
         },
     })));
     (state.board(), state)
@@ -580,6 +582,14 @@ impl Host for SimHandle {
     fn set_session(&self, id: &str) -> Result<()> {
         self.lock().check()?;
         self.lock().host.session = Some(id.into());
+        Ok(())
+    }
+
+    fn set_autologin(&self, user: &str) -> Result<()> {
+        self.lock().check()?;
+        let host = &mut self.lock().host;
+        host.autologin = !user.is_empty();
+        host.autologin_user = host.autologin.then(|| user.to_owned());
         Ok(())
     }
 }
