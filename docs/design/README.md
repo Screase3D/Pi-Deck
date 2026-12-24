@@ -18,18 +18,19 @@ Entwurf der Oberfläche für 7 Zoll, 1024 × 600. Mischung aus dem Aufbau von St
 
 ## Stand der Umsetzung
 
-Die Oberfläche zeigt nur Reiter, hinter denen schon etwas funktioniert: Start, Tuning (Lüfter, Strom), Programme und System (Monitor, Verlauf, Updates). Bis es die Spielebibliothek gibt, zeigt der Start die installierten Programme. Updates haben im Unterschied zum Entwurf eine eigene Seite.
+Alle Bereiche sind gebaut. Die Reiter heißen anders als im Entwurf: Aus „Werkzeuge“ wurden „Dateien“ und „Code“, aus „Apps“ wurde „Programme“, Streaming gehört zu den Spielen. Suche, Assistent und Einstellungen stehen als Symbole rechts oben, weil mehr Reiter auf 1024 Pixeln keinen Platz haben. Updates haben eine eigene Seite.
 
 ## Bereiche
 
 | Reiter | Bildschirme |
 |---|---|
 | Start | Start |
-| Spiele | Bibliothek, Layouts, Schnellmenü im Spiel |
-| Streaming | Streaming |
-| Tuning | Takt, Lüfter, Strom |
-| Werkzeuge | Dateien, Terminal, Übertragen |
-| Apps | Desktops und Grundausstattung |
-| System | Monitor, Assistent, Verlauf |
+| Spiele | Bibliothek, Streaming, Touch-Tasten |
+| Programme | Installiert, Entdecken |
+| Dateien | Dateien, Handy |
+| Code | Projekte |
+| Tuning | Takt, Lüfter, Strom, Optimieren |
+| System | Monitor, Prozesse, Netzwerk, VPN, Speicher, Verlauf, Updates |
+| Symbole | Suche, Assistent (Befunde, Gespräch), Einstellungen |
 
 Die Ersteinrichtung läuft vor dem ersten Start ohne Reiter.
