@@ -1,5 +1,6 @@
 #include "consoles.h"
 #include "cores.h"
+#include "covers.h"
 #include "discs.h"
 #include "emulators.h"
 #include "games.h"
@@ -376,6 +377,63 @@ private Q_SLOTS:
         emulators->fit(u"retroarch"_s, false);
         QTRY_COMPARE(fitted.size(), 2);
         QCOMPARE(read(), before);
+    }
+
+    void knowsWhatTheServerCallsThem()
+    {
+        QCOMPARE(Covers::names(u"Karts & Co (Europe)"_s, u"Karts & Co"_s).first(), u"Karts _ Co (Europe)"_s);
+        const auto names = Covers::names(u"legend"_s, u"The Legend: Part 2"_s);
+        QCOMPARE(names.value(1), u"Legend, The - Part 2 (Europe)"_s);
+        QCOMPARE(names.last(), u"Legend, The - Part 2"_s);
+        QCOMPARE(names.size(), 8);
+        QCOMPARE(Covers::place(u"/c"_s, {u"/r/PSP/GAME/ULES1/EBOOT.PBP"_s, u"x"_s, u"psp"_s, {}}), u"/c/psp/ULES1.png"_s);
+    }
+
+    void fetchesCovers()
+    {
+        write(u"Library/GBA/Orbit (Europe).gba"_s, "x");
+        write(u"Library/GBA/unknown.gba"_s, "x");
+        write(u"Library/SNES/Bees.sfc"_s, "x");
+        write(u"Library/SNES/Bees.png"_s, "x");
+        qputenv("XDG_CACHE_HOME", m_dir.filePath(u"cache2"_s).toUtf8());
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        qputenv("PIDECK_COVERS", u"http://127.0.0.1:%1"_s.arg(server.serverPort()).toUtf8());
+        QByteArrayList asked;
+        connect(&server, &QTcpServer::newConnection, this, [&server, &asked] {
+            auto *socket = server.nextPendingConnection();
+            connect(socket, &QTcpSocket::readyRead, socket, [socket, &asked] {
+                asked << socket->readAll().split(' ').value(1);
+                const bool there = asked.last() == "/Nintendo%20-%20Game%20Boy%20Advance/Named_Boxarts/Orbit%20%28Europe%29.png";
+                socket->write(there ? "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 6\r\n\r\n\x89PNG.."
+                                    : "HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+                socket->disconnectFromHost();
+            });
+        });
+        auto *games = Games::create(nullptr, nullptr);
+        auto *covers = Covers::create(nullptr, nullptr);
+        QSignalSpy finished(covers, &Covers::finished);
+        games->setFolders({m_dir.filePath(u"Library"_s)});
+        QTRY_COMPARE(games->list().size(), 3);
+        QTRY_COMPARE(covers->missing(), 2);
+        // Nobody is asked without the user.
+        QTest::qWait(100);
+        QVERIFY(asked.isEmpty());
+        covers->setOn(true);
+        QTRY_COMPARE(finished.size(), 1);
+        QCOMPARE(finished.first().value(0).toInt(), 1);
+        QCOMPARE(covers->there(), 2);
+        QCOMPARE(covers->missing(), 1);
+        QVERIFY(QFile::exists(m_dir.filePath(u"data/pideck/covers/gba/Orbit (Europe).png"_s)));
+        QVERIFY(!asked.join(' ').contains("Bees"));
+        // What was not found is not asked for again.
+        const auto before = asked.size();
+        games->refresh();
+        QTest::qWait(200);
+        QCOMPARE(asked.size(), before);
+        covers->again();
+        QTRY_COMPARE(finished.size(), 2);
+        QVERIFY(asked.size() > before);
     }
 };
 

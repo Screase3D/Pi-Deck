@@ -20,6 +20,8 @@ struct Console
     QStringList players;
     /// Cores for RetroArch, the best one first.
     QStringList cores;
+    /// What the server with the covers calls it.
+    QStringList systems = {};
 };
 
 struct Player

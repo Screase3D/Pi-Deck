@@ -1966,6 +1966,22 @@
         <source>PPSSPP and RetroArch are in the catalogue.</source>
         <translation>PPSSPP und RetroArch gibt es im Katalog.</translation>
     </message>
+    <message>
+        <source>Covers from the network</source>
+        <translation>Titelbilder aus dem Netz</translation>
+    </message>
+    <message>
+        <source>Searching …</source>
+        <translation>Wird gesucht …</translation>
+    </message>
+    <message>
+        <source>%1 games have one, %2 do not</source>
+        <translation>%1 Spiele haben eins, %2 nicht</translation>
+    </message>
+    <message>
+        <source>From libretro.com, as in RetroArch. The server learns the names of your games.</source>
+        <translation>Von libretro.com wie bei RetroArch. Der Server erfährt die Namen deiner Spiele.</translation>
+    </message>
 </context>
 <context>
     <name>GamesPage</name>
@@ -2048,6 +2064,26 @@
     <message>
         <source>Get emulators</source>
         <translation>Emulatoren holen</translation>
+    </message>
+    <message>
+        <source>Cover</source>
+        <translation>Titelbild</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Get covers?</source>
+        <translation>Titelbilder holen?</translation>
+    </message>
+    <message>
+        <source>They come from thumbnails.libretro.com, where RetroArch gets them from as well. The server learns the names of your games. New games get theirs by themselves, until you switch it off in the settings.</source>
+        <translation>Sie kommen von thumbnails.libretro.com, wo sie auch RetroArch holt. Der Server erfährt die Namen deiner Spiele. Neue Spiele bekommen ihres von selbst, bis du es in den Einstellungen ausschaltest.</translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>Holen</translation>
     </message>
 </context>
 <context>
@@ -2831,6 +2867,13 @@
     <message>
         <source>The tunnel %1 does not work: %2</source>
         <translation>Der Tunnel %1 funktioniert nicht: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n cover(s) found</source>
+        <translation>
+            <numerusform>%n Titelbild gefunden</numerusform>
+            <numerusform>%n Titelbilder gefunden</numerusform>
+        </translation>
     </message>
 </context>
 <context>

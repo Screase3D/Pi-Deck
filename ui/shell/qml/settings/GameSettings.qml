@@ -26,6 +26,13 @@ Column {
         on: Prefs.pauseGames
         onToggled: Prefs.pauseGames = !Prefs.pauseGames
     }
+    SwitchRow {
+        width: parent.width
+        label: qsTr("Covers from the network")
+        detail: Covers.busy ? qsTr("Searching …") : Prefs.covers ? qsTr("%1 games have one, %2 do not").arg(Covers.there).arg(Covers.missing) : qsTr("From libretro.com, as in RetroArch. The server learns the names of your games.")
+        on: Prefs.covers
+        onToggled: Prefs.covers = !Prefs.covers
+    }
     Heading { topPadding: 10; text: qsTr("Emulators"); font.pixelSize: 18 }
     Repeater {
         model: Emulators.list.length

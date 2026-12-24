@@ -77,9 +77,16 @@ public:
         QString cover;
         /// A wide picture for the start page.
         QString scene = {};
+        /// The cover is only the small picture out of the game itself.
+        bool stopgap = false;
     };
-    /// Everything below these folders.
-    static QList<Found> scan(const QStringList &folders, const QString &covers);
+    /// Everything below these folders. `covers` is where pictures out of games
+    /// go, `fetched` where covers from the network are.
+    static QList<Found> scan(const QStringList &folders, const QString &covers, const QString &fetched = {});
+    const QList<Found> &found() const { return m_found; }
+    /// For covers from the network.
+    static QString coverFolder();
+    void setCover(const QString &path, const QString &file);
     /// A readable title out of the name of a file.
     static QString tidy(const QString &name);
     static consoles::Place place();

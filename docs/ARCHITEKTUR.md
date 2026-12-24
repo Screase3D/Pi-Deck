@@ -195,7 +195,8 @@ Der Helfer der Sitzung zeichnet jede Taste als eigene kleine Fläche (`pad.rs`).
 
 ## Spiele
 
-- **Bibliothek** (`games.cpp`): Ordner nach Konsolen, dazu Endungen, wenn sie eindeutig sind. Titel und Bild von PSP-Spielen kommen aus der Datei selbst (`discs.cpp`, ISO, CSO und PBP). Bilder und Namen aus dem Netz holt Pi-Deck nicht.
+- **Bibliothek** (`games.cpp`): Ordner nach Konsolen, dazu Endungen, wenn sie eindeutig sind. Titel und Bild von PSP-Spielen kommen aus der Datei selbst (`discs.cpp`, ISO, CSO und PBP)
+- **Titelbilder** (`covers.cpp`): nur auf Wunsch, von `thumbnails.libretro.com` wie RetroArch selbst, denn der Server erfährt die Namen der Spiele. Zuerst der Name der Datei, dann der Titel mit den üblichen Regionen, immer nur eine Anfrage zur Zeit. Was fehlt, wird 30 Tage nicht noch einmal gesucht. Reihenfolge: eigenes Bild neben dem Spiel, geholtes Bild, das kleine aus der PSP-Datei
 - **Emulatoren** (`consoles.cpp`): Zuerst der eigene Emulator einer Konsole, dann RetroArch mit passendem Kern. Programme von Flathub bekommen den Ordner des Spiels nur lesend gezeigt.
 - **Kerne** (`emulators.cpp`, `cores.cpp`): Fehlt einer, kommt er nach Rückfrage über HTTPS von `buildbot.libretro.com`, der Quelle, die auch RetroArch selbst benutzt. Debian liefert nur einen Teil der Kerne, und der von Flathub sieht die des Systems nicht. Der Server signiert nicht, geprüft werden Prüfsumme des Archivs, Dateiname und Prozessor. Der Kern läuft als normaler Benutzer
 - **Anpassen:** ändert nur einzelne Zeilen in `ppsspp.ini` und `retroarch.cfg`. Die alten Werte liegen in `~/.local/share/pideck/before-*.json` und kommen beim Ausschalten zurück. Läuft der Emulator, passiert nichts, denn er überschreibt die Datei am Ende

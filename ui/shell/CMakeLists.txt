@@ -127,6 +127,7 @@ qt_add_qml_module(deckshell
         src/bluetooth.cpp src/bluetooth.h
         src/chat.cpp src/chat.h
         src/controllers.cpp src/controllers.h
+        src/covers.cpp src/covers.h
         src/daemon.cpp src/daemon.h
         src/desk.cpp src/desk.h
         src/door.cpp src/door.h

@@ -47,8 +47,9 @@ Item {
             anchors.fill: parent
             source: tile.game.cover ?? ""
             sourceSize: Qt.size(width * 2, 0)
-            // Pictures of a PSP game are wide and small.
-            fillMode: Image.PreserveAspectCrop
+            // A tall box is shown as a whole, the small pictures of PSP games
+            // fill the tile.
+            fillMode: implicitHeight > implicitWidth * 1.2 ? Image.PreserveAspectFit : Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
             opacity: status === Image.Ready ? 1 : 0

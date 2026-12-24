@@ -1,5 +1,6 @@
 #include "games.h"
 
+#include "covers.h"
 #include "discs.h"
 #include "session.h"
 
@@ -310,7 +311,23 @@ QString Games::tidy(const QString &name)
     return title.isEmpty() ? QFileInfo(name).completeBaseName() : title;
 }
 
-QList<Games::Found> Games::scan(const QStringList &folders, const QString &covers)
+QString Games::coverFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/pideck/covers"_s;
+}
+
+void Games::setCover(const QString &path, const QString &file)
+{
+    for (auto &game : m_found) {
+        if (game.path == path) {
+            game.cover = file;
+            game.stopgap = false;
+        }
+    }
+    show();
+}
+
+QList<Games::Found> Games::scan(const QStringList &folders, const QString &covers, const QString &fetched)
 {
     QList<Found> games;
     QDir().mkpath(covers);
@@ -328,6 +345,11 @@ QList<Games::Found> Games::scan(const QStringList &folders, const QString &cover
             }
             // The image belongs to the sheet next to it.
             Found game{file.filePath(), tidy(file.fileName()), console, besides(file)};
+            if (game.cover.isEmpty() && !fetched.isEmpty()) {
+                if (const auto picture = Covers::place(fetched, game); QFileInfo::exists(picture)) {
+                    game.cover = picture;
+                }
+            }
             // Installed games of a PSP are all called the same.
             if (file.fileName().compare("eboot.pbp"_L1, Qt::CaseInsensitive) == 0) {
                 game.title = tidy(file.dir().dirName() + u".x"_s);
@@ -363,6 +385,7 @@ QList<Games::Found> Games::scan(const QStringList &folders, const QString &cover
                 }
                 if (game.cover.isEmpty() && QFileInfo::exists(picture)) {
                     game.cover = picture;
+                    game.stopgap = true;
                 }
                 if (QFileInfo::exists(scene)) {
                     game.scene = scene;
@@ -387,7 +410,7 @@ void Games::refresh()
     Q_EMIT lookingChanged();
     const auto covers = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/pideck/covers"_s;
     m_worker.start([this, folders = where(), covers] {
-        const auto found = scan(folders, covers);
+        const auto found = scan(folders, covers, coverFolder());
         QMetaObject::invokeMethod(this, [this, found] {
             m_found = found;
             m_looking = false;

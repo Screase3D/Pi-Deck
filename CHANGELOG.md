@@ -2,6 +2,15 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.19.0
+
+Titelbilder.
+
+- Holt auf Wunsch Titelbilder für die Spiele, von derselben Quelle wie RetroArch. Standardmäßig aus, denn der Server erfährt dabei die Namen deiner Spiele. Einschalten in den Einstellungen unter „Spiele“ oder bei einem Spiel ohne Bild
+- Hohe Schachteln sind ganz zu sehen und nicht mehr beschnitten
+- Behoben: Auf der Spieleseite lagen die Konsolen über „Touch-Tasten“
+- Der Austausch mit dem Handy endet jetzt auch dann nach 15 Minuten, wenn ein Unbekannter anklopft, und eine veränderte Sicherung kann beim Zurückholen nichts außerhalb ihres Ordners anfassen
+
 ## 0.18.0
 
 Unterwegs wie zu Hause.

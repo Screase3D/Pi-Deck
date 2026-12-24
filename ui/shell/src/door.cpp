@@ -222,7 +222,6 @@ void Door::listen(QTcpSocket *socket)
         socket->readAll();
         return;
     }
-    Q_EMIT used();
     if (visit->request) {
         feed(socket, *visit, socket->readAll());
         return;
@@ -285,6 +284,8 @@ void Door::begin(QTcpSocket *socket, Visit &visit)
         answer(socket, get ? 200 : 403, "text/html; charset=utf-8", resource(u"pin.html"_s));
         return;
     }
+    // Only a known visitor keeps the door open.
+    Q_EMIT used();
     if (get && path == "/") {
         answer(socket, 200, "text/html; charset=utf-8", resource(u"phone.html"_s));
     } else if (get && path == "/files") {
@@ -348,6 +349,7 @@ void Door::feed(QTcpSocket *socket, Visit &visit, const QByteArray &data)
         }
         if (visit.told.elapsed() > 200) {
             visit.told.start();
+            Q_EMIT used();
             Q_EMIT progressed(visit.name, visit.request->length - visit.left, visit.request->length);
         }
     } else {

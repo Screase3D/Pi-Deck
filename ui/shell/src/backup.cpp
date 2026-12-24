@@ -431,6 +431,10 @@ QString Backup::bringBack(const QString &path, const QString &home, const QStrin
         wanted += sheet.value(part).toStringList();
     }
     for (const auto &top : std::as_const(wanted)) {
+        // The sheet lies on a disk others can write to.
+        if (top.isEmpty() || top.startsWith(u'/') || top.split(u'/').contains(".."_L1)) {
+            return u"broken"_s;
+        }
         const auto root = stage.path() + u'/' + top;
         QStringList files;
         if (const QFileInfo info(root); info.isDir() && !info.isSymLink()) {

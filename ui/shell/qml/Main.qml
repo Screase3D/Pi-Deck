@@ -422,8 +422,19 @@ Window {
             onMenuRequested: quickMenu.open()
             onSearchRequested: window.openSearch()
         }
+        // The names of the pages are longer in some languages than in others.
+        function tellRoom(): void {
+            if (host.page?.taken !== undefined)
+                host.page.taken = pivot.x + pivot.width;
+        }
+        Connections {
+            target: host
+            function onPageChanged(): void { stage.tellRoom(); }
+        }
         Pivot {
+            id: pivot
             x: Theme.margin
+            onWidthChanged: stage.tellRoom()
             y: header.height + 10
             // Keeps its entries while it fades out.
             // The files need all the room there is, their pages lead to each other.
@@ -881,6 +892,14 @@ Window {
             }
             const name = { ppsspp: "PPSSPP", mgba: "mGBA", dolphin: "Dolphin", scummvm: "ScummVM" }[player] ?? "RetroArch";
             confirm.ask(qsTr("Nothing here plays %1").arg(game.consoleName), qsTr("%1 can do it, you find it among the programs.").arg(name), qsTr("Show"), () => window.open("catalog"), true);
+        }
+    }
+    Binding { target: Covers; property: "on"; value: Prefs.covers }
+    Connections {
+        target: Covers
+        function onFinished(found: int, offline: bool): void {
+            if (found > 0)
+                toast.show(qsTr("%n cover(s) found", "", found), false);
         }
     }
     // The game that waits for its core.
