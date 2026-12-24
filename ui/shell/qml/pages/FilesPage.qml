@@ -11,6 +11,7 @@ Item {
     signal formRequested(var question, var callback)
     signal menuRequested(string title, string text, var entries, var callback, var refused)
     signal noticeRequested(string text)
+    signal toldRequested(string text)
     signal openRequested(string id)
     readonly property var hints: folder.trash ? [
         { key: "Enter", label: qsTr("Choose") },
@@ -254,6 +255,13 @@ Item {
                         Transfers.rename(item.path, name);
                 });
             break;
+        case "games": {
+            const place = paths[0] ?? here.path, known = Prefs.gameFolders.includes(place);
+            Prefs.gameFolders = known ? Prefs.gameFolders.filter(f => f !== place) : Prefs.gameFolders.concat([place]);
+            folder.chooseNone();
+            toldRequested(known ? qsTr("The games in %1 are gone from the library").arg(place.split("/").pop()) : qsTr("The library looks into %1 as well").arg(place.split("/").pop()));
+            break;
+        }
         case "folder":
             inputRequested({ title: qsTr("New folder"), action: qsTr("Create"), placeholder: qsTr("Name") }, name => Transfers.makeFolder(folder.path, name));
             break;
@@ -313,6 +321,8 @@ Item {
         add(some && !bin, "phone", "phone", qsTr("To the phone"));
         add(some && !bin, "remove", "trash", qsTr("Delete for good"), true);
         add(!some && !bin && folder.writable, "folder", "plus", qsTr("New folder"));
+        const place = one && item.folder ? paths[0] : some ? "" : here.path;
+        add(place !== "" && !bin && place !== Places.home && place !== "/", "games", "game", Prefs.gameFolders.includes(place) ? qsTr("No games in here any more") : qsTr("Look for games in here"));
         add(!some && !bin, "terminal", "terminal", qsTr("Terminal in this folder"));
         add(!some && !bin, "same", "copy", qsTr("Same folder on the other side"));
         add(folder.count > 0, "all", "check", folder.chosen === folder.count ? qsTr("Choose nothing") : qsTr("Choose everything"));

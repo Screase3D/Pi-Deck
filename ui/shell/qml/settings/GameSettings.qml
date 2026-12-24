@@ -4,6 +4,14 @@ import PiDeck
 Column {
     id: games
 
+    required property var owner
+    function addFolder(): void {
+        const taken = f => Prefs.gameFolders.includes(f);
+        const entries = Daemon.shares.filter(s => !taken(s.path)).map(s => ({ id: s.path, icon: "server", label: s.name, detail: s.host }))
+            .concat(Drives.list.filter(d => d.path && !taken(d.path)).map(d => ({ id: d.path, icon: "usb", label: d.name, detail: Fmt.bytes(d.size) })), [{ id: "", icon: "folder", label: qsTr("Choose a folder in the files"), detail: qsTr("Open it, then “More” and “Look for games in here”") }]);
+        owner.menuRequested(qsTr("Where else are games?"), qsTr("In folders named after their console, such as PSP or GBA."), entries, path => path === "" ? owner.openRequested("files") : Prefs.gameFolders = Prefs.gameFolders.concat([path]), null);
+    }
+
     spacing: 8
     Component.onCompleted: Emulators.refresh()
 
@@ -25,6 +33,25 @@ Column {
         detail: qsTr("A game stands still while something else is in front, and takes no power. Streaming goes on.")
         on: Prefs.pauseGames
         onToggled: Prefs.pauseGames = !Prefs.pauseGames
+    }
+    ActionRow {
+        width: parent.width
+        label: qsTr("Folders with games")
+        detail: Games.home.replace(Places.home, "~")
+        action: qsTr("Add")
+        onRequested: games.addFolder()
+    }
+    Repeater {
+        model: Prefs.gameFolders.length
+        ActionRow {
+            required property int index
+            readonly property string folder: Prefs.gameFolders[index] ?? ""
+            width: games.width
+            label: folder.split("/").pop()
+            detail: folder
+            action: qsTr("Remove")
+            onRequested: Prefs.gameFolders = Prefs.gameFolders.filter(f => f !== folder)
+        }
     }
     SwitchRow {
         width: parent.width

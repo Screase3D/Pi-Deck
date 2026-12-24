@@ -239,7 +239,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 - Sticks und Karten kommen über UDisks2, eingehängt mit den Rechten des Nutzers.
 - Verschieben löscht die Quelle erst nach bestandener Prüfung.
 - Löschen legt lokal in den Papierkorb, auf dem NAS in einen Ordner `.papierkorb` der Freigabe.
-- Spiele lassen sich vom NAS in die Bibliothek aufnehmen. Vor dem Start werden sie auf die SSD kopiert, damit ein WLAN-Aussetzer das Spiel nicht beendet.
+- **Spiele vom NAS** (`games.cpp`): Die Bibliothek nimmt zusätzliche Ordner auf. Was auf einer Freigabe liegt, merkt sie sich in `~/.cache/pideck/far-games.json`, damit es auch ohne NAS zu sehen ist. Ab 100 MB fragt sie vor dem Start, ob das Spiel auf die SSD soll, denn dann beendet ein WLAN-Aussetzer es nicht. Geholt wird mit `Transfers`, samt allen Dateien, die ein Cue-Sheet nennt. Die Kopie steht danach in der Bibliothek an Stelle des Originals.
 - **Fällt das NAS aus,** hängen nur Threads, die dafür da sind: `Folder` und `Transfers` haben eigene, der Rest der Oberfläche merkt nichts. Kopien unterscheiden am Fehlercode, ob ein Rechner weg ist (`fileops::isAway`), versuchen es dann alle fünf Sekunden und setzen an der Teildatei fort. Nach 15 Minuten ohne Fortschritt geben sie auf.
 
 ## Sicherung

@@ -1308,6 +1308,22 @@
         <source>Exchange with the phone</source>
         <translation>Mit dem Handy austauschen</translation>
     </message>
+    <message>
+        <source>The games in %1 are gone from the library</source>
+        <translation>Die Spiele in %1 sind aus der Bibliothek verschwunden</translation>
+    </message>
+    <message>
+        <source>The library looks into %1 as well</source>
+        <translation>Die Bibliothek sucht jetzt auch in %1</translation>
+    </message>
+    <message>
+        <source>No games in here any more</source>
+        <translation>Hier nicht mehr nach Spielen suchen</translation>
+    </message>
+    <message>
+        <source>Look for games in here</source>
+        <translation>Hier nach Spielen suchen</translation>
+    </message>
 </context>
 <context>
     <name>Fmt</name>
@@ -1986,6 +2002,34 @@
         <source>From libretro.com, as in RetroArch. The server learns the names of your games.</source>
         <translation>Von libretro.com wie bei RetroArch. Der Server erfährt die Namen deiner Spiele.</translation>
     </message>
+    <message>
+        <source>Choose a folder in the files</source>
+        <translation>Ordner in den Dateien wählen</translation>
+    </message>
+    <message>
+        <source>Open it, then “More” and “Look for games in here”</source>
+        <translation>Öffnen, dann „Mehr“ und „Hier nach Spielen suchen“</translation>
+    </message>
+    <message>
+        <source>Where else are games?</source>
+        <translation>Wo sind noch Spiele?</translation>
+    </message>
+    <message>
+        <source>In folders named after their console, such as PSP or GBA.</source>
+        <translation>In Ordnern, die wie ihre Konsole heißen, zum Beispiel PSP oder GBA.</translation>
+    </message>
+    <message>
+        <source>Folders with games</source>
+        <translation>Ordner mit Spielen</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
 </context>
 <context>
     <name>GamesPage</name>
@@ -2088,6 +2132,54 @@
     <message>
         <source>Get them</source>
         <translation>Holen</translation>
+    </message>
+    <message>
+        <source>Place</source>
+        <translation>Ort</translation>
+    </message>
+    <message>
+        <source>NAS, away</source>
+        <translation>NAS, nicht da</translation>
+    </message>
+    <message>
+        <source>Deck</source>
+        <translation>Deck</translation>
+    </message>
+    <message>
+        <source>NAS, fetch</source>
+        <translation>NAS, holen</translation>
+    </message>
+    <message>
+        <source>Deck, give back</source>
+        <translation>Deck, zurückgeben</translation>
+    </message>
+    <message>
+        <source>Fetch it to the deck?</source>
+        <translation>Aufs Deck holen?</translation>
+    </message>
+    <message>
+        <source>%1 are copied to %2. The game stays on the NAS as well.</source>
+        <translation>%1 werden nach %2 kopiert. Das Spiel bleibt auch auf dem NAS.</translation>
+    </message>
+    <message>
+        <source>Fetch</source>
+        <translation>Holen</translation>
+    </message>
+    <message>
+        <source>Give it back?</source>
+        <translation>Zurückgeben?</translation>
+    </message>
+    <message>
+        <source>The copy on the deck is deleted. The game on the NAS and what you have saved stay.</source>
+        <translation>Die Kopie auf dem Deck wird gelöscht. Das Spiel auf dem NAS und deine Spielstände bleiben.</translation>
+    </message>
+    <message>
+        <source>Delete the copy</source>
+        <translation>Kopie löschen</translation>
+    </message>
+    <message>
+        <source>is being fetched</source>
+        <translation>wird geholt</translation>
     </message>
 </context>
 <context>
@@ -2894,6 +2986,30 @@
     <message>
         <source>Lock once from the power menu first</source>
         <translation>Sperre zuerst einmal über das Ein/Aus-Menü</translation>
+    </message>
+    <message>
+        <source>The NAS with %1 does not answer</source>
+        <translation>Das NAS mit %1 antwortet nicht</translation>
+    </message>
+    <message>
+        <source>It lies on the NAS. On the deck it goes on even if the Wi-Fi does not.</source>
+        <translation>Es liegt auf dem NAS. Auf dem Deck läuft es auch weiter, wenn das WLAN aussetzt.</translation>
+    </message>
+    <message>
+        <source>Fetch it to the deck</source>
+        <translation>Aufs Deck holen</translation>
+    </message>
+    <message>
+        <source>Play right away</source>
+        <translation>Gleich spielen</translation>
+    </message>
+    <message>
+        <source>Loads over the network</source>
+        <translation>Lädt über das Netz</translation>
+    </message>
+    <message>
+        <source>%1, then it plays from there</source>
+        <translation>%1, dann läuft es von dort</translation>
     </message>
 </context>
 <context>

@@ -7,6 +7,7 @@ Item {
     // Set by the host while this page is the open one.
     property bool shown: false
     signal setupRequested
+    signal openRequested(string id)
     signal inputRequested(var question, var callback)
     signal pickRequested(string title, var entries, string current, var callback)
     signal pictureRequested(var callback)
@@ -464,7 +465,7 @@ Item {
     }
     Component { id: sound; SoundSettings { owner: page } }
     Component { id: backup; BackupSettings { owner: page } }
-    Component { id: games; GameSettings {} }
+    Component { id: games; GameSettings { owner: page } }
     Component { id: bluetooth; BluetoothSettings { owner: page } }
     Component { id: input; InputSettings { owner: page } }
     Component { id: programs; ProgramSettings { owner: page } }

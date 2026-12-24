@@ -6,6 +6,7 @@ Item {
 
     // Set by the host while this page is the open one.
     property bool shown: false
+    signal offerRequested(string title, string text, string action, var callback)
     signal confirmRequested(string title, string text, string action, var callback)
     // The names of the sister pages end here, set by the host.
     property real taken: 400
@@ -16,7 +17,7 @@ Item {
         { key: "F", label: qsTr("Favourite") },
         { key: "Esc", label: qsTr("Back") }
     ]
-    readonly property string note: Games.looking ? qsTr("Looking for games …") : ""
+    readonly property string note: Transfers.current.kind ? Fmt.transfer(Transfers.current) : Games.looking ? qsTr("Looking for games …") : ""
     readonly property Item entry: grid.contentHeight > 0 ? grid.itemAtIndex(Math.max(0, grid.at)) : null
     onShownChanged: {
         if (shown) {
@@ -164,10 +165,26 @@ Item {
                 onUsed: page.next("pad", ["auto", "on", "off"], page.game.pad ?? "auto")
             }
             Line {
-                visible: !page.game.cover && !Prefs.covers && page.game.console !== "arcade"
+                visible: !page.game.cover && !Prefs.covers && page.game.console !== "arcade" && !place.visible
                 label: qsTr("Cover")
                 value: qsTr("Search")
                 onUsed: page.confirmRequested(qsTr("Get covers?"), qsTr("They come from thumbnails.libretro.com, where RetroArch gets them from as well. The server learns the names of your games. New games get theirs by themselves, until you switch it off in the settings."), qsTr("Get them"), () => Prefs.covers = true)
+            }
+            Line {
+                id: place
+                visible: !!page.game.remote || !!page.game.source
+                label: qsTr("Place")
+                readonly property bool coming: !!page.game.remote && Transfers.current.name === page.game.path.split("/").pop()
+                value: coming ? qsTr("is being fetched") : page.game.away ? (page.game.remote ? qsTr("NAS, away") : qsTr("Deck")) : page.game.remote ? qsTr("NAS, fetch") : qsTr("Deck, give back")
+                onUsed: {
+                    const game = page.game;
+                    if (game.away || coming)
+                        return;
+                    if (game.remote)
+                        page.offerRequested(qsTr("Fetch it to the deck?"), qsTr("%1 are copied to %2. The game stays on the NAS as well.").arg(Fmt.bytes(game.size)).arg(Games.home), qsTr("Fetch"), () => Games.fetch(game.path));
+                    else
+                        page.confirmRequested(qsTr("Give it back?"), qsTr("The copy on the deck is deleted. The game on the NAS and what you have saved stay."), qsTr("Delete the copy"), () => Games.giveBack(game.path));
+                }
             }
             Line {
                 readonly property var players: Games.playersFor(page.game.console ?? "")

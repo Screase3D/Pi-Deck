@@ -409,6 +409,7 @@ Window {
             }
             function onLockRequested(callback: var): void { window.withKey(callback); }
             function onNoticeRequested(text: string): void { toast.show(text, true); }
+            function onToldRequested(text: string): void { toast.show(text, false); }
             function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
             function onFormRequested(question: var, callback: var): void { form.ask(question, callback); }
             function onMenuRequested(title: string, text: string, entries: var, callback: var, refused: var): void {
@@ -907,6 +908,17 @@ Window {
                 toast.show(qsTr("%1 ended right away").arg(game.title), true);
         }
         function onFailed(title: string): void { toast.show(qsTr("%1 could not be started").arg(title), true); }
+        function onAway(game: var): void { toast.show(qsTr("The NAS with %1 does not answer").arg(game.title), true); }
+        function onDistant(game: var): void {
+            if (Transfers.current.name === game.path.split("/").pop()) {
+                toast.show(Fmt.transfer(Transfers.current), false);
+                return;
+            }
+            menuBox.ask(game.title, qsTr("It lies on the NAS. On the deck it goes on even if the Wi-Fi does not."), [
+                { id: "fetch", icon: "download", label: qsTr("Fetch it to the deck"), detail: qsTr("%1, then it plays from there").arg(Fmt.bytes(game.size)) },
+                { id: "play", icon: "play", label: qsTr("Play right away"), detail: qsTr("Loads over the network") }
+            ], id => id === "fetch" ? Games.fetch(game.path) : Games.start(game.path, true));
+        }
         function onMissing(game: var, player: string, cores: var): void {
             if (Emulators.canFetch(game.console)) {
                 confirm.ask(qsTr("RetroArch needs a core for %1").arg(game.consoleName), qsTr("%1 comes from buildbot.libretro.com, where RetroArch gets it from as well. It is a few megabytes, then the game starts.").arg(cores[0]), qsTr("Get it"), () => {
@@ -976,7 +988,7 @@ Window {
     Binding { target: Backup; property: "target"; value: Prefs.backupTarget; when: !Session.simulated }
     Binding { target: Backup; property: "parts"; value: Prefs.backupParts }
     Binding { target: Backup; property: "daily"; value: Prefs.backupDaily }
-    Binding { target: Backup; property: "gameFolders"; value: Games.places }
+    Binding { target: Backup; property: "gameFolders"; value: Games.places.filter(p => !p.startsWith("/media/")) }
     Binding { target: Backup; property: "projectFolders"; value: Projects.places }
     Binding { target: Backup; property: "held"; value: !!Games.running.path }
     Connections {

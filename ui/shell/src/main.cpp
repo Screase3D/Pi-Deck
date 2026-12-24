@@ -14,7 +14,10 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <thread>
 
 using namespace Qt::StringLiterals;
 
@@ -143,5 +146,11 @@ int main(int argc, char *argv[])
         simulatedDaemon.terminate();
         simulatedDaemon.waitForFinished(3000);
     }
+    // A NAS that has gone may hold on to a thread for minutes. Nobody wants to
+    // wait that long to switch off.
+    std::thread([result] {
+        std::this_thread::sleep_for(std::chrono::seconds(4));
+        std::_Exit(result);
+    }).detach();
     return result;
 }
