@@ -85,7 +85,8 @@ private Q_SLOTS:
                                [&states](const QString &state, qreal progress) {
                                    states << state;
                                    return progress >= 0 && progress <= 1;
-                               }),
+                               },
+                               {u"retroarch"_s, u"wine"_s}),
                  QString());
         QVERIFY(states.contains(u"save"_s) && states.contains(u"check"_s));
         const auto list = Backup::read(m_target);
@@ -93,6 +94,7 @@ private Q_SLOTS:
         const auto one = list.first().toMap();
         QCOMPARE(one.value(u"time"_s).toDouble(), double(time.toMSecsSinceEpoch()));
         QCOMPARE(one.value(u"parts"_s).toStringList(), QStringList({u"deck"_s, u"documents"_s, u"games"_s, u"projects"_s}));
+        QCOMPARE(one.value(u"apps"_s).toStringList(), QStringList({u"retroarch"_s, u"wine"_s}));
         // Nothing half finished lies around.
         QCOMPARE(QDir(m_target).entryList(QDir::Files | QDir::Hidden).size(), 1);
 

@@ -40,6 +40,19 @@ Window {
     }
     // Programs that wait for their turn, apt does one thing at a time.
     property var queue: []
+    onQueueChanged: if (!Session.simulated) Prefs.waitingApps = queue
+    // What was left when the deck was switched off or Pi-Deck started again.
+    Timer {
+        interval: 4000
+        running: Daemon.connected && Prefs.setupDone && Prefs.waitingApps.length > 0 && window.queue.length === 0 && !window.installing && !Session.simulated
+        onTriggered: {
+            const rest = Prefs.waitingApps.filter(id => Daemon.apps.some(a => a.id === id && !a.installed));
+            if (rest.length > 0)
+                window.enqueue(rest);
+            else
+                Prefs.waitingApps = [];
+        }
+    }
     readonly property bool installing: (Daemon.appStatus.phase ?? "idle") !== "idle"
     function enqueue(ids: var): void {
         queue = queue.concat(ids.filter(id => !queue.includes(id) && Daemon.appStatus.app !== id));
@@ -88,6 +101,23 @@ Window {
     // Windows of other programs are only known without a desktop.
     function openWindow(program: string): var {
         return Desk.windows.find(w => w.program === program);
+    }
+    function settleRestored(before: string): void {
+        const text = (before ? qsTr("What was there before is in %1.").arg(before.replace(Places.home, "~")) + " " : "") + qsTr("Pi-Deck starts again to use its old settings.");
+        const old = Backup.oldApps;
+        const missing = Daemon.apps.filter(a => !a.installed && (old.includes(a.id) || (a.id === "chrome" && old.includes("google-chrome-stable"))));
+        if (missing.length === 0) {
+            confirm.ask(qsTr("Everything is back"), text, qsTr("Start again"), () => Session.restartShell(), true);
+            return;
+        }
+        menuBox.ask(qsTr("Everything is back"), text, [
+            { id: "apps", icon: "download", label: qsTr("Fetch the programs from then as well"), detail: missing.map(a => a.name).join(", ") },
+            { id: "plain", icon: "refresh", label: qsTr("Only start again") }
+        ], id => {
+            if (id === "apps")
+                Prefs.waitingApps = missing.map(a => a.id);
+            Session.restartShell();
+        }, null);
     }
     // Starts a program or brings it back if it is open.
     function launch(id: string): void {
@@ -1405,6 +1435,7 @@ Window {
     Binding { target: Backup; property: "target"; value: Prefs.backupTarget; when: !Session.simulated }
     Binding { target: Backup; property: "parts"; value: Prefs.backupParts }
     Binding { target: Backup; property: "daily"; value: Prefs.backupDaily }
+    Binding { target: Backup; property: "apps"; value: Daemon.apps.filter(a => a.installed).map(a => a.id) }
     Binding { target: Backup; property: "gameFolders"; value: Games.places.filter(p => !p.startsWith("/media/")) }
     Binding { target: Backup; property: "projectFolders"; value: Projects.places }
     Binding { target: Backup; property: "held"; value: !!Games.running.path }
@@ -1417,7 +1448,7 @@ Window {
             if (what === "save" && !quietly)
                 window.tell(qsTr("The backup is ready"), false);
             else if (what === "restore")
-                confirm.ask(qsTr("Everything is back"), (before ? qsTr("What was there before is in %1.").arg(before.replace(Places.home, "~")) + " " : "") + qsTr("Pi-Deck starts again to use its old settings."), qsTr("Start again"), () => Session.restartShell(), true);
+                window.settleRestored(before);
         }
         function onFailed(reason: string, quietly: bool): void {
             if (reason === "stopped" || (quietly && complained))

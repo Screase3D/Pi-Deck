@@ -235,6 +235,10 @@
         <source>Backups</source>
         <translation>Sicherungen</translation>
     </message>
+    <message>
+        <source>The settings of Pi-Deck and the list of your programs are always in it. Not in it: the games themselves, films and music, passwords, Wi-Fi and VPN, logins in browsers. Before you set up the deck anew, copy those by hand.</source>
+        <translation>Die Einstellungen von Pi-Deck und die Liste deiner Programme sind immer dabei. Nicht dabei: die Spiele selbst, Filme und Musik, Passwörter, WLAN und VPN, Anmeldungen im Browser. Kopiere sie von Hand, bevor du das Deck neu aufsetzt.</translation>
+    </message>
 </context>
 <context>
     <name>BluetoothSettings</name>
@@ -5000,6 +5004,14 @@
     <message>
         <source>With Wine from the catalogue, many of them run on the deck. It needs about 5 GB with everything that belongs to it.</source>
         <translation>Mit Wine aus dem Katalog laufen viele davon auf dem Deck. Mit allem, was dazugehört, braucht es etwa 5 GB.</translation>
+    </message>
+    <message>
+        <source>Fetch the programs from then as well</source>
+        <translation>Auch die Programme von damals holen</translation>
+    </message>
+    <message>
+        <source>Only start again</source>
+        <translation>Nur neu starten</translation>
     </message>
 </context>
 <context>

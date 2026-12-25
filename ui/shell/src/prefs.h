@@ -27,6 +27,9 @@ class Prefs : public QObject
     Q_PROPERTY(QString headline MEMBER m_headline NOTIFY changed)
     /// Page that opens first.
     Q_PROPERTY(QString startPage MEMBER m_startPage NOTIFY changed)
+    /// Programs of the catalogue that wait to be installed, also after a new
+    /// start.
+    Q_PROPERTY(QStringList waitingApps MEMBER m_waitingApps NOTIFY changed)
     /// What controllers do in other programs, see ControllerMaps.qml. JSON.
     Q_PROPERTY(QString controllerMaps MEMBER m_controllerMaps NOTIFY changed)
     /// In programs that are no games the controller is a mouse.
@@ -296,6 +299,7 @@ private:
     QString m_startOrder = QStringLiteral("recent");
     QStringList m_pinned;
     QStringList m_tiles;
+    QStringList m_waitingApps;
     QString m_controllerMaps;
     bool m_controllerMouse = true;
     qreal m_controllerSpeed = 1;
