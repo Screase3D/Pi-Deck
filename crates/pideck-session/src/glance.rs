@@ -122,6 +122,17 @@ fn shrink(bytes: &[u8], shape: Shape, upside_down: bool) -> Option<(u32, u32, Ve
     Some((w, h, out))
 }
 
+/// One side of a picture that is `w` wide.
+fn half(w: u32, pixels: &[u8], right: bool) -> Vec<u8> {
+    let (row, part) = (w as usize * 3, (w / 2) as usize * 3);
+    let from = if right { row - part } else { 0 };
+    pixels
+        .chunks_exact(row)
+        .flat_map(|line| &line[from..from + part])
+        .copied()
+        .collect()
+}
+
 fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
     let mut text = format!("P6\n{w} {h}\n255\n").into_bytes();
     text.extend_from_slice(pixels);
@@ -198,10 +209,12 @@ impl State {
         };
         self.glance.count += 1;
         let count = self.glance.count;
-        // Both that share the screen are in the picture.
+        // Both that share the screen are in the picture, a half for each.
         let windows = match self.pair {
-            Some((a, b)) if a == pending.window || b == pending.window => vec![a, b],
-            _ => vec![pending.window],
+            Some((a, b)) if a == pending.window || b == pending.window => {
+                vec![(a, Some(false)), (b, Some(true))]
+            }
+            _ => vec![(pending.window, None)],
         };
         // The interface comes up meanwhile.
         std::thread::spawn(move || {
@@ -212,10 +225,13 @@ impl State {
                 .and_then(|()| {
                     let (w, h, pixels) =
                         shrink(&bytes, shape, pending.upside_down).context("unknown colours")?;
-                    for id in windows {
+                    for (id, right) in windows {
                         forget(Some(id));
                         let path = directory()?.join(format!("{id}-{count}.ppm"));
-                        save(&path, w, h, &pixels)?;
+                        match right {
+                            Some(right) => save(&path, w / 2, h, &half(w, &pixels, right))?,
+                            None => save(&path, w, h, &pixels)?,
+                        }
                         let path = path.display().to_string();
                         tell(&News::Look { id, path });
                     }
@@ -338,5 +354,14 @@ mod tests {
         };
         assert_eq!(shrink(&bytes, shape, false).unwrap().2[..3], [0, 10, 200]);
         assert!(shrink(&bytes[..100], shape, false).is_none());
+    }
+
+    #[test]
+    fn cuts_a_picture_in_halves() {
+        // Three pixels wide, two lines.
+        let pixels: Vec<u8> = (0..18).collect();
+        assert_eq!(half(3, &pixels, false), [0, 1, 2, 9, 10, 11]);
+        assert_eq!(half(3, &pixels, true), [6, 7, 8, 15, 16, 17]);
+        assert_eq!(half(2, &pixels[..6], true), [3, 4, 5]);
     }
 }
