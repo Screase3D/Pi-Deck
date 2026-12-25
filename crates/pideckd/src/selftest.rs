@@ -514,7 +514,13 @@ fn packages() -> Verdict {
 fn time() -> Verdict {
     let (_, text) = output(
         "timedatectl",
-        &["show", "--property=NTPSynchronized,NTP,Timezone"],
+        // It does not take a list, unlike systemctl.
+        &[
+            "show",
+            "--property=NTPSynchronized",
+            "--property=NTP",
+            "--property=Timezone",
+        ],
     )
     .unwrap_or_default();
     let field = |key: &str| {

@@ -24,7 +24,7 @@ Installationen, die wirklich fertig werden.
 - Die Uhrzeit aus dem Internet ist ein eigener Schalter unter Optimieren
 - „Beim Start auf das Netzwerk warten“ steht dort nur noch einmal
 - Die Fragen des Installationsskripts sind zu sehen und kommen vor der langen Installation
-- Der Bericht des Selbsttests nennt den höchsten Takt und worum es bei einem Befund geht
+- Der Selbsttest prüft die Uhrzeit richtig, bisher war sie immer „unklar“. Sein Bericht nennt den höchsten Takt und worum es bei einem Befund geht
 
 ## 1.0.0
 

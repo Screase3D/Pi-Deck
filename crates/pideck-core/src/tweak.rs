@@ -614,8 +614,9 @@ impl Tweaks for System {
                 )
             }
             Tweak::InternetTime => {
-                let text = (self.run)(&["timedatectl", "show", "--property=NTP,CanNTP"])
-                    .unwrap_or_default();
+                let text =
+                    (self.run)(&["timedatectl", "show", "--property=NTP", "--property=CanNTP"])
+                        .unwrap_or_default();
                 let yes = |key: &str| {
                     text.lines()
                         .any(|l| l.strip_prefix(key).is_some_and(|v| v == "=yes"))

@@ -335,6 +335,11 @@ in_deck "sudo pideckctl journal | head -n 5" || true
 
 echo "== what the self test says"
 in_deck "sudo pideckctl selftest" | tee "$pictures/selftest-end.txt" || true
+grep -E 'Uhrzeit.*Europe/Berlin' "$pictures/selftest-end.txt"
+in_deck "sudo pideckctl system tweak" | tee "$pictures/tweaks.txt" | grep '^internet-time'
+in_deck "sudo pideckctl system tweak internet-time off; sleep 2; timedatectl show --property=NTP; sudo pideckctl system tweak internet-time on; sleep 2; timedatectl show --property=NTP" | tee "$pictures/time.txt"
+grep -qx NTP=no "$pictures/time.txt"
+grep -qx NTP=yes "$pictures/time.txt"
 if grep -qiE '(Zusatzpakete|Extra packages).*(xwayland|bluez|spa)' "$pictures/selftest-end.txt"; then exit 1; fi
 
 echo "== and away again"
