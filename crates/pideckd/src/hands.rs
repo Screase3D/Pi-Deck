@@ -49,6 +49,9 @@ pub fn action_for(setting: &Setting) -> Action {
         Setting::UpdateChannel(_) | Setting::UpdateCheck(_) | Setting::Version(_) => Action::Update,
         Setting::Hostname(_)
         | Setting::Timezone(_)
+        | Setting::Language(_)
+        | Setting::Keyboard(_)
+        | Setting::WifiCountry(_)
         | Setting::Ssh(_)
         | Setting::Session(_)
         | Setting::Autologin(_)

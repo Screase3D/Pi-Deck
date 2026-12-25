@@ -117,6 +117,8 @@ public:
     Q_INVOKABLE void upgradeSystem();
     /// The answer is `timezonesFound`.
     Q_INVOKABLE void askTimezones();
+    /// The answer is `languagesFound`.
+    Q_INVOKABLE void askLanguages();
     Q_INVOKABLE void loadHost();
     Q_INVOKABLE void loadTweaks();
     Q_INVOKABLE void askLeftovers();
@@ -185,6 +187,7 @@ Q_SIGNALS:
     /// Something was deleted, or not.
     void cleaned(const QString &fault);
     void timezonesFound(const QStringList &zones);
+    void languagesFound(const QStringList &languages);
     void upgradePreviewed(const QVariantMap &preview);
     void appStatusChanged();
     /// A job is over, `fault` is empty if it went well.

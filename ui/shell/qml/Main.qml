@@ -358,7 +358,7 @@ Window {
     }
 
     // For the test that looks at every page.
-    readonly property var setupShots: ["hello", "wifi", "look", "start", "programs", "deck", "done"]
+    readonly property var setupShots: ["hello", "region", "wifi", "look", "start", "programs", "deck", "done"]
     // Boxes on top of the start page.
     readonly property var boxShots: ({
         "box-today": () => {
@@ -725,26 +725,16 @@ Window {
             anchors.fill: parent
             active: !Prefs.setupDone
             source: "Setup.qml"
-            property bool zoneWanted: false
-            Connections {
-                target: Daemon
-                enabled: setup.zoneWanted
-                function onTimezonesFound(all: var): void {
-                    setup.zoneWanted = false;
-                    picker.ask(qsTr("Time zone"), all, Daemon.host.timezone, zone => Daemon.change("timezone", zone));
-                }
-            }
             Connections {
                 target: setup.item
                 function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
-                function onZoneRequested(): void {
-                    setup.zoneWanted = true;
-                    Daemon.askTimezones();
-                }
+                function onPickRequested(title: string, entries: var, current: string, callback: var): void { picker.ask(title, entries, current, callback); }
                 function onFinished(): void {
                     window.enqueue(setup.item.chosen);
                     Prefs.setupDone = true;
                     Prefs.seenVersion = Session.version;
+                    if (setup.item.restore)
+                        window.openSettings("backup");
                     setup.active = false;
                     window.refocus();
                     if (!Session.simulated)

@@ -178,6 +178,9 @@ QtObject {
         case "version": return qsTr("Pi-Deck");
         case "hostname": return qsTr("Name of the deck");
         case "timezone": return qsTr("Time zone");
+        case "language": return qsTr("Language of the system");
+        case "keyboard": return qsTr("Keyboard of the system");
+        case "wifi-country": return qsTr("Country for the Wi-Fi");
         case "ssh": return qsTr("Access over SSH");
         case "session": return qsTr("After switching on");
         case "autologin": return qsTr("Start without a password");
@@ -209,6 +212,9 @@ QtObject {
         case "version":
         case "hostname": return value;
         case "timezone": return zone(value);
+        case "language": return Regions.languageName(value);
+        case "keyboard": return value;
+        case "wifi-country": return value ? Regions.countryName(value) : none;
         case "ssh": return value ? qsTr("On") : qsTr("Off");
         case "session": return session(value);
         case "autologin": return value || qsTr("Off");

@@ -215,6 +215,11 @@ impl SettingsApi {
         self.engine.with(|e| e.host().timezones()).await
     }
 
+    /// Languages the system could speak.
+    async fn languages(&self) -> Vec<String> {
+        self.engine.with(|e| e.host().languages()).await
+    }
+
     #[zbus(signal)]
     pub async fn changed(emitter: &SignalEmitter<'_>, key: &str) -> zbus::Result<()>;
 }

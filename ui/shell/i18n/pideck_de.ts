@@ -3528,6 +3528,18 @@
         <source>No network.</source>
         <translation>Kein Netzwerk.</translation>
     </message>
+    <message>
+        <source>Language of the system</source>
+        <translation>Sprache des Systems</translation>
+    </message>
+    <message>
+        <source>Keyboard of the system</source>
+        <translation>Tastatur des Systems</translation>
+    </message>
+    <message>
+        <source>Country for the Wi-Fi</source>
+        <translation>Land fürs WLAN</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -4798,10 +4810,6 @@
         <translation>noch %1</translation>
     </message>
     <message>
-        <source>Time zone</source>
-        <translation>Zeitzone</translation>
-    </message>
-    <message>
         <source>Nothing is pinned as number %1. Hold a program with the finger to pin it.</source>
         <translation>Unter Nummer %1 ist nichts angeheftet. Halte ein Programm mit dem Finger, um es anzuheften.</translation>
     </message>
@@ -5837,6 +5845,53 @@
     <message>
         <source>Recordings</source>
         <translation>Aufnahmen</translation>
+    </message>
+</context>
+<context>
+    <name>RegionRows</name>
+    <message>
+        <source>Which country?</source>
+        <translation>Welches Land?</translation>
+    </message>
+    <message>
+        <source>Time zone</source>
+        <translation>Zeitzone</translation>
+    </message>
+    <message>
+        <source>Language of the system</source>
+        <translation>Sprache des Systems</translation>
+    </message>
+    <message>
+        <source>For all programs, from the next login on</source>
+        <translation>Für alle Programme, ab der nächsten Anmeldung</translation>
+    </message>
+    <message>
+        <source>Keyboard of the system</source>
+        <translation>Tastatur des Systems</translation>
+    </message>
+    <message>
+        <source>Also for the login screen</source>
+        <translation>Auch für den Anmeldebildschirm</translation>
+    </message>
+    <message>
+        <source>Which keyboard?</source>
+        <translation>Welche Tastatur?</translation>
+    </message>
+    <message>
+        <source>Country for the Wi-Fi</source>
+        <translation>Land fürs WLAN</translation>
+    </message>
+    <message>
+        <source>Decides which channels are allowed</source>
+        <translation>Bestimmt, welche Kanäle erlaubt sind</translation>
+    </message>
+    <message>
+        <source>Without it, the Wi-Fi may stay off</source>
+        <translation>Ohne Land kann das WLAN ausbleiben</translation>
+    </message>
+    <message>
+        <source>Not chosen</source>
+        <translation>Nicht gewählt</translation>
     </message>
 </context>
 <context>
@@ -7119,10 +7174,6 @@
         <translation>Bitte nur kleine Buchstaben, Ziffern und Bindestriche.</translation>
     </message>
     <message>
-        <source>Time zone</source>
-        <translation>Zeitzone</translation>
-    </message>
-    <message>
         <source>Access over SSH</source>
         <translation>Zugriff per SSH</translation>
     </message>
@@ -7742,14 +7793,6 @@
         <translation>Sie kommen nach der Einrichtung, während du dich umsiehst.</translation>
     </message>
     <message>
-        <source>Time zone</source>
-        <translation>Zeitzone</translation>
-    </message>
-    <message>
-        <source>It is %1</source>
-        <translation>Es ist %1 Uhr</translation>
-    </message>
-    <message>
         <source>Dark</source>
         <translation>Dunkel</translation>
     </message>
@@ -7836,6 +7879,38 @@
     <message>
         <source>Later</source>
         <translation>Später</translation>
+    </message>
+    <message>
+        <source>Country</source>
+        <translation>Land</translation>
+    </message>
+    <message>
+        <source>Where are you?</source>
+        <translation>Wo bist du?</translation>
+    </message>
+    <message>
+        <source>Clock, language, keyboard and Wi-Fi follow. Each can be changed on its own.</source>
+        <translation>Uhr, Sprache, Tastatur und WLAN richten sich danach. Alles lässt sich einzeln ändern.</translation>
+    </message>
+    <message>
+        <source>There is a backup</source>
+        <translation>Es gibt eine Sicherung</translation>
+    </message>
+    <message>
+        <source>Settings, games and projects of a deck from before</source>
+        <translation>Einstellungen, Spiele und Projekte von einem früheren Deck</translation>
+    </message>
+    <message>
+        <source>Comes after the setup</source>
+        <translation>Kommt nach der Einrichtung</translation>
+    </message>
+    <message>
+        <source>Bring it back</source>
+        <translation>Einspielen</translation>
+    </message>
+    <message>
+        <source>Another one</source>
+        <translation>Anderes</translation>
     </message>
 </context>
 <context>

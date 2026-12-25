@@ -47,6 +47,13 @@ pub enum Setting {
     Hide(Hidden),
     Hostname(String),
     Timezone(String),
+    /// Language of the system, such as `de_DE.UTF-8`.
+    Language(String),
+    /// Keyboard of the login screen and the console: `de`, or `de/nodeadkeys`
+    /// with a variant.
+    Keyboard(String),
+    /// Rules for the radio of the Wi-Fi: `DE`, or empty for nothing chosen.
+    WifiCountry(String),
     /// Access over SSH.
     Ssh(bool),
     /// What the login screen starts.
@@ -83,6 +90,9 @@ impl Setting {
             Self::Hide(_) => "hide",
             Self::Hostname(_) => "hostname",
             Self::Timezone(_) => "timezone",
+            Self::Language(_) => "language",
+            Self::Keyboard(_) => "keyboard",
+            Self::WifiCountry(_) => "wifi-country",
             Self::Ssh(_) => "ssh",
             Self::Session(_) => "session",
             Self::Autologin(_) => "autologin",
@@ -102,6 +112,9 @@ impl Setting {
             Self::Hide(hidden) => hidden.validate(),
             Self::Hostname(name) => host::check_hostname(name),
             Self::Timezone(zone) => host::check_timezone(zone),
+            Self::Language(name) => host::check_language(name),
+            Self::Keyboard(name) => host::check_keyboard(name),
+            Self::WifiCountry(code) => host::check_country(code),
             Self::Session(id) => host::check_session(id),
             Self::Autologin(user) => host::check_user(user),
             Self::Programs(bundle) => programs::check_picks(&bundle.ids),

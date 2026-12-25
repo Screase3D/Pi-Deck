@@ -146,6 +146,9 @@ impl Engine {
                 | Setting::Tweak(_)
                 | Setting::Hostname(_)
                 | Setting::Timezone(_)
+                | Setting::Language(_)
+                | Setting::Keyboard(_)
+                | Setting::WifiCountry(_)
                 | Setting::Ssh(_)
                 | Setting::Session(_)
                 | Setting::Autologin(_)) => {
@@ -461,6 +464,11 @@ impl Engine {
             }),
             Setting::Hostname(_) => Setting::Hostname(self.host.state().hostname),
             Setting::Timezone(_) => Setting::Timezone(self.host.state().timezone),
+            Setting::Language(_) => Setting::Language(self.host.state().language),
+            Setting::Keyboard(_) => Setting::Keyboard(self.host.state().keyboard),
+            Setting::WifiCountry(_) => {
+                Setting::WifiCountry(self.host.state().wifi_country.unwrap_or_default())
+            }
             Setting::Ssh(wanted) => Setting::Ssh(self.host.state().ssh.unwrap_or(!wanted)),
             Setting::Session(_) => Setting::Session(self.host.state().session.unwrap_or_default()),
             Setting::Autologin(_) => {
@@ -507,6 +515,9 @@ impl Engine {
             | Setting::Tweak(_)
             | Setting::Hostname(_)
             | Setting::Timezone(_)
+            | Setting::Language(_)
+            | Setting::Keyboard(_)
+            | Setting::WifiCountry(_)
             | Setting::Ssh(_)
             | Setting::Session(_)
             | Setting::Autologin(_)
@@ -551,6 +562,9 @@ impl Engine {
             }
             Setting::Hostname(name) => self.host.set_hostname(name),
             Setting::Timezone(zone) => self.host.set_timezone(zone),
+            Setting::Language(name) => self.host.set_language(name),
+            Setting::Keyboard(name) => self.host.set_keyboard(name),
+            Setting::WifiCountry(code) => self.host.set_wifi_country(code),
             Setting::Ssh(on) => self.host.set_ssh(*on),
             Setting::Session(id) => self.host.set_session(id),
             Setting::Autologin(user) => self.host.set_autologin(user),

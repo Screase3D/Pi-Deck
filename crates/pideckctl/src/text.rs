@@ -110,6 +110,13 @@ pub fn describe(setting: &Setting) -> String {
         ),
         Setting::Hostname(name) => format!("{} {name}", say("Rechnername", "Host name")),
         Setting::Timezone(zone) => format!("{} {zone}", say("Zeitzone", "Time zone")),
+        Setting::Language(name) => format!("{} {name}", say("Sprache", "Language")),
+        Setting::Keyboard(name) => format!("{} {name}", say("Tastatur", "Keyboard")),
+        Setting::WifiCountry(code) => format!(
+            "{} {}",
+            say("WLAN-Land", "Wi-Fi country"),
+            if code.is_empty() { "–" } else { code }
+        ),
         Setting::Ssh(on) => format!(
             "SSH {}",
             if *on {

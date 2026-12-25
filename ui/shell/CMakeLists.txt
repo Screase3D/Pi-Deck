@@ -83,6 +83,7 @@ set(qml_files
     qml/controls/TimerRow.qml
     qml/controls/TodayBox.qml
     qml/controls/TodayCard.qml
+    qml/controls/RegionRows.qml
     qml/controls/RestClock.qml
     qml/controls/WeatherIcon.qml
     qml/pages/AppsPage.qml
@@ -190,6 +191,7 @@ qt_add_qml_module(deckshell
         src/qrcode.cpp src/qrcode.h
         src/projects.cpp src/projects.h
         src/recorder.cpp src/recorder.h
+        src/regions.cpp src/regions.h
         src/camera.cpp src/camera.h
         src/cameraview.cpp src/cameraview.h
         src/sections.h
