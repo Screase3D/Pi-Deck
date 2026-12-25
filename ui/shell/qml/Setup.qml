@@ -22,7 +22,7 @@ Rectangle {
     property var chosen: []
     // Leads to the backups when all this is over.
     property bool restore: false
-    readonly property var offers: ["chromium", "retroarch", "ppsspp", "moonlight", "vlc", "libreoffice", "evince", "thunderbird", "kodi"]
+    readonly property var offers: ["chrome", "code", "claude-code", "retroarch", "ppsspp", "moonlight", "libreoffice", "wine"]
         .map(id => Daemon.apps.find(a => a.id === id)).filter(a => a)
     // The program has to start again to speak another language.
     property string spoken

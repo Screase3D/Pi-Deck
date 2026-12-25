@@ -114,6 +114,29 @@ echo "== the script"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 PIDECK_DOWNLOAD=http://10.0.2.2:8642 bash -s -- --yes" 2>&1 | tee "$pictures/install.log" | grep -v '^\(Get\|Selecting\|Preparing\|Unpacking\|Setting\|Processing\):\?'
 in_deck "systemctl get-default; cat /etc/sddm.conf.d/*.conf; sudo pideckctl system" | tee "$pictures/state.txt"
 grep -qx graphical.target "$pictures/state.txt"
+in_deck "dpkg-query -W xwayland bluez libspa-0.2-bluetooth gvfs-backends exfatprogs avahi-daemon thunar geany mousepad chromium"
+
+echo "== another language, keyboard and country, and back"
+undo() { in_deck "sudo pideckctl undo $(sed -n 's/.*pideckctl undo \([0-9]*\).*/\1/p' <<< "$1" | tail -n 1)"; }
+entry=$(in_deck "sudo pideckctl system language fr_FR.UTF-8")
+in_deck "cat /etc/default/locale; locale -a" | tee "$pictures/locale.txt" | grep -x LANG=fr_FR.UTF-8
+grep -qi '^fr_FR.utf-\?8$' "$pictures/locale.txt"
+undo "$entry"
+in_deck "cat /etc/default/locale" | grep -x LANG=de_DE.UTF-8
+layout() { in_deck "grep ^XKB /etc/default/keyboard" | tr '\n' ' '; }
+before=$(layout)
+entry=$(in_deck "sudo pideckctl system keyboard us/altgr-intl")
+layout | grep 'XKBLAYOUT="us".*XKBVARIANT="altgr-intl"'
+undo "$entry"
+echo "   before $before, now $(layout)"
+in_deck "grep ^XKBLAYOUT /etc/default/keyboard" | grep "$(grep -o 'XKBLAYOUT="[a-z,]*"' <<< "$before")"
+# A Wi-Fi that only exists in the kernel, if this one has it.
+if in_deck "sudo modprobe mac80211_hwsim radios=1 && sleep 3 && ls -d /sys/class/net/*/phy80211"; then
+    in_deck "sudo pideckctl system wifi-country DE; cat /etc/modprobe.d/90-pideck-wifi.conf; sudo iw reg get; rfkill" | tee "$pictures/country.txt"
+    grep -q regdom=DE "$pictures/country.txt"
+    grep -q 'country DE' "$pictures/country.txt"
+    in_deck "sudo modprobe -r mac80211_hwsim"
+fi
 
 echo "== the login screen"
 restart
@@ -142,6 +165,8 @@ wait_for 90 "pgrep -u deck -f pideck-shell"
 sleep 15
 collect autologin
 look autologin Programme Dateien
+# Programs that only know X11, such as those for Windows.
+in_deck "ls /tmp/.X11-unix/X0"
 
 echo "== a program and the way back"
 in_session() { in_deck "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0; export DBUS_SESSION_BUS_ADDRESS=unix:path=\$XDG_RUNTIME_DIR/bus XDG_CONFIG_DIRS=\$XDG_RUNTIME_DIR/pideck/xdg:/etc/xdg; $*"; }
@@ -253,6 +278,10 @@ echo "   with our menu $found, without $without"
 [ "$without" = 0 ]
 in_session "pkill mousepad; echo Hallo > ~/Notiz.txt; QT_QPA_PLATFORM=offscreen timeout 20 kde-open ~/Notiz.txt 2>&1; sleep 5; pgrep -a mousepad" | tee "$pictures/kde-open.txt"
 grep -q Notiz.txt "$pictures/kde-open.txt"
+
+echo "== what the self test says"
+in_deck "sudo pideckctl selftest" | tee "$pictures/selftest-end.txt" || true
+! grep -qiE '(Zusatzpakete|Extra packages).*(xwayland|bluez|spa)' "$pictures/selftest-end.txt"
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5
