@@ -2,6 +2,16 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.34.0
+
+Das Schnellmenü nach deinem Geschmack.
+
+- Die Kacheln im Schnellmenü lassen sich aussuchen und ordnen: Einstellungen, Schnellmenü. Neu zur Wahl stehen Hell, Tunnel, Tag, Später aus, Sperren, Bildschirm aus, Dateien, Terminal und Handy
+- Ein langer Druck auf eine Kachel führt jetzt fast überall zu den passenden Einstellungen
+- „Alle schließen“ beendet offene Programme auf einmal. Was noch nicht gespeichert ist, fragt vorher nach
+- Die Suche versteht „timer 10 pizza“, „timer 1:30“ und „wecker 7:15“ und findet Tagesansicht, Zwischenablage und Tastenübersicht
+- Teilen sich zwei Programme den Bildschirm, zeigt jede Karte nur ihre Hälfte
+
 ## 0.33.0
 
 Der Tag auf einen Blick.
