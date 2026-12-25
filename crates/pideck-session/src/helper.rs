@@ -10,6 +10,7 @@ use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use wayland_client::backend::WaylandError;
 
 use crate::agent::{self, Desk};
+use crate::dress;
 use crate::input;
 use crate::levels::{Level, Values};
 use crate::link::{News, Order, tell};
@@ -132,6 +133,14 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
     match order {
         Order::Activate(id) => state.activate(id),
         Order::Close(id) => state.close(id),
+        Order::Split { left, right } => state.split(left, right),
+        Order::Fill(id) => state.fill(id),
+        Order::Copy(text) => state.copy_text(text),
+        Order::Paste {
+            text,
+            window,
+            terminal,
+        } => state.paste_text(text, window, terminal),
         Order::Home => state.home(),
         Order::Handle(grip) => {
             let grip = grip.sane();
@@ -150,6 +159,13 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
         Order::Look(look) => {
             state.notices.quiet = look.quiet;
             if let Some(accent) = parse_tone(&look.accent) {
+                let dress = look.bright.map(|bright| (bright, accent));
+                if dress != state.dress {
+                    state.dress = dress;
+                    if let Some((bright, accent)) = dress {
+                        dress::change(bright, accent);
+                    }
+                }
                 state.accent = accent;
                 state.show_values();
                 state.draw_keys();

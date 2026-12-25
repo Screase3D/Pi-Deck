@@ -7,6 +7,10 @@ if [ "$1" = remove ]; then
         /etc/systemd/system.conf.d/90-pideck-watchdog.conf /etc/sddm.conf.d/zz-pideck-theme.conf /etc/sddm.conf.d/10-pideck-greeter.conf \
         /etc/systemd/system.conf.d/90-pideck-stop.conf /etc/systemd/user.conf.d/90-pideck-stop.conf \
         /etc/systemd/journald.conf.d/90-pideck-log.conf /etc/apt/apt.conf.d/90pideck-downloads
+    # Nobody can be logged in to a session that is gone.
+    if grep -qsx Session=pideck /etc/sddm.conf.d/zz-pideck.conf; then
+        rm -f /etc/sddm.conf.d/zz-pideck.conf
+    fi
     if grep -qs Pi-Deck /etc/xdg/baloofilerc; then
         rm -f /etc/xdg/baloofilerc
     fi

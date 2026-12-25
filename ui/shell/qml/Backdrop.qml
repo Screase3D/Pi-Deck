@@ -11,6 +11,8 @@ Item {
     property int day: Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000)
     // Which part of a tall picture is visible, 0 is the top.
     property real cut: 0.5
+    // Without the veils that keep text readable.
+    property bool bare: false
     readonly property var picture: Scenes.find(choice, day, Theme.bright)
     // Colours that can be read on the picture. Own pictures get a dark veil.
     readonly property var ink: picture.bright ? Theme.day : picture.id || picture.own ? Theme.night : Theme.now
@@ -112,6 +114,7 @@ Item {
     // Text on top has to stay readable, whatever the picture is.
     Rectangle {
         anchors.fill: parent
+        visible: !backdrop.bare
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: backdrop.veil(0.9) }
@@ -120,6 +123,7 @@ Item {
     }
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: !backdrop.bare
         // Text stands in here, so a change from dark to bright has to be short.
         height: backdrop.ink === Theme.now ? 130 : 44
         gradient: Gradient {

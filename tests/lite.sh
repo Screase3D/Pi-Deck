@@ -142,4 +142,5 @@ echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5
 [ "$(in_deck systemctl get-default)" = multi-user.target ]
 in_deck "ls /etc/sddm.conf.d" | tee "$pictures/left.txt"
+[ ! -s "$pictures/left.txt" ] || { echo "something is left" >&2; exit 1; }
 echo "all good"

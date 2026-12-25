@@ -67,7 +67,9 @@ Rectangle {
     DeckText {
         anchors { left: parent.left; top: parent.top; margins: 9 }
         visible: tile.pinned
-        text: "★"
+        // The number that starts it together with Super.
+        readonly property int number: Desk.alone ? Prefs.pinned.indexOf(tile.program.id ?? "") + 1 : 0
+        text: number > 0 && number < 10 ? "★ " + number : "★"
         color: Theme.night.accentLight
         font.pixelSize: 16
         Accessible.name: qsTr("Pinned")

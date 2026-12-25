@@ -94,7 +94,8 @@ w, h = int(width), int(height)
 pixels = pixels[-w * h * 3:]
 at = lambda x, y: pixels[(y * w + x) * 3:(y * w + x) * 3 + 3].hex()
 print(*{at(x, y) for x in (1, w - 2) for y in (1, h - 2)})')
-if [ "$corners" != 242424 ]; then
+# The ground foot has in the look of Pi-Deck.
+if [ "$corners" != 141413 ]; then
     echo "the program does not fill the screen, its corners are $corners" >&2
     exit 1
 fi
@@ -135,6 +136,48 @@ in_front "$own" "the key leads home"
 picture start
 pideck-session home
 in_front foot "and back to the program"
+# A second program next to it, with a key.
+foot --app-id=second --title=Second --override=colors.background=203050 &
+in_front second "a second program opens"
+sleep 1
+pideck-session key right
+sleep 1.5
+halves=$(grim -t ppm - | python3 -c '
+import sys
+_, w, h, _, pixels = sys.stdin.buffer.read().split(maxsplit=4)
+w, h = int(w), int(h)
+pixels = pixels[-w * h * 3:]
+at = lambda x, y: pixels[(y * w + x) * 3:(y * w + x) * 3 + 3].hex()
+print(at(w // 4, h * 3 // 4), at(w * 3 // 4, h * 3 // 4))')
+if [ "$halves" != "141413 203050" ]; then
+    grim "$pictures/session-failure.png"
+    echo "they do not share the screen: $halves" >&2
+    exit 1
+fi
+echo "ok: two programs share the screen"
+picture halves
+pideck-session home
+in_front "$own" "from both back to Pi-Deck"
+for _ in $(seq 30); do
+    views=$(find "$XDG_RUNTIME_DIR/pideck/windows" -name '*.ppm' | wc -l)
+    [ "$views" = 2 ] && break
+    sleep 0.1
+done
+if [ "$views" != 2 ]; then
+    echo "there are $views pictures of two windows" >&2
+    exit 1
+fi
+echo "ok: both have a picture"
+pideck-session home
+in_front foot "and to both again"
+pideck-session key menu
+in_front "$own" "the quick menu comes up over them"
+picture windows
+pideck-session key menu
+in_front foot "and leads back"
+pideck-session key fill
+sleep 0.5
+wlrctl toplevel close app_id:second
 wlrctl toplevel close app_id:foot
 in_front "$own" "Pi-Deck is there when the program ends"
 picture end

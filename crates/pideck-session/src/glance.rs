@@ -1,0 +1,342 @@
+//! Small pictures of the windows, so that the list of open programs shows
+//! what is in them. The compositor only copies whole screens, and programs
+//! fill the screen here. So the picture of a window is taken at the last
+//! moment it is in front: right before the interface comes back.
+
+use std::fs::File;
+use std::os::unix::fs::FileExt;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, ensure};
+use rustix::fs::{MemfdFlags, memfd_create};
+use wayland_client::protocol::wl_buffer::WlBuffer;
+use wayland_client::protocol::wl_shm::Format;
+use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum, delegate_noop};
+use wayland_protocols_wlr::screencopy::v1::client::{
+    zwlr_screencopy_frame_v1::{self as frame, ZwlrScreencopyFrameV1},
+    zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1,
+};
+
+use crate::link::{News, tell};
+use crate::screen::State;
+
+/// The user must not notice that something else comes first.
+const PATIENCE: Duration = Duration::from_millis(120);
+/// About as wide as the cards of the interface.
+const WIDTH: u32 = 480;
+
+struct Pending {
+    window: u32,
+    frame: ZwlrScreencopyFrameV1,
+    until: Instant,
+    shape: Option<Shape>,
+    memory: Option<File>,
+    upside_down: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Shape {
+    format: Format,
+    width: u32,
+    height: u32,
+    stride: u32,
+}
+
+#[derive(Default)]
+pub struct Glance {
+    manager: Option<ZwlrScreencopyManagerV1>,
+    pending: Option<Pending>,
+    count: u32,
+}
+
+impl Glance {
+    /// Without a manager there are no pictures, and nothing waits for them.
+    pub fn new(manager: Option<ZwlrScreencopyManagerV1>) -> Self {
+        Self {
+            manager,
+            ..Self::default()
+        }
+    }
+
+    pub fn next(&self) -> Option<Instant> {
+        self.pending.as_ref().map(|p| p.until)
+    }
+
+    fn drop_pending(&mut self) -> Option<Pending> {
+        let pending = self.pending.take()?;
+        pending.frame.destroy();
+        Some(pending)
+    }
+}
+
+/// Only this user can look into it, and it is gone after logging out.
+fn directory() -> Result<PathBuf> {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").context("no runtime directory")?;
+    let dir = PathBuf::from(runtime).join("pideck").join("windows");
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+/// Removes pictures of this window, or of all.
+pub fn forget(window: Option<u32>) {
+    let Ok(dir) = directory() else { return };
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let of = name
+            .to_str()
+            .and_then(|n| n.split('-').next()?.parse().ok());
+        if window.is_none() || of == window {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Every block of pixels becomes one, as red, green and blue.
+fn shrink(bytes: &[u8], shape: Shape, upside_down: bool) -> Option<(u32, u32, Vec<u8>)> {
+    let (red, blue) = match shape.format {
+        Format::Xrgb8888 | Format::Argb8888 => (2, 0),
+        Format::Xbgr8888 | Format::Abgr8888 => (0, 2),
+        _ => return None,
+    };
+    let step = (shape.width / WIDTH).max(1);
+    let (w, h) = (shape.width / step, shape.height / step);
+    let mut out = Vec::with_capacity((w * h * 3) as usize);
+    for y in 0..h {
+        let y = if upside_down { h - 1 - y } else { y };
+        for x in 0..w {
+            let mut sum = [0_u32; 3];
+            for dy in 0..step {
+                let row = ((y * step + dy) * shape.stride) as usize;
+                for dx in 0..step {
+                    let at = row + ((x * step + dx) * 4) as usize;
+                    let pixel = bytes.get(at..at + 4)?;
+                    sum[0] += u32::from(pixel[red]);
+                    sum[1] += u32::from(pixel[1]);
+                    sum[2] += u32::from(pixel[blue]);
+                }
+            }
+            out.extend(sum.map(|s| (s / (step * step)) as u8));
+        }
+    }
+    Some((w, h, out))
+}
+
+fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
+    let mut text = format!("P6\n{w} {h}\n255\n").into_bytes();
+    text.extend_from_slice(pixels);
+    std::fs::write(path, text)?;
+    Ok(())
+}
+
+impl State {
+    /// To the interface, after a last look at what was in front.
+    pub fn home(&mut self) {
+        if self.glance.pending.is_some() {
+            return;
+        }
+        if !self.look_back() {
+            self.go_home();
+        }
+    }
+
+    /// Asks for a picture of the window in front. `false` if there is nothing
+    /// to wait for.
+    fn look_back(&mut self) -> bool {
+        let Some(window) = self.window_in_front() else {
+            return false;
+        };
+        let (Some(manager), Some(output)) = (&self.glance.manager, self.upright_output()) else {
+            return false;
+        };
+        let frame = manager.capture_output(0, output, &self.q, ());
+        self.glance.pending = Some(Pending {
+            window,
+            frame,
+            until: Instant::now() + PATIENCE,
+            shape: None,
+            memory: None,
+            upside_down: false,
+        });
+        true
+    }
+
+    pub fn glance_tick(&mut self, now: Instant) {
+        if self.glance.next().is_some_and(|until| until <= now) {
+            self.glance.drop_pending();
+            self.go_home();
+        }
+    }
+
+    fn copy(&mut self) -> Result<()> {
+        let pending = self.glance.pending.as_mut().context("nothing is asked")?;
+        let shape = pending.shape.context("no size")?;
+        let size = u64::from(shape.stride) * u64::from(shape.height);
+        ensure!((1..=256_000_000).contains(&size), "a strange size");
+        let memory = File::from(memfd_create("pideck-glance", MemfdFlags::CLOEXEC)?);
+        memory.set_len(size)?;
+        let buffer = self.shared_buffer(
+            &memory,
+            shape.width,
+            shape.height,
+            shape.stride,
+            shape.format,
+        );
+        let pending = self.glance.pending.as_mut().context("nothing is asked")?;
+        pending.frame.copy(&buffer);
+        pending.memory = Some(memory);
+        Ok(())
+    }
+
+    fn arrived(&mut self) {
+        let Some(pending) = self.glance.drop_pending() else {
+            return;
+        };
+        self.go_home();
+        let (Some(shape), Some(memory)) = (pending.shape, pending.memory) else {
+            return;
+        };
+        self.glance.count += 1;
+        let count = self.glance.count;
+        // Both that share the screen are in the picture.
+        let windows = match self.pair {
+            Some((a, b)) if a == pending.window || b == pending.window => vec![a, b],
+            _ => vec![pending.window],
+        };
+        // The interface comes up meanwhile.
+        std::thread::spawn(move || {
+            let mut bytes = vec![0; (shape.stride * shape.height) as usize];
+            let result = memory
+                .read_exact_at(&mut bytes, 0)
+                .context("no picture")
+                .and_then(|()| {
+                    let (w, h, pixels) =
+                        shrink(&bytes, shape, pending.upside_down).context("unknown colours")?;
+                    for id in windows {
+                        forget(Some(id));
+                        let path = directory()?.join(format!("{id}-{count}.ppm"));
+                        save(&path, w, h, &pixels)?;
+                        let path = path.display().to_string();
+                        tell(&News::Look { id, path });
+                    }
+                    Ok(())
+                });
+            if let Err(e) = result {
+                eprintln!("no picture of a window: {e:#}");
+            }
+        });
+    }
+
+    fn missed(&mut self) {
+        if self.glance.drop_pending().is_some() {
+            self.go_home();
+        }
+    }
+}
+
+impl Dispatch<ZwlrScreencopyFrameV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        frame: &ZwlrScreencopyFrameV1,
+        event: frame::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        // One that came too late may still say something.
+        let Some(pending) = state.glance.pending.as_mut().filter(|p| p.frame == *frame) else {
+            return;
+        };
+        match event {
+            frame::Event::Buffer {
+                format: WEnum::Value(format),
+                width,
+                height,
+                stride,
+            } => {
+                pending.shape = Some(Shape {
+                    format,
+                    width,
+                    height,
+                    stride,
+                });
+                // Older compositors do not say when the list is complete.
+                if frame.version() < 3 && state.copy().is_err() {
+                    state.missed();
+                }
+            }
+            frame::Event::BufferDone => {
+                if state.copy().is_err() {
+                    state.missed();
+                }
+            }
+            frame::Event::Flags {
+                flags: WEnum::Value(flags),
+            } => pending.upside_down = flags.contains(frame::Flags::YInvert),
+            frame::Event::Ready { .. } => state.arrived(),
+            frame::Event::Failed => state.missed(),
+            _ => {}
+        }
+    }
+}
+
+/// Buffers of pictures stay until the picture is read.
+pub struct Kept;
+
+impl Dispatch<WlBuffer, Kept> for State {
+    fn event(
+        _: &mut Self,
+        buffer: &WlBuffer,
+        _: <WlBuffer as Proxy>::Event,
+        _: &Kept,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        buffer.destroy();
+    }
+}
+
+delegate_noop!(State: ignore ZwlrScreencopyManagerV1);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn makes_a_picture_smaller() {
+        // Two blocks of 2 × 2 next to each other would need a screen that is
+        // twice as wide as a card.
+        let (width, height) = (WIDTH * 2, 4);
+        let stride = width * 4 + 8;
+        let mut bytes = vec![0; (stride * height) as usize];
+        for y in 0..height {
+            for x in 0..width {
+                let at = (y * stride + x * 4) as usize;
+                // Blue, green, red. The upper half is red.
+                bytes[at..at + 4].copy_from_slice(if y < 2 {
+                    &[0, 10, 200, 0]
+                } else {
+                    &[100, 10, 0, 0]
+                });
+            }
+        }
+        let shape = Shape {
+            format: Format::Xrgb8888,
+            width,
+            height,
+            stride,
+        };
+        let (w, h, pixels) = shrink(&bytes, shape, false).unwrap();
+        assert_eq!((w, h, pixels.len()), (WIDTH, 2, (WIDTH * 2 * 3) as usize));
+        assert_eq!(pixels[..3], [200, 10, 0]);
+        assert_eq!(pixels[(WIDTH * 3) as usize..][..3], [0, 10, 100]);
+        let (.., turned) = shrink(&bytes, shape, true).unwrap();
+        assert_eq!(turned[..3], [0, 10, 100]);
+        let shape = Shape {
+            format: Format::Xbgr8888,
+            ..shape
+        };
+        assert_eq!(shrink(&bytes, shape, false).unwrap().2[..3], [0, 10, 200]);
+        assert!(shrink(&bytes[..100], shape, false).is_none());
+    }
+}

@@ -437,6 +437,25 @@ private Q_SLOTS:
         QVERIFY(!exam->property("shown").toBool());
     }
 
+    void programsCanBeFiltered()
+    {
+        open("apps");
+        const auto found = [this] { return page()->property("found").toList().size(); };
+        QTRY_VERIFY(found() >= 4);
+        page()->setProperty("kind", u"games"_s);
+        QCOMPARE(found(), 0);
+        auto *search = page()->findChild<QObject *>(u"programSearch"_s);
+        QVERIFY(search);
+        search->setProperty("text", u"gam"_s);
+        QCOMPARE(found(), 1);
+        search->setProperty("text", u"no such program"_s);
+        QCOMPARE(found(), 0);
+        search->setProperty("text", QString());
+        page()->setProperty("kind", QString());
+        QTRY_VERIFY(found() >= 4);
+        open("start");
+    }
+
     void programsLeadToWhereTheyGo()
     {
         open("apps");

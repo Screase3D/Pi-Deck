@@ -261,7 +261,7 @@ fn arrow(c: &mut Canvas, which: &str, x: f32, y: f32, tone: Tone) {
 }
 
 /// The layout the user has, resolved by the compositor.
-fn keymap(layout: &str, variant: &str) -> String {
+pub fn keymap(layout: &str, variant: &str) -> String {
     let symbols = if variant.is_empty() {
         format!("pc+{layout}+inet(evdev)")
     } else {

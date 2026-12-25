@@ -154,6 +154,7 @@ void Programs::show(const QList<Program> &programs)
             {u"comment"_s, p.comment},
             {u"icon"_s, p.icon.isEmpty() ? QUrl() : QUrl::fromLocalFile(p.icon)},
             {u"game"_s, p.game},
+            {u"kind"_s, p.kind},
             {u"windowClass"_s, p.windowClass},
         };
     }

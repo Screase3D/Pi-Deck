@@ -78,6 +78,10 @@ pub enum News {
     /// Nobody has touched anything for as long as `Order::Rest` says, or
     /// somebody has again. Videos that play count as somebody.
     Idle(bool),
+    /// A small picture of a window, from the last time it was in front.
+    Look { id: u32, path: String },
+    /// Somebody has copied this text.
+    Clip(String),
     /// A picture of the screen was saved, or not.
     Shot { path: String, ok: bool },
 }
@@ -167,6 +171,9 @@ pub struct Look {
     /// Messages wait for a better moment.
     #[serde(default)]
     pub quiet: bool,
+    /// Other programs follow: dark or bright. Nothing leaves them alone.
+    #[serde(default)]
+    pub bright: Option<bool>,
 }
 
 /// From the interface.
@@ -175,6 +182,22 @@ pub struct Look {
 pub enum Order {
     Activate(u32),
     Close(u32),
+    /// Two windows next to each other.
+    Split {
+        left: u32,
+        right: u32,
+    },
+    /// The whole screen for this window.
+    Fill(u32),
+    /// Has it ready for all programs.
+    Copy(String),
+    /// Puts it into a window. Terminals want other keys.
+    Paste {
+        text: String,
+        window: u32,
+        #[serde(default)]
+        terminal: bool,
+    },
     /// Brings the interface to the front.
     Home,
     /// How the handle at the edge looks and reacts.
@@ -262,7 +285,12 @@ mod tests {
             r#"{"handle":{"side":"left","place":"top","width":34,"height":300,"way":"swipe"}}"#,
             r#"{"screen":false}"#,
             r#"{"rest":600}"#,
+            r#"{"split":{"left":3,"right":5}}"#,
+            r#"{"fill":3}"#,
+            r#"{"copy":"a word"}"#,
+            r#"{"paste":{"text":"a word","window":3,"terminal":true}}"#,
             r##"{"look":{"accent":"#E8703A","quiet":true}}"##,
+            r##"{"look":{"accent":"#E8703A","quiet":true,"bright":false}}"##,
             r#"{"level":{"icon":"sound","value":0.4,"text":"40 %"}}"#,
             r#"{"values":{"corner":"top-left","readings":[{"text":"58 °C"},{"text":"2.4","tone":"accent"}]}}"#,
             r#"{"warmth":null}"#,

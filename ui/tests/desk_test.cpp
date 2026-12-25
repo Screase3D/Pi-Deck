@@ -25,14 +25,14 @@ class DeskTest : public QObject
     QPointingDevice *m_screen = QTest::createTouchDevice();
 
     QObject *item(const char *name) const { return m_window->findChild<QObject *>(QString::fromLatin1(name)); }
-    static QQuickItem *below(QQuickItem *item, const QString &text)
+    static QQuickItem *below(QQuickItem *item, const QString &text, const char *property = "text")
     {
-        if (item->isVisible() && item->property("text").toString() == text) {
+        if (item->isVisible() && item->property(property).toString() == text) {
             return item;
         }
         const auto children = item->childItems();
         for (auto *child : children) {
-            if (auto *found = below(child, text)) {
+            if (auto *found = below(child, text, property)) {
                 return found;
             }
         }
@@ -119,6 +119,66 @@ private Q_SLOTS:
         QTRY_COMPARE(active(), 1);
         QTest::qWait(500);
         QCOMPARE(active(), 1);
+    }
+
+    void twoProgramsShareTheScreen()
+    {
+        auto *desk = Desk::create(nullptr, nullptr);
+        QVERIFY(desk->pictures().contains(u"2"_s));
+        touchHandle();
+        auto *menu = qobject_cast<QQuickItem *>(item("quickMenu"));
+        const auto button = [&](const QString &name) -> QPoint {
+            const auto *one = below(menu, name, "icon");
+            return one ? one->mapToScene({one->width() / 2, one->height() / 2}).toPoint() : QPoint();
+        };
+        // Alpha was in front, so Beta comes next to it.
+        QCOMPARE(desk->windows().first().toMap().value(u"id"_s).toInt(), 1);
+        touch(button(u"split"_s));
+        QTRY_COMPARE(desk->pair().size(), 2);
+        QTRY_VERIFY(orders().contains("\"split\""));
+        QTRY_VERIFY(active() != 0);
+        touchHandle();
+        touch(button(u"fill"_s));
+        QTRY_VERIFY(orders().contains("\"fill\""));
+        QVERIFY(desk->pair().isEmpty());
+        desk->activate(1);
+        QTRY_COMPARE(active(), 1);
+    }
+
+    void whatWasCopiedGoesIntoTheProgram()
+    {
+        auto *desk = Desk::create(nullptr, nullptr);
+        QCOMPARE(desk->clips(), QStringList({u"the second text"_s, u"the first text"_s}));
+        desk->Key(u"clipboard"_s);
+        QTRY_VERIFY(item("clipBox")->property("shown").toBool());
+        QTRY_COMPARE(active(), 0);
+        QTest::qWait(400);
+        auto *text = below(qobject_cast<QQuickItem *>(item("clipBox")), u"the first text"_s);
+        QVERIFY(text);
+        touch(text->mapToScene({text->width() / 2, text->height() / 2}).toPoint());
+        QTRY_VERIFY(orders().contains(R"({"paste": {"terminal": false, "text": "the first text", "window": 1}})"));
+        QTRY_COMPARE(active(), 1);
+        QVERIFY(!item("clipBox")->property("shown").toBool());
+
+        // Leaving it changes nothing.
+        desk->Key(u"clipboard"_s);
+        QTRY_VERIFY(item("clipBox")->property("shown").toBool());
+        QTest::keyClick(m_window, Qt::Key_Escape);
+        QTRY_COMPARE(active(), 1);
+
+        Prefs::create(nullptr, nullptr)->setProperty("clipHistory", false);
+        QTRY_VERIFY(desk->clips().isEmpty());
+        Prefs::create(nullptr, nullptr)->setProperty("clipHistory", true);
+    }
+
+    void theListOfKeysLeadsBack()
+    {
+        auto *desk = Desk::create(nullptr, nullptr);
+        desk->Key(u"help"_s);
+        QTRY_VERIFY(item("keysBox")->property("shown").toBool());
+        QTRY_COMPARE(active(), 0);
+        QTest::keyClick(m_window, Qt::Key_Escape);
+        QTRY_COMPARE(active(), 1);
     }
 
     void coloursGoToTheHelper()

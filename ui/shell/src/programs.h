@@ -17,7 +17,7 @@ class Programs : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
-    /// Maps with `id`, `name`, `comment`, `icon` and `game`.
+    /// Maps with `id`, `name`, `comment`, `icon`, `game` and `kind`.
     Q_PROPERTY(QVariantList list READ list NOTIFY listChanged)
     /// What opens web pages, pictures and so on. Maps with `kind`, `chosen` (an
     /// id) and `options` (ids).

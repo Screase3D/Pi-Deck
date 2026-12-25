@@ -15,7 +15,7 @@ evdev = "0.13"
 fontdue = "=0.9.3"
 kurbo = { version = "0.13", default-features = false, features = ["std"] }
 libc = "0.2"
-rustix = { version = "1", features = ["event", "fs", "process"] }
+rustix = { version = "1", features = ["event", "fs", "pipe", "process"] }
 serde.workspace = true
 serde_json.workspace = true
 tiny-skia = "0.12"

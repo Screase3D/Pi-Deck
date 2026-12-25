@@ -11,6 +11,8 @@
 #include <QJsonObject>
 #include <QQmlEngine>
 #include <QStandardPaths>
+#include <QUrl>
+#include <algorithm>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -169,6 +171,22 @@ void Desk::take(const QJsonObject &news)
         if (!m_front && m_holding.isActive()) {
             send(u"home"_s);
         }
+    } else if (news.contains("look"_L1)) {
+        const auto look = news["look"_L1].toObject();
+        const int id = look["id"_L1].toInt();
+        if (m_programs.contains(id)) {
+            m_pictures.insert(QString::number(id), QUrl::fromLocalFile(look["path"_L1].toString()));
+            Q_EMIT picturesChanged();
+        }
+    } else if (news.contains("clip"_L1)) {
+        constexpr qsizetype most = 40;
+        const auto text = news["clip"_L1].toString();
+        if (m_keepsClips && !text.isEmpty()) {
+            m_clips.removeAll(text);
+            m_clips.prepend(text);
+            m_clips = m_clips.first(qMin(m_clips.size(), most));
+            Q_EMIT clipsChanged();
+        }
     } else if (news.contains("notice"_L1)) {
         takeNotice(news["notice"_L1].toObject().toVariantMap());
     } else if (news.contains("keyboard"_L1)) {
@@ -264,6 +282,12 @@ void Desk::takeWindows(const QJsonArray &windows)
         now.insert(id, window);
     }
     m_programs.removeIf([&now](const auto &it) { return !now.contains(it.key()); });
+    if (m_pictures.removeIf([&now](const auto &it) { return !now.contains(it.key().toInt()); }) > 0) {
+        Q_EMIT picturesChanged();
+    }
+    if (std::ranges::any_of(m_pair, [&now](const auto &id) { return !now.contains(id.toInt()); })) {
+        setPair({});
+    }
 
     // Keeps the order of use: known ones stay where they are, new ones and
     // the active one go to the front.
@@ -448,7 +472,8 @@ void Desk::clearNotices()
 void Desk::Key(const QString &name)
 {
     // Those that lead into Pi-Deck.
-    if (name == "search"_L1 || name == "files"_L1 || name == "code"_L1) {
+    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"help"_s, u"settings"_s};
+    if (inside.contains(name)) {
         comeUp();
     }
     Q_EMIT keyPressed(name);
@@ -475,6 +500,65 @@ void Desk::close(int window)
 {
     Q_EMIT closing(window);
     send(QJsonObject{{u"close"_s, window}});
+}
+
+void Desk::split(int left, int right)
+{
+    send(QJsonObject{{u"split"_s, QJsonObject{{u"left"_s, left}, {u"right"_s, right}}}});
+    setPair({left, right});
+}
+
+void Desk::fill(int window)
+{
+    send(QJsonObject{{u"fill"_s, window}});
+    setPair({});
+}
+
+void Desk::copy(const QString &text)
+{
+    send(QJsonObject{{u"copy"_s, text}});
+}
+
+void Desk::paste(const QString &text, int window, bool terminal)
+{
+    send(QJsonObject{{u"paste"_s, QJsonObject{{u"text"_s, text}, {u"window"_s, window}, {u"terminal"_s, terminal}}}});
+}
+
+void Desk::dropClip(const QString &text)
+{
+    if (m_clips.removeAll(text) > 0) {
+        Q_EMIT clipsChanged();
+    }
+}
+
+void Desk::clearClips()
+{
+    m_clips.clear();
+    Q_EMIT clipsChanged();
+}
+
+void Desk::setKeepsClips(bool keeps)
+{
+    if (keeps != m_keepsClips) {
+        m_keepsClips = keeps;
+        if (!keeps) {
+            m_clips.clear();
+        }
+        Q_EMIT clipsChanged();
+    }
+}
+
+int Desk::takeOrigin()
+{
+    return std::exchange(m_interrupted, 0);
+}
+
+void Desk::setPair(const QVariantList &pair)
+{
+    if (pair != m_pair) {
+        m_pair = pair;
+        Q_EMIT pairChanged();
+    }
 }
 
 void Desk::expect(const QString &program)

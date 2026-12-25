@@ -2,6 +2,19 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.32.0
+
+Mit offenen Programmen arbeiten.
+
+- Das Schnellmenü zeigt offene Programme als kleine Bilder, so wie du sie verlassen hast
+- Zwei Programme nebeneinander: der Knopf auf der Karte, „Neben … öffnen“ beim langen Druck auf ein Programm oder Super + ← und →. Beide kommen zusammen wieder, Super + ↑ macht eines wieder groß
+- Zwischenablage mit Gedächtnis: Super + V zeigt die letzten Texte und fügt den gewählten direkt ins Programm ein. Kopiertes bleibt auch, wenn das Programm geschlossen wird. Passwörter aus einem Passwortmanager werden nicht gemerkt, und beim Abmelden ist alles weg
+- Super + 1 bis 9 startet, was auf der Startseite angeheftet ist. Super + A öffnet das Schnellmenü, Super + I die Einstellungen, Super + H zeigt alle Tasten
+- Die Seite „Installiert“ hat eine Suche und Gruppen wie Internet, Bild und Ton oder zuletzt benutzt
+- Andere Programme werden mit Pi-Deck hell oder dunkel, das Terminal bekommt gut lesbare Schrift und die Farben von Pi-Deck. Deine eigenen Einstellungen haben Vorrang
+- Der Sperrbildschirm zeigt den Hintergrund deiner Startseite
+- Wer Pi-Deck entfernt, wird nicht mehr automatisch in eine Sitzung geschickt, die es nicht mehr gibt
+
 ## 0.31.0
 
 Pi-Deck braucht keinen Desktop mehr.

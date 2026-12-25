@@ -7,6 +7,9 @@
 
 mod agent;
 mod card;
+mod clips;
+mod dress;
+mod glance;
 mod handle;
 mod helper;
 mod input;
@@ -93,6 +96,14 @@ fn start() -> Result<()> {
     for (key, value) in input.keyboard() {
         labwc.env(key, value);
     }
+    // Settings for programs that have none of their own, see `dress.rs`.
+    if let Some(own) = dress::directory() {
+        let dirs = std::env::var("XDG_CONFIG_DIRS")
+            .ok()
+            .filter(|d| !d.is_empty())
+            .unwrap_or_else(|| "/etc/xdg".into());
+        labwc.env("XDG_CONFIG_DIRS", format!("{}:{dirs}", own.display()));
+    }
     // Programs of KDE look like they do on the desktop.
     let plugins = ["aarch64-linux-gnu", "x86_64-linux-gnu"]
         .map(|triple| format!("/usr/lib/{triple}/qt6/plugins/platformthemes"));
@@ -132,6 +143,7 @@ fn inside() -> Result<()> {
             "XDG_CURRENT_DESKTOP",
             "XDG_SESSION_TYPE",
             "QT_QPA_PLATFORMTHEME",
+            "XDG_CONFIG_DIRS",
         ])
         .status();
     let extra: Vec<String> = std::env::var("PIDECK_SHELL_ARGUMENTS")

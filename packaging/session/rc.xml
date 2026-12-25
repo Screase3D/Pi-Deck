@@ -64,12 +64,64 @@
     <keybind key="Print">
       <action name="Execute" command="pideck-session key picture"/>
     </keybind>
-    <!-- Two programs next to each other, most useful on a bigger screen. -->
-    <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
-    <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
-    <keybind key="W-Up"><action name="Maximize"/></keybind>
+    <!-- Two programs next to each other. Pi-Deck picks the second one and
+         answers with the keys that carry Control as well. -->
+    <keybind key="W-Left">
+      <action name="Execute" command="pideck-session key left"/>
+    </keybind>
+    <keybind key="W-Right">
+      <action name="Execute" command="pideck-session key right"/>
+    </keybind>
+    <keybind key="W-Up">
+      <action name="Execute" command="pideck-session key fill"/>
+    </keybind>
+    <keybind key="W-C-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-C-Right"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="W-C-Up"><action name="Maximize"/></keybind>
     <keybind key="W-space">
       <action name="Execute" command="pideck-session key search"/>
+    </keybind>
+    <keybind key="W-a">
+      <action name="Execute" command="pideck-session key menu"/>
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="Execute" command="pideck-session key menu"/>
+    </keybind>
+    <keybind key="W-v">
+      <action name="Execute" command="pideck-session key clipboard"/>
+    </keybind>
+    <keybind key="W-h">
+      <action name="Execute" command="pideck-session key help"/>
+    </keybind>
+    <keybind key="W-i">
+      <action name="Execute" command="pideck-session key settings"/>
+    </keybind>
+    <keybind key="W-1">
+      <action name="Execute" command="pideck-session key app-1"/>
+    </keybind>
+    <keybind key="W-2">
+      <action name="Execute" command="pideck-session key app-2"/>
+    </keybind>
+    <keybind key="W-3">
+      <action name="Execute" command="pideck-session key app-3"/>
+    </keybind>
+    <keybind key="W-4">
+      <action name="Execute" command="pideck-session key app-4"/>
+    </keybind>
+    <keybind key="W-5">
+      <action name="Execute" command="pideck-session key app-5"/>
+    </keybind>
+    <keybind key="W-6">
+      <action name="Execute" command="pideck-session key app-6"/>
+    </keybind>
+    <keybind key="W-7">
+      <action name="Execute" command="pideck-session key app-7"/>
+    </keybind>
+    <keybind key="W-8">
+      <action name="Execute" command="pideck-session key app-8"/>
+    </keybind>
+    <keybind key="W-9">
+      <action name="Execute" command="pideck-session key app-9"/>
     </keybind>
     <keybind key="W-e">
       <action name="Execute" command="pideck-session key files"/>

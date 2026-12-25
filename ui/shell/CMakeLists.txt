@@ -1,4 +1,5 @@
 set(qml_files
+    qml/LockPicture.qml
     qml/Main.qml
     qml/CameraWindow.qml
     qml/Theme.qml
@@ -17,6 +18,7 @@ set(qml_files
     qml/controls/Bubble.qml
     qml/controls/CatalogCard.qml
     qml/controls/ChoiceRow.qml
+    qml/controls/ClipBox.qml
     qml/controls/ClockBar.qml
     qml/controls/ColourPicker.qml
     qml/controls/ConfirmBox.qml
@@ -36,6 +38,7 @@ set(qml_files
     qml/controls/HistoryGraph.qml
     qml/controls/InputBox.qml
     qml/controls/KeyHint.qml
+    qml/controls/KeysBox.qml
     qml/controls/LaunchCover.qml
     qml/controls/MenuBox.qml
     qml/controls/NewsBox.qml
@@ -45,6 +48,7 @@ set(qml_files
     qml/controls/PickBox.qml
     qml/controls/PictureBox.qml
     qml/controls/PictureTile.qml
+    qml/controls/RoundPicture.qml
     qml/controls/PickRow.qml
     qml/controls/Pivot.qml
     qml/controls/PowerMenu.qml

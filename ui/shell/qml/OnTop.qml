@@ -27,7 +27,12 @@ Item {
     Binding {
         target: Desk
         property: "look"
-        value: ({ accent: String(Theme.accent), quiet: Prefs.quiet })
+        value: ({ accent: String(Theme.accent), quiet: Prefs.quiet, bright: Prefs.dressOthers ? Theme.bright : null })
+    }
+    Binding {
+        target: Desk
+        property: "keepsClips"
+        value: Prefs.clipHistory
     }
     Binding {
         target: Desk

@@ -52,6 +52,62 @@
         <source>More, or hold with the finger</source>
         <translation>Mehr, oder mit dem Finger halten</translation>
     </message>
+    <message>
+        <source>Open next to %1</source>
+        <translation>Neben %1 öffnen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
+        <source>Used last</source>
+        <translation>Zuletzt benutzt</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <translation>Internet</translation>
+    </message>
+    <message>
+        <source>Pictures and sound</source>
+        <translation>Bild und Ton</translation>
+    </message>
+    <message>
+        <source>Office and learning</source>
+        <translation>Büro und Lernen</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Entwicklung</translation>
+    </message>
+    <message>
+        <source>Tools</source>
+        <translation>Werkzeuge</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <source>Which programs?</source>
+        <translation>Welche Programme?</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Nothing is called like that.</source>
+        <translation>So heißt hier nichts.</translation>
+    </message>
 </context>
 <context>
     <name>BackupSettings</name>
@@ -841,6 +897,41 @@
     <message>
         <source>The eye hides what you know already. It comes back if it gets worse.</source>
         <translation>Das Auge blendet aus, was du schon weißt. Es kommt zurück, wenn es schlimmer wird.</translation>
+    </message>
+</context>
+<context>
+    <name>ClipBox</name>
+    <message>
+        <source>Clipboard</source>
+        <translation>Zwischenablage</translation>
+    </message>
+    <message>
+        <source>Goes straight into %1</source>
+        <translation>Landet direkt in %1</translation>
+    </message>
+    <message>
+        <source>Ready to be pasted after that</source>
+        <translation>Danach zum Einfügen bereit</translation>
+    </message>
+    <message>
+        <source>Forget this</source>
+        <translation>Vergessen</translation>
+    </message>
+    <message>
+        <source>Nothing copied yet. Everything you copy in any program shows up here until you log out.</source>
+        <translation>Noch nichts kopiert. Was du in irgendeinem Programm kopierst, steht hier, bis du dich abmeldest.</translation>
+    </message>
+    <message>
+        <source>Switched off under Settings, Keyboard and mouse.</source>
+        <translation>Ausgeschaltet unter Einstellungen, Tastatur und Maus.</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 <context>
@@ -3475,6 +3566,137 @@
         <source>Swap left and right</source>
         <translation>Links und rechts tauschen</translation>
     </message>
+    <message>
+        <source>Remember what was copied</source>
+        <translation>Kopiertes merken</translation>
+    </message>
+    <message>
+        <source>The last texts until you log out, with Super + V. Never the ones a password manager marks</source>
+        <translation>Die letzten Texte bis zum Abmelden, mit Super + V. Nie, was ein Passwortmanager markiert</translation>
+    </message>
+</context>
+<context>
+    <name>KeysBox</name>
+    <message>
+        <source>Space</source>
+        <translation>Leertaste</translation>
+    </message>
+    <message>
+        <source>Pi-Deck and back</source>
+        <translation>Zu Pi-Deck und zurück</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Quick menu</source>
+        <translation>Schnellmenü</translation>
+    </message>
+    <message>
+        <source>Pinned program</source>
+        <translation>Angeheftetes</translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Zwischenablage</translation>
+    </message>
+    <message>
+        <source>Side by side</source>
+        <translation>Nebeneinander</translation>
+    </message>
+    <message>
+        <source>Whole screen</source>
+        <translation>Ganzer Bildschirm</translation>
+    </message>
+    <message>
+        <source>Next program</source>
+        <translation>Nächstes Programm</translation>
+    </message>
+    <message>
+        <source>Close the program</source>
+        <translation>Programm schließen</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>Keyboard on the screen</source>
+        <translation>Bildschirmtastatur</translation>
+    </message>
+    <message>
+        <source>Picture of the screen</source>
+        <translation>Bildschirmfoto</translation>
+    </message>
+    <message>
+        <source>Record the screen</source>
+        <translation>Bildschirm aufnehmen</translation>
+    </message>
+    <message>
+        <source>Readings</source>
+        <translation>Messwerte</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Sperren</translation>
+    </message>
+    <message>
+        <source>This list</source>
+        <translation>Diese Liste</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Next area</source>
+        <translation>Nächster Bereich</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>More about a program</source>
+        <translation>Mehr zum Programm</translation>
+    </message>
+    <message>
+        <source>Full screen</source>
+        <translation>Vollbild</translation>
+    </message>
+    <message>
+        <source>Keys everywhere</source>
+        <translation>Tasten überall</translation>
+    </message>
+    <message>
+        <source>Keys</source>
+        <translation>Tasten</translation>
+    </message>
+    <message>
+        <source>In Pi-Deck</source>
+        <translation>In Pi-Deck</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
 </context>
 <context>
     <name>LaunchCover</name>
@@ -4141,6 +4363,18 @@
     <message>
         <source>Time zone</source>
         <translation>Zeitzone</translation>
+    </message>
+    <message>
+        <source>Nothing is pinned as number %1. Hold a program with the finger to pin it.</source>
+        <translation>Unter Nummer %1 ist nichts angeheftet. Halte ein Programm mit dem Finger, um es anzuheften.</translation>
+    </message>
+    <message>
+        <source>Open a second program first</source>
+        <translation>Öffne erst ein zweites Programm</translation>
+    </message>
+    <message>
+        <source>Ready to be pasted</source>
+        <translation>Zum Einfügen bereit</translation>
     </message>
 </context>
 <context>
@@ -4988,6 +5222,10 @@
     <message>
         <source>Stop %1</source>
         <translation>Stopp %1</translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Zwischenablage</translation>
     </message>
 </context>
 <context>
@@ -5898,18 +6136,6 @@
         <translation>Kommt zurück, sobald du ihn bewegst</translation>
     </message>
     <message>
-        <source>Quick menu</source>
-        <translation>Schnellmenü</translation>
-    </message>
-    <message>
-        <source>Next area</source>
-        <translation>Nächster Bereich</translation>
-    </message>
-    <message>
-        <source>Full screen</source>
-        <translation>Vollbild</translation>
-    </message>
-    <message>
         <source>Warn about heat</source>
         <translation>Vor Hitze warnen</translation>
     </message>
@@ -6116,10 +6342,6 @@
     <message>
         <source>Handle over other programs</source>
         <translation>Griff über anderen Programmen</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Anheften</translation>
     </message>
     <message>
         <source>Restart now?</source>
@@ -6466,22 +6688,6 @@
         <translation>Auf dem Desktop zeigt der Desktop die Mitteilungen selbst.</translation>
     </message>
     <message>
-        <source>Pi-Deck and back</source>
-        <translation>Zu Pi-Deck und zurück</translation>
-    </message>
-    <message>
-        <source>Picture of the screen</source>
-        <translation>Bildschirmfoto</translation>
-    </message>
-    <message>
-        <source>Keyboard on the screen</source>
-        <translation>Bildschirmtastatur</translation>
-    </message>
-    <message>
-        <source>Readings</source>
-        <translation>Messwerte</translation>
-    </message>
-    <message>
         <source>Sound</source>
         <translation>Ton</translation>
     </message>
@@ -6554,10 +6760,6 @@
         <translation>Danach fragt das Deck nach deinem Passwort. Super + L sperrt sofort.</translation>
     </message>
     <message>
-        <source>Lock</source>
-        <translation>Sperren</translation>
-    </message>
-    <message>
         <source>Bright from 7:00 to 19:00</source>
         <translation>Hell von 7:00 bis 19:00</translation>
     </message>
@@ -6604,6 +6806,26 @@
     <message>
         <source>Whoever switches the deck on is in. SSH and changes to the system still ask for it.</source>
         <translation>Wer das Deck einschaltet, ist drin. SSH und Änderungen am System fragen weiter danach.</translation>
+    </message>
+    <message>
+        <source>Other programs follow</source>
+        <translation>Andere Programme passen sich an</translation>
+    </message>
+    <message>
+        <source>Dark or bright like Pi-Deck. Some only notice it at their next start</source>
+        <translation>Dunkel oder hell wie Pi-Deck. Manche merken es erst beim nächsten Start</translation>
+    </message>
+    <message>
+        <source>Keys</source>
+        <translation>Tasten</translation>
+    </message>
+    <message>
+        <source>Super + H shows them anywhere</source>
+        <translation>Super + H zeigt sie überall</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Alle zeigen</translation>
     </message>
 </context>
 <context>
@@ -8056,6 +8278,18 @@
     <message>
         <source>Runs</source>
         <translation>Läuft</translation>
+    </message>
+    <message>
+        <source>Side by side</source>
+        <translation>Nebeneinander</translation>
+    </message>
+    <message>
+        <source>%1 on the whole screen</source>
+        <translation>%1 auf dem ganzen Bildschirm</translation>
+    </message>
+    <message>
+        <source>%1 next to the last program</source>
+        <translation>%1 neben das letzte Programm</translation>
     </message>
 </context>
 <context>

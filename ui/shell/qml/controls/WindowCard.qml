@@ -1,7 +1,7 @@
 import QtQuick
 import PiDeck
 
-// An open program in the quick menu.
+// An open program in the quick menu, with what was last seen of it.
 Rectangle {
     id: card
 
@@ -16,19 +16,28 @@ Rectangle {
     property var game: null
     // It waits until it is in front again.
     property bool paused: false
+    // The user came from here.
+    property bool current: false
+    // There is another one it could share the screen with, or already does.
+    property bool company: false
+    readonly property bool shared: Desk.pair.includes(window.id)
     signal chosen
     signal closeRequested
+    signal besideRequested
+    signal fillRequested
 
-    implicitHeight: 76
+    implicitHeight: Math.round(width * 0.5) + 56
     radius: Theme.radius
     color: Theme.surface
-    border.color: Theme.line
+    border.color: current ? Theme.accent : Theme.line
+    border.width: current ? 2 : 1
     activeFocusOnTab: true
     scale: tap.down ? 0.98 : 1
     Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
 
     Accessible.role: Accessible.Button
     Accessible.name: name
+    Accessible.description: window.title ?? ""
     Accessible.onPressAction: card.chosen()
     Keys.onPressed: event => {
         if (event.isAutoRepeat)
@@ -42,38 +51,86 @@ Rectangle {
         }
     }
 
+    Item {
+        id: view
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
+        height: card.height - 56 - 7
+        Rectangle {
+            anchors.fill: parent
+            visible: !picture.ready
+            radius: 6
+            color: Theme.tone(card.name)
+            ProgramIcon {
+                anchors.centerIn: parent
+                width: 56; height: 56
+                program: card.program
+                name: card.name
+            }
+        }
+        RoundPicture {
+            id: picture
+            anchors.fill: parent
+            ground: card.color
+            source: Desk.pictures[card.window.id] ?? ""
+        }
+        Rectangle {
+            anchors { left: parent.left; bottom: parent.bottom; margins: 8 }
+            visible: state.text !== ""
+            width: state.implicitWidth + 16; height: 26
+            radius: 13
+            color: Qt.rgba(0, 0, 0, 0.7)
+            DeckText {
+                id: state
+                anchors.centerIn: parent
+                text: card.paused ? qsTr("Paused") : card.game ? qsTr("Runs") : card.shared ? qsTr("Side by side") : ""
+                color: "white"
+                font.pixelSize: 13
+            }
+        }
+    }
     ProgramIcon {
         id: icon
-        anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-        width: 48; height: 48
+        anchors { left: parent.left; leftMargin: 12; verticalCenter: end.verticalCenter }
+        width: 26; height: 26
         program: card.program
         ink: Theme.text
         name: card.name
     }
-    Column {
-        anchors { left: icon.right; leftMargin: 14; right: end.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-        spacing: 2
-        DeckText { width: parent.width; text: card.name; font.weight: Font.DemiBold }
-        DeckText {
-            width: parent.width
-            visible: text !== "" && text !== card.name
-            text: card.paused ? qsTr("Paused") : card.game ? qsTr("Runs") : card.window.title ?? ""
-            color: Theme.quiet
-            font.pixelSize: 14
-        }
+    DeckText {
+        anchors { left: icon.right; leftMargin: 10; right: beside.visible ? beside.left : end.left; rightMargin: 4; verticalCenter: end.verticalCenter }
+        text: card.name
+        font.pixelSize: 15
+        font.weight: Font.DemiBold
     }
-    // Ends before the button, which would count for both otherwise.
+    // Ends before the buttons, which would count for both otherwise.
     Item {
-        anchors { left: parent.left; right: end.left; top: parent.top; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: end.top }
         Tap { id: tap; onHit: card.chosen() }
+    }
+    Item {
+        anchors { left: parent.left; right: beside.visible ? beside.left : end.left; top: end.top; bottom: parent.bottom }
+        Tap { onHit: card.chosen() }
+    }
+    DeckButton {
+        id: beside
+        anchors { right: end.left; bottom: parent.bottom; bottomMargin: 4 }
+        visible: card.company || card.shared
+        width: 44; height: 44
+        padding: 0
+        icon: card.shared ? "fill" : "split"
+        color: "transparent"
+        border.width: 0
+        Accessible.name: card.shared ? qsTr("%1 on the whole screen").arg(card.name) : qsTr("%1 next to the last program").arg(card.name)
+        onClicked: card.shared ? card.fillRequested() : card.besideRequested()
     }
     DeckButton {
         id: end
-        anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-        width: 48; height: 48
+        anchors { right: parent.right; rightMargin: 4; bottom: parent.bottom; bottomMargin: 4 }
+        width: 44; height: 44
         padding: 0
-        text: "×"
-        fontSize: 24
+        icon: "close"
+        color: "transparent"
+        border.width: 0
         Accessible.name: qsTr("Close %1").arg(card.name)
         onClicked: card.closeRequested()
     }

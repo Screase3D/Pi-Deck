@@ -57,8 +57,10 @@ use wayland_protocols_wlr::output_power_management::v1::client::{
 };
 
 use crate::card::{Card, Matrix};
+use crate::clips::Clips;
+use crate::glance::{self, Glance};
 use crate::handle::Handle;
-use crate::keys::Keys;
+use crate::keys::{self, Keys};
 use crate::levels::{Colours, Level, Values};
 use crate::link::{Means, News, Window, tell};
 use crate::notices::Notices;
@@ -138,6 +140,8 @@ struct Monitor {
     /// Size in pixels.
     mode: (i32, i32),
     turned: bool,
+    /// Neither turned nor upside down.
+    upright: bool,
     power: Option<ZwlrOutputPowerV1>,
     /// Colours and how many steps they have, 0 until that is known.
     gamma: Option<(ZwlrGammaControlV1, u32)>,
@@ -168,6 +172,8 @@ pub struct State {
     /// What the card was told last. It may still have something from before.
     matrix: Option<Option<Matrix>>,
     pub accent: Tone,
+    /// What other programs were told last, bright or not and the accent.
+    pub dress: Option<(bool, Tone)>,
     pub handle: Handle,
     /// The handle is out of the picture until then.
     hidden: Option<Instant>,
@@ -176,6 +182,10 @@ pub struct State {
     pub values: Option<Values>,
     pub keys: Keys,
     pub pad: Pad,
+    pub glance: Glance,
+    pub clips: Clips,
+    /// Two windows that share the screen, left and right.
+    pub pair: Option<(u32, u32)>,
     /// Whether another program was in front the last time.
     pad_seen: bool,
 }
@@ -207,6 +217,9 @@ impl Screen {
         };
         let mut outputs = Outputs::default();
         outputs.manager = globals.bind(&q, 1..=4, ()).ok();
+        glance::forget(None);
+        let glance = Glance::new(globals.bind(&q, 1..=3, ()).ok());
+        let clips = Clips::new(globals.bind(&q, 1..=2, ()).ok());
         let mut state = State {
             monitors: monitors(&globals, &q),
             tools,
@@ -227,6 +240,7 @@ impl Screen {
             means: None,
             matrix: None,
             accent: Tone(232, 112, 58, 255),
+            dress: None,
             handle: Handle::default(),
             hidden: None,
             notices: Notices::default(),
@@ -234,9 +248,13 @@ impl Screen {
             values: None,
             keys: Keys::default(),
             pad: Pad::default(),
+            glance,
+            clips,
+            pair: None,
             pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
+        state.watch_clips();
         state.ask_for_curves();
         queue.roundtrip(&mut state)?;
         Ok(Self {
@@ -264,6 +282,7 @@ impl Monitor {
             name: String::new(),
             mode: (1024, 600),
             turned: false,
+            upright: true,
             power: None,
             gamma: None,
         }
@@ -286,6 +305,16 @@ impl Monitor {
 
 impl State {
     pub fn activate(&self, id: u32) {
+        // Whoever shares the screen comes along, below the wanted one.
+        match self.pair {
+            Some((a, b)) if a == id => self.raise(b),
+            Some((a, b)) if b == id => self.raise(a),
+            _ => {}
+        }
+        self.raise(id);
+    }
+
+    fn raise(&self, id: u32) {
         if let Some(known) = self.windows.iter().find(|k| k.window.id == id) {
             known.handle.unset_minimized();
             known.handle.activate(&self.tools.seat);
@@ -298,10 +327,104 @@ impl State {
         }
     }
 
-    pub fn home(&self) {
+    pub fn go_home(&self) {
         if let Some(known) = self.windows.iter().find(|k| k.window.app == OWN) {
-            self.activate(known.window.id);
+            self.raise(known.window.id);
         }
+    }
+
+    /// Another program, if one is in front.
+    pub fn window_in_front(&self) -> Option<u32> {
+        self.windows
+            .iter()
+            .find(|k| k.window.active && k.window.app != OWN)
+            .map(|k| k.window.id)
+    }
+
+    /// Two programs next to each other. The compositor knows how, but only
+    /// listens to keys, see `packaging/session/rc.xml`.
+    pub fn split(&mut self, left: u32, right: u32) {
+        const LEFT: u32 = 105;
+        const RIGHT: u32 = 106;
+        let there = |id| self.windows.iter().any(|k| k.window.id == id);
+        if left == right || !there(left) || !there(right) {
+            return;
+        }
+        self.pair = None;
+        self.raise(right);
+        self.press_for_compositor(RIGHT);
+        self.raise(left);
+        self.press_for_compositor(LEFT);
+        self.pair = Some((left, right));
+    }
+
+    /// The whole screen for one again.
+    pub fn fill(&mut self, id: u32) {
+        const UP: u32 = 103;
+        if let Some((a, b)) = self.pair.take() {
+            for one in [a, b] {
+                if one != id {
+                    self.raise(one);
+                    self.press_for_compositor(UP);
+                }
+            }
+        }
+        self.raise(id);
+        self.press_for_compositor(UP);
+    }
+
+    fn press_for_compositor(&self, code: u32) {
+        // Super and Control.
+        self.press((1 << 6) | (1 << 2), code);
+    }
+
+    pub fn seat(&self) -> &WlSeat {
+        &self.tools.seat
+    }
+
+    /// Presses a key once. What is held is where every keymap has it: 1 for
+    /// Shift, 4 for Control and 64 for Super.
+    pub fn press(&self, held: u32, code: u32) {
+        let Some(keyboard) = self.virtual_keyboard() else {
+            return;
+        };
+        let mut text = keys::keymap("us", "").into_bytes();
+        text.push(0);
+        if let Ok(file) = memory("pideck-keymap", &text) {
+            keyboard.keymap(1, file.as_fd(), text.len() as u32);
+            keyboard.modifiers(held, 0, 0, 0);
+            keyboard.key(0, code, 1);
+            keyboard.key(1, code, 0);
+            keyboard.modifiers(0, 0, 0, 0);
+        }
+        keyboard.destroy();
+    }
+
+    /// The screen that carries everything, unless it is turned.
+    pub fn upright_output(&self) -> Option<&WlOutput> {
+        self.monitors
+            .first()
+            .filter(|m| m.upright)
+            .map(|m| &m.output)
+    }
+
+    /// Memory the compositor may write into.
+    pub fn shared_buffer(
+        &self,
+        file: &File,
+        w: u32,
+        h: u32,
+        stride: u32,
+        format: wl_shm::Format,
+    ) -> WlBuffer {
+        let (w, h, stride) = (w as i32, h as i32, stride as i32);
+        let pool = self
+            .tools
+            .shm
+            .create_pool(file.as_fd(), stride * h, &self.q, ());
+        let buffer = pool.create_buffer(0, w, h, stride, format, &self.q, glance::Kept);
+        pool.destroy();
+        buffer
     }
 
     /// Brings the program to the front that sent a notice.
@@ -605,6 +728,8 @@ impl State {
             .chain(self.notices.next())
             .chain(self.hidden)
             .chain(self.pad.next())
+            .chain(self.glance.next())
+            .chain(self.clips.next())
             .min()
     }
 
@@ -620,6 +745,8 @@ impl State {
             self.show_shade();
         }
         self.pad_tick(now);
+        self.glance_tick(now);
+        self.clips_tick(now);
         if self.notices.expire(now) {
             self.show_notices();
         }
@@ -865,7 +992,11 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for State {
             toplevel::Event::Done => state.settle(),
             toplevel::Event::Closed => {
                 handle.destroy();
-                state.windows.remove(at);
+                let gone = state.windows.remove(at).window.id;
+                glance::forget(Some(gone));
+                if state.pair.is_some_and(|(a, b)| a == gone || b == gone) {
+                    state.pair = None;
+                }
                 state.settle();
             }
             _ => {}
@@ -927,6 +1058,7 @@ impl Dispatch<WlOutput, ()> for State {
                 transform: WEnum::Value(transform),
                 ..
             } => {
+                one.upright = transform == wl_output::Transform::Normal;
                 one.turned = matches!(
                     transform,
                     wl_output::Transform::_90
