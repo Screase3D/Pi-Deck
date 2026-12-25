@@ -280,7 +280,8 @@ QVariantMap Backup::collect(const QString &home, const QStringList &parts, const
     return all;
 }
 
-QString Backup::write(const QString &home, const QString &target, const QVariantMap &parts, const QDateTime &time, const Tell &tell)
+QString Backup::write(const QString &home, const QString &target, const QVariantMap &parts, const QDateTime &time, const Tell &tell,
+                      const QStringList &apps)
 {
     if (!QDir().mkpath(target)) {
         return u"target"_s;
@@ -328,6 +329,7 @@ QString Backup::write(const QString &home, const QString &target, const QVariant
                                           {u"time"_s, time.toMSecsSinceEpoch()},
                                           {u"files"_s, total},
                                           {u"parts"_s, QJsonObject::fromVariantMap(parts)},
+                                          {u"apps"_s, QJsonArray::fromStringList(apps)},
                                           {u"packages"_s, QJsonArray::fromStringList(packages)}})
                     .toJson());
     sheet.close();
@@ -382,7 +384,13 @@ QVariantList Backup::read(const QString &target)
         if (sheet["version"_L1].toInt() != 1) {
             continue;
         }
+        const auto known = sheet[sheet.contains("apps"_L1) ? "apps"_L1 : "packages"_L1].toArray().toVariantList();
+        QStringList apps;
+        for (const auto &one : known) {
+            apps << one.toString();
+        }
         list << QVariantMap{{u"path"_s, file.filePath()},
+                            {u"apps"_s, apps},
                             {u"time"_s, sheet["time"_L1].toDouble()},
                             {u"size"_s, double(file.size())},
                             {u"parts"_s, sheet["parts"_L1].toObject().keys()}};
@@ -547,7 +555,7 @@ void Backup::begin(bool quietly)
     }
     m_stopped = false;
     show(u"save"_s, 0);
-    m_worker.start([this, quietly, target = m_target, parts = m_parts, games = m_gameFolders, projects = m_projectFolders] {
+    m_worker.start([this, quietly, target = m_target, parts = m_parts, games = m_gameFolders, projects = m_projectFolders, apps = m_apps] {
         const auto home = QDir::homePath();
         const auto tell = [this](const QString &state, qreal progress) {
             QMetaObject::invokeMethod(this, [this, state, progress] {
@@ -562,7 +570,7 @@ void Backup::begin(bool quietly)
         const auto now = QDateTime::currentDateTime();
         const bool fresh = quietly && !known.isEmpty()
             && now.toMSecsSinceEpoch() - qint64(known.first().toMap().value(u"time"_s).toDouble()) < 24LL * 3600 * 1000;
-        const auto error = fresh ? QString() : write(home, target, collect(home, parts, games, projects), now, tell);
+        const auto error = fresh ? QString() : write(home, target, collect(home, parts, games, projects), now, tell, apps);
         auto list = read(target);
         if (error.isEmpty()) {
             const auto old = spare(list);
@@ -599,6 +607,12 @@ void Backup::restore(const QString &path, const QStringList &parts)
         return;
     }
     m_stopped = false;
+    m_oldApps.clear();
+    for (const auto &one : std::as_const(m_list)) {
+        if (const auto backup = one.toMap(); backup.value(u"path"_s) == path) {
+            m_oldApps = backup.value(u"apps"_s).toStringList();
+        }
+    }
     show(u"restore"_s, 0);
     m_worker.start([this, path, parts] {
         const auto home = QDir::homePath();

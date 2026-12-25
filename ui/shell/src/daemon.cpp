@@ -199,6 +199,12 @@ void Daemon::askTimezones()
          [this](const QVariantList &answer) { Q_EMIT timezonesFound(answer.value(0).toStringList()); });
 }
 
+void Daemon::askLanguages()
+{
+    call("Settings", "Languages", {}, readTimeout,
+         [this](const QVariantList &answer) { Q_EMIT languagesFound(answer.value(0).toStringList()); });
+}
+
 void Daemon::askLeftovers()
 {
     call("Apps", "Leftovers", {}, changeTimeout, [this](const QVariantList &answer) {
@@ -504,7 +510,7 @@ void Daemon::loadUpdate()
 
 void Daemon::onSettingChanged(const QString &key)
 {
-    if (QStringList{u"hostname"_s, u"timezone"_s, u"ssh"_s, u"session"_s}.contains(key)) {
+    if (QStringList{u"hostname"_s, u"timezone"_s, u"language"_s, u"keyboard"_s, u"wifi-country"_s, u"ssh"_s, u"session"_s}.contains(key)) {
         loadHost();
     }
     if (key == "tweak"_L1 || key == "service"_L1) {

@@ -1,6 +1,7 @@
 #include "launcher.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -160,6 +161,10 @@ QStringList launcher::splitExec(const QString &exec, const QString &name, const 
         } else if (c == u'"') {
             quoted = true;
             started = true;
+        } else if (c == u'\\' && more) {
+            // Wine writes the paths of its programs this way.
+            word += line[++i];
+            started = true;
         } else if (c == u' ' || c == u'\t') {
             if (started) {
                 words << word;
@@ -300,13 +305,19 @@ QList<Program> launcher::scan(const Place &place)
     // The first directory wins, that is how users override system files.
     QSet<QString> seen{ownId};
     for (const auto &dir : place.dataDirs) {
-        const auto files = QDir(dir + u"/applications"_s).entryInfoList({u"*.desktop"_s}, QDir::Files);
-        for (const auto &file : files) {
-            if (seen.contains(file.completeBaseName())) {
+        const QDir top(dir + u"/applications"_s);
+        QDirIterator files(top.path(), {u"*.desktop"_s}, QDir::Files, QDirIterator::Subdirectories);
+        while (files.hasNext()) {
+            const auto path = files.next();
+            // Folders are part of the name, that is how others know them too.
+            auto id = top.relativeFilePath(path).chopped(8);
+            id.replace(u'/', u'-');
+            if (seen.contains(id)) {
                 continue;
             }
-            seen.insert(file.completeBaseName());
-            if (auto program = read(file.filePath(), place)) {
+            seen.insert(id);
+            if (auto program = read(path, place)) {
+                program->id = id;
                 programs << *program;
             }
         }

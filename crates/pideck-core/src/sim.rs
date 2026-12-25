@@ -97,6 +97,9 @@ pub fn board() -> (Board, SimHandle) {
         host: HostState {
             hostname: "deck".into(),
             timezone: "Europe/Berlin".into(),
+            language: "en_GB.UTF-8".into(),
+            keyboard: "gb".into(),
+            wifi_country: Some(String::new()),
             ssh: Some(true),
             sessions: [("pideck", "Pi-Deck"), ("plasma", "Plasma (Wayland)")]
                 .map(|(id, name)| Session {
@@ -570,6 +573,30 @@ impl Host for SimHandle {
     fn set_timezone(&self, zone: &str) -> Result<()> {
         self.lock().check()?;
         self.lock().host.timezone = zone.into();
+        Ok(())
+    }
+
+    fn languages(&self) -> Vec<String> {
+        ["de_AT", "de_CH", "de_DE", "en_GB", "en_US", "fr_FR"]
+            .map(|name| format!("{name}.UTF-8"))
+            .into()
+    }
+
+    fn set_language(&self, name: &str) -> Result<()> {
+        self.lock().check()?;
+        self.lock().host.language = name.into();
+        Ok(())
+    }
+
+    fn set_keyboard(&self, name: &str) -> Result<()> {
+        self.lock().check()?;
+        self.lock().host.keyboard = name.into();
+        Ok(())
+    }
+
+    fn set_wifi_country(&self, code: &str) -> Result<()> {
+        self.lock().check()?;
+        self.lock().host.wifi_country = Some(code.into());
         Ok(())
     }
 

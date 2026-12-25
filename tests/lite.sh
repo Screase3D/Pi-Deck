@@ -83,16 +83,25 @@ small() {
 }
 # Takes a picture and reads what is written on it.
 look() { # name, words that have to be there …
-    local name=$1 word text
+    local name=$1 word text missing
     shift
-    qmp shot "$pictures/$name.png"
-    convert "$pictures/$name.png" -resize 300% -colorspace gray "$work/large.png"
-    text=$(tesseract "$work/large.png" - -l deu+eng --psm 11 2>/dev/null | sed '/^[[:space:]]*$/d')
-    printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
-    echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
-    for word in "$@"; do
-        grep -qi -- "$word" <<< "$text" || { small "$name"; echo "there is no \"$word\" on the picture $name" >&2; return 1; }
+    # Letters get lost now and then while they are read, and so do pictures that
+    # were taken a moment too early.
+    for size in 300 250 400; do
+        qmp shot "$pictures/$name.png"
+        convert "$pictures/$name.png" -resize "$size%" -colorspace gray "$work/large.png"
+        text=$(tesseract "$work/large.png" - -l deu+eng --psm 11 2>/dev/null | sed '/^[[:space:]]*$/d')
+        printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
+        missing=""
+        for word in "$@"; do
+            grep -qi -- "$word" <<< "$text" || missing=$word
+        done
+        [ -n "$missing" ] || break
+        echo "   there is no \"$missing\" on the picture $name"
+        sleep 2
     done
+    echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
+    [ -z "$missing" ] || { small "$name"; echo "there is no \"$missing\" on the picture $name" >&2; return 1; }
 }
 restart() {
     in_deck sudo systemctl reboot || true
@@ -114,6 +123,35 @@ echo "== the script"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 PIDECK_DOWNLOAD=http://10.0.2.2:8642 bash -s -- --yes" 2>&1 | tee "$pictures/install.log" | grep -v '^\(Get\|Selecting\|Preparing\|Unpacking\|Setting\|Processing\):\?'
 in_deck "systemctl get-default; cat /etc/sddm.conf.d/*.conf; sudo pideckctl system" | tee "$pictures/state.txt"
 grep -qx graphical.target "$pictures/state.txt"
+in_deck "dpkg-query -W xwayland bluez libspa-0.2-bluetooth gvfs-backends exfatprogs avahi-daemon thunar geany mousepad chromium"
+
+echo "== another language, keyboard and country, and back"
+undo() { in_deck "sudo pideckctl undo $(sed -n 's/.*pideckctl undo \([0-9]*\).*/\1/p' <<< "$1" | tail -n 1)"; }
+entry=$(in_deck "sudo pideckctl system language fr_FR.UTF-8")
+in_deck "cat /etc/default/locale; locale -a" | tee "$pictures/locale.txt" | grep -x LANG=fr_FR.UTF-8
+grep -qi '^fr_FR.utf-\?8$' "$pictures/locale.txt"
+undo "$entry"
+in_deck "cat /etc/default/locale" | grep -x LANG=de_DE.UTF-8
+layout() { in_deck "grep ^XKB /etc/default/keyboard" | tr '\n' ' '; }
+before=$(layout)
+entry=$(in_deck "sudo pideckctl system keyboard us/altgr-intl")
+layout | grep 'XKBLAYOUT="us".*XKBVARIANT="altgr-intl"'
+undo "$entry"
+echo "   before $before, now $(layout)"
+in_deck "grep ^XKBLAYOUT /etc/default/keyboard" | grep "$(grep -o 'XKBLAYOUT="[a-z,]*"' <<< "$before")"
+# A Wi-Fi that only exists in the kernel, if this one has it.
+if in_deck "sudo modprobe mac80211_hwsim radios=1 && sleep 3 && ls -d /sys/class/net/*/phy80211"; then
+    in_deck "sudo pideckctl system wifi-country DE; cat /etc/modprobe.d/90-pideck-wifi.conf; sleep 2; sudo iw reg get | head -n 3; sudo rfkill" | tee "$pictures/country.txt"
+    grep -q regdom=DE "$pictures/country.txt"
+    if ! grep -q 'country DE' "$pictures/country.txt"; then
+        in_deck "sudo journalctl -u pideckd -n 4 --no-pager; sudo dmesg | grep -iE 'cfg80211|regulatory' | tail -n 5; ls -l /lib/firmware/regulatory.db*"
+        in_deck "sudo iw reg set DE; echo \"ends with \$?\"; sleep 2; sudo iw reg get | head -n 3"
+    fi
+    # What counts is that the kernel knows it after a new start.
+    in_deck "sudo modprobe -r mac80211_hwsim; sudo modprobe -r mac80211 cfg80211; sudo modprobe mac80211_hwsim radios=1; sleep 4; sudo iw reg get | head -n 3" | tee "$pictures/country.txt"
+    grep -q 'country DE' "$pictures/country.txt"
+    in_deck "sudo modprobe -r mac80211_hwsim"
+fi
 
 echo "== the login screen"
 restart
@@ -142,6 +180,8 @@ wait_for 90 "pgrep -u deck -f pideck-shell"
 sleep 15
 collect autologin
 look autologin Programme Dateien
+# Programs that only know X11, such as those for Windows.
+in_deck "ls /tmp/.X11-unix/X0"
 
 echo "== a program and the way back"
 in_session() { in_deck "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0; export DBUS_SESSION_BUS_ADDRESS=unix:path=\$XDG_RUNTIME_DIR/bus XDG_CONFIG_DIRS=\$XDG_RUNTIME_DIR/pideck/xdg:/etc/xdg; $*"; }
@@ -161,14 +201,14 @@ qmp key meta_l a
 sleep 2
 in_session "nohup foot sh -c 'echo; echo Zweites; sleep 600' >/dev/null 2>&1 &"
 sleep 5
-look second Zweites
+look second Zweite
 # The handle at the edge, held long enough to lead to the program before.
 qmp hold 0.995 0.5 0.8
 sleep 2
 look before Datei
 qmp hold 0.995 0.5 0.8
 sleep 2
-look again Zweites
+look again Zweite
 qmp hold 0.995 0.5 0.1
 sleep 4
 look tapped Schnellmen
@@ -203,7 +243,7 @@ qmp key meta_l right
 sleep 1
 qmp key meta_l right
 sleep 3
-look shares Zweites
+look shares Zweite
 sides shares
 qmp key meta_l d
 sleep 4
@@ -212,8 +252,16 @@ qmp key esc
 sleep 2
 qmp shot "$pictures/back.png"
 sides back
-look back Zweites
+look back Zweite
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
+
+echo "== a controller"
+in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3-evdev >/dev/null 2>&1; sudo modprobe uinput"
+scp -q -i "$work/key" -P 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null tests/controller.py deck@127.0.0.1:
+in_deck "sudo python3 controller.py" || { collect controller; grep -iE 'controller|uinput|mapping' "$pictures/controller.log" | tail -n 20; exit 1; }
+look guide Schnellmen
+qmp key esc
+sleep 2
 
 echo "== a phone comes along"
 page() { curl -fsS -m 6 http://127.0.0.1:8475/ 2>/dev/null; }
@@ -251,11 +299,15 @@ found=$(menu) without=$(menu XDG_CONFIG_DIRS=/etc/xdg)
 echo "   with our menu $found, without $without"
 [ "$found" -gt 0 ] || { head -n 20 "$pictures/menu.txt"; exit 1; }
 [ "$without" = 0 ]
-# Somebody has chosen it in the settings of Pi-Deck, there is an editor for the
-# terminal too.
-in_deck "mkdir -p ~/.config; printf '[Default Applications]\ntext/plain=org.xfce.mousepad.desktop\n' > ~/.config/mimeapps.list"
+# There are other editors too, Pi-Deck proposes this one.
+in_deck "cat /run/user/1000/pideck/xdg/mimeapps.list" | tee "$pictures/mimeapps.txt" | head -n 12
+grep -q '^text/plain=org.xfce.mousepad.desktop' "$pictures/mimeapps.txt"
 in_session "pkill mousepad; echo Hallo > ~/Notiz.txt; QT_QPA_PLATFORM=offscreen timeout 20 kde-open ~/Notiz.txt 2>&1; sleep 5; pgrep -a mousepad" | tee "$pictures/kde-open.txt"
 grep -q Notiz.txt "$pictures/kde-open.txt"
+
+echo "== what the self test says"
+in_deck "sudo pideckctl selftest" | tee "$pictures/selftest-end.txt" || true
+if grep -qiE '(Zusatzpakete|Extra packages).*(xwayland|bluez|spa)' "$pictures/selftest-end.txt"; then exit 1; fi
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5

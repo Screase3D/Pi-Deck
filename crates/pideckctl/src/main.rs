@@ -6,6 +6,7 @@ mod doctor;
 mod mcp;
 mod probe;
 mod selftest;
+mod steam;
 mod text;
 
 use std::io::Write;
@@ -44,6 +45,14 @@ struct Args {
 
     #[command(subcommand)]
     command: Command,
+}
+
+#[derive(Subcommand)]
+enum SteamAction {
+    /// Fetch it if it is not there yet, and start it
+    Start { address: Option<String> },
+    /// Remove the client, the games stay
+    Remove,
 }
 
 #[derive(Subcommand)]
@@ -107,6 +116,11 @@ enum Command {
     App {
         #[command(subcommand)]
         action: Option<AppAction>,
+    },
+    /// Steam for ARM, a beta of Valve in your home folder
+    Steam {
+        #[command(subcommand)]
+        action: SteamAction,
     },
     /// Set the estimated draw of display, USB and SSD in watts
     BaseWatts { watts: f32 },
@@ -221,6 +235,12 @@ enum SystemAction {
     Name { name: String },
     /// Such as Europe/Berlin
     Timezone { zone: String },
+    /// Such as de_DE.UTF-8, counts from the next login on
+    Language { name: String },
+    /// Such as de or us/altgr-intl, for the login screen and the console
+    Keyboard { layout: String },
+    /// Such as DE, the Wi-Fi follows its rules
+    WifiCountry { code: String },
     /// Access over SSH
     Ssh { state: Switch },
     /// What the login screen starts, `pideck` for the deck without a desktop
@@ -396,6 +416,12 @@ fn run(args: Args) -> Result<()> {
         Command::Ai {
             action: Some(AiAction::Remote),
         } => return assistant::remote(),
+        Command::Steam {
+            action: SteamAction::Start { address },
+        } => return steam::start(address.as_deref()),
+        Command::Steam {
+            action: SteamAction::Remove,
+        } => return steam::remove(),
         _ => {}
     }
     let client = Client::connect(args.simulate)?;
@@ -419,6 +445,8 @@ fn run(args: Args) -> Result<()> {
         Command::Share { action } => share(&client, action)?,
         Command::Check { fix, hide, show } => check(&client, fix, hide, show)?,
         Command::Mcp => mcp::serve(&client, args.simulate)?,
+        // Done above.
+        Command::Steam { .. } => {}
         Command::Ai { action } => match action {
             None | Some(AiAction::Show) => assistant::show(&client)?,
             Some(AiAction::Level { level }) => {
@@ -611,8 +639,11 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
             for setting in [
                 Setting::Hostname(host.hostname),
                 Setting::Timezone(host.timezone),
+                Setting::Language(host.language),
+                Setting::Keyboard(host.keyboard),
             ]
             .into_iter()
+            .chain(host.wifi_country.map(Setting::WifiCountry))
             .chain(host.ssh.map(Setting::Ssh))
             .chain(host.session.map(Setting::Session))
             .chain(
@@ -627,6 +658,9 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
         }
         Some(SystemAction::Name { name }) => change(client, &Setting::Hostname(name)),
         Some(SystemAction::Timezone { zone }) => change(client, &Setting::Timezone(zone)),
+        Some(SystemAction::Language { name }) => change(client, &Setting::Language(name)),
+        Some(SystemAction::Keyboard { layout }) => change(client, &Setting::Keyboard(layout)),
+        Some(SystemAction::WifiCountry { code }) => change(client, &Setting::WifiCountry(code)),
         Some(SystemAction::Ssh { state }) => change(client, &Setting::Ssh(state == Switch::On)),
         Some(SystemAction::Tweak {
             name: Some(name),

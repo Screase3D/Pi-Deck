@@ -1028,6 +1028,17 @@ private Q_SLOTS:
         open("start");
     }
 
+    void windowsProgramsNeedAnotherKernel()
+    {
+        open("windows");
+        QTRY_VERIFY(focusOnPage());
+        QMetaObject::invokeMethod(below(page(), "kernel"), "clicked");
+        QTRY_VERIFY(item("confirm")->property("shown").toBool());
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!item("confirm")->property("shown").toBool());
+        open("start");
+    }
+
     void everySettingHasItsPlace()
     {
         open("settings");

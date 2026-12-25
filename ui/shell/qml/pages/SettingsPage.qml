@@ -933,25 +933,9 @@ Item {
                     check: text => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(text) ? "" : qsTr("Only small letters, digits and hyphens, please.")
                 }, name => Daemon.change("hostname", name))
             }
-            ActionRow {
+            RegionRows {
                 width: parent.width
-                enabled: Daemon.connected
-                label: qsTr("Time zone")
-                value: Fmt.zone(deckColumn.host.timezone)
-                onRequested: {
-                    zones.wanted = true;
-                    Daemon.askTimezones();
-                }
-                Connections {
-                    id: zones
-                    property bool wanted: false
-                    target: Daemon
-                    function onTimezonesFound(all: var): void {
-                        if (zones.wanted)
-                            page.pickRequested(qsTr("Time zone"), all, deckColumn.host.timezone, zone => Daemon.change("timezone", zone));
-                        zones.wanted = false;
-                    }
-                }
+                onPickRequested: (title, entries, current, callback) => page.pickRequested(title, entries, current, callback)
             }
             ActionRow {
                 objectName: "placeRow"

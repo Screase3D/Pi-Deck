@@ -39,6 +39,11 @@ STUB
 echo "apt-get \$*" >> "$work/calls"
 for a; do case \$a in *.deb) stat -c '%a' "\$a" >> "$work/calls" ;; esac; done
 STUB
+    # Knows what Debian has, but nothing for Raspberry Pi OS only.
+    cat > "$work/bin/apt-cache" <<'STUB'
+#!/bin/sh
+case $2 in pi-* | raspi-* | rpicam-*) exit 100 ;; *) echo "Package: $2" ;; esac
+STUB
     cat > "$work/bin/dpkg-query" <<STUB
 #!/bin/sh
 echo "$version"
@@ -80,7 +85,7 @@ if [ "$mode" = --real ]; then
     check "is installed" bash install.sh --version "v$version" --yes --minimal
     dpkg-query -W sddm pipewire-audio xdg-desktop-portal-gtk
     # Installing them all would take long, they only have to exist.
-    apt-get install --simulate --no-install-recommends foot mousepad qimgv celluloid evince chromium > "$work/programs"
+    apt-get install --simulate --no-install-recommends foot mousepad geany thunar xarchiver qimgv celluloid evince galculator chromium chromium-l10n hunspell-de-de git htop > "$work/programs"
     check "Inst chromium" cat "$work/programs"
     bash install.sh --uninstall --yes
     check "is not installed" bash install.sh --uninstall --yes
@@ -112,9 +117,14 @@ if grep -q "session pideck" "$work/calls"; then
 fi
 : > "$work/calls"
 check "is installed" env PIDECK_ROOT="$work/lite" setsid bash install.sh --yes
-for wanted in "sddm" "pipewire-audio" "foot" "pideckctl system session pideck" "10-pideck-greeter.conf" "set-default graphical.target"; do
+for wanted in "sddm" "pipewire-audio" "bluez" "gvfs-backends" "xwayland" "foot" "pideckctl system session pideck" "10-pideck-greeter.conf" "set-default graphical.target"; do
     check "$wanted" cat "$work/calls"
 done
+# Only Raspberry Pi OS has it, and this is none.
+if grep -q '[?]\|pi-bluetooth' "$work/calls"; then
+    echo "wants a package that is not there" >&2
+    exit 1
+fi
 if grep -q autologin "$work/calls"; then
     echo "nobody was asked about the password" >&2
     exit 1

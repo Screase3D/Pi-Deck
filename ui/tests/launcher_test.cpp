@@ -41,6 +41,8 @@ private Q_SLOTS:
         QTest::newRow("name") << u"a %c"_s << QStringList{u"a"_s, u"My Name"_s};
         QTest::newRow("empty argument") << u"a \"\""_s << QStringList{u"a"_s, u""_s};
         QTest::newRow("no shell") << u"a; rm $HOME"_s << QStringList{u"a;"_s, u"rm"_s, u"$HOME"_s};
+        QTest::newRow("wine") << uR"(env WINEPREFIX="/home/me/.wine" wine C:\\\\ProgramData\\\\Start\\ Menu\\\\Pad.lnk)"_s
+                              << QStringList{u"env"_s, u"WINEPREFIX=/home/me/.wine"_s, u"wine"_s, uR"(C:\ProgramData\Start Menu\Pad.lnk)"_s};
         QTest::newRow("open quote") << u"a \"b"_s << QStringList{};
     }
     void splitsCommands()
@@ -126,6 +128,7 @@ private Q_SLOTS:
         write(u"system/applications/kde.desktop"_s, head + "Name=Kde\nOnlyShowIn=KDE;\n");
         write(u"system/applications/gnome.desktop"_s, head + "Name=Gnome\nOnlyShowIn=GNOME;\n");
         write(u"system/applications/other.desktop"_s, head + "Name=Other\nNotShowIn=XFCE;KDE;\n");
+        write(u"user/applications/wine/Programs/Pad/Pad.desktop"_s, head + "Name=Pad\n");
         write(u"system/applications/io.github.screase3d.PiDeck.desktop"_s, head + "Name=Pi-Deck\n");
         const auto icon = write(u"system/icons/hicolor/scalable/apps/ppsspp.svg"_s, "<svg/>");
         const auto programs = launcher::scan({
@@ -137,7 +140,8 @@ private Q_SLOTS:
         for (const auto &p : programs) {
             names << p.name;
         }
-        QCOMPARE(names, (QStringList{u"PPSSPP"_s, u"Abc"_s, u"Kde"_s, u"Mine"_s}));
+        QCOMPARE(names, (QStringList{u"PPSSPP"_s, u"Abc"_s, u"Kde"_s, u"Mine"_s, u"Pad"_s}));
+        QCOMPARE(programs.last().id, u"wine-Programs-Pad-Pad"_s);
         QCOMPARE(programs.first().icon, icon);
     }
 };

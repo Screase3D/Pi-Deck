@@ -22,6 +22,12 @@ pub struct Session {
 pub struct HostState {
     pub hostname: String,
     pub timezone: String,
+    /// Such as `de_DE.UTF-8`.
+    pub language: String,
+    /// Layout and maybe a variant: `de` or `de/nodeadkeys`.
+    pub keyboard: String,
+    /// Two letters, empty if nobody has chosen one. Missing without Wi-Fi.
+    pub wifi_country: Option<String>,
     /// Missing without an SSH server.
     pub ssh: Option<bool>,
     pub sessions: Vec<Session>,
@@ -38,6 +44,12 @@ pub struct HostState {
 pub trait Host: Send + Sync {
     fn state(&self) -> HostState;
     fn timezones(&self) -> Vec<String>;
+    /// Languages the system could speak.
+    fn languages(&self) -> Vec<String>;
+    fn set_language(&self, name: &str) -> Result<()>;
+    fn set_keyboard(&self, name: &str) -> Result<()>;
+    /// Empty for none.
+    fn set_wifi_country(&self, code: &str) -> Result<()>;
     fn set_hostname(&self, name: &str) -> Result<()>;
     fn set_timezone(&self, zone: &str) -> Result<()>;
     fn set_ssh(&self, on: bool) -> Result<()>;
@@ -76,6 +88,47 @@ pub fn check_timezone(zone: &str) -> Result<()> {
         Ok(())
     } else {
         Err(Error::invalid(format!("not a time zone: {zone}")))
+    }
+}
+
+/// Only the form. Whether the language exists is up to the host.
+pub fn check_language(name: &str) -> Result<()> {
+    let plain = |text: &str, least: usize, most: usize| {
+        (least..=most).contains(&text.len()) && text.chars().all(|c| c.is_ascii_alphabetic())
+    };
+    let good = name == "C.UTF-8"
+        || name
+            .strip_suffix(".UTF-8")
+            .and_then(|n| n.split_once('_'))
+            .is_some_and(|(language, country)| plain(language, 2, 3) && plain(country, 2, 2));
+    if good {
+        Ok(())
+    } else {
+        Err(Error::invalid(format!("not a language: {name}")))
+    }
+}
+
+pub fn check_keyboard(name: &str) -> Result<()> {
+    let plain = |text: &str| {
+        (1..=32).contains(&text.len())
+            && text.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && text
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "_-".contains(c))
+    };
+    let (layout, variant) = name.split_once('/').unwrap_or((name, "x"));
+    if plain(layout) && plain(variant) {
+        Ok(())
+    } else {
+        Err(Error::invalid(format!("not a keyboard: {name}")))
+    }
+}
+
+pub fn check_country(code: &str) -> Result<()> {
+    if code.is_empty() || code.len() == 2 && code.chars().all(|c| c.is_ascii_uppercase()) {
+        Ok(())
+    } else {
+        Err(Error::invalid(format!("not a country: {code}")))
     }
 }
 
@@ -188,6 +241,12 @@ const SDDM_STATE: &str = "var/lib/sddm/state.conf";
 /// Read after all others in this directory.
 const SDDM_OWN: &str = "etc/sddm.conf.d/zz-pideck.conf";
 const LIGHTDM: &str = "etc/lightdm/lightdm.conf";
+const LOCALES: &str = "etc/locale.gen";
+const KEYBOARD: &str = "etc/default/keyboard";
+const COUNTRY: &str = "etc/modprobe.d/90-pideck-wifi.conf";
+/// Tells the kernel the country. The Imager and `raspi-config` write it into
+/// the line the kernel starts with, where it counts more than in a file.
+const COUNTRY_KEY: &str = "cfg80211.ieee80211_regdom=";
 
 fn order(program: &str, args: &[&str]) -> Result<()> {
     let output = Command::new(program)
@@ -203,6 +262,62 @@ fn order(program: &str, args: &[&str]) -> Result<()> {
     let text = String::from_utf8_lossy(&output.stderr);
     let reason = text.lines().next().unwrap_or("no reason given");
     Err(Error::Failed(format!("{program}: {reason}")))
+}
+
+/// For tools that write to places which are closed to the daemon.
+fn outside(command: &[&str]) -> Result<()> {
+    let mut args = vec!["--quiet", "--wait", "--collect", "--pipe", "--"];
+    args.extend(command);
+    order("systemd-run", &args).map_err(|e| match e {
+        Error::Failed(text) => Error::Failed(text.replacen("systemd-run", command[0], 1)),
+        other => other,
+    })
+}
+
+/// Reads `KEY="value"` as a shell would, which is all these files need.
+fn shell_value(text: &str, key: &str) -> Option<String> {
+    text.lines().rev().find_map(|line| {
+        let value = line.trim().strip_prefix(key)?.strip_prefix('=')?;
+        Some(value.trim_matches(['"', '\'']).to_owned())
+    })
+}
+
+/// Changes the values and leaves everything else as it is.
+fn with_shell_values(text: &str, values: &[(&str, &str)]) -> String {
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    for (key, value) in values {
+        let entry = format!("{key}=\"{value}\"");
+        let known = lines.iter().position(|l| {
+            l.strip_prefix(key)
+                .is_some_and(|rest| rest.starts_with('='))
+        });
+        match known {
+            Some(at) => lines[at] = entry,
+            None => lines.push(entry),
+        }
+    }
+    lines.join("\n") + "\n"
+}
+
+/// The list of languages to build with this one switched on.
+fn with_language(text: &str, name: &str) -> String {
+    let entry = format!("{name} UTF-8");
+    let mut found = false;
+    let mut lines: Vec<String> = text
+        .lines()
+        .map(|line| {
+            if !found && line.trim_start_matches(['#', ' ']).trim_end() == entry {
+                found = true;
+                entry.clone()
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect();
+    if !found {
+        lines.push(entry);
+    }
+    lines.join("\n") + "\n"
 }
 
 impl Default for Linux {
@@ -316,6 +431,27 @@ impl Linux {
         Some(unit.file_stem()?.to_str()?.to_owned())
     }
 
+    /// The country in the line the kernel has started with.
+    fn country_of_the_kernel(&self) -> Option<String> {
+        self.read("proc/cmdline")
+            .split_whitespace()
+            .rev()
+            .find_map(|word| word.strip_prefix(COUNTRY_KEY).map(str::to_owned))
+    }
+
+    fn country(&self) -> Option<String> {
+        let radio = std::fs::read_dir(self.root.join("sys/class/net"))
+            .is_ok_and(|all| all.flatten().any(|e| e.path().join("phy80211").exists()));
+        if !radio {
+            return None;
+        }
+        let own = self
+            .read(COUNTRY)
+            .lines()
+            .find_map(|l| Some(l.split_once("ieee80211_regdom=")?.1.trim().to_owned()));
+        Some(self.country_of_the_kernel().or(own).unwrap_or_default())
+    }
+
     /// Somebody who logs in, not a user of a service.
     fn is_person(&self, name: &str) -> bool {
         self.read("etc/passwd").lines().any(|line| {
@@ -399,6 +535,20 @@ impl Host for Linux {
         HostState {
             hostname: self.read("etc/hostname").trim().to_owned(),
             timezone: zone.unwrap_or_else(|| "Etc/UTC".into()),
+            language: ["etc/locale.conf", "etc/default/locale"]
+                .iter()
+                .find_map(|file| shell_value(&self.read(file), "LANG"))
+                .unwrap_or_else(|| "C.UTF-8".into()),
+            keyboard: {
+                let text = self.read(KEYBOARD);
+                let get = |key| shell_value(&text, key).filter(|v| !v.is_empty());
+                let layout = get("XKBLAYOUT").unwrap_or_else(|| "us".into());
+                match get("XKBVARIANT") {
+                    Some(variant) => format!("{layout}/{variant}"),
+                    None => layout,
+                }
+            },
+            wifi_country: self.country(),
             ssh,
             sessions: self.sessions(),
             session,
@@ -426,6 +576,82 @@ impl Host for Linux {
         zones.sort();
         zones.dedup();
         zones
+    }
+
+    fn languages(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .read("usr/share/i18n/SUPPORTED")
+            .lines()
+            .filter_map(|line| line.strip_suffix(" UTF-8"))
+            .filter(|name| check_language(name).is_ok())
+            .map(str::to_owned)
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn set_language(&self, name: &str) -> Result<()> {
+        check_language(name)?;
+        if name != "C.UTF-8" {
+            if !self.languages().iter().any(|n| n == name) {
+                return Err(Error::NotFound(format!("the system does not know {name}")));
+            }
+            self.write(LOCALES, &with_language(&self.read(LOCALES), name))?;
+            outside(&["locale-gen", "--keep-existing"])?;
+        }
+        let value = format!("LANG={name}");
+        // A list of languages would count more than the one that was chosen.
+        outside(&["update-locale", &value, "LANGUAGE"])
+    }
+
+    fn set_keyboard(&self, name: &str) -> Result<()> {
+        check_keyboard(name)?;
+        let (layout, variant) = name.split_once('/').unwrap_or((name, ""));
+        let text = self.read(KEYBOARD);
+        self.write(
+            KEYBOARD,
+            &with_shell_values(&text, &[("XKBLAYOUT", layout), ("XKBVARIANT", variant)]),
+        )?;
+        // The consoles follow, the login screen reads the file every time.
+        for unit in ["keyboard-setup.service", "console-setup.service"] {
+            if order("systemctl", &["--quiet", "try-restart", unit]).is_err() {
+                tracing::info!("{unit} follows with the next start");
+            }
+        }
+        Ok(())
+    }
+
+    fn set_wifi_country(&self, code: &str) -> Result<()> {
+        check_country(code)?;
+        if self.country_of_the_kernel().is_some() {
+            if code.is_empty() {
+                return Err(Error::invalid("choose a country"));
+            }
+            // Changes the line for the next start and the radio right now.
+            return outside(&["raspi-config", "nonint", "do_wifi_country", code]);
+        }
+        if code.is_empty() {
+            let path = self.root.join(COUNTRY);
+            return match std::fs::remove_file(&path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(Error::io(&path, e)),
+                _ => Ok(()),
+            };
+        }
+        self.write(
+            COUNTRY,
+            &format!("# Written by Pi-Deck.\noptions cfg80211 ieee80211_regdom={code}\n"),
+        )?;
+        // Without a country, Raspberry Pi OS keeps the radio switched off.
+        for command in [
+            ["iw", "reg", "set", code],
+            ["rfkill", "unblock", "wlan", ""],
+        ] {
+            let words: Vec<&str> = command.into_iter().filter(|w| !w.is_empty()).collect();
+            if let Err(e) = outside(&words) {
+                tracing::warn!("the country counts from the next start on: {e}");
+            }
+        }
+        Ok(())
     }
 
     fn set_hostname(&self, name: &str) -> Result<()> {
@@ -694,6 +920,95 @@ mod tests {
             "127.0.0.1\tlocalhost\n::1\tlocalhost\n127.0.1.1\tdeck\n"
         );
         assert!(rename_host("127.0.0.1 localhost\n", "old", "deck").ends_with("127.0.1.1\tdeck\n"));
+    }
+
+    #[test]
+    fn knows_language_keyboard_and_country() {
+        let (dir, host) = deck(
+            &[
+                PLASMA,
+                OWN,
+                (
+                    "etc/default/locale",
+                    "#  File generated\nLANG=en_GB.UTF-8\n",
+                ),
+                (
+                    "etc/default/keyboard",
+                    "# A comment\nXKBMODEL=\"pc105\"\nXKBLAYOUT=\"gb\"\nXKBVARIANT=\"\"\n\nBACKSPACE=\"guess\"\n",
+                ),
+                (
+                    "usr/share/i18n/SUPPORTED",
+                    "de_DE.UTF-8 UTF-8\nde_DE ISO-8859-1\nde_DE@euro ISO-8859-15\naa_ER@saaho UTF-8\nC.UTF-8 UTF-8\n",
+                ),
+                ("proc/cmdline", "console=tty1 root=/dev/nvme0n1p2\n"),
+            ],
+            "sddm",
+        );
+        let state = host.state();
+        assert_eq!(state.language, "en_GB.UTF-8");
+        assert_eq!(state.keyboard, "gb");
+        assert_eq!(state.wifi_country, None, "no radio");
+        assert_eq!(host.languages(), ["C.UTF-8", "de_DE.UTF-8"]);
+        assert!(host.set_language("xx_XX.UTF-8").is_err());
+
+        host.set_keyboard("de/nodeadkeys").unwrap();
+        assert_eq!(host.state().keyboard, "de/nodeadkeys");
+        let text = host.read(KEYBOARD);
+        assert!(text.starts_with("# A comment\nXKBMODEL=\"pc105\"\n"));
+        assert!(text.ends_with("BACKSPACE=\"guess\"\n"));
+        host.set_keyboard("gb").unwrap();
+        assert_eq!(host.state().keyboard, "gb");
+
+        std::fs::create_dir_all(dir.path().join("sys/class/net/wlan0/phy80211")).unwrap();
+        std::fs::create_dir_all(dir.path().join("etc/modprobe.d")).unwrap();
+        assert_eq!(host.state().wifi_country.as_deref(), Some(""));
+        host.write(COUNTRY, "options cfg80211 ieee80211_regdom=DE\n")
+            .unwrap();
+        assert_eq!(host.state().wifi_country.as_deref(), Some("DE"));
+        host.set_wifi_country("").unwrap();
+        assert_eq!(host.state().wifi_country.as_deref(), Some(""));
+        host.write(
+            "proc/cmdline",
+            "console=tty1 cfg80211.ieee80211_regdom=AT rootwait\n",
+        )
+        .unwrap();
+        assert_eq!(host.state().wifi_country.as_deref(), Some("AT"));
+        assert!(host.set_wifi_country("").is_err());
+    }
+
+    #[test]
+    fn switches_a_language_on() {
+        let list = "# This file lists\n# de_AT.UTF-8 UTF-8\n# de_DE ISO-8859-1\n# de_DE.UTF-8 UTF-8\nen_GB.UTF-8 UTF-8\n";
+        let text = with_language(list, "de_DE.UTF-8");
+        assert!(text.contains("\nde_DE.UTF-8 UTF-8\n") && text.contains("# de_AT.UTF-8 UTF-8"));
+        assert_eq!(text.lines().count(), list.lines().count());
+        assert_eq!(with_language(&text, "de_DE.UTF-8"), text);
+        assert!(with_language("", "fr_FR.UTF-8").ends_with("fr_FR.UTF-8 UTF-8\n"));
+    }
+
+    #[test]
+    fn checks_languages_and_keyboards() {
+        for good in ["de_DE.UTF-8", "C.UTF-8", "fil_PH.UTF-8"] {
+            assert!(check_language(good).is_ok(), "{good}");
+        }
+        for bad in [
+            "",
+            "de",
+            "de_DE",
+            "de_DE.UTF-8 x",
+            "../x_YY.UTF-8",
+            "de_DE@euro.UTF-8",
+        ] {
+            assert!(check_language(bad).is_err(), "{bad}");
+        }
+        for good in ["de", "us/altgr-intl", "latam", "de/mac_nodeadkeys"] {
+            assert!(check_keyboard(good).is_ok(), "{good}");
+        }
+        for bad in ["", "de/", "/x", "de\"; rm", "de us", "-de", "a/b/c"] {
+            assert!(check_keyboard(bad).is_err(), "{bad}");
+        }
+        assert!(check_country("DE").is_ok() && check_country("").is_ok());
+        assert!(check_country("de").is_err() && check_country("DEU").is_err());
     }
 
     #[test]

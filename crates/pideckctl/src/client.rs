@@ -64,6 +64,9 @@ pub struct Finding {
 pub struct Host {
     pub hostname: String,
     pub timezone: String,
+    pub language: String,
+    pub keyboard: String,
+    pub wifi_country: Option<String>,
     pub ssh: Option<bool>,
     pub session: Option<String>,
     pub sessions: Vec<Session>,

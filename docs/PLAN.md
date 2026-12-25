@@ -72,12 +72,17 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Zwischenablage mit Verlauf, auch nach dem Schließen eines Programms
 - [ ] Tagesansicht mit Wetter, Timer und Wecker, Klingeln über einem Spiel
 
+- [ ] Windows-Programme mit Wine: Notepad++ installiert, gestartet und wieder entfernt, mit dem 4K-Kernel
+- [ ] Bluetooth-Lautsprecher bekommt den Ton von selbst
+
 ## Meilenstein 5: Spiele
 
 - [ ] Bibliothek, Start von PPSSPP und RetroArch, Einstellungen pro Spiel
 - [ ] Schnellmenü und Leistungsanzeige über dem Spiel
 - [ ] Layout-Editor für Touch und Rii, Layout pro Spiel
 - [ ] Streaming mit Moonlight, PC wecken, GeForce NOW im Browser
+- [ ] Controller über Bluetooth: jede Taste stimmt, Maus in Programmen, eigene Belegung in einem Spiel
+- [ ] Steam für ARM startet und spielt ein leichtes Spiel
 - [ ] Spiele vom NAS, geholt oder direkt, und sichtbar, wenn es nicht da ist
 - [ ] Spiele stehen still, solange etwas anderes vorn ist
 - [ ] PPSSPP und RetroArch angepasst, Kerne und Titelbilder auf Wunsch aus dem Netz
@@ -94,7 +99,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 ## Meilenstein 7: Veröffentlichung
 
 - [ ] Installation und Deinstallation mit `install.sh` auf frischem Raspberry Pi OS Lite und mit Desktop geprüft
-- [ ] Ersteinrichtung auf dem Deck durchgespielt
+- [ ] Ersteinrichtung auf dem Deck durchgespielt, mit Land, Sprache, Tastatur und Sicherung
 - [ ] Anleitung auf Deutsch und Englisch, APT-Quelle, Link auf MakerWorld
 - [x] Repo auf private Angaben geprüft und öffentlich gestellt
 

@@ -83,6 +83,15 @@ Column {
             SlashMeter { width: parent.width; height: 16; bars: 36; value: Backup.progress; limits: [0, 0, 1.1] }
         }
     }
+    DeckText {
+        width: parent.width
+        text: qsTr("The settings of Pi-Deck and the list of your programs are always in it. Not in it: the games themselves, films and music, passwords, Wi-Fi and VPN, logins in browsers. Before you set up the deck anew, copy those by hand.")
+        color: Theme.quiet
+        font.pixelSize: 14
+        wrapMode: Text.Wrap
+        elide: Text.ElideNone
+        lineHeight: 1.2
+    }
     Heading { text: qsTr("Backups"); height: 30; visible: Backup.list.length > 0 }
     Repeater {
         model: Backup.list

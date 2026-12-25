@@ -30,7 +30,7 @@ Item {
             return;
         if (app.installed) {
             confirmRequested(qsTr("Remove %1?").arg(app.name),
-                app.origin === "flathub" ? qsTr("Your saves and settings stay in your home folder.")
+                app.id === "steam" ? qsTr("Client and games stay in your home folder. The command “pideckctl steam remove” removes the client.") : app.origin === "flathub" ? qsTr("Your saves and settings stay in your home folder.")
                                          : qsTr("Packages that only %1 needed go too. Your own files stay.").arg(app.name),
                 qsTr("Remove"), () => Daemon.removeApp(app.id));
             return;
@@ -51,10 +51,14 @@ Item {
                 return;
             }
             let text;
-            if (preview.exact)
+            if (preview.exact && id !== "steam")
                 text = qsTr("%n package(s)", "", count) + (size ? ", " + qsTr("%1 to download").arg(size) : "") + ". " + qsTr("The history takes it back completely.");
             else if (Daemon.apps.find(a => a.id === id)?.origin === "flathub")
                 text = qsTr("Comes from Flathub. The first program from there also brings a runtime of several hundred megabytes.");
+            else if (id === "wine")
+                text = qsTr("Hangover, a Wine for this processor, straight from its project on GitHub. The checksum is compared. About 5 GB with the folder for Windows. Without updates by itself.");
+            else if (id === "steam")
+                text = qsTr("Valve only has a beta for this processor and does not support it. It is fetched at the first start. Light games may run, for all others streaming is better.");
             else
                 text = qsTr("Comes straight from the maker, who also adds a source for updates.");
             page.offerRequested(qsTr("Install %1?").arg(Fmt.appName(id)), text, qsTr("Install"), () => page.installRequested(id));

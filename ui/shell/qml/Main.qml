@@ -16,7 +16,7 @@ Window {
     readonly property var areas: [
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "games", label: qsTr("Games"), pages: [{ id: "games", label: qsTr("Library") }, { id: "stream", label: qsTr("Streaming") }, { id: "layouts", label: qsTr("Touch buttons") }] },
-        { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }, { id: "tidy", label: qsTr("Tidy up") }] },
+        { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }, { id: "tidy", label: qsTr("Tidy up") }].concat(Wine.installed ? [{ id: "windows", label: "Windows" }] : []) },
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }, { id: "transfer", label: qsTr("Phone") }] },
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }, { id: "services", label: qsTr("Services") }] },
@@ -40,6 +40,19 @@ Window {
     }
     // Programs that wait for their turn, apt does one thing at a time.
     property var queue: []
+    onQueueChanged: if (!Session.simulated) Prefs.waitingApps = queue
+    // What was left when the deck was switched off or Pi-Deck started again.
+    Timer {
+        interval: 4000
+        running: Daemon.connected && Prefs.setupDone && Prefs.waitingApps.length > 0 && window.queue.length === 0 && !window.installing && !Session.simulated
+        onTriggered: {
+            const rest = Prefs.waitingApps.filter(id => Daemon.apps.some(a => a.id === id && !a.installed));
+            if (rest.length > 0)
+                window.enqueue(rest);
+            else
+                Prefs.waitingApps = [];
+        }
+    }
     readonly property bool installing: (Daemon.appStatus.phase ?? "idle") !== "idle"
     function enqueue(ids: var): void {
         queue = queue.concat(ids.filter(id => !queue.includes(id) && Daemon.appStatus.app !== id));
@@ -57,15 +70,54 @@ Window {
             Daemon.installApp(id);
         }
     }
-    onInstallingChanged: if (!installing) nextInstall.restart()
+    onInstallingChanged: {
+        if (installing) {
+            working = Daemon.appStatus.phase === "installing" ? Daemon.appStatus.app ?? "" : "";
+            return;
+        }
+        nextInstall.restart();
+        Wine.refresh();
+        const done = Daemon.apps.find(a => a.id === working);
+        if (done?.small_pages && !Daemon.appStatus.fault && !Session.simulated && Daemon.machine.page_size !== 4096)
+            trySmallPages();
+        working = "";
+    }
+    // The one that is installed right now.
+    property string working
+    // For programs that were made for Intel processors.
+    function trySmallPages(): void {
+        if (!Daemon.boot.small_pages_possible) {
+            toast.show(qsTr("The kernel with 4K pages is not installed"), true);
+            return;
+        }
+        confirm.ask(qsTr("Restart with the 4K kernel?"), qsTr("Programs for Intel processors need it. It counts for one start at first, then you decide whether it stays."),
+            qsTr("Restart"), () => Daemon.tryBoot(Object.assign({}, Daemon.boot.saved, { "small-pages": true })), true);
+    }
     readonly property var pages: ({
-        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml", tidy: "pages/TidyPage.qml", services: "pages/ServicesPage.qml",
+        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml", tidy: "pages/TidyPage.qml", windows: "pages/WindowsPage.qml", services: "pages/ServicesPage.qml",
         games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", selftest: "pages/SelfTestPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", tunnel: "pages/TunnelPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", colours: "pages/ColoursPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
     function openWindow(program: string): var {
         return Desk.windows.find(w => w.program === program);
+    }
+    function settleRestored(before: string): void {
+        const text = (before ? qsTr("What was there before is in %1.").arg(before.replace(Places.home, "~")) + " " : "") + qsTr("Pi-Deck starts again to use its old settings.");
+        const old = Backup.oldApps;
+        const missing = Daemon.apps.filter(a => !a.installed && (old.includes(a.id) || (a.id === "chrome" && old.includes("google-chrome-stable"))));
+        if (missing.length === 0) {
+            confirm.ask(qsTr("Everything is back"), text, qsTr("Start again"), () => Session.restartShell(), true);
+            return;
+        }
+        menuBox.ask(qsTr("Everything is back"), text, [
+            { id: "apps", icon: "download", label: qsTr("Fetch the programs from then as well"), detail: missing.map(a => a.name).join(", ") },
+            { id: "plain", icon: "refresh", label: qsTr("Only start again") }
+        ], id => {
+            if (id === "apps")
+                Prefs.waitingApps = missing.map(a => a.id);
+            Session.restartShell();
+        }, null);
     }
     // Starts a program or brings it back if it is open.
     function launch(id: string): void {
@@ -336,7 +388,7 @@ Window {
     }
 
     // For the test that looks at every page.
-    readonly property var setupShots: ["hello", "wifi", "look", "start", "programs", "deck", "done"]
+    readonly property var setupShots: ["hello", "region", "wifi", "look", "start", "programs", "deck", "done"]
     // Boxes on top of the start page.
     readonly property var boxShots: ({
         "box-today": () => {
@@ -596,6 +648,7 @@ Window {
             function onLaunchRequested(id: string): void { window.launch(id); }
             function onMoreRequested(program: var): void { window.programMenu(program); }
             function onInstallRequested(id: string): void { window.enqueue([id]); }
+            function onKernelRequested(): void { window.trySmallPages(); }
             function onToolsRequested(): void {
                 window.open("catalog");
                 host.page.group = "code";
@@ -702,26 +755,18 @@ Window {
             anchors.fill: parent
             active: !Prefs.setupDone
             source: "Setup.qml"
-            property bool zoneWanted: false
-            Connections {
-                target: Daemon
-                enabled: setup.zoneWanted
-                function onTimezonesFound(all: var): void {
-                    setup.zoneWanted = false;
-                    picker.ask(qsTr("Time zone"), all, Daemon.host.timezone, zone => Daemon.change("timezone", zone));
-                }
-            }
             Connections {
                 target: setup.item
                 function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
-                function onZoneRequested(): void {
-                    setup.zoneWanted = true;
-                    Daemon.askTimezones();
-                }
+                function onPickRequested(title: string, entries: var, current: string, callback: var): void { picker.ask(title, entries, current, callback); }
                 function onFinished(): void {
+                    // Gone as soon as the setup counts as done.
+                    const restore = setup.item.restore;
                     window.enqueue(setup.item.chosen);
                     Prefs.setupDone = true;
                     Prefs.seenVersion = Session.version;
+                    if (restore)
+                        window.openSettings("backup");
                     setup.active = false;
                     window.refocus();
                     if (!Session.simulated)
@@ -1141,6 +1186,12 @@ Window {
             Qt.callLater(window.settleFocus);
             window.startCompanions();
         }
+        function onWindowsProgram(path: string): void {
+            confirm.ask(qsTr("This is a program for Windows"), qsTr("With Wine from the catalogue, many of them run on the deck. It needs about 5 GB with everything that belongs to it."), qsTr("Show it"), () => {
+                window.open("catalog");
+                host.page.group = "tools";
+            }, true);
+        }
         function onUnknown(path: string): void { toast.show(qsTr("There is no program for %1").arg(path.split("/").pop()), true); }
         function onStarted(id: string, name: string): void {
             if (window.bringing)
@@ -1165,6 +1216,12 @@ Window {
             if (reason !== "password")
                 toast.show(reason === "unreachable" ? qsTr("%1 cannot be reached").arg(name) : reason, true);
         }
+    }
+    Connections {
+        target: Wine
+        function onPreparing(): void { window.tell(qsTr("Wine prepares its folder, that takes about a minute. It may ask for a package, install it."), false); }
+        function onBegun(name: string): void { if (name) toast.show(qsTr("%1 is starting …").arg(name), false); }
+        function onFailed(reason: string): void { window.tell(reason === "prepare" ? qsTr("Wine could not prepare its folder") : qsTr("Wine could not be started"), true); }
     }
     Connections {
         target: Mixer
@@ -1380,6 +1437,7 @@ Window {
     Binding { target: Backup; property: "target"; value: Prefs.backupTarget; when: !Session.simulated }
     Binding { target: Backup; property: "parts"; value: Prefs.backupParts }
     Binding { target: Backup; property: "daily"; value: Prefs.backupDaily }
+    Binding { target: Backup; property: "apps"; value: Daemon.apps.filter(a => a.installed).map(a => a.id) }
     Binding { target: Backup; property: "gameFolders"; value: Games.places.filter(p => !p.startsWith("/media/")) }
     Binding { target: Backup; property: "projectFolders"; value: Projects.places }
     Binding { target: Backup; property: "held"; value: !!Games.running.path }
@@ -1392,7 +1450,7 @@ Window {
             if (what === "save" && !quietly)
                 window.tell(qsTr("The backup is ready"), false);
             else if (what === "restore")
-                confirm.ask(qsTr("Everything is back"), (before ? qsTr("What was there before is in %1.").arg(before.replace(Places.home, "~")) + " " : "") + qsTr("Pi-Deck starts again to use its old settings."), qsTr("Start again"), () => Session.restartShell(), true);
+                window.settleRestored(before);
         }
         function onFailed(reason: string, quietly: bool): void {
             if (reason === "stopped" || (quietly && complained))

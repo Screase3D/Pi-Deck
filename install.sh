@@ -13,8 +13,8 @@
 # The script looks which desktop and which login screen there are. With a
 # desktop it only adds the package. On Raspberry Pi OS Lite, where there is
 # none, it also installs what a desktop would bring along: a login screen,
-# sound, file dialogs, fonts and a few programs. Whatever is already there
-# stays as it is.
+# sound, Bluetooth, camera, USB drives and network folders, file dialogs, fonts
+# and programs for every day. Whatever is already there stays as it is.
 #
 # It downloads the package of the newest release, compares its checksum and
 # hands it to apt. It needs root only for the system and asks for the password
@@ -140,6 +140,23 @@ need() { # package, instead …
     have "$@" || extra+=("$1")
 }
 
+# The same for packages only Raspberry Pi OS has.
+maybe() { # package, instead …
+    have "$@" || extra+=("$1?")
+}
+
+# Takes those out that apt does not know here. Needs fresh package lists.
+only_known() { # package …
+    local name
+    for name; do
+        case "$name" in
+            '') ;;
+            *'?') ! apt-cache show "${name%?}" 2>/dev/null | grep -q '^Package:' || echo "${name%?}" ;;
+            *) echo "$name" ;;
+        esac
+    done
+}
+
 look_around() {
     mapfile -t desktops < <(find_desktops)
     login=$(find_login)
@@ -167,10 +184,44 @@ look_around() {
     need xdg-user-dirs
     [ ${#desktops[@]} -eq 0 ] || return 0
 
+    # The screen, also for programs that only know X11.
     need mesa-vulkan-drivers
     need libgl1-mesa-dri
+    need xwayland
     need rtkit
     need plymouth
+    # Language, keyboard and the rules for the radio.
+    need locales
+    need keyboard-configuration
+    need console-setup
+    need iw
+    need rfkill
+    need wireless-regdb
+    maybe raspi-config
+    maybe raspi-utils raspi-utils-core
+    # Controllers, headphones and keyboards.
+    need bluez
+    need libspa-0.2-bluetooth
+    maybe pi-bluetooth
+    # The camera, for programs of its own and for the browser.
+    maybe rpicam-apps rpicam-apps-lite
+    maybe pipewire-libcamera
+    need v4l-utils
+    # USB drives of all kinds, and folders of a NAS.
+    need udisks2
+    need gvfs
+    need gvfs-backends
+    need gvfs-fuse
+    need exfatprogs
+    need ntfs-3g
+    need dosfstools
+    need cifs-utils
+    need avahi-daemon
+    need libnss-mdns
+    need wireguard-tools
+    need zip
+    need unzip
+    need 7zip p7zip-full
     need adwaita-icon-theme breeze-icon-theme papirus-icon-theme
     need fonts-inter
     need fonts-jetbrains-mono
@@ -178,15 +229,21 @@ look_around() {
     need fonts-noto-color-emoji
     [ -z "$minimal" ] || return 0
 
-    # Terminal, texts, pictures, films and PDF.
+    # Terminal, texts, code, files, pictures, films, PDF, numbers and the web.
     local before=("${extra[@]}")
     extra=()
     need foot konsole gnome-terminal lxterminal xfce4-terminal kitty alacritty
     need mousepad kate kwrite gedit gnome-text-editor featherpad geany
+    need geany kate codium code
+    need thunar dolphin nautilus nemo pcmanfm pcmanfm-qt
+    need xarchiver ark file-roller engrampa
     need qimgv gwenview eog loupe ristretto
     need celluloid vlc mpv haruna
     need evince okular atril papers qpdfview
+    need galculator kcalc gnome-calculator qalculate-gtk
     need chromium chromium-browser firefox-esr firefox google-chrome-stable
+    need git
+    need htop btop
     programs=("${extra[@]}")
     extra=("${before[@]}")
 }
@@ -194,7 +251,7 @@ look_around() {
 show_plan() {
     if [ ${#extra[@]} -gt 0 ]; then
         step "Dazu kommen:" "These are added:"
-        printf '%s\n' "${extra[*]}" | fold -s -w 70 | sed 's/^/   /'
+        printf '%s\n' "${extra[*]//\?/}" | fold -s -w 70 | sed 's/^/   /'
     fi
     if [ ${#programs[@]} -gt 0 ]; then
         step "Programme für den Alltag:" "Programs for every day:"
@@ -244,7 +301,7 @@ verify() { # directory
 # What comes along with Pi-Deck may leave with it. apt keeps it as long as
 # Pi-Deck is there, because the package suggests it.
 add_parts() {
-    mapfile -t extra < <(printf '%s\n' "${extra[@]}" | sed '/^$/d')
+    mapfile -t extra < <(only_known "${extra[@]}")
     [ ${#extra[@]} -gt 0 ] || return 0
     if [ -z "$login" ]; then
         # Should not take over the screen in the middle of all this.
@@ -259,6 +316,11 @@ add_parts() {
 add_programs() {
     [ ${#programs[@]} -gt 0 ] || return 0
     confirm "Programme für den Alltag dazu?" "Add the programs for every day?" || return 0
+    # Without them they would speak English and mark every word as wrong.
+    if [ -n "$german" ]; then
+        programs+=(hunspell-de-de)
+        case " ${programs[*]} " in *" chromium "*) programs+=(chromium-l10n) ;; esac
+    fi
     as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${programs[@]}" \
         || warn "Nicht alle Programme ließen sich installieren. Unter „Entdecken“ geht es später." \
             "Not all programs could be installed. \"Discover\" has them later."

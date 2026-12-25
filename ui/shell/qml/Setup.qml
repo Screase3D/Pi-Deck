@@ -8,6 +8,7 @@ Rectangle {
     property int step: 0
     readonly property var steps: [
         { id: "hello", label: qsTr("Welcome"), title: qsTr("Hello!"), text: qsTr("A few questions, then the deck is yours. Everything can be changed later.") },
+        { id: "region", label: qsTr("Country"), title: qsTr("Where are you?"), text: qsTr("Clock, language, keyboard and Wi-Fi follow. Each can be changed on its own.") },
         { id: "wifi", label: qsTr("Wi-Fi"), title: qsTr("Into the network"), text: Network.kind === "wifi" ? qsTr("Connected with %1.").arg(Network.name) : Network.kind === "ethernet" ? qsTr("Connected with a cable, so this can wait.") : qsTr("Touch your network.") },
         { id: "look", label: qsTr("Look"), title: qsTr("How should it look?"), text: qsTr("There is more under Settings, your own pictures too.") },
         { id: "start", label: qsTr("Start"), title: qsTr("How should it start?"), text: Desk.alone ? qsTr("Pi-Deck is the interface of this deck.") : qsTr("Pi-Deck can take the place of the desktop.") },
@@ -19,7 +20,9 @@ Rectangle {
     readonly property var machine: Daemon.machine
     // Programs of the catalogue to install when all this is over.
     property var chosen: []
-    readonly property var offers: ["chromium", "retroarch", "ppsspp", "moonlight", "vlc", "libreoffice", "evince", "thunderbird", "kodi"]
+    // Leads to the backups when all this is over.
+    property bool restore: false
+    readonly property var offers: ["chrome", "code", "claude-code", "retroarch", "ppsspp", "moonlight", "libreoffice", "wine"]
         .map(id => Daemon.apps.find(a => a.id === id)).filter(a => a)
     // The program has to start again to speak another language.
     property string spoken
@@ -203,14 +206,55 @@ Rectangle {
                 current: Prefs.language !== "system" ? Prefs.language : Qt.locale().name.startsWith("de") ? "de" : "en"
                 onPicked: value => setup.speak(value)
             }
-            Item { width: 1; height: 4 }
+            Item { width: 1; height: 8 }
+            // After a new start on an empty disk.
             ActionRow {
                 width: parent.width
-                visible: Daemon.connected
-                label: qsTr("Time zone")
-                detail: qsTr("It is %1").arg(Qt.formatTime(Session.simulated ? new Date(2026, 0, 1, 12, 0) : new Date(), "hh:mm"))
-                value: Fmt.zone(Daemon.host.timezone)
-                onRequested: setup.zoneRequested()
+                label: qsTr("There is a backup")
+                detail: qsTr("Settings, games and projects of a deck from before")
+                action: setup.restore ? qsTr("Comes after the setup") : qsTr("Bring it back")
+                onRequested: setup.restore = !setup.restore
+            }
+        }
+
+        Column {
+            visible: setup.now === "region"
+            anchors { left: parent.left; right: parent.right; top: headline.bottom; topMargin: 20 }
+            spacing: 12
+            Row {
+                id: countries
+                readonly property var close: Qt.locale().name.startsWith("de") ? ["DE", "AT", "CH"] : ["GB", "US", "IE"]
+                width: parent.width
+                spacing: 8
+                Repeater {
+                    model: countries.close
+                    DeckButton {
+                        required property string modelData
+                        width: (countries.width - 3 * countries.spacing) / 4
+                        height: 54
+                        padding: 6
+                        fontSize: 15
+                        enabled: Daemon.connected && !region.working
+                        selected: region.fits(modelData)
+                        text: Regions.countryName(modelData)
+                        onClicked: region.settle(modelData)
+                    }
+                }
+                DeckButton {
+                    objectName: "otherCountry"
+                    width: (countries.width - 3 * countries.spacing) / 4
+                    height: 54
+                    padding: 6
+                    fontSize: 15
+                    enabled: Daemon.connected && !region.working
+                    text: qsTr("Another one")
+                    onClicked: region.chooseCountry()
+                }
+            }
+            RegionRows {
+                id: region
+                width: parent.width
+                onPickRequested: (title, entries, current, callback) => setup.pickRequested(title, entries, current, callback)
             }
         }
 
@@ -389,7 +433,7 @@ Rectangle {
             }
         }
     }
-    signal zoneRequested
+    signal pickRequested(string title, var entries, string current, var callback)
     Component.onCompleted: {
         spoken = Prefs.language;
         Daemon.loadHost();

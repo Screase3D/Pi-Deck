@@ -235,6 +235,10 @@
         <source>Backups</source>
         <translation>Sicherungen</translation>
     </message>
+    <message>
+        <source>The settings of Pi-Deck and the list of your programs are always in it. Not in it: the games themselves, films and music, passwords, Wi-Fi and VPN, logins in browsers. Before you set up the deck anew, copy those by hand.</source>
+        <translation>Die Einstellungen von Pi-Deck und die Liste deiner Programme sind immer dabei. Nicht dabei: die Spiele selbst, Filme und Musik, Passwörter, WLAN und VPN, Anmeldungen im Browser. Kopiere sie von Hand, bevor du das Deck neu aufsetzt.</translation>
+    </message>
 </context>
 <context>
     <name>BluetoothSettings</name>
@@ -616,6 +620,18 @@
     <message>
         <source>Everyday</source>
         <translation>Alltag</translation>
+    </message>
+    <message>
+        <source>Client and games stay in your home folder. The command “pideckctl steam remove” removes the client.</source>
+        <translation>Client und Spiele bleiben in deinem persönlichen Ordner. Der Befehl „pideckctl steam remove“ entfernt den Client.</translation>
+    </message>
+    <message>
+        <source>Valve only has a beta for this processor and does not support it. It is fetched at the first start. Light games may run, for all others streaming is better.</source>
+        <translation>Valve hat für diesen Prozessor nur eine Beta und unterstützt sie nicht offiziell. Geladen wird sie beim ersten Start. Leichte Spiele können laufen, für alle anderen ist Streamen besser.</translation>
+    </message>
+    <message>
+        <source>Hangover, a Wine for this processor, straight from its project on GitHub. The checksum is compared. About 5 GB with the folder for Windows. Without updates by itself.</source>
+        <translation>Hangover, ein Wine für diesen Prozessor, direkt vom Projekt auf GitHub. Die Prüfsumme wird verglichen. Etwa 5 GB mit dem Windows-Ordner. Updates kommen nicht von selbst.</translation>
     </message>
 </context>
 <context>
@@ -3516,6 +3532,18 @@
         <source>No network.</source>
         <translation>Kein Netzwerk.</translation>
     </message>
+    <message>
+        <source>Language of the system</source>
+        <translation>Sprache des Systems</translation>
+    </message>
+    <message>
+        <source>Keyboard of the system</source>
+        <translation>Tastatur des Systems</translation>
+    </message>
+    <message>
+        <source>Country for the Wi-Fi</source>
+        <translation>Land fürs WLAN</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -4786,10 +4814,6 @@
         <translation>noch %1</translation>
     </message>
     <message>
-        <source>Time zone</source>
-        <translation>Zeitzone</translation>
-    </message>
-    <message>
         <source>Nothing is pinned as number %1. Hold a program with the finger to pin it.</source>
         <translation>Unter Nummer %1 ist nichts angeheftet. Halte ein Programm mit dem Finger, um es anzuheften.</translation>
     </message>
@@ -4940,6 +4964,54 @@
     <message>
         <source>%1 has %2 battery left</source>
         <translation>%1 hat noch %2 Akku</translation>
+    </message>
+    <message>
+        <source>The kernel with 4K pages is not installed</source>
+        <translation>Der Kernel mit 4K-Seiten ist nicht installiert</translation>
+    </message>
+    <message>
+        <source>Restart with the 4K kernel?</source>
+        <translation>Mit dem 4K-Kernel neu starten?</translation>
+    </message>
+    <message>
+        <source>Programs for Intel processors need it. It counts for one start at first, then you decide whether it stays.</source>
+        <translation>Programme für Intel-Prozessoren brauchen ihn. Er gilt zuerst nur für einen Start, danach entscheidest du, ob er bleibt.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Neu starten</translation>
+    </message>
+    <message>
+        <source>This is a program for Windows</source>
+        <translation>Das ist ein Programm für Windows</translation>
+    </message>
+    <message>
+        <source>Show it</source>
+        <translation>Zeigen</translation>
+    </message>
+    <message>
+        <source>Wine prepares its folder, that takes about a minute. It may ask for a package, install it.</source>
+        <translation>Wine richtet seinen Ordner ein, das dauert etwa eine Minute. Fragt es nach einem Paket, installiere es.</translation>
+    </message>
+    <message>
+        <source>Wine could not prepare its folder</source>
+        <translation>Wine konnte seinen Ordner nicht einrichten</translation>
+    </message>
+    <message>
+        <source>Wine could not be started</source>
+        <translation>Wine ließ sich nicht starten</translation>
+    </message>
+    <message>
+        <source>With Wine from the catalogue, many of them run on the deck. It needs about 5 GB with everything that belongs to it.</source>
+        <translation>Mit Wine aus dem Katalog laufen viele davon auf dem Deck. Mit allem, was dazugehört, braucht es etwa 5 GB.</translation>
+    </message>
+    <message>
+        <source>Fetch the programs from then as well</source>
+        <translation>Auch die Programme von damals holen</translation>
+    </message>
+    <message>
+        <source>Only start again</source>
+        <translation>Nur neu starten</translation>
     </message>
 </context>
 <context>
@@ -5785,6 +5857,53 @@
     <message>
         <source>Recordings</source>
         <translation>Aufnahmen</translation>
+    </message>
+</context>
+<context>
+    <name>RegionRows</name>
+    <message>
+        <source>Which country?</source>
+        <translation>Welches Land?</translation>
+    </message>
+    <message>
+        <source>Time zone</source>
+        <translation>Zeitzone</translation>
+    </message>
+    <message>
+        <source>Language of the system</source>
+        <translation>Sprache des Systems</translation>
+    </message>
+    <message>
+        <source>For all programs, from the next login on</source>
+        <translation>Für alle Programme, ab der nächsten Anmeldung</translation>
+    </message>
+    <message>
+        <source>Keyboard of the system</source>
+        <translation>Tastatur des Systems</translation>
+    </message>
+    <message>
+        <source>Also for the login screen</source>
+        <translation>Auch für den Anmeldebildschirm</translation>
+    </message>
+    <message>
+        <source>Which keyboard?</source>
+        <translation>Welche Tastatur?</translation>
+    </message>
+    <message>
+        <source>Country for the Wi-Fi</source>
+        <translation>Land fürs WLAN</translation>
+    </message>
+    <message>
+        <source>Decides which channels are allowed</source>
+        <translation>Bestimmt, welche Kanäle erlaubt sind</translation>
+    </message>
+    <message>
+        <source>Without it, the Wi-Fi may stay off</source>
+        <translation>Ohne Land kann das WLAN ausbleiben</translation>
+    </message>
+    <message>
+        <source>Not chosen</source>
+        <translation>Nicht gewählt</translation>
     </message>
 </context>
 <context>
@@ -7067,10 +7186,6 @@
         <translation>Bitte nur kleine Buchstaben, Ziffern und Bindestriche.</translation>
     </message>
     <message>
-        <source>Time zone</source>
-        <translation>Zeitzone</translation>
-    </message>
-    <message>
         <source>Access over SSH</source>
         <translation>Zugriff per SSH</translation>
     </message>
@@ -7690,14 +7805,6 @@
         <translation>Sie kommen nach der Einrichtung, während du dich umsiehst.</translation>
     </message>
     <message>
-        <source>Time zone</source>
-        <translation>Zeitzone</translation>
-    </message>
-    <message>
-        <source>It is %1</source>
-        <translation>Es ist %1 Uhr</translation>
-    </message>
-    <message>
         <source>Dark</source>
         <translation>Dunkel</translation>
     </message>
@@ -7784,6 +7891,38 @@
     <message>
         <source>Later</source>
         <translation>Später</translation>
+    </message>
+    <message>
+        <source>Country</source>
+        <translation>Land</translation>
+    </message>
+    <message>
+        <source>Where are you?</source>
+        <translation>Wo bist du?</translation>
+    </message>
+    <message>
+        <source>Clock, language, keyboard and Wi-Fi follow. Each can be changed on its own.</source>
+        <translation>Uhr, Sprache, Tastatur und WLAN richten sich danach. Alles lässt sich einzeln ändern.</translation>
+    </message>
+    <message>
+        <source>There is a backup</source>
+        <translation>Es gibt eine Sicherung</translation>
+    </message>
+    <message>
+        <source>Settings, games and projects of a deck from before</source>
+        <translation>Einstellungen, Spiele und Projekte von einem früheren Deck</translation>
+    </message>
+    <message>
+        <source>Comes after the setup</source>
+        <translation>Kommt nach der Einrichtung</translation>
+    </message>
+    <message>
+        <source>Bring it back</source>
+        <translation>Einspielen</translation>
+    </message>
+    <message>
+        <source>Another one</source>
+        <translation>Anderes</translation>
     </message>
 </context>
 <context>
@@ -9211,6 +9350,77 @@
     <message>
         <source>%1 next to the last program</source>
         <translation>%1 neben das letzte Programm</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsPage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Wine is preparing its folder …</source>
+        <translation>Wine richtet seinen Ordner ein …</translation>
+    </message>
+    <message>
+        <source>Installed Windows programs</source>
+        <translation>Installierte Windows-Programme</translation>
+    </message>
+    <message>
+        <source>None yet. Open a file that ends in .exe or .msi, for example from the downloads. Installers put their programs into this list, others simply start.</source>
+        <translation>Noch keine. Öffne eine Datei mit der Endung .exe oder .msi, zum Beispiel aus den Downloads. Installationsprogramme tragen sich hier ein, andere starten einfach.</translation>
+    </message>
+    <message>
+        <source>Small and older programs run best. Games with 3D graphics mostly do not, the graphics of the Pi lack what they need. Streaming from a PC works better for those.</source>
+        <translation>Kleine und ältere Programme laufen am besten. Spiele mit 3D-Grafik meist nicht, der Grafik des Pi fehlt dafür etwas. Die streamst du besser vom PC.</translation>
+    </message>
+    <message>
+        <source>Another kernel first</source>
+        <translation>Zuerst ein anderer Kernel</translation>
+    </message>
+    <message>
+        <source>Windows programs need the kernel with 4K pages. The deck tries it for one start, after that you decide.</source>
+        <translation>Windows-Programme brauchen den Kernel mit 4K-Seiten. Das Deck probiert ihn für einen Start aus, danach entscheidest du.</translation>
+    </message>
+    <message>
+        <source>Try the 4K kernel</source>
+        <translation>4K-Kernel ausprobieren</translation>
+    </message>
+    <message>
+        <source>Choose a file</source>
+        <translation>Datei wählen</translation>
+    </message>
+    <message>
+        <source>Uninstall programs</source>
+        <translation>Programme deinstallieren</translation>
+    </message>
+    <message>
+        <source>Settings of Wine</source>
+        <translation>Einstellungen von Wine</translation>
+    </message>
+    <message>
+        <source>Drive C</source>
+        <translation>Laufwerk C</translation>
+    </message>
+    <message>
+        <source>Start all over</source>
+        <translation>Von vorn anfangen</translation>
+    </message>
+    <message>
+        <source>Remove all Windows programs?</source>
+        <translation>Alle Windows-Programme entfernen?</translation>
+    </message>
+    <message>
+        <source>Everything on drive C is lost, also what the programs have saved there.</source>
+        <translation>Alles auf Laufwerk C geht verloren, auch was die Programme dort gespeichert haben.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
     </message>
 </context>
 <context>

@@ -33,7 +33,13 @@ class Backup : public QObject
     /// Nothing starts by itself now, for example because a game runs.
     Q_PROPERTY(bool held MEMBER m_held NOTIFY settingsChanged)
 
-    /// The newest first: maps with `path`, `time`, `size` and `parts`.
+    /// Programs of the catalogue that are installed, they go on the label.
+    Q_PROPERTY(QStringList apps MEMBER m_apps NOTIFY settingsChanged)
+    /// Those from the backup that was brought back last. Older backups only
+    /// know the names of their packages.
+    Q_PROPERTY(QStringList oldApps READ oldApps NOTIFY stateChanged)
+
+    /// The newest first: maps with `path`, `time`, `size`, `parts` and `apps`.
     Q_PROPERTY(QVariantList list READ list NOTIFY listChanged)
     /// Whether the target can be reached, empty while nobody knows: `yes`,
     /// `no`, or `same` if it lies on the disk of the deck itself.
@@ -53,6 +59,7 @@ public:
     bool daily() const { return m_daily; }
     void setDaily(bool daily);
     QVariantList list() const { return m_list; }
+    QStringList oldApps() const { return m_oldApps; }
     QString reachable() const { return m_reachable; }
     QString state() const { return m_state; }
     qreal progress() const { return m_progress; }
@@ -68,7 +75,8 @@ public:
     using Tell = std::function<bool(const QString &state, qreal progress)>;
     /// Writes and reads it back. Returns what went wrong, or nothing. `tell`
     /// returns whether to go on.
-    static QString write(const QString &home, const QString &target, const QVariantMap &parts, const QDateTime &time, const Tell &tell);
+    static QString write(const QString &home, const QString &target, const QVariantMap &parts, const QDateTime &time, const Tell &tell,
+                         const QStringList &apps = {});
     static QVariantList read(const QString &target);
     /// Files that were there before go to `before`.
     static QString bringBack(const QString &path, const QString &home, const QStringList &parts, const QString &before, const Tell &tell);
@@ -92,6 +100,8 @@ private:
 
     QThreadPool m_worker;
     QString m_target;
+    QStringList m_apps;
+    QStringList m_oldApps;
     QStringList m_parts{QStringLiteral("games"), QStringLiteral("projects"), QStringLiteral("documents")};
     bool m_daily = false;
     bool m_held = false;

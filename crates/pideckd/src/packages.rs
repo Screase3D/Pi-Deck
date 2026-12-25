@@ -12,6 +12,7 @@ use pideck_core::assistant::Rubbish;
 use pideck_core::catalog::{self, App, AppState, Origin, Plan};
 use pideck_core::programs;
 use pideck_core::setting::Source;
+use pideck_core::update::sha256_of;
 use serde::Serialize;
 use zbus::Connection;
 use zbus::object_server::SignalEmitter;
@@ -61,6 +62,8 @@ pub struct Listed {
     en: &'static str,
     origin: &'static str,
     installed: bool,
+    /// Only works with the kernel that has small pages.
+    small_pages: bool,
 }
 
 /// What installing an app means, shown before the user agrees.
@@ -160,7 +163,10 @@ impl Packages {
                         Origin::Apt(_) => "debian",
                         Origin::Flatpak(_) => "flathub",
                         Origin::Repository { .. } | Origin::Download { .. } => "download",
+                        Origin::Release { .. } => "github",
+                        Origin::Entry { .. } => "home",
                     },
+                    small_pages: catalog::needs_small_pages(app.id),
                     installed: match &this.0.simulated {
                         Some(list) => list
                             .lock()
@@ -169,7 +175,9 @@ impl Packages {
                         None => match app.origin {
                             Origin::Apt(names) => names.iter().all(|n| packages.contains(*n)),
                             Origin::Repository { package, .. }
-                            | Origin::Download { package, .. } => packages.contains(package),
+                            | Origin::Download { package, .. }
+                            | Origin::Release { package, .. } => packages.contains(package),
+                            Origin::Entry { file, .. } => entry_file(file).exists(),
                             Origin::Flatpak(id) => {
                                 Path::new("/var/lib/flatpak/app").join(id).exists()
                             }
@@ -196,7 +204,10 @@ impl Packages {
         }
         blocking(move || {
             let packages: Vec<&str> = match app.origin {
-                Origin::Apt(names) => names.to_vec(),
+                Origin::Apt(names)
+                | Origin::Entry {
+                    packages: names, ..
+                } => names.to_vec(),
                 Origin::Flatpak(_) if !Path::new("/usr/bin/flatpak").exists() => vec!["flatpak"],
                 _ => return Ok(Preview::default()),
             };
@@ -754,13 +765,25 @@ fn last_error(text: &str) -> String {
 /// Packages that will come or go. Refuses to remove anything that is in use by
 /// something else.
 fn packages_for(app: &App, installed: bool, recorded: Vec<String>) -> Outcome<Vec<String>> {
+    if let (Origin::Entry { .. }, false) = (app.origin, installed) {
+        return leaving(recorded);
+    }
+    let family;
     let own: Vec<&str> = match app.origin {
-        Origin::Apt(names) => names.to_vec(),
+        Origin::Apt(names)
+        | Origin::Entry {
+            packages: names, ..
+        } => names.to_vec(),
         Origin::Repository { package, .. } | Origin::Download { package, .. } => vec![package],
+        Origin::Release { package, .. } if installed => vec![package],
+        Origin::Release { package, .. } => {
+            family = members(family_of(package));
+            family.iter().map(String::as_str).collect()
+        }
         Origin::Flatpak(_) => return Ok(Vec::new()),
     };
     if installed {
-        let Origin::Apt(_) = app.origin else {
+        let (Origin::Apt(_) | Origin::Entry { .. }) = app.origin else {
             return Ok(own.into_iter().map(str::to_owned).collect());
         };
         let plan = plan_install(&own)?;
@@ -787,6 +810,54 @@ fn packages_for(app: &App, installed: bool, recorded: Vec<String>) -> Outcome<Ve
     } else {
         Ok(own_names)
     }
+}
+
+/// Where entries for programs in the home folder go.
+fn entry_file(name: &str) -> PathBuf {
+    Path::new("/usr/local/share/applications").join(name)
+}
+
+/// `hangover-` for `hangover-wine`.
+fn family_of(package: &str) -> &str {
+    package
+        .find('-')
+        .and_then(|end| package.get(..=end))
+        .unwrap_or(package)
+}
+
+/// Installed packages whose names begin like this.
+fn members(family: &str) -> Vec<String> {
+    let text = std::fs::read_to_string(DPKG_STATUS).unwrap_or_default();
+    let mut names: Vec<String> = catalog::installed_packages(&text)
+        .into_iter()
+        .filter(|name| name.starts_with(family))
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+/// Those of the packages nothing else needs by now.
+fn leaving(recorded: Vec<String>) -> Outcome<Vec<String>> {
+    let there = {
+        let text = std::fs::read_to_string(DPKG_STATUS).unwrap_or_default();
+        catalog::installed_packages(&text)
+    };
+    let mut going: Vec<String> = recorded
+        .into_iter()
+        .filter(|name| there.contains(name))
+        .collect();
+    // Fewer of them may be needed by more of the others.
+    while !going.is_empty() {
+        let before = going.len();
+        let all = going.clone();
+        going.retain(|name| {
+            simulate(&[], "remove", &[name]).is_ok_and(|plan| plan.collateral(&all).is_empty())
+        });
+        if going.len() == before {
+            break;
+        }
+    }
+    Ok(going)
 }
 
 /// Runs a command in a unit of its own and passes on its progress.
@@ -938,12 +1009,114 @@ fn install(app: &App, cache: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> 
             let _ = std::fs::remove_file(&file);
             result
         }
+        Origin::Release {
+            package,
+            project,
+            archive,
+        } => {
+            let room = cache.join(package);
+            let result =
+                unpack_release(package, project, archive, &room, report).and_then(|files| {
+                    refresh_lists(report);
+                    let names: Vec<_> = files.iter().map(|f| f.to_string_lossy()).collect();
+                    let names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
+                    apt("install", &names, report)
+                });
+            let _ = std::fs::remove_dir_all(&room);
+            result
+        }
+        Origin::Entry {
+            packages,
+            file,
+            text,
+        } => {
+            refresh_lists(report);
+            apt("install", packages, report)?;
+            let entry = cache.join(file);
+            let result = std::fs::write(&entry, text)
+                .map_err(|e| e.to_string())
+                .and_then(|()| copy_to_system(&entry, &entry_file(file).to_string_lossy(), report));
+            let _ = std::fs::remove_file(&entry);
+            result
+        }
+    }
+}
+
+/// Fetches the packages of a release and makes sure that they are the ones.
+fn unpack_release(
+    package: &str,
+    project: &str,
+    ending: &str,
+    room: &Path,
+    report: &dyn Fn(Option<u8>),
+) -> Outcome<Vec<PathBuf>> {
+    let _ = std::fs::remove_dir_all(room);
+    std::fs::create_dir_all(room).map_err(|e| format!("{}: {e}", room.display()))?;
+    let answer = room.join("release.json");
+    let address = format!("https://api.github.com/repos/{project}/releases/latest");
+    fetch(&address, &answer, &|_| {})?;
+    let text = std::fs::read_to_string(&answer).map_err(|e| e.to_string())?;
+    let archive = catalog::archive_of(&text, project, ending)
+        .ok_or("the latest release has nothing for this system")?;
+    let file = room.join("packages.tar");
+    fetch(&archive.url, &file, report)?;
+    if sha256_of(&file).map_err(|e| e.to_string())? != archive.sha256 {
+        return Err("the download is damaged".into());
+    }
+    open_archive(package, room)
+}
+
+/// Unpacks `packages.tar` in this directory.
+fn open_archive(package: &str, room: &Path) -> Outcome<Vec<PathBuf>> {
+    let tar = |arguments: &[&str]| {
+        let output = Command::new("tar")
+            .env("LC_ALL", "C")
+            .current_dir(room)
+            .args(arguments)
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("tar: {e}"))?;
+        if output.status.success() {
+            Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+        } else {
+            Err("the download cannot be unpacked".to_owned())
+        }
+    };
+    let family = family_of(package);
+    let names = catalog::packages_in(&tar(&["-tf", "packages.tar"])?, family)
+        .ok_or("the download has no packages")?;
+    let mut arguments = vec!["--no-same-owner", "-xf", "packages.tar", "--"];
+    arguments.extend(names.iter().map(String::as_str));
+    tar(&arguments)?;
+    let _ = std::fs::remove_file(room.join("packages.tar"));
+    let mut found = false;
+    let files: Vec<PathBuf> = names.iter().map(|name| room.join(name)).collect();
+    for file in &files {
+        let name = package_name_of(file)?;
+        if !name.starts_with(family) {
+            return Err(format!("{name} does not belong there"));
+        }
+        found |= name == package;
+    }
+    if found {
+        Ok(files)
+    } else {
+        Err(format!("{package} is missing in the download"))
     }
 }
 
 fn remove(app: &App, packages: &[String], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
     if let Origin::Flatpak(id) = app.origin {
         return removal::uninstall_flatpaks(&[id], report);
+    }
+    if let Origin::Entry { file, .. } = app.origin {
+        run(
+            &["rm", "-f", "--", &entry_file(file).to_string_lossy()],
+            report,
+        )?;
+        if packages.is_empty() {
+            return Ok(());
+        }
     }
     let names: Vec<&str> = packages.iter().map(String::as_str).collect();
     apt("remove", &names, report)?;
@@ -1023,7 +1196,7 @@ fn only_fingerprint(listing: &str) -> Option<&str> {
 }
 
 fn fetch(url: &str, file: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
-    const LIMIT: u64 = 500 * 1024 * 1024;
+    const LIMIT: u64 = 1024 * 1024 * 1024;
     let agent = ureq::AgentBuilder::new()
         .https_only(true)
         .timeout_connect(Duration::from_secs(15))
@@ -1057,22 +1230,29 @@ fn fetch(url: &str, file: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
 
 /// The file has to be the package it claims to be.
 fn check_name(file: &Path, package: &str) -> Outcome<()> {
+    match package_name_of(file) {
+        Ok(name) if name == package => Ok(()),
+        _ => Err(format!("the download is not {package}")),
+    }
+}
+
+fn package_name_of(file: &Path) -> Outcome<String> {
     let output = Command::new("dpkg-deb")
         .arg("--field")
         .arg(file)
         .arg("Package")
         .output()
         .map_err(|e| format!("dpkg-deb: {e}"))?;
-    if output.status.success() && String::from_utf8_lossy(&output.stdout).trim() == package {
-        Ok(())
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
     } else {
-        Err(format!("the download is not {package}"))
+        Err(format!("{} is no package", file.display()))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{key_fingerprint, only_fingerprint};
+    use super::{Command, family_of, key_fingerprint, only_fingerprint, open_archive};
 
     /// Made for this test.
     const KEY: &str = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\
@@ -1106,6 +1286,54 @@ mod tests {
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
         std::fs::write(&file, "<html>not found</html>").unwrap();
         assert!(!matches!(key_fingerprint(&file), Ok(Some(_))));
+    }
+
+    #[test]
+    fn opens_an_archive_with_packages() {
+        let build = |names: &[(&str, &str)]| {
+            let dir = tempfile::tempdir().unwrap();
+            for (file, name) in names {
+                let root = dir.path().join("root");
+                std::fs::create_dir_all(root.join("DEBIAN")).unwrap();
+                let control = format!(
+                    "Package: {name}\nVersion: 1\nArchitecture: all\nMaintainer: a <a@example.org>\nDescription: a\n"
+                );
+                std::fs::write(root.join("DEBIAN/control"), control).unwrap();
+                let done = Command::new("dpkg-deb")
+                    .args(["--build", "--root-owner-group", "root", file])
+                    .current_dir(dir.path())
+                    .output()
+                    .unwrap();
+                assert!(done.status.success());
+            }
+            std::fs::write(dir.path().join("README"), "hello").unwrap();
+            let packed = Command::new("sh")
+                .args(["-c", "tar -cf packages.tar README *.deb && rm *.deb"])
+                .current_dir(dir.path())
+                .status()
+                .unwrap();
+            assert!(packed.success());
+            dir
+        };
+        let good = build(&[
+            ("hangover-wine_1_all.deb", "hangover-wine"),
+            ("hangover-box_1_all.deb", "hangover-box"),
+        ]);
+        let files = open_archive("hangover-wine", good.path()).unwrap();
+        assert_eq!(files.len(), 2);
+        assert!(files.iter().all(|f| f.exists()));
+        assert!(!good.path().join("packages.tar").exists());
+        // Something else under a name that sounds right.
+        let bad = build(&[("hangover-wine_1_all.deb", "bash")]);
+        assert!(open_archive("hangover-wine", bad.path()).is_err());
+        let half = build(&[("hangover-box_1_all.deb", "hangover-box")]);
+        assert!(open_archive("hangover-wine", half.path()).is_err());
+    }
+
+    #[test]
+    fn a_family_begins_alike() {
+        assert_eq!(family_of("hangover-wine"), "hangover-");
+        assert_eq!(family_of("code"), "code");
     }
 
     #[test]
