@@ -290,6 +290,9 @@ found=$(menu) without=$(menu XDG_CONFIG_DIRS=/etc/xdg)
 echo "   with our menu $found, without $without"
 [ "$found" -gt 0 ] || { head -n 20 "$pictures/menu.txt"; exit 1; }
 [ "$without" = 0 ]
+# Somebody has chosen it in the settings of Pi-Deck, there is an editor for the
+# terminal too.
+in_deck "mkdir -p ~/.config; printf '[Default Applications]\ntext/plain=org.xfce.mousepad.desktop\n' > ~/.config/mimeapps.list"
 in_session "pkill mousepad; echo Hallo > ~/Notiz.txt; QT_QPA_PLATFORM=offscreen timeout 20 kde-open ~/Notiz.txt 2>&1; sleep 5; pgrep -a mousepad" | tee "$pictures/kde-open.txt"
 grep -q Notiz.txt "$pictures/kde-open.txt"
 
