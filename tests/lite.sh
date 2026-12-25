@@ -244,8 +244,11 @@ page | grep -q Pi-Deck
 in_deck "sudo systemctl disable --now firewalld >/dev/null 2>&1"
 
 echo "== programs of KDE find the others"
-in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends kde-cli-tools libkf6service-bin >/dev/null 2>&1"
-in_session "QT_QPA_PLATFORM=offscreen ktraderclient6 --mimetype text/plain 2>/dev/null" | grep -i mousepad
+in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends kde-cli-tools libkf6service-bin 2>&1" | tail -n 3
+in_deck "dpkg -L kde-cli-tools libkf6service-bin | grep /bin/; ls /usr/lib/*/libexec/kf6 2>/dev/null; ls -R /run/user/1000/pideck/xdg/menus /etc/xdg/menus" || true
+in_session "QT_QPA_PLATFORM=offscreen ktraderclient6 --mimetype text/plain 2>&1" > "$pictures/openers.txt" || true
+grep -i desktopentryname "$pictures/openers.txt" || cat "$pictures/openers.txt"
+grep -qi mousepad "$pictures/openers.txt"
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5
