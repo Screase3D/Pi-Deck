@@ -179,16 +179,23 @@ sleep 3
 # The terminal goes to the right and stays active. The letters of a program
 # that is not active are too pale to be read, its ground has to do.
 look halves
-sides() { # name, colour on the left, colour on the right
+sides() { # name
     local left right
-    left=$(convert "$pictures/$1.png" -format '%[hex:p{100,480}]' info:)
-    right=$(convert "$pictures/$1.png" -format '%[hex:p{924,480}]' info:)
-    echo "   left $left, right $right"
-    if [ "$right" != 141413 ] || [ "$left" = 141413 ]; then
+    # Everything is drawn without a graphics card here. Once in a while a
+    # picture catches the screen while it changes.
+    for _ in $(seq 5); do
+        left=$(convert "$pictures/$1.png" -format '%[hex:p{100,480}]' info:)
+        right=$(convert "$pictures/$1.png" -format '%[hex:p{924,480}]' info:)
+        echo "   left $left, right $right"
+        if [ "$right" = 141413 ] && [ "$left" != 141413 ]; then
+            return 0
+        fi
         small "$1"
-        echo "they do not share the screen: $1" >&2
-        return 1
-    fi
+        sleep 1
+        qmp shot "$pictures/$1.png"
+    done
+    echo "they do not share the screen: $1" >&2
+    return 1
 }
 sides halves
 # Mousepad needs more than half of 1024 pixels. Twice more gives it 60 %.
