@@ -201,14 +201,14 @@ qmp key meta_l a
 sleep 2
 in_session "nohup foot sh -c 'echo; echo Zweites; sleep 600' >/dev/null 2>&1 &"
 sleep 5
-look second Zweites
+look second Zweite
 # The handle at the edge, held long enough to lead to the program before.
 qmp hold 0.995 0.5 0.8
 sleep 2
 look before Datei
 qmp hold 0.995 0.5 0.8
 sleep 2
-look again Zweites
+look again Zweite
 qmp hold 0.995 0.5 0.1
 sleep 4
 look tapped Schnellmen
@@ -243,7 +243,7 @@ qmp key meta_l right
 sleep 1
 qmp key meta_l right
 sleep 3
-look shares Zweites
+look shares Zweite
 sides shares
 qmp key meta_l d
 sleep 4
@@ -252,7 +252,7 @@ qmp key esc
 sleep 2
 qmp shot "$pictures/back.png"
 sides back
-look back Zweites
+look back Zweite
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== a controller"
