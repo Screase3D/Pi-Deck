@@ -22,7 +22,7 @@ Item {
     readonly property Item entry: start
 
     readonly property var remote: ["software", "parts", "sensors", "power", "fan", "undo", "trial", "watchdog", "ssd", "disk", "switches", "secrets", "services", "packages", "time", "online", "shares", "health"]
-    readonly property var local: ["session", "graphics", "load", "wifi", "bluetooth", "gamepad", "picture", "backup", "emulators", "claude"]
+    readonly property var local: ["session", "graphics", "load", "wifi", "bluetooth", "exchange", "gamepad", "picture", "backup", "emulators", "claude"]
     readonly property var asked: ["edges", "touch", "keys", "sound", "camera"]
     readonly property var all: remote.concat(local, asked)
 
@@ -38,6 +38,7 @@ Item {
     onShownChanged: {
         if (shown) {
             Backup.refresh();
+            Daemon.loadTweaks();
             Chat.refresh();
         } else {
             stop();
@@ -107,6 +108,13 @@ Item {
         case "bluetooth":
             settle(id, !Bluetooth.present ? "failed" : Bluetooth.on ? "passed" : "skipped", !Bluetooth.present ? "missing" : Bluetooth.on ? "" : "off", "");
             break;
+        case "exchange": {
+            const gate = (Daemon.tweaks.tweaks ?? []).find(t => t.id === "phone-door") ?? ({ on: false, possible: false });
+            Exchange.look();
+            const reason = Network.kind === "" || Network.kind === "none" ? "offline" : gate.possible && !gate.on ? "firewall" : Exchange.detour !== "" ? "tunnel" : "";
+            settle(id, reason === "" ? "passed" : reason === "offline" ? "skipped" : "doubt", reason, reason === "tunnel" ? Exchange.detour : "");
+            break;
+        }
         case "backup": {
             const last = Backup.list[0];
             const days = last ? Math.floor((Date.now() - new Date(last.time).getTime()) / 86400000) : 0;

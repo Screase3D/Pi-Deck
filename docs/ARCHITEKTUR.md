@@ -158,6 +158,7 @@ Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie 
 | `lean-downloads` | `APT::Keep-Downloaded-Packages "false"` |
 | `quick-installs` | entfernt `/var/lib/man-db/auto-update`, dann baut nur noch der nächtliche Lauf das Verzeichnis der Handbücher |
 | `no-indexer` | `/etc/xdg/baloofilerc`, gilt ab der nächsten Anmeldung in Plasma |
+| `phone-door` | öffnet in firewalld oder ufw den Port 8475/tcp für den Austausch mit dem Handy, sofort und auf Dauer. Nur mit einer eingeschalteten Firewall. „Alles einschalten“ lässt ihn aus |
 
 Die Einstellungen des Bootloaders liest Pi-Deck nur. Ändern muss sie der Nutzer selbst mit `rpi-eeprom-config`, weil ein abgebrochenes Schreiben das Gerät unbrauchbar machen kann, bis man es über eine SD-Karte rettet. Beim Entfernen des Pakets verschwinden alle Dateien der Schalter.
 
@@ -209,6 +210,7 @@ SDDM → pideck-session → labwc → pideck-session inside → pideck-shell
 - **Nebeneinander:** labwc ordnet Fenster nur auf Tasten hin an. Der Helfer holt beide nach vorn und drückt dafür Super + Strg + Pfeil auf einer eigenen virtuellen Tastatur, für ungleiche Teile Super + Strg + 1 bis 4 (Bereiche in `rc.xml`). Das Paar merkt er sich und holt später beide zusammen zurück.
 - **Zwischenablage:** Der Helfer liest jeden kopierten Text mit (`wlr-data-control`, `clips.rs`) und bietet ihn wieder an, wenn das Programm endet, aus dem er kam. Den Verlauf hält die Oberfläche nur im RAM. Was ein Passwortmanager markiert (`x-kde-passwordManagerHint`), und alles außer Text bleibt außen vor. Einfügen heißt: Fenster nach vorn, dann Strg + V, im Terminal Strg + Umschalt + V.
 - **Aussehen anderer Programme:** Der Helfer legt Vorgaben für GTK und foot in ein Verzeichnis der Sitzung, das in `XDG_CONFIG_DIRS` steht (`dress.rs`). Dateien des Nutzers gehen immer vor und werden nie geändert. Hell oder dunkel und die Farbe stehen zusätzlich in `org.gnome.desktop.interface`, das lesen auch Browser über das Portal.
+- **KDE-Programme** finden andere Programme nur über eine Menüdatei. Mit Plasma gilt in der Sitzung dessen Menü (`XDG_MENU_PREFIX=plasma-`), ohne legt der Helfer eine eigene mit allen Programmen in dasselbe Verzeichnis. Danach baut `kbuildsycoca6` die Liste neu
 - **Rückweg:** Ein schmaler Griff am rechten Rand liegt über jedem Programm. Eine Berührung öffnet das Schnellmenü, Schließen führt zurück ins Programm. Wer ihn hält, landet beim vorigen Programm. Die Reihenfolge merkt sich der Helfer, die andere Hälfte eines Paars zählt dabei nicht. Bei Hitze, Unterspannung und wartenden Vorschlägen wird er rot. Auf der Tastatur geht es mit der Super-Taste, und noch einmal gedrückt zurück.
 - **Power-Taster:** Der Helfer bittet logind, ihn in Ruhe zu lassen (`handle-power-key`). labwc sieht ihn als Taste und ruft `pideck-session power` auf, die Oberfläche fragt dann. Antwortet sie nicht, schaltet derselbe Aufruf das Deck aus. Endet der Helfer, gilt wieder das Verhalten von logind.
 - **Passwörter:** Der Helfer meldet sich bei polkit als Agent an. Die Frage erscheint in der Oberfläche, die Antwort geht an das Prüfprogramm von polkit und wird nirgends gespeichert.
@@ -331,6 +333,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 
 - **Wer hineinkommt:** nur Adressen aus privaten Netzen. Der Code auf dem Bildschirm enthält einen Schlüssel mit 128 Bit, der als Cookie (`HttpOnly`, `SameSite=Strict`) weiterlebt. Wer die Adresse abtippt, braucht eine sechsstellige Zahl. Nach fünf falschen Versuchen gilt nur noch der Code. Mit jedem Start ist beides neu
 - **Was ankommt** heißt so, wie es gesendet wurde, aber ohne Pfad, Steuerzeichen und führende Punkte. Nichts wird überschrieben oder ausgeführt. Abgebrochene Dateien verschwinden, und 500 MB bleiben auf der SSD immer frei
+- **Warum niemand hereinkommt:** Die Seite prüft, ob eine Firewall den Port sperrt (Schalter `phone-door`) und ob Antworten an Nachbarn im eigenen Netz in einem Tunnel landen (`Exchange::tunnelTo`, fragt nur die Routen des Kernels). Kommt nach 25 Sekunden niemand, nennt sie die Gründe, die beim Handy liegen
 - **Was hinausgeht:** nur Dateien, die der Nutzer einzeln ausgewählt hat, angesprochen über ihre Nummer
 - **Grenze:** Die Übertragung ist nicht verschlüsselt, denn für eine Adresse im Heimnetz gibt es kein Zertifikat, dem ein Handy ohne Warnung traut. Wer im selben WLAN mitliest, kann den Inhalt sehen. Der Assistent hat keinen Zugriff darauf
 - Den Code zeichnet `qrcode.*` selbst, geprüft mit zwei Lesern für die Versionen 1 bis 10

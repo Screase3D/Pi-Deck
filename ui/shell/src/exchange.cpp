@@ -15,6 +15,10 @@
 #include <QStandardPaths>
 #include <QThreadPool>
 
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -72,11 +76,76 @@ QString Exchange::ownAddress()
     return best;
 }
 
+QString Exchange::tunnelTo(const QHostAddress &address, int prefix)
+{
+    const auto own = address.toIPv4Address();
+    if (own == 0 || prefix < 1 || prefix > 30) {
+        return {};
+    }
+    // Any neighbour will do, nothing is sent. Only the system says which of
+    // its own addresses it would use.
+    const quint32 range = ~0U >> prefix;
+    quint32 neighbour = own ^ 1U;
+    if ((neighbour & range) == 0 || (neighbour & range) == range) {
+        neighbour = own ^ 3U;
+    }
+    const int probe = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    if (probe < 0) {
+        return {};
+    }
+    sockaddr_in to{};
+    to.sin_family = AF_INET;
+    to.sin_port = htons(usualPort);
+    to.sin_addr.s_addr = htonl(neighbour);
+    sockaddr_in from{};
+    socklen_t size = sizeof from;
+    const bool known = ::connect(probe, reinterpret_cast<sockaddr *>(&to), sizeof to) == 0
+        && ::getsockname(probe, reinterpret_cast<sockaddr *>(&from), &size) == 0;
+    ::close(probe);
+    const QHostAddress used(ntohl(from.sin_addr.s_addr));
+    if (!known || used == address) {
+        return {};
+    }
+    const auto interfaces = QNetworkInterface::allInterfaces();
+    for (const auto &interface : interfaces) {
+        const auto entries = interface.addressEntries();
+        for (const auto &entry : entries) {
+            // A cable next to the Wi-Fi reaches the same network.
+            if (entry.ip() == used && interface.flags().testFlag(QNetworkInterface::IsPointToPoint)) {
+                return interface.name();
+            }
+        }
+    }
+    return {};
+}
+
+void Exchange::look()
+{
+    QString found;
+    if (!Session::isSimulated()) {
+        const QHostAddress own(ownAddress());
+        const auto interfaces = QNetworkInterface::allInterfaces();
+        for (const auto &interface : interfaces) {
+            const auto entries = interface.addressEntries();
+            for (const auto &entry : entries) {
+                if (!own.isNull() && entry.ip() == own) {
+                    found = tunnelTo(own, entry.prefixLength());
+                }
+            }
+        }
+    }
+    if (found != m_detour) {
+        m_detour = found;
+        Q_EMIT detourChanged();
+    }
+}
+
 void Exchange::start()
 {
     if (running()) {
         return;
     }
+    look();
     if (Session::isSimulated()) {
         m_port = usualPort;
         m_address = u"192.0.2.10:8475"_s;

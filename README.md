@@ -45,7 +45,7 @@ The script looks which desktop and login screen are there and only adds what is 
 | Raspberry Pi OS **Lite** | Pi-Deck becomes the interface, with a login screen, sound and a few programs |
 | With a desktop | Pi-Deck is added, the desktop stays. *Settings, Device* makes it the interface |
 
-Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 0.35.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
+Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 0.36.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
 
 ## Keys
 

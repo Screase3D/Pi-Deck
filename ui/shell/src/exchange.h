@@ -2,6 +2,7 @@
 // network, see door.h for the part that talks to the browser.
 #pragma once
 
+#include <QHostAddress>
 #include <QObject>
 #include <QStringList>
 #include <QThread>
@@ -33,6 +34,9 @@ class Exchange : public QObject
     /// The latest first: maps with `name`, `path`, `place` (`games`, `pictures`,
     /// `music`, `videos`, `documents` or `downloads`) and `console`.
     Q_PROPERTY(QVariantList received READ received NOTIFY receivedChanged)
+    /// The tunnel that carries off the answers to the phone, empty if they find
+    /// their way.
+    Q_PROPERTY(QString detour READ detour NOTIFY detourChanged)
     /// Files the phone may fetch: maps with `name`, `path` and `size`.
     Q_PROPERTY(QVariantList offers READ offers NOTIFY offersChanged)
     /// Where games go.
@@ -48,6 +52,7 @@ public:
     QString link() const { return m_link; }
     QString pin() const { return m_pin; }
     bool visited() const { return m_visited; }
+    QString detour() const { return m_detour; }
     QVariantMap current() const { return m_current; }
     QVariantList received() const { return m_received; }
     QVariantList offers() const { return m_offers; }
@@ -58,6 +63,8 @@ public:
 
     Q_INVOKABLE void start();
     Q_INVOKABLE void stop();
+    /// Finds out about `detour` again.
+    Q_INVOKABLE void look();
     Q_INVOKABLE void offer(const QStringList &paths);
     Q_INVOKABLE void withdraw(const QString &path);
 
@@ -73,10 +80,14 @@ public:
     static QString freeName(const QString &folder, const QString &name);
     /// The address others in the network reach the deck at, may be empty.
     static QString ownAddress();
+    /// The interface others in the network of `address` get their answers from,
+    /// if it is a tunnel. `address` belongs to this deck.
+    static QString tunnelTo(const QHostAddress &address, int prefix);
 
 Q_SIGNALS:
     void runningChanged();
     void visitedChanged();
+    void detourChanged();
     void currentChanged();
     void receivedChanged();
     void offersChanged();
@@ -101,6 +112,7 @@ private:
     QString m_pin;
     QByteArray m_key;
     bool m_visited = false;
+    QString m_detour;
     QVariantMap m_current;
     QVariantList m_received;
     QVariantList m_offers;

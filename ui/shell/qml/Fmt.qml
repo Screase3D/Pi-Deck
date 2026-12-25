@@ -235,6 +235,7 @@ QtObject {
         case "lean-downloads": return { icon: "archive", label: qsTr("Delete installation files at once"), detail: qsTr("Packages do not stay on the SSD after they are installed") };
         case "quick-installs": return { icon: "bolt", label: qsTr("Install quicker"), detail: qsTr("The index of the manuals is built at night, not after every package") };
         case "no-indexer": return { icon: "search", label: qsTr("Plasma does not index files"), detail: qsTr("Its search in the background costs processor time and space") };
+        case "phone-door": return { icon: "phone", label: qsTr("Firewall lets the phone in"), detail: qsTr("Opens port 8475 for the exchange of files, only used while it runs") };
         case "skip-cloud-init": return { icon: "bolt", label: qsTr("Leave out the cloud setup"), detail: qsTr("Raspberry Pi OS looks for it at every start, a deck needs it only once") };
         }
         return { icon: "tools", label: id, detail: "" };
@@ -396,6 +397,7 @@ QtObject {
         case "load": return qsTr("Own consumption");
         case "wifi": return qsTr("Wi-Fi");
         case "bluetooth": return qsTr("Bluetooth");
+        case "exchange": return qsTr("Reachable for the phone");
         case "gamepad": return qsTr("Touch buttons");
         case "picture": return qsTr("Screenshot");
         case "backup": return qsTr("Backup");
@@ -468,6 +470,9 @@ QtObject {
         case "wifi/offline": return qsTr("No connection.");
         case "bluetooth/missing": return qsTr("No adapter found.");
         case "bluetooth/off": return qsTr("Switched off.");
+        case "exchange/firewall": return qsTr("The firewall blocks it, see Files, Phone.");
+        case "exchange/tunnel": return qsTr("A tunnel carries off the answers:");
+        case "exchange/offline": return qsTr("No network.");
         case "gamepad/missing": return qsTr("The controller did not appear.");
         case "gamepad/no-rights": return qsTr("No right to make a controller, log in again.");
         case "picture/missing": return qsTr("Did not work.");

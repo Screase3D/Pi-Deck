@@ -100,7 +100,7 @@ Item {
                     font.pixelSize: 38
                 }
                 Column {
-                    anchors { left: degrees.right; leftMargin: 16; right: parent.right; verticalCenter: sign.verticalCenter }
+                    anchors { left: degrees.right; leftMargin: 16; right: move.left; rightMargin: 8; verticalCenter: sign.verticalCenter }
                     spacing: 2
                     DeckText { width: parent.width; text: Weather.place.name ?? ""; font.weight: Font.DemiBold }
                     DeckText {
@@ -110,6 +110,16 @@ Item {
                         font.pixelSize: 14
                     }
                     Tap { margin: 8; onHit: box.placeWanted() }
+                }
+                DeckButton {
+                    id: move
+                    objectName: "placeButton"
+                    anchors { right: parent.right; verticalCenter: sign.verticalCenter }
+                    width: 44; height: 44
+                    padding: 0
+                    icon: "edit"
+                    Accessible.name: qsTr("Another place")
+                    onClicked: box.placeWanted()
                 }
                 // The licence of the data asks for it.
                 DeckText {

@@ -827,9 +827,11 @@ private Q_SLOTS:
             int count = 0;
             const auto all = Daemon::instance()->tweaks().value(u"tweaks"_s).toList();
             for (const auto &one : all) {
-                // The start screen is a matter of taste and has its place in the settings.
+                // The start screen is a matter of taste and has its place in the
+                // settings. The firewall is only opened for those who ask.
                 const auto tweak = one.toMap();
-                count += tweak.value(u"on"_s).toBool() || tweak.value(u"id"_s) == "boot-logo"_L1 || tweak.value(u"id"_s) == "login-screen"_L1 ? 0 : 1;
+                const QStringList others{u"boot-logo"_s, u"login-screen"_s, u"phone-door"_s};
+                count += tweak.value(u"on"_s).toBool() || others.contains(tweak.value(u"id"_s).toString()) ? 0 : 1;
             }
             return count;
         };
@@ -928,6 +930,48 @@ private Q_SLOTS:
             QCOMPARE(ink->property("text").value<QColor>().lightnessF() < 0.3, bright);
         }
         prefs->setProperty("background", was);
+    }
+
+    void questionsLieOnTopOfWhoAsks()
+    {
+        open("start");
+        auto *today = qobject_cast<QQuickItem *>(item("today"));
+        QMetaObject::invokeMethod(today, "open");
+        auto *pencil = below(today, "placeButton");
+        QTRY_VERIFY(pencil->isVisible() && today->opacity() > 0.99);
+        const auto all = today->parentItem()->childItems();
+        for (const auto *name : {"confirm", "menuBox", "form", "picker", "input", "timeBox", "search"}) {
+            QVERIFY2(all.indexOf(qobject_cast<QQuickItem *>(item(name))) > all.indexOf(today), name);
+        }
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, pencil->mapToScene(QPointF(pencil->width() / 2, pencil->height() / 2)).toPoint());
+        QTRY_VERIFY(item("input")->property("shown").toBool());
+        QTest::qWait(300);
+        // The first only ends the question, the second leads back.
+        key(Qt::Key_Escape);
+        QVERIFY(!item("input")->property("shown").toBool() && today->property("shown").toBool());
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!today->property("shown").toBool());
+
+        // The same question is among the settings.
+        open("settings");
+        page()->setProperty("group", u"deck"_s);
+        QTRY_VERIFY(below(page(), "placeRow"));
+        QMetaObject::invokeMethod(below(page(), "placeRow"), "requested");
+        QTRY_VERIFY(item("input")->property("shown").toBool());
+        key(Qt::Key_Escape);
+        open("start");
+    }
+
+    void theExchangeSaysWhatKeepsThePhoneOut()
+    {
+        open("transfer");
+        QTRY_VERIFY(page()->property("closed").toBool());
+        auto *hurdle = below(page(), "hurdle");
+        QTRY_VERIFY(hurdle->isVisible());
+        QMetaObject::invokeMethod(below(page(), "remedy"), "clicked");
+        QTRY_VERIFY(!page()->property("closed").toBool());
+        QTRY_VERIFY(!hurdle->isVisible());
+        open("start");
     }
 
     void everySettingHasItsPlace()

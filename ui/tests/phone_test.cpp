@@ -120,6 +120,24 @@ private Q_SLOTS:
         QVERIFY(!Request::parse("nonsense"));
     }
 
+    void browsersThatWantToEncryptAreRefusedAtOnce()
+    {
+        Door door(m_home.path() + u"/arriving"_s);
+        QSignalSpy opened(&door, &Door::opened);
+        door.open(0, "secret", u"123456"_s);
+        QTcpSocket socket;
+        socket.connectToHost(QHostAddress::LocalHost, opened.value(0).value(0).toUInt());
+        QVERIFY(socket.waitForConnected(1000));
+        QSignalSpy closed(&socket, &QTcpSocket::disconnected);
+        // How a greeting of TLS begins.
+        socket.write(QByteArray::fromHex("1603010200010001fc0303"));
+        QTRY_COMPARE_WITH_TIMEOUT(closed.size(), 1, 1000);
+        door.close();
+        // Without a tunnel, answers leave through the address they came to.
+        QVERIFY(Exchange::tunnelTo(QHostAddress(u"127.0.0.1"_s), 8).isEmpty());
+        QVERIFY(Exchange::tunnelTo(QHostAddress(), 24).isEmpty());
+    }
+
     void onlyWhoHasTheKeyComesIn()
     {
         const QByteArray cookie("Cookie: other=1; pideck=secret\r\n");

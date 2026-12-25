@@ -57,7 +57,7 @@ site_server=$!
 
 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 \
     -drive "file=$work/disk.qcow2,if=virtio" -drive "file=$work/seed.iso,media=cdrom" \
-    -netdev user,id=n,hostfwd=tcp:127.0.0.1:2242-:22 -device virtio-net,netdev=n \
+    -netdev user,id=n,hostfwd=tcp:127.0.0.1:2242-:22,hostfwd=tcp:127.0.0.1:8475-:8475 -device virtio-net,netdev=n \
     -vga none -device virtio-vga,xres=1024,yres=600 -device virtio-tablet -device virtio-keyboard \
     -audiodev none,id=a -device intel-hda -device hda-duplex,audiodev=a \
     -display none -serial "file:$pictures/serial.log" -qmp "unix:$work/qmp,server,nowait" &
@@ -214,6 +214,45 @@ qmp shot "$pictures/back.png"
 sides back
 look back Zweites
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
+
+echo "== a phone comes along"
+page() { curl -fsS -m 6 http://127.0.0.1:8475/ 2>/dev/null; }
+qmp key meta_l spc
+sleep 3
+# The machine has a German keyboard, where Z and Y have changed places.
+qmp text handz
+sleep 2
+qmp key ret
+sleep 4
+look exchange Handy
+qmp key ret
+sleep 3
+look exchanging Kamera
+page | grep -q Pi-Deck
+# Both firewalls Debian has keep everybody out who is not asked in.
+in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ufw >/dev/null 2>&1; sudo ufw allow 22/tcp; sudo ufw --force enable"
+! page || { echo "ufw does not block, so this proves nothing" >&2; exit 1; }
+in_deck "sudo pideckctl system tweak phone-door on"
+page | grep -q Pi-Deck
+in_deck "sudo pideckctl system tweak phone-door off"
+! page || { echo "the door stayed open" >&2; exit 1; }
+in_deck "sudo ufw --force disable; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y firewalld >/dev/null 2>&1; sudo systemctl start firewalld; sudo firewall-cmd --state"
+sleep 2
+! page || { echo "firewalld does not block, so this proves nothing" >&2; exit 1; }
+in_deck "sudo pideckctl system tweak phone-door on"
+page | grep -q Pi-Deck
+in_deck "sudo systemctl disable --now firewalld >/dev/null 2>&1"
+
+echo "== programs of KDE find the others"
+in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends kde-cli-tools libkf6service-bin 2>&1" | tail -n 3
+# Without our menu, KDE would not know a single one.
+menu() { in_session "$* QT_QPA_PLATFORM=offscreen kbuildsycoca6 --menutest 2>&1" > "$pictures/menu.txt" || true; grep -ci mousepad "$pictures/menu.txt" || true; }
+found=$(menu) without=$(menu XDG_CONFIG_DIRS=/etc/xdg)
+echo "   with our menu $found, without $without"
+[ "$found" -gt 0 ] || { head -n 20 "$pictures/menu.txt"; exit 1; }
+[ "$without" = 0 ]
+in_session "pkill mousepad; echo Hallo > ~/Notiz.txt; QT_QPA_PLATFORM=offscreen timeout 20 kde-open ~/Notiz.txt 2>&1; sleep 5; pgrep -a mousepad" | tee "$pictures/kde-open.txt"
+grep -q Notiz.txt "$pictures/kde-open.txt"
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5

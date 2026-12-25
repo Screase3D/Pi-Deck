@@ -41,10 +41,13 @@ pub enum Tweak {
     QuickInstalls,
     /// Plasma does not read all files for its search.
     NoIndexer,
+    /// The firewall lets phones in while files are exchanged. Only there with
+    /// a firewall that is switched on.
+    PhoneDoor,
 }
 
 impl Tweak {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::WifiAwake,
         Self::GameMemory,
         Self::Foreground,
@@ -57,6 +60,7 @@ impl Tweak {
         Self::LeanDownloads,
         Self::QuickInstalls,
         Self::NoIndexer,
+        Self::PhoneDoor,
     ];
 
     pub fn name(self) -> &'static str {
@@ -73,6 +77,7 @@ impl Tweak {
             Self::LeanDownloads => "lean-downloads",
             Self::QuickInstalls => "quick-installs",
             Self::NoIndexer => "no-indexer",
+            Self::PhoneDoor => "phone-door",
         }
     }
 
@@ -144,6 +149,11 @@ const MANUALS_NOTE: &str = "var/lib/pideck/manuals-at-night";
 const INDEXER: &str = "etc/xdg/baloofilerc";
 const INDEXER_START: &str = "etc/xdg/autostart/baloo_file.desktop";
 
+/// Where the exchange with a phone listens, see `exchange.cpp`.
+const DOOR: &str = "8475/tcp";
+const UFW: &str = "etc/ufw/ufw.conf";
+const UFW_RULES: &str = "etc/ufw/user.rules";
+
 const THEMES: &str = "usr/share/plymouth/themes";
 const OLD_THEME: &str = "var/lib/pideck/splash-before";
 const SPLASH_UNIT: &str = "pideck-splash.service";
@@ -189,6 +199,13 @@ fn run(command: &[&str]) -> Option<String> {
         .status
         .success()
         .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// Those that can be told what to let in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Firewall {
+    Firewalld,
+    Ufw,
 }
 
 impl System {
@@ -430,6 +447,51 @@ impl System {
         }
     }
 
+    fn firewall(&self) -> Option<Firewall> {
+        if self.property(Some("firewalld.service"), "ActiveState") == "active" {
+            return Some(Firewall::Firewalld);
+        }
+        let ufw = self.read(UFW)?;
+        ufw.lines()
+            .any(|l| l.trim().eq_ignore_ascii_case("enabled=yes"))
+            .then_some(Firewall::Ufw)
+    }
+
+    fn door_open(&self, firewall: Firewall) -> bool {
+        match firewall {
+            Firewall::Firewalld => {
+                let query = format!("--query-port={DOOR}");
+                (self.run)(&["firewall-cmd", "--quiet", &query]).is_some()
+            }
+            Firewall::Ufw => self.read(UFW_RULES).is_some_and(|rules| {
+                rules
+                    .lines()
+                    .any(|l| l.starts_with("### tuple ### allow tcp 8475 "))
+            }),
+        }
+    }
+
+    /// Now and after the next start.
+    fn set_door(&self, open: bool) -> Result<()> {
+        match self.firewall() {
+            Some(Firewall::Firewalld) => {
+                let change = format!("--{}-port={DOOR}", if open { "add" } else { "remove" });
+                self.order(&["firewall-cmd", "--quiet", "--permanent", &change])?;
+                self.order(&["firewall-cmd", "--quiet", &change])
+            }
+            Some(Firewall::Ufw) => {
+                // Writes to places that are closed to the daemon.
+                let mut command = vec!["systemd-run", "--quiet", "--wait", "--collect", "ufw"];
+                if !open {
+                    command.push("delete");
+                }
+                command.extend(["allow", DOOR]);
+                self.order(&command)
+            }
+            None => Err(Error::NotFound("there is no firewall".into())),
+        }
+    }
+
     fn splash_busy(&self) -> bool {
         matches!(
             self.property(Some(SPLASH_UNIT), "ActiveState").as_str(),
@@ -540,6 +602,13 @@ impl Tweaks for System {
                     .is_none_or(|text| text.contains("Written by Pi-Deck"));
                 (there(INDEXER) && own, there(INDEXER_START) && own)
             }
+            Tweak::PhoneDoor => {
+                let firewall = self.firewall();
+                (
+                    firewall.is_some_and(|f| self.door_open(f)),
+                    firewall.is_some(),
+                )
+            }
         };
         let busy = id == Tweak::BootLogo && possible && self.splash_busy();
         Offer {
@@ -580,6 +649,7 @@ impl Tweaks for System {
                 "# Written by Pi-Deck.\n[Basic Settings]\nIndexing-Enabled=false\n",
             ),
             Tweak::NoIndexer => self.remove(INDEXER),
+            Tweak::PhoneDoor => self.set_door(on),
         }
     }
 
@@ -854,5 +924,51 @@ mod tests {
             "0"
         );
         assert!(parse_bootloader("").is_empty());
+    }
+
+    #[test]
+    fn opens_the_firewall_for_a_phone() {
+        let (dir, system, calls) = system();
+        let last = || calls.lock().unwrap().last().unwrap().clone();
+        assert!(!system.state(Tweak::PhoneDoor).possible, "no firewall");
+        assert!(system.set(Tweak::PhoneDoor, true).is_err());
+
+        std::fs::create_dir_all(dir.path().join("etc/ufw")).unwrap();
+        let ufw = dir.path().join("etc/ufw/ufw.conf");
+        std::fs::write(&ufw, "# comment\nENABLED=no\n").unwrap();
+        assert!(!system.state(Tweak::PhoneDoor).possible, "switched off");
+        std::fs::write(&ufw, "ENABLED=yes\nLOGLEVEL=low\n").unwrap();
+        let offer = system.state(Tweak::PhoneDoor);
+        assert!(offer.possible && !offer.on);
+        system.set(Tweak::PhoneDoor, true).unwrap();
+        assert!(last().ends_with(" ufw allow 8475/tcp"));
+        let rule = "### tuple ### allow tcp 8475 0.0.0.0/0 any 0.0.0.0/0 in\n";
+        std::fs::write(dir.path().join(UFW_RULES), rule).unwrap();
+        assert!(system.state(Tweak::PhoneDoor).on);
+        system.set(Tweak::PhoneDoor, false).unwrap();
+        assert!(last().ends_with(" ufw delete allow 8475/tcp"));
+
+        let log = calls.clone();
+        let firewalld = System {
+            root: dir.path().into(),
+            run: Box::new(move |command| {
+                log.lock().unwrap().push(command.join(" "));
+                match command {
+                    [.., "firewalld.service"] => Some("active\n".into()),
+                    ["firewall-cmd", _, query] if query.starts_with("--query") => None,
+                    _ => Some(String::new()),
+                }
+            }),
+        };
+        let offer = firewalld.state(Tweak::PhoneDoor);
+        assert!(offer.possible && !offer.on);
+        firewalld.set(Tweak::PhoneDoor, true).unwrap();
+        let calls = calls.lock().unwrap();
+        let end = &calls[calls.len() - 2..];
+        assert_eq!(
+            end[0],
+            "firewall-cmd --quiet --permanent --add-port=8475/tcp"
+        );
+        assert_eq!(end[1], "firewall-cmd --quiet --add-port=8475/tcp");
     }
 }

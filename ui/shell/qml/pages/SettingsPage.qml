@@ -8,6 +8,7 @@ Item {
     property bool shown: false
     signal setupRequested
     signal keysRequested
+    signal placeRequested
     signal openRequested(string id)
     signal inputRequested(var question, var callback)
     signal pickRequested(string title, var entries, string current, var callback)
@@ -954,6 +955,14 @@ Item {
                         zones.wanted = false;
                     }
                 }
+            }
+            ActionRow {
+                objectName: "placeRow"
+                width: parent.width
+                label: qsTr("Place for the weather")
+                detail: qsTr("Shown on the start page and behind the clock")
+                value: Weather.place.name ?? qsTr("None")
+                onRequested: page.placeRequested()
             }
             SwitchRow {
                 width: parent.width
