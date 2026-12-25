@@ -160,9 +160,19 @@ impl Screens {
     /// Until one side has had enough.
     pub async fn show(&self, socket: &mut Socket) -> Result<()> {
         let stream = self.enter().await?;
-        let result = carry(socket, stream).await;
-        self.leave().await;
-        result
+        let _seat = Seat(self.clone());
+        carry(socket, stream).await
+    }
+}
+
+/// Somebody who looks. Who is forgotten in the middle has left too, so this
+/// does not wait for the end of [`Screens::show`].
+struct Seat(Screens);
+
+impl Drop for Seat {
+    fn drop(&mut self) {
+        let screens = self.0.clone();
+        tokio::spawn(async move { screens.leave().await });
     }
 }
 

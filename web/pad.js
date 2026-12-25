@@ -23,7 +23,6 @@ export function openPad(root, line, leave) {
   }
 
   function tell() {
-    due = 0;
     const state = { t: "pad", b: [], l: [0, 0], r: [0, 0], p: [0, 0] };
     const down = new Set();
     for (const finger of fingers.values()) {
@@ -36,6 +35,8 @@ export function openPad(root, line, leave) {
     state.b = [...down].filter(b => b !== "l2" && b !== "r2").sort();
     for (const button of buttons)
       button.classList.toggle("on", down.has(button.dataset.b));
+    cancelAnimationFrame(due);
+    due = 0;
     const text = JSON.stringify(state);
     if (text !== said) {
       said = text;
@@ -79,7 +80,8 @@ export function openPad(root, line, leave) {
     element && finger.stick && element.classList.add("on");
     fingers.set(event.pointerId, finger);
     follow(finger, event);
-    soon();
+    // At once, a short tap would be over before the next picture.
+    tell();
   });
   on(root, "pointermove", event => {
     const finger = fingers.get(event.pointerId);
