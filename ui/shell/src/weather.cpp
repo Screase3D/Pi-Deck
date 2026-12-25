@@ -194,8 +194,10 @@ void Weather::refresh()
 
 QUrl Weather::question(const QString &name)
 {
+    // There is a language called "C", which only computers speak.
+    const auto language = QLocale().language() == QLocale::C ? u"en"_s : QLocale().name().section(u'_', 0, 0);
     return address(u"https://geocoding-api.open-meteo.com/v1/search"_s,
-                   {{u"name"_s, name}, {u"count"_s, u"8"_s}, {u"language"_s, QLocale().name().first(2)}, {u"format"_s, u"json"_s}});
+                   {{u"name"_s, name}, {u"count"_s, u"8"_s}, {u"language"_s, language}, {u"format"_s, u"json"_s}});
 }
 
 void Weather::find(const QString &name)
