@@ -132,11 +132,27 @@ in_deck "sudo pideckctl selftest" | tee "$pictures/selftest.txt" || true
 
 echo "== without a password"
 in_deck "sudo pideckctl system autologin on"
+in_deck "mkdir -p ~/.config/pideck && printf '[General]\nsetup-done=true\n' > ~/.config/pideck/shell.ini"
 restart
 wait_for 90 "pgrep -u deck -f pideck-shell"
 sleep 15
 collect autologin
-look autologin Hallo
+look autologin Programme Dateien
+
+echo "== a program and the way back"
+in_session() { in_deck "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0; export DBUS_SESSION_BUS_ADDRESS=unix:path=\$XDG_RUNTIME_DIR/bus; $*"; }
+in_session "nohup mousepad >/dev/null 2>&1 &"
+sleep 8
+look program Datei
+in_session "pideck-session key menu"
+sleep 4
+look menu Schnellmen Mousepad
+in_session "ls -l \$XDG_RUNTIME_DIR/pideck/windows"
+in_session "pideck-session key menu"
+in_session "pideck-session key today"
+sleep 4
+look today Wecker
+in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5

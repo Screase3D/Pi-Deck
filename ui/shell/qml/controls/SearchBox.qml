@@ -86,7 +86,6 @@ Item {
         { kind: "do", value: "night", icon: "moon", label: Prefs.nightLight === "off" ? qsTr("Switch the night light on") : qsTr("Switch the night light off"), words: qsTr("warm colours eyes"), quiet: true },
         { kind: "do", value: "values", icon: "gauge", label: Prefs.overlay ? qsTr("Hide the readings") : qsTr("Show readings over programs"), words: qsTr("overlay temperature fps"), quiet: true },
         { kind: "do", value: "today", icon: "calendar", label: qsTr("Day, weather and timers"), words: qsTr("calendar date alarm clock month forecast rain") },
-        { kind: "do", value: "clips", icon: "paste", label: qsTr("Clipboard"), words: qsTr("copied paste history") },
         { kind: "do", value: "keys", icon: "keyboard", label: qsTr("Show all keys"), words: qsTr("shortcuts help") },
         { kind: "do", value: "later", icon: "timer", label: qsTr("Switch off later"), words: qsTr("sleep timer shutdown") },
         { kind: "do", value: "terminal", icon: "terminal", label: qsTr("Open a terminal"), words: qsTr("console shell command") },
@@ -97,7 +96,7 @@ Item {
         { kind: "power", value: "restart", icon: "restart", label: qsTr("Restart"), words: qsTr("reboot") },
         { kind: "power", value: "logout", icon: "logout", label: qsTr("Log out"), words: qsTr("desktop session") },
         { kind: "do", value: "look", icon: Theme.bright ? "moon" : "sun", label: Theme.bright ? qsTr("Dark look") : qsTr("Bright look"), words: qsTr("theme light dark bright colours"), quiet: true }
-    ].concat(Tunnels.list.length > 0 ? [{ kind: "do", value: "tunnel", icon: "lock", label: (Tunnels.list[0].on ? qsTr("Switch the tunnel %1 off") : qsTr("Switch the tunnel %1 on")).arg(Tunnels.list[0].name), words: qsTr("vpn wireguard home"), quiet: true }] : [], Desk.alone && Session.canLock() ? [{ kind: "power", value: "lock", icon: "lock", label: qsTr("Lock"), words: qsTr("password keep out") }] : [], Desk.alone ? [{ kind: "power", value: "screen", icon: "screen-off", label: qsTr("Screen off"), words: qsTr("dark display"), quiet: true }] : [])
+    ].concat(Tunnels.list.length > 0 ? [{ kind: "do", value: "tunnel", icon: "lock", label: (Tunnels.list[0].on ? qsTr("Switch the tunnel %1 off") : qsTr("Switch the tunnel %1 on")).arg(Tunnels.list[0].name), words: qsTr("vpn wireguard home"), quiet: true }] : [], Desk.alone && Session.canLock() ? [{ kind: "power", value: "lock", icon: "lock", label: qsTr("Lock"), words: qsTr("password keep out") }] : [], Desk.alone ? [{ kind: "power", value: "screen", icon: "screen-off", label: qsTr("Screen off"), words: qsTr("dark display"), quiet: true }, { kind: "do", value: "clips", icon: "paste", label: qsTr("Clipboard"), words: qsTr("copied paste history") }] : [])
     readonly property var settings: [
         { value: "look", icon: "palette", label: qsTr("Look"), words: qsTr("colour language animations") },
         { value: "start", icon: "home", label: qsTr("Start page"), words: qsTr("background picture order") },
