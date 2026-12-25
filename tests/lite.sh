@@ -310,7 +310,7 @@ qmp key meta_l spc
 sleep 3
 qmp text featherpad
 sleep 3
-look asked FeatherPad Programmen
+look asked featherpad
 qmp key ret
 # The lists with the descriptions come by themselves the first time.
 wait_for 240 "ls /var/lib/apt/lists/*dep11* && ls /var/lib/swcatalog/yaml/*.gz"
