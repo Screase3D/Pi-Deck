@@ -190,6 +190,7 @@ void Desk::take(const QJsonObject &news)
     } else if (news.contains("clip"_L1)) {
         constexpr qsizetype most = 40;
         const auto text = news["clip"_L1].toString();
+        Q_EMIT copied(text);
         if (m_keepsClips && !text.isEmpty()) {
             m_clips.removeAll(text);
             m_clips.prepend(text);

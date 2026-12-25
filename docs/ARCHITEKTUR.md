@@ -174,7 +174,7 @@ Name, Zeitzone, Sprache, Tastatur, WLAN-Land, SSH und die Sitzung nach dem Einsc
 | `lean-downloads` | `APT::Keep-Downloaded-Packages "false"` |
 | `quick-installs` | entfernt `/var/lib/man-db/auto-update`, dann baut nur noch der nächtliche Lauf das Verzeichnis der Handbücher |
 | `no-indexer` | `/etc/xdg/baloofilerc`, gilt ab der nächsten Anmeldung in Plasma |
-| `phone-door` | öffnet in firewalld oder ufw den Port 8475/tcp für den Austausch mit dem Handy, sofort und auf Dauer. Nur mit einer eingeschalteten Firewall. „Alles einschalten“ lässt ihn aus |
+| `phone-door` | öffnet in firewalld oder ufw die Ports 8475 und 8476/tcp für den Austausch mit dem Handy und den Fernzugriff, sofort und auf Dauer. Nur mit einer eingeschalteten Firewall. „Alles einschalten“ lässt ihn aus |
 | `internet-time` | `timedatectl set-ntp true`. Fehlt ein Zeitdienst, holt ihn das Installationsskript oder der Befund „Pi-Deck könnte mehr“ |
 
 Die Einstellungen des Bootloaders liest Pi-Deck nur. Ändern muss sie der Nutzer selbst mit `rpi-eeprom-config`, weil ein abgebrochenes Schreiben das Gerät unbrauchbar machen kann, bis man es über eine SD-Karte rettet. Beim Entfernen des Pakets verschwinden alle Dateien der Schalter.
@@ -355,6 +355,21 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 - **Was hinausgeht:** nur Dateien, die der Nutzer einzeln ausgewählt hat, angesprochen über ihre Nummer
 - **Grenze:** Die Übertragung ist nicht verschlüsselt, denn für eine Adresse im Heimnetz gibt es kein Zertifikat, dem ein Handy ohne Warnung traut. Wer im selben WLAN mitliest, kann den Inhalt sehen. Der Assistent hat keinen Zugriff darauf
 - Den Code zeichnet `qrcode.*` selbst, geprüft mit zwei Lesern für die Versionen 1 bis 10
+
+## Fernzugriff
+
+`pideck-session remote` (`crates/pideck-session/src/remote`) bringt den Bildschirm in den Browser eines Computers und macht ein Handy zu Touchpad, Tastatur und Controller. Es läuft als normaler Benutzer, nur solange es eingeschaltet ist, und spricht mit der Oberfläche (`ui/shell/src/remote.*`) über JSON-Zeilen. Die Seite liegt in `web`.
+
+- **Bildschirm:** `wayvnc` startet erst, wenn jemand zuschaut, und endet 20 Sekunden danach. Es lauscht nur auf einem Socket im privaten Laufzeitordner. Der Dienst reicht die Daten durch eine WebSocket an noVNC im Browser weiter
+- **noVNC** 1.7.0 liegt unverändert in `third-party/novnc` (MPL-2.0). Das Paket von Debian brächte Teile von OpenStack und einen eigenen Dienst mit
+- **Verschlüsselt:** immer TLS, mit einem eigenen Zertifikat, das gut zwei Jahre gleich bleibt. Der Browser warnt deshalb beim ersten Mal. Wer die Adresse ohne `https` eintippt, wird umgeleitet
+- **Wer herein darf:** Der erste Besuch braucht den sechsstelligen Code oder den Schlüssel im QR-Code. Beide gelten für ein Gerät, danach gibt es neue. Nach fünf falschen Versuchen ist 30 Sekunden Pause, jedes Mal doppelt so lang. Der Schlüssel steht hinter der Raute der Adresse, der Browser schickt ihn also nicht mit der Adresse mit. Gemerkte Geräte haben ein Token im Cookie, auf dem Deck liegt nur dessen Prüfsumme
+- **Nur nah:** private Netze und Tunnel. Fremde Seiten kommen nicht heran, weil die Herkunft jeder Anfrage stimmen muss
+- **Eingaben:** Zeiger, Tasten und Controller sind Geräte des Kernels (uinput) und wirken wie echte, auch in Spielen. Text tippt `wtype`, das jedes Zeichen kann. Er geht über die Standardeingabe, damit er in keiner Prozessliste steht. Verlässt ein Handy das Netz, lässt der Dienst alles los
+- **Zwischenablage:** geht über den eigenen Kanal statt über VNC, das nur westeuropäische Zeichen kennt. Übertragen wird nur, solange jemand den Bildschirm sieht, und nichts von vorher
+- **Zu sehen:** Solange jemand zuschaut, steht das über allen Programmen
+
+`tests/remote.py` besucht das Deck in der Testmaschine mit einem echten Chrome.
 
 ## Tag, Timer und Wetter
 

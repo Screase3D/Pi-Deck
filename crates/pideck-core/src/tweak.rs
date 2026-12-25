@@ -154,7 +154,11 @@ const INDEXER: &str = "etc/xdg/baloofilerc";
 const INDEXER_START: &str = "etc/xdg/autostart/baloo_file.desktop";
 
 /// Where the exchange with a phone listens, see `exchange.cpp`.
-const DOOR: &str = "8475/tcp";
+/// For the exchange of files and the page for other devices.
+const DOORS: &str = "8475-8476/tcp";
+const DOORS_UFW: &str = "8475:8476/tcp";
+/// All there was until 1.1.
+const OLD_DOOR: &str = "8475/tcp";
 const UFW: &str = "etc/ufw/ufw.conf";
 const UFW_RULES: &str = "etc/ufw/user.rules";
 
@@ -464,13 +468,13 @@ impl System {
     fn door_open(&self, firewall: Firewall) -> bool {
         match firewall {
             Firewall::Firewalld => {
-                let query = format!("--query-port={DOOR}");
+                let query = format!("--query-port={DOORS}");
                 (self.run)(&["firewall-cmd", "--quiet", &query]).is_some()
             }
             Firewall::Ufw => self.read(UFW_RULES).is_some_and(|rules| {
                 rules
                     .lines()
-                    .any(|l| l.starts_with("### tuple ### allow tcp 8475 "))
+                    .any(|l| l.starts_with("### tuple ### allow tcp 8475:8476 "))
             }),
         }
     }
@@ -479,18 +483,40 @@ impl System {
     fn set_door(&self, open: bool) -> Result<()> {
         match self.firewall() {
             Some(Firewall::Firewalld) => {
-                let change = format!("--{}-port={DOOR}", if open { "add" } else { "remove" });
-                self.order(&["firewall-cmd", "--quiet", "--permanent", &change])?;
-                self.order(&["firewall-cmd", "--quiet", &change])
+                let verb = if open { "add" } else { "remove" };
+                let change = format!("--{verb}-port={DOORS}");
+                let old = format!("--remove-port={OLD_DOOR}");
+                for place in [&["--permanent"][..], &[]] {
+                    let mut command = vec!["firewall-cmd", "--quiet"];
+                    command.extend(place);
+                    let mut forget = command.clone();
+                    forget.push(&old);
+                    // Usually it is not there.
+                    let _ = self.order(&forget);
+                    command.push(&change);
+                    self.order(&command)?;
+                }
+                Ok(())
             }
             Some(Firewall::Ufw) => {
                 // Writes to places that are closed to the daemon.
-                let mut command = vec!["systemd-run", "--quiet", "--wait", "--collect", "ufw"];
-                if !open {
-                    command.push("delete");
+                let ufw = |words: &[&str]| {
+                    let mut command = vec!["systemd-run", "--quiet", "--wait", "--collect", "ufw"];
+                    command.extend(words);
+                    self.order(&command)
+                };
+                if self.read(UFW_RULES).is_some_and(|rules| {
+                    rules
+                        .lines()
+                        .any(|l| l.starts_with("### tuple ### allow tcp 8475 "))
+                }) {
+                    ufw(&["delete", "allow", OLD_DOOR])?;
                 }
-                command.extend(["allow", DOOR]);
-                self.order(&command)
+                if open {
+                    ufw(&["allow", DOORS_UFW])
+                } else {
+                    ufw(&["delete", "allow", DOORS_UFW])
+                }
             }
             None => Err(Error::NotFound("there is no firewall".into())),
         }
@@ -958,12 +984,19 @@ mod tests {
         let offer = system.state(Tweak::PhoneDoor);
         assert!(offer.possible && !offer.on);
         system.set(Tweak::PhoneDoor, true).unwrap();
-        assert!(last().ends_with(" ufw allow 8475/tcp"));
-        let rule = "### tuple ### allow tcp 8475 0.0.0.0/0 any 0.0.0.0/0 in\n";
+        assert!(last().ends_with(" ufw allow 8475:8476/tcp"));
+        let rule = "### tuple ### allow tcp 8475:8476 0.0.0.0/0 any 0.0.0.0/0 in\n";
         std::fs::write(dir.path().join(UFW_RULES), rule).unwrap();
         assert!(system.state(Tweak::PhoneDoor).on);
         system.set(Tweak::PhoneDoor, false).unwrap();
-        assert!(last().ends_with(" ufw delete allow 8475/tcp"));
+        assert!(last().ends_with(" ufw delete allow 8475:8476/tcp"));
+        // The narrow one from before does not stay behind.
+        let old = "### tuple ### allow tcp 8475 0.0.0.0/0 any 0.0.0.0/0 in\n";
+        std::fs::write(dir.path().join(UFW_RULES), old).unwrap();
+        assert!(!system.state(Tweak::PhoneDoor).on);
+        system.set(Tweak::PhoneDoor, true).unwrap();
+        let count = calls.lock().unwrap().len();
+        assert!(calls.lock().unwrap()[count - 2].ends_with(" ufw delete allow 8475/tcp"));
 
         let log = calls.clone();
         let firewalld = System {
@@ -981,11 +1014,14 @@ mod tests {
         assert!(offer.possible && !offer.on);
         firewalld.set(Tweak::PhoneDoor, true).unwrap();
         let calls = calls.lock().unwrap();
-        let end = &calls[calls.len() - 2..];
         assert_eq!(
-            end[0],
-            "firewall-cmd --quiet --permanent --add-port=8475/tcp"
+            calls[calls.len() - 4..],
+            [
+                "firewall-cmd --quiet --permanent --remove-port=8475/tcp",
+                "firewall-cmd --quiet --permanent --add-port=8475-8476/tcp",
+                "firewall-cmd --quiet --remove-port=8475/tcp",
+                "firewall-cmd --quiet --add-port=8475-8476/tcp",
+            ]
         );
-        assert_eq!(end[1], "firewall-cmd --quiet --add-port=8475/tcp");
     }
 }

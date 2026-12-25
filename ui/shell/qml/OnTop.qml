@@ -24,6 +24,10 @@ Item {
         return null;
     }
 
+    // Whoever sits at the deck always sees that somebody else is looking.
+    readonly property var readings: (Remote.watched ? [{ text: qsTr("Seen from elsewhere"), tone: "accent" }] : [])
+        .concat(Prefs.overlay && Daemon.connected ? Prefs.overlayItems.map(id => reading(id)).filter(r => r) : [])
+
     Binding {
         target: Desk
         property: "look"
@@ -37,7 +41,7 @@ Item {
     Binding {
         target: Desk
         property: "values"
-        value: Prefs.overlay && Daemon.connected ? { corner: Prefs.overlayCorner, readings: Prefs.overlayItems.map(id => onTop.reading(id)).filter(r => r) } : ({})
+        value: onTop.readings.length > 0 ? { corner: Prefs.overlayCorner, readings: onTop.readings } : ({})
     }
 
     // Between two hours, also over midnight.

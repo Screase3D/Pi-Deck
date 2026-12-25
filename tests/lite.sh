@@ -57,7 +57,7 @@ site_server=$!
 
 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 \
     -drive "file=$work/disk.qcow2,if=virtio" -drive "file=$work/seed.iso,media=cdrom" \
-    -netdev user,id=n,hostfwd=tcp:127.0.0.1:2242-:22,hostfwd=tcp:127.0.0.1:8475-:8475 -device virtio-net,netdev=n \
+    -netdev user,id=n,hostfwd=tcp:127.0.0.1:2242-:22,hostfwd=tcp:127.0.0.1:8475-:8475,hostfwd=tcp:127.0.0.1:8476-:8476 -device virtio-net,netdev=n \
     -vga none -device virtio-vga,xres=1024,yres=600 -device virtio-tablet -device virtio-keyboard \
     -audiodev none,id=a -device intel-hda -device hda-duplex,audiodev=a \
     -display none -serial "file:$pictures/serial.log" -qmp "unix:$work/qmp,server,nowait" &
@@ -265,6 +265,29 @@ scp -q -i "$work/key" -P 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=
 in_deck "sudo python3 controller.py" || { collect controller; grep -iE 'controller|uinput|mapping' "$pictures/controller.log" | tail -n 20; exit 1; }
 look guide Schnellmen
 qmp key esc
+sleep 2
+
+echo "== the deck in a browser"
+in_deck "command -v wayvnc wtype; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wl-clipboard >/dev/null 2>&1"
+qmp key meta_l spc
+sleep 3
+# Y and Z have changed places.
+qmp text fernyugriff
+sleep 2
+qmp key ret
+sleep 3
+# The switch has the focus.
+qmp key ret
+sleep 5
+look remote Fernzugriff Browser
+link=$(zbarimg -q --raw "$pictures/remote.png")
+scp -q -i "$work/key" -P 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null tests/hands.py deck@127.0.0.1:
+python3 tests/remote.py "$link" "$pictures" ssh -q -i "$work/key" -p 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null deck@127.0.0.1 \
+    || { collect remote; grep -iE 'wayvnc|remote|pideck-session' "$pictures/remote.log" | tail -n 30; small remote; exit 1; }
+# Nothing is left running when nobody looks.
+sleep 25
+in_deck "! pgrep -a wayvnc"
+qmp key meta_l
 sleep 2
 
 echo "== a phone comes along"

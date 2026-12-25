@@ -6,6 +6,7 @@
 #include "idle.h"
 #include "network.h"
 #include "prefs.h"
+#include "remote.h"
 #include "session.h"
 #include "shell.h"
 #include "timers.h"
@@ -889,6 +890,44 @@ private Q_SLOTS:
         QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 20'000);
         QTRY_COMPARE_WITH_TIMEOUT(refused.size(), 1, 5000);
         QCOMPARE(m_window->property("wayOut").toString(), QString());
+    }
+
+    void letsOtherDevicesIn()
+    {
+        auto *remote = Remote::create(nullptr, nullptr);
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        open("remote");
+        QVERIFY(!remote->ready() && remote->link().isEmpty());
+        below(page(), "remote")->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_VERIFY(remote->ready());
+        QCOMPARE(remote->address(), u"https://192.0.2.10:8476"_s);
+        QVERIFY(remote->link().contains("/#k="_L1));
+        auto *code = below(page(), "remoteCode");
+        QTRY_VERIFY(code && code->isVisible());
+        QCOMPARE(code->property("text").toString(), u"482 913"_s);
+
+        // Whoever sits here is told, and it stays to be seen.
+        QSignalSpy arrived(remote, &Remote::arrived);
+        remote->take(R"({"visitors":[{"name":"Firefox - Linux","kind":"screen"}]})");
+        QCOMPARE(arrived.size(), 1);
+        QTRY_VERIFY(remote->watched());
+        remote->take(R"({"visitors":[]})");
+        QTRY_VERIFY(!remote->watched());
+        remote->take(R"({"locked":30})");
+        QCOMPARE(remote->locked(), 30);
+
+        const auto before = remote->known().size();
+        auto *forget = below(page(), "forget");
+        QVERIFY(forget);
+        forget->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_VERIFY(item("confirm")->property("shown").toBool());
+        key(Qt::Key_Return);
+        QTRY_COMPARE(remote->known().size(), before - 1);
+
+        prefs->setProperty("remote", false);
+        QTRY_VERIFY(!remote->ready() && remote->code().isEmpty());
     }
 
     void offersToRepairThePackages()

@@ -184,6 +184,8 @@ Q_SIGNALS:
     void picturesChanged();
     void pairChanged();
     void clipsChanged();
+    /// Any program has copied this, also while they are not kept.
+    void copied(const QString &text);
     void questionChanged();
     void gripChanged();
     void alarmChanged();

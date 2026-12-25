@@ -20,7 +20,7 @@ Window {
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }, { id: "transfer", label: qsTr("Phone") }] },
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }, { id: "services", label: qsTr("Services") }] },
-        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "tunnel", label: "VPN" }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
+        { id: "system", label: qsTr("System"), pages: [{ id: "monitor", label: qsTr("Monitor") }, { id: "processes", label: qsTr("Processes") }, { id: "network", label: qsTr("Network") }, { id: "tunnel", label: "VPN" }, { id: "remote", label: qsTr("Remote") }, { id: "storage", label: qsTr("Storage") }, { id: "history", label: qsTr("History") }, { id: "updates", label: qsTr("Updates") }] },
         { id: "assistant", icon: "assistant", mark: Daemon.findings.length > 0, label: qsTr("Assistant"), pages: [{ id: "check", label: qsTr("Findings") }, { id: "selftest", label: qsTr("Self test") }, { id: "chat", label: qsTr("Conversation") }] },
         { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }].concat(Desk.alone || Session.simulated ? [{ id: "colours", label: qsTr("Colours of the screen") }] : []) }
     ]
@@ -173,7 +173,7 @@ Window {
     }
     readonly property var pages: ({
         start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml", tidy: "pages/TidyPage.qml", windows: "pages/WindowsPage.qml", services: "pages/ServicesPage.qml",
-        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", selftest: "pages/SelfTestPage.qml", chat: "pages/ChatPage.qml",
+        games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", remote: "pages/RemotePage.qml", check: "pages/CheckPage.qml", selftest: "pages/SelfTestPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", tunnel: "pages/TunnelPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", colours: "pages/ColoursPage.qml", updates: "pages/UpdatePage.qml"
     })
     // Windows of other programs are only known without a desktop.
@@ -1556,6 +1556,60 @@ Window {
             complained = quietly;
             const known = { target: qsTr("The place for the backup cannot be reached"), space: qsTr("There is not enough room for the backup"), nothing: qsTr("There is nothing to save yet"), broken: qsTr("This backup cannot be read") };
             window.tell(known[reason] ?? qsTr("The backup did not work: %1").arg(reason), true);
+        }
+    }
+    Binding { target: Remote; property: "on"; value: Prefs.remote && (Desk.alone || Session.simulated) }
+    Binding { target: Remote; property: "layout"; value: (Prefs.keyLayout || Daemon.host.keyboard?.split("/")[0]) ?? "" }
+    // What the last program has copied, but nothing from before somebody came.
+    property string copied
+    Connections {
+        target: Desk
+        function onCopied(text: string): void { if (Remote.watched) window.copied = text; }
+    }
+    Binding {
+        target: Remote
+        property: "facts"
+        value: {
+            const facts = { accent: String(Theme.night.accent), volume: Math.round(Audio.volume * 100), muted: Audio.muted,
+                player: { available: Player.available, playing: Player.playing, title: Player.title, artist: Player.artist } };
+            if (Remote.watched && window.copied !== "")
+                facts.clip = window.copied;
+            return facts;
+        }
+    }
+    Connections {
+        target: Remote
+        function onArrived(name: string, kind: string): void {
+            // A screen that is off shows nothing to others either.
+            Idle.wake();
+            Desk.used();
+            Player.refresh();
+            if (kind === "screen")
+                window.tell(qsTr("%1 sees this screen").arg(name), false);
+        }
+        function onVisitorsChanged(): void { if (!Remote.watched) window.copied = ""; }
+        function onMedia(what: string): void { what === "next" ? Player.next() : what === "previous" ? Player.previous() : Player.playPause(); }
+        function onVolume(change: int): void {
+            if (change === 0)
+                Audio.muted = !Audio.muted;
+            else
+                Audio.volume = Math.max(0, Math.min(1, Audio.volume + change / 100));
+        }
+        function onGo(where: string): void {
+            if (where !== "home")
+                Desk.Key(where);
+            else if (!window.active)
+                Desk.Home();
+            else if (!window.dialog && !setup.active)
+                window.open("start");
+        }
+        function onClip(text: string): void {
+            window.copied = text;
+            Desk.copy(text);
+        }
+        function onNoScreen(reason: string): void {
+            Remote.look();
+            window.tell(reason === "missing" ? qsTr("A small program is missing to show the screen. The page “Remote” installs it.") : qsTr("The screen could not be shown: %1").arg(reason), true);
         }
     }
     Binding { target: Exchange; property: "games"; value: Games.home }

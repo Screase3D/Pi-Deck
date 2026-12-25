@@ -3501,14 +3501,6 @@
         <translation>Gewitter</translation>
     </message>
     <message>
-        <source>Firewall lets the phone in</source>
-        <translation>Firewall lässt das Handy herein</translation>
-    </message>
-    <message>
-        <source>Opens port 8475 for the exchange of files, only used while it runs</source>
-        <translation>Öffnet Port 8475 für den Austausch von Dateien, genutzt nur, solange er läuft</translation>
-    </message>
-    <message>
         <source>Reachable for the phone</source>
         <translation>Erreichbar fürs Handy</translation>
     </message>
@@ -3559,6 +3551,14 @@
     <message>
         <source>Nothing here asks the internet for it.</source>
         <translation>Hier fragt nichts im Internet danach.</translation>
+    </message>
+    <message>
+        <source>Firewall lets phone and PC in</source>
+        <translation>Firewall lässt Handy und PC herein</translation>
+    </message>
+    <message>
+        <source>Opens the ports 8475 and 8476 for exchange and remote access, only used while they run</source>
+        <translation>Öffnet die Ports 8475 und 8476 für Austausch und Fernzugriff, genutzt nur, solange sie laufen</translation>
     </message>
 </context>
 <context>
@@ -5101,6 +5101,22 @@
         <source>The packages are in order again</source>
         <translation>Die Pakete sind wieder in Ordnung</translation>
     </message>
+    <message>
+        <source>Remote</source>
+        <translation>Fernzugriff</translation>
+    </message>
+    <message>
+        <source>%1 sees this screen</source>
+        <translation>%1 sieht diesen Bildschirm</translation>
+    </message>
+    <message>
+        <source>A small program is missing to show the screen. The page “Remote” installs it.</source>
+        <translation>Zum Zeigen des Bildschirms fehlt ein kleines Programm. Die Seite „Fernzugriff“ installiert es.</translation>
+    </message>
+    <message>
+        <source>The screen could not be shown: %1</source>
+        <translation>Der Bildschirm ließ sich nicht zeigen: %1</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -5345,6 +5361,10 @@
     <message>
         <source>Recording ends</source>
         <translation>Aufnahme endet</translation>
+    </message>
+    <message>
+        <source>Seen from elsewhere</source>
+        <translation>Wird mitgesehen</translation>
     </message>
 </context>
 <context>
@@ -5995,6 +6015,137 @@
     </message>
 </context>
 <context>
+    <name>RemotePage</name>
+    <message>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Only reachable in your own network and through your tunnel</source>
+        <translation>Nur im eigenen Netz und durch deinen Tunnel erreichbar</translation>
+    </message>
+    <message>
+        <source>Only without a desktop</source>
+        <translation>Nur ohne Desktop</translation>
+    </message>
+    <message>
+        <source>This needs Pi-Deck as the interface of the deck. You choose it under Settings, Device.</source>
+        <translation>Dafür muss Pi-Deck die Oberfläche des Decks sein. Das wählst du unter Einstellungen, Gerät.</translation>
+    </message>
+    <message>
+        <source>The screen cannot be shown yet</source>
+        <translation>Der Bildschirm lässt sich noch nicht zeigen</translation>
+    </message>
+    <message>
+        <source>A small program from Debian is missing. Touch pad and controller work without it.</source>
+        <translation>Es fehlt ein kleines Programm aus Debian. Touchpad und Controller gehen auch ohne.</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>The firewall lets nobody in</source>
+        <translation>Die Firewall lässt niemanden herein</translation>
+    </message>
+    <message>
+        <source>It is opened for the ports 8475 and 8476 only, the history takes it back.</source>
+        <translation>Sie wird nur für die Ports 8475 und 8476 geöffnet, der Verlauf nimmt es zurück.</translation>
+    </message>
+    <message>
+        <source>Let in</source>
+        <translation>Hereinlassen</translation>
+    </message>
+    <message>
+        <source>Another program uses port 8476</source>
+        <translation>Ein anderes Programm benutzt Port 8476</translation>
+    </message>
+    <message>
+        <source>It tries again by itself.</source>
+        <translation>Pi-Deck versucht es von selbst erneut.</translation>
+    </message>
+    <message>
+        <source>It could not be started</source>
+        <translation>Der Fernzugriff ließ sich nicht starten</translation>
+    </message>
+    <message>
+        <source>The deck is in no network</source>
+        <translation>Das Deck ist in keinem Netz</translation>
+    </message>
+    <message>
+        <source>Connect it with the Wi-Fi first.</source>
+        <translation>Verbinde es zuerst mit dem WLAN.</translation>
+    </message>
+    <message>
+        <source>Code for the camera of the phone</source>
+        <translation>Code für die Kamera des Handys</translation>
+    </message>
+    <message>
+        <source>Open it in a browser</source>
+        <translation>Im Browser öffnen</translation>
+    </message>
+    <message>
+        <source>The deck from elsewhere</source>
+        <translation>Das Deck von woanders</translation>
+    </message>
+    <message>
+        <source>On a computer type the address, on a phone point the camera at the code. The first time the browser warns, because the deck vouches for itself. Go on anyway.</source>
+        <translation>Am Computer die Adresse eintippen, mit dem Handy die Kamera auf den Code halten. Beim ersten Mal warnt der Browser, weil das Deck für sich selbst bürgt. Geh trotzdem weiter.</translation>
+    </message>
+    <message>
+        <source>See and use this screen on a computer, or make your phone a touch pad, a keyboard and a controller. Nothing has to be installed there.</source>
+        <translation>Diesen Bildschirm am Computer sehen und bedienen, oder das Handy als Touchpad, Tastatur und Controller nutzen. Dort muss nichts installiert werden.</translation>
+    </message>
+    <message>
+        <source>Too many wrong codes, wait %1 s</source>
+        <translation>Zu viele falsche Codes, noch %1 s</translation>
+    </message>
+    <message>
+        <source>sees the screen</source>
+        <translation>sieht den Bildschirm</translation>
+    </message>
+    <message>
+        <source>connected</source>
+        <translation>verbunden</translation>
+    </message>
+    <message>
+        <source>Let devices in</source>
+        <translation>Geräte hereinlassen</translation>
+    </message>
+    <message>
+        <source>Stays on after a restart</source>
+        <translation>Bleibt nach einem Neustart an</translation>
+    </message>
+    <message>
+        <source>Known devices</source>
+        <translation>Bekannte Geräte</translation>
+    </message>
+    <message>
+        <source>Whoever has entered the code once may come back without it. You can take that away here.</source>
+        <translation>Wer den Code einmal eingegeben hat, darf ohne ihn wiederkommen. Das kannst du hier zurücknehmen.</translation>
+    </message>
+    <message>
+        <source>Forget %1</source>
+        <translation>%1 vergessen</translation>
+    </message>
+    <message>
+        <source>Forget %1?</source>
+        <translation>%1 vergessen?</translation>
+    </message>
+    <message>
+        <source>It is thrown out at once and needs a new code to come back.</source>
+        <translation>Es fliegt sofort raus und braucht für das nächste Mal einen neuen Code.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Vergessen</translation>
+    </message>
+</context>
+<context>
     <name>RingBox</name>
     <message>
         <source>Time is up</source>
@@ -6604,6 +6755,10 @@
     <message>
         <source>overclock voltage gpu ram ssd nvme pcie gen 2 gen 3 usb 4k</source>
         <translation>übertakten spannung gpu ram ssd nvme pcie gen 2 gen 3 usb 4k</translation>
+    </message>
+    <message>
+        <source>vnc browser touchpad keyboard controller phone pc desktop screen share</source>
+        <translation>vnc browser touchpad tastatur controller handy pc desktop bildschirm teilen fernsteuern</translation>
     </message>
 </context>
 <context>
@@ -8669,6 +8824,10 @@
         <source>Off at %1</source>
         <translation>Aus um %1</translation>
     </message>
+    <message>
+        <source>Remote</source>
+        <translation>Fernzugriff</translation>
+    </message>
 </context>
 <context>
     <name>TimeBox</name>
@@ -8928,10 +9087,6 @@
         <translation>Die Firewall lässt niemanden herein</translation>
     </message>
     <message>
-        <source>It is opened for port 8475 only, the history takes it back.</source>
-        <translation>Geöffnet wird nur Port 8475, der Verlauf nimmt es zurück.</translation>
-    </message>
-    <message>
         <source>Let in</source>
         <translation>Hereinlassen</translation>
     </message>
@@ -8954,6 +9109,10 @@
     <message>
         <source>The phone has to be in the same Wi-Fi, not in a network for guests, and without a VPN of its own.</source>
         <translation>Das Handy muss im selben WLAN sein, nicht im Gastnetz, und ohne eigenes VPN.</translation>
+    </message>
+    <message>
+        <source>It is opened for the ports 8475 and 8476 only, the history takes it back.</source>
+        <translation>Sie wird nur für die Ports 8475 und 8476 geöffnet, der Verlauf nimmt es zurück.</translation>
     </message>
 </context>
 <context>

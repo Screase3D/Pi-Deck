@@ -24,6 +24,7 @@ mod pad;
 mod paint;
 mod power;
 mod range;
+mod remote;
 mod screen;
 mod server;
 
@@ -47,6 +48,7 @@ fn main() -> ExitCode {
         None => start(),
         Some("inside") => inside(),
         Some("helper") => helper::run(),
+        Some("remote") => remote::run(),
         Some("greeter") => greeter(),
         Some("home") => call("Home"),
         Some("power") => power::pressed(),
