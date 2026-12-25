@@ -281,7 +281,7 @@ grep -q Notiz.txt "$pictures/kde-open.txt"
 
 echo "== what the self test says"
 in_deck "sudo pideckctl selftest" | tee "$pictures/selftest-end.txt" || true
-! grep -qiE '(Zusatzpakete|Extra packages).*(xwayland|bluez|spa)' "$pictures/selftest-end.txt"
+if grep -qiE '(Zusatzpakete|Extra packages).*(xwayland|bluez|spa)' "$pictures/selftest-end.txt"; then exit 1; fi
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5
