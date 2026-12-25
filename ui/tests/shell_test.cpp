@@ -1072,11 +1072,13 @@ private Q_SLOTS:
 
     void tellsWhatIsNew()
     {
-        const auto text = u"# Changes\n\nIntro.\n\n## 0.10.0\n\nTen.\n\n- one\n- `two` **three**\n\n## 0.9.0\n\nNine.\n\n- old\n"_s;
+        const auto text = u"# Changes\n\nIntro.\n\n## 0.10.0\n\nTen.\n\n**First** part\n\n- one\n- `two` **three**\n\n## 0.9.0\n\nNine.\n\n- old\n"_s;
         const auto all = Session::news(text, {});
         QCOMPARE(all.size(), 2);
         QCOMPARE(all.first().toMap().value(u"title"_s).toString(), u"Ten"_s);
-        QCOMPARE(all.first().toMap().value(u"points"_s).toStringList(), (QStringList{u"one"_s, u"two three"_s}));
+        const auto point = [&all](int at) { return all.first().toMap().value(u"points"_s).toList().value(at).toMap(); };
+        QCOMPARE(point(0), (QVariantMap{{u"text"_s, u"First part"_s}, {u"head"_s, true}}));
+        QCOMPARE(point(2), (QVariantMap{{u"text"_s, u"two three"_s}, {u"head"_s, false}}));
         QCOMPARE(Session::news(text, u"0.9.0"_s).size(), 1);
         QCOMPARE(Session::news(text, u"0.10.0"_s).size(), 0);
         // The real one belongs to this version.

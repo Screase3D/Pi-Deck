@@ -105,7 +105,10 @@ QVariantList Session::news(const QString &text, const QString &since)
     const auto from = QVersionNumber::fromString(since);
     QVariantList list;
     QVariantMap one;
-    QStringList points;
+    QVariantList points;
+    const auto add = [&points](QString text, bool head) {
+        points << QVariantMap{{u"text"_s, text.remove(u'`').remove("**"_L1)}, {u"head"_s, head}};
+    };
     const auto finish = [&] {
         if (!one.isEmpty()) {
             one.insert(u"points"_s, points);
@@ -126,7 +129,9 @@ QVariantList Session::news(const QString &text, const QString &since)
         } else if (one.isEmpty() || line.trimmed().isEmpty()) {
             continue;
         } else if (line.startsWith("- "_L1)) {
-            points << line.sliced(2).trimmed().remove(u'`').remove("**"_L1);
+            add(line.sliced(2).trimmed(), false);
+        } else if (line.startsWith("**"_L1)) {
+            add(line.trimmed(), true);
         } else if (points.isEmpty() && !one.contains(u"title"_s)) {
             auto title = line.trimmed();
             if (title.endsWith(u'.')) {

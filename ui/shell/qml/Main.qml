@@ -583,6 +583,7 @@ Window {
         "box-rest": () => { restClock.shown = true; },
         "box-keys": () => keysBox.open(),
         "box-spaces": () => spacesBox.open(),
+        "box-news": () => news.open("1.1.0"),
         "box-sketch": () => sketchBox.open(":/images/city.jpg", 0),
         "box-signs": () => {
             Prefs.signs = ["❤️", "👍", "😂", "🎉", "→", "°"];
@@ -1010,6 +1011,8 @@ Window {
             interval: 1500
             running: Prefs.setupDone && Prefs.seenVersion !== Session.version && !Session.simulated && window.active && window.dialog === null && !quickMenu.shown
             onTriggered: {
+                // Also says what goes with the new version and is not there.
+                Daemon.checkHealth();
                 news.open(Prefs.seenVersion);
                 Prefs.seenVersion = Session.version;
             }

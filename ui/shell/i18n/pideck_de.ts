@@ -5350,6 +5350,22 @@
         <source>Let&apos;s go</source>
         <translation>Los geht’s</translation>
     </message>
+    <message>
+        <source>The packages are being installed</source>
+        <translation>Die Pakete werden installiert</translation>
+    </message>
+    <message>
+        <source>Some of it needs more packages from Debian</source>
+        <translation>Einiges davon braucht weitere Pakete von Debian</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
 </context>
 <context>
     <name>NoticeRow</name>

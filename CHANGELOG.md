@@ -21,6 +21,10 @@ Kleine Dinge, die man jeden Tag braucht.
 
 - Auf Wunsch öffnet Pi-Deck nach dem Einschalten die Programme vom letzten Mal wieder, jedes auf seiner Arbeitsfläche (Einstellungen, Programme)
 
+**Nach einem Update**
+
+- „Was ist neu“ bietet Pakete an, die neue Funktionen brauchen und noch fehlen
+
 **Behoben**
 
 - Beim Tippen vom Handy oder Browser aus konnte der erste Buchstabe verloren gehen
