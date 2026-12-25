@@ -144,14 +144,25 @@ in_session() { in_deck "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPL
 in_session "nohup mousepad >/dev/null 2>&1 &"
 sleep 8
 look program Datei
-in_session "pideck-session key menu"
+# With the keys of a real keyboard, the way the compositor sees them.
+qmp key meta_l a
 sleep 4
 look menu Schnellmen Mousepad
-in_session "ls -l \$XDG_RUNTIME_DIR/pideck/windows"
-in_session "pideck-session key menu"
-in_session "pideck-session key today"
+in_session "ls -l \$XDG_RUNTIME_DIR/pideck/windows" | grep ppm
+qmp key meta_l a
+sleep 2
+in_session "nohup foot sh -c 'echo; echo Zweites; sleep 600' >/dev/null 2>&1 &"
+sleep 5
+look second Zweites
+qmp key meta_l right
+sleep 3
+look halves Datei Zweites
+qmp key meta_l d
 sleep 4
 look today Wecker
+qmp key esc
+sleep 2
+look back Datei Zweites
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== and away again"
