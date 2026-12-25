@@ -272,6 +272,27 @@ sleep 3
 look workspaces Arbeitsfl Neue
 qmp key esc
 sleep 3
+# The bar begins with the number of the workspace in the colour of Pi-Deck.
+bar() { # the colour that is there, or not
+    local now=
+    qmp key meta_l spc
+    sleep 3
+    qmp text leiste
+    sleep 2
+    qmp key ret
+    for _ in $(seq 10); do
+        sleep 1
+        qmp shot "$pictures/bar.png"
+        now=$(convert "$pictures/bar.png" -format '%[hex:p{14,10}]' info:)
+        [ "$1" = there ] && [ "$now" = E8703A ] && return 0
+        [ "$1" = gone ] && [ "$now" != E8703A ] && return 0
+    done
+    small bar
+    echo "the bar should be $1, but the colour is $now" >&2
+    return 1
+}
+bar there
+bar gone
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== a controller"
