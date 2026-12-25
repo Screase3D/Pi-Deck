@@ -493,6 +493,22 @@ Item {
             }
             SwitchRow {
                 width: parent.width
+                visible: Desk.alone || Session.simulated
+                label: qsTr("Bar over other programs")
+                detail: qsTr("With workspaces, the name of the window and the time. Games in full screen cover it.")
+                on: Prefs.bar
+                onToggled: Prefs.bar = !Prefs.bar
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Prefs.bar && (Desk.alone || Session.simulated)
+                label: qsTr("Edge")
+                options: [{ value: false, label: qsTr("Top") }, { value: true, label: qsTr("Bottom") }]
+                current: Prefs.barBottom
+                onPicked: value => Prefs.barBottom = value
+            }
+            SwitchRow {
+                width: parent.width
                 visible: Desk.alone
                 label: qsTr("Readings over other programs")
                 detail: qsTr("A slim line in a corner, also over games. Super + O switches it.")

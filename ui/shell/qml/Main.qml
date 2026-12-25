@@ -274,6 +274,9 @@ Window {
             return;
         if (where === "fill") {
             Desk.fill(front);
+        } else if (where === "small") {
+            // The one that is small already goes on, whoever is in front.
+            Desk.makeSmall(Desk.windows.find(w => w.small)?.id ?? front);
         } else if (mate) {
             const left = where === "left" ? front : mate, right = where === "left" ? mate : front;
             // Again for the one that is there already: more room, then less.
@@ -447,6 +450,7 @@ Window {
             case "bluetooth": Bluetooth.on = !Bluetooth.on; break;
             case "night": Prefs.nightLight = Prefs.nightLight === "off" ? "evening" : "off"; break;
             case "values": Prefs.overlay = !Prefs.overlay; break;
+            case "bar": Prefs.bar = !Prefs.bar; break;
             case "terminal": Programs.openTerminal(Places.home); break;
             case "today": today.open(); break;
             case "clips": clipBox.open(0); break;
@@ -552,7 +556,7 @@ Window {
     Binding {
         target: Daemon
         property: "paused"
-        value: !window.active && window.visibility !== Window.Windowed && !Prefs.overlay
+        value: !window.active && window.visibility !== Window.Windowed && !Prefs.overlay && !Prefs.bar
     }
     OnTop {
         id: onTop
@@ -1252,7 +1256,7 @@ Window {
                 else if (Session.canLock())
                     window.tell(qsTr("Lock once from the power menu first"), false);
                 break;
-            case "left": case "right": case "fill":
+            case "left": case "right": case "fill": case "small":
                 // Only from inside of a program.
                 if (quickMenu.shown || window.active)
                     break;

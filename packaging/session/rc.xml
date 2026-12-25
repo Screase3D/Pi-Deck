@@ -27,6 +27,11 @@
     <region name="right-slim" x="60%" y="0%" width="40%" height="100%"/>
     <region name="left-slim" x="0%" y="0%" width="40%" height="100%"/>
     <region name="right-wide" x="40%" y="0%" width="60%" height="100%"/>
+    <!-- One small above the others. -->
+    <region name="small-1" x="54%" y="54%" width="45%" height="45%"/>
+    <region name="small-2" x="1%" y="54%" width="45%" height="45%"/>
+    <region name="small-3" x="1%" y="1%" width="45%" height="45%"/>
+    <region name="small-4" x="54%" y="1%" width="45%" height="45%"/>
   </regions>
   <keyboard>
     <!-- Back to Pi-Deck and from there to the last program again. -->
@@ -79,6 +84,16 @@
     <keybind key="W-Right">
       <action name="Execute" command="pideck-session key right"/>
     </keybind>
+    <keybind key="W-Down">
+      <action name="Execute" command="pideck-session key small"/>
+    </keybind>
+    <!-- Everything larger for a moment. -->
+    <keybind key="W-plus"><action name="ZoomIn"/></keybind>
+    <keybind key="W-equal"><action name="ZoomIn"/></keybind>
+    <keybind key="W-KP_Add"><action name="ZoomIn"/></keybind>
+    <keybind key="W-minus"><action name="ZoomOut"/></keybind>
+    <keybind key="W-KP_Subtract"><action name="ZoomOut"/></keybind>
+    <keybind key="W-0"><action name="ToggleMagnify"/></keybind>
     <keybind key="W-Up">
       <action name="Execute" command="pideck-session key fill"/>
     </keybind>
@@ -89,6 +104,11 @@
     <keybind key="W-C-2"><action name="SnapToRegion" region="right-slim"/></keybind>
     <keybind key="W-C-3"><action name="SnapToRegion" region="left-slim"/></keybind>
     <keybind key="W-C-4"><action name="SnapToRegion" region="right-wide"/></keybind>
+    <keybind key="W-C-5"><action name="SnapToRegion" region="small-1"/></keybind>
+    <keybind key="W-C-6"><action name="SnapToRegion" region="small-2"/></keybind>
+    <keybind key="W-C-7"><action name="SnapToRegion" region="small-3"/></keybind>
+    <keybind key="W-C-8"><action name="SnapToRegion" region="small-4"/></keybind>
+    <keybind key="W-C-9"><action name="ToggleAlwaysOnTop"/></keybind>
     <keybind key="W-space">
       <action name="Execute" command="pideck-session key search"/>
     </keybind>

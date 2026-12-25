@@ -373,7 +373,8 @@ macro_rules! icons {
 }
 
 icons!["sound" "sound-off" "brightness" "camera" "close" "bell" "keyboard" "warning" "back" "up"
-    "backspace" "keyboard-hide" "forward" "raise" "lower" "microphone" "game" "bluetooth" "usb" "restart" "video" "stop"];
+    "backspace" "keyboard-hide" "forward" "raise" "lower" "microphone" "game" "bluetooth" "usb" "restart" "video" "stop"
+    "wifi" "timer" "alarm" "eye" "lock" "bell-off"];
 
 /// The shapes of an icon. Our files only have a few kinds of elements.
 fn icon(name: &str) -> Vec<Path> {

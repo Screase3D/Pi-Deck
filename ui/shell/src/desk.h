@@ -53,6 +53,9 @@ class Desk : public QObject
     /// Readings on top of programs: `corner` and `readings` with `text` and
     /// `tone`. Empty to take them away.
     Q_PROPERTY(QVariantMap values READ values WRITE setValues NOTIFY valuesChanged)
+    /// The bar along the edge, see `Bar` in crates/pideck-session/src/bar.rs.
+    /// Empty to take it away.
+    Q_PROPERTY(QVariantMap bar READ bar WRITE setBar NOTIFY barChanged)
     /// Colour temperature of the screen in Kelvin, 0 for its own.
     Q_PROPERTY(int warmth READ warmth WRITE setWarmth NOTIFY warmthChanged)
     /// What is changed about the picture, see `Colours` in
@@ -109,6 +112,8 @@ public:
     void setLook(const QVariantMap &look);
     QVariantMap values() const { return m_values; }
     void setValues(const QVariantMap &values);
+    QVariantMap bar() const { return m_bar; }
+    void setBar(const QVariantMap &bar);
     int warmth() const { return m_warmth; }
     QVariantMap colours() const { return m_colours; }
     void setColours(const QVariantMap &colours);
@@ -142,6 +147,9 @@ public:
     /// `focus` is the one that goes on listening to the keyboard.
     Q_INVOKABLE void split(int left, int right, int focus, int share = 50);
     Q_INVOKABLE void fill(int window);
+    /// Small in a corner above everything else, then to the next corner, and at
+    /// the end large again.
+    Q_INVOKABLE void makeSmall(int window);
     /// To another group of windows. The number after the last one is a new one.
     Q_INVOKABLE void go(int space);
     /// To the next one or the one before, alone or with the window in front.
@@ -209,6 +217,9 @@ Q_SIGNALS:
     void keyPressed(const QString &name);
     void lookChanged();
     void valuesChanged();
+    void barChanged();
+    /// `title`, `spaces` or an item of the bar.
+    void barTouched(const QString &id);
     void warmthChanged();
     void coloursChanged();
     void rangeChanged();
@@ -262,6 +273,7 @@ private:
     bool m_alarm = false;
     QVariantMap m_look;
     QVariantMap m_values;
+    QVariantMap m_bar;
     int m_warmth = 0;
     QVariantMap m_colours;
     QVariantMap m_range;

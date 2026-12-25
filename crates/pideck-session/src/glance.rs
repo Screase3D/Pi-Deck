@@ -43,6 +43,8 @@ struct Pending {
     shape: Option<Shape>,
     memory: Option<File>,
     upside_down: bool,
+    /// Lines at the upper and lower end that belong to the bar.
+    bar: (u32, u32),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -142,6 +144,18 @@ fn side(w: u32, pixels: &[u8], share: u32, right: bool) -> (u32, Vec<u8>) {
     (to - from, pixels)
 }
 
+/// Without the bar. Its lines are counted in the picture of the screen.
+fn cut(w: u32, h: u32, pixels: Vec<u8>, whole: u32, bar: (u32, u32)) -> (u32, Vec<u8>) {
+    let lines = |n: u32| (n * h).div_ceil(whole.max(1));
+    let (top, end) = (lines(bar.0), h - lines(bar.1).min(h));
+    if (top, end) == (0, h) || top >= end {
+        return (h, pixels);
+    }
+    let line = w as usize * 3;
+    let part = pixels[top as usize * line..end as usize * line].to_vec();
+    (end - top, part)
+}
+
 fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
     let mut text = format!("P6\n{w} {h}\n255\n").into_bytes();
     text.extend_from_slice(pixels);
@@ -179,6 +193,10 @@ impl State {
         let Some(window) = self.window_in_front() else {
             return false;
         };
+        // The picture would show what lies behind it.
+        if self.is_small(window) {
+            return false;
+        }
         let (Some(manager), Some(output)) = (&self.glance.manager, self.upright_output()) else {
             return false;
         };
@@ -191,6 +209,7 @@ impl State {
             shape: None,
             memory: None,
             upside_down: false,
+            bar: self.bar_room(),
         });
         true
     }
@@ -247,6 +266,7 @@ impl State {
                 .and_then(|()| {
                     let (w, h, pixels) =
                         shrink(&bytes, shape, pending.upside_down).context("unknown colours")?;
+                    let (h, pixels) = cut(w, h, pixels, shape.height, pending.bar);
                     for (id, right) in windows {
                         forget(Some(id));
                         let path = directory()?.join(format!("{id}-{count}.ppm"));
@@ -379,6 +399,17 @@ mod tests {
         };
         assert_eq!(shrink(&bytes, shape, false).unwrap().2[..3], [0, 10, 200]);
         assert!(shrink(&bytes[..100], shape, false).is_none());
+    }
+
+    #[test]
+    fn leaves_out_the_bar() {
+        // One pixel wide, ten lines for a screen with 100.
+        let pixels: Vec<u8> = (0..10).flat_map(|n| [n; 3]).collect();
+        let (h, part) = cut(1, 10, pixels.clone(), 100, (15, 0));
+        assert_eq!((h, part[0]), (8, 2));
+        let (h, part) = cut(1, 10, pixels.clone(), 100, (0, 5));
+        assert_eq!((h, part[0]), (9, 0));
+        assert_eq!(cut(1, 10, pixels.clone(), 100, (0, 0)), (10, pixels));
     }
 
     #[test]

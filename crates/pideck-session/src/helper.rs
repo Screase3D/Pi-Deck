@@ -145,6 +145,7 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>)
             focus,
         } => state.split((left, right), share, focus),
         Order::Fill(id) => state.fill(id),
+        Order::Small(id) => state.make_small(id),
         Order::Go(space) => state.leave_for(After::Space(space)),
         Order::Step(by) => state.step(by),
         Order::Move { window, space } => state.move_window(window, space),
@@ -183,6 +184,7 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>)
                 state.accent = accent;
                 state.show_values();
                 state.draw_keys();
+                state.draw_bar();
             }
         }
         Order::Level { icon, value, text } => state.show_level(Level::new(icon, value, text)),
@@ -199,6 +201,7 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>)
             }
         }
         Order::Keyboard(wanted) => state.show_keys(wanted),
+        Order::Bar(bar) => state.show_bar(bar),
         Order::Arrange { name, keep, wish } => state.arrange(&name, &wish, keep),
         Order::Input(input) => match input::change(&input) {
             Ok(false) => {}

@@ -4188,6 +4188,14 @@
         <source>Take the program along</source>
         <translation>Programm mitnehmen</translation>
     </message>
+    <message>
+        <source>Small in a corner</source>
+        <translation>Klein in eine Ecke</translation>
+    </message>
+    <message>
+        <source>Magnifier</source>
+        <translation>Lupe</translation>
+    </message>
 </context>
 <context>
     <name>LaunchCover</name>
@@ -6806,6 +6814,18 @@
         <source>Find the program “%1”</source>
         <translation>Programm „%1“ suchen</translation>
     </message>
+    <message>
+        <source>Hide the bar</source>
+        <translation>Leiste ausblenden</translation>
+    </message>
+    <message>
+        <source>Show the bar over programs</source>
+        <translation>Leiste über Programmen zeigen</translation>
+    </message>
+    <message>
+        <source>panel taskbar clock time workspaces</source>
+        <translation>panel taskleiste uhr zeit arbeitsflächen</translation>
+    </message>
 </context>
 <context>
     <name>SelfTestPage</name>
@@ -7885,6 +7905,18 @@
     <message>
         <source>Shown on the start page and behind the clock</source>
         <translation>Steht auf der Startseite und hinter der Uhr</translation>
+    </message>
+    <message>
+        <source>Bar over other programs</source>
+        <translation>Leiste über anderen Programmen</translation>
+    </message>
+    <message>
+        <source>With workspaces, the name of the window and the time. Games in full screen cover it.</source>
+        <translation>Mit Arbeitsflächen, Fenstertitel und Uhrzeit. Spiele im Vollbild verdecken sie.</translation>
+    </message>
+    <message>
+        <source>Edge</source>
+        <translation>Rand</translation>
     </message>
 </context>
 <context>
@@ -9083,6 +9115,10 @@
         <source>Remote</source>
         <translation>Fernzugriff</translation>
     </message>
+    <message>
+        <source>Bar</source>
+        <translation>Leiste</translation>
+    </message>
 </context>
 <context>
     <name>TimeBox</name>
@@ -9864,6 +9900,18 @@
     <message>
         <source>Workspace %1</source>
         <translation>Arbeitsfläche %1</translation>
+    </message>
+    <message>
+        <source>In the corner</source>
+        <translation>In der Ecke</translation>
+    </message>
+    <message>
+        <source>%1 to the next corner</source>
+        <translation>%1 in die nächste Ecke</translation>
+    </message>
+    <message>
+        <source>%1 small in a corner</source>
+        <translation>%1 klein in eine Ecke</translation>
     </message>
 </context>
 <context>

@@ -101,6 +101,9 @@ void Desk::sendAll()
     if (!m_values.isEmpty()) {
         send(QJsonObject{{u"values"_s, QJsonObject::fromVariantMap(m_values)}});
     }
+    if (!m_bar.isEmpty()) {
+        send(QJsonObject{{u"bar"_s, QJsonObject::fromVariantMap(m_bar)}});
+    }
     if (!m_input.isEmpty()) {
         send(QJsonObject{{u"input"_s, QJsonObject::fromVariantMap(m_input)}});
     }
@@ -208,6 +211,8 @@ void Desk::take(const QJsonObject &news)
     } else if (news.contains("keyboard"_L1)) {
         m_keyboard = news["keyboard"_L1].toBool();
         Q_EMIT keyboardChanged();
+    } else if (news.contains("bar"_L1)) {
+        Q_EMIT barTouched(news["bar"_L1].toString());
     } else if (news.contains("asleep"_L1)) {
         m_asleep = news["asleep"_L1].toBool();
         Q_EMIT asleepChanged(m_asleep);
@@ -437,6 +442,15 @@ void Desk::setInput(const QVariantMap &input)
     }
 }
 
+void Desk::setBar(const QVariantMap &bar)
+{
+    if (bar != m_bar) {
+        m_bar = bar;
+        Q_EMIT barChanged();
+        send(QJsonObject{{u"bar"_s, bar.isEmpty() ? QJsonValue() : QJsonValue(QJsonObject::fromVariantMap(bar))}});
+    }
+}
+
 void Desk::setPad(const QVariantMap &pad)
 {
     if (pad != m_pad) {
@@ -563,6 +577,11 @@ void Desk::close(int window)
 void Desk::split(int left, int right, int focus, int share)
 {
     send(QJsonObject{{u"split"_s, QJsonObject{{u"left"_s, left}, {u"right"_s, right}, {u"share"_s, share}, {u"focus"_s, focus}}}});
+}
+
+void Desk::makeSmall(int window)
+{
+    send(QJsonObject{{u"small"_s, window}});
 }
 
 void Desk::go(int space)

@@ -15,6 +15,7 @@ QtObject {
         mute: { icon: "sound", label: qsTr("Mute") },
         cooling: { icon: "snow", label: qsTr("Extra cooling") },
         values: { icon: "gauge", label: qsTr("Readings") },
+        bar: { icon: "minus", label: qsTr("Bar") },
         night: { icon: "moon", label: qsTr("Night light") },
         keyboard: { icon: "keyboard", label: qsTr("Keyboard") },
         picture: { icon: "camera", label: qsTr("Picture") },
@@ -36,7 +37,7 @@ QtObject {
     // Some only make sense without a desktop below.
     function there(id: string): bool {
         switch (id) {
-        case "values": case "night": case "keyboard": case "picture": case "quiet": case "screen": case "remote": return Desk.alone;
+        case "values": case "bar": case "night": case "keyboard": case "picture": case "quiet": case "screen": case "remote": return Desk.alone;
         case "lock": return Desk.alone && Session.canLock();
         }
         return true;
@@ -59,6 +60,7 @@ QtObject {
         case "mute": return Audio.muted;
         case "cooling": return fan.mode === "custom" && Fmt.sameCurve(fan.curve, cool);
         case "values": return Prefs.overlay;
+        case "bar": return Prefs.bar;
         case "night": return Prefs.nightLight !== "off";
         case "keyboard": return Desk.keyboard;
         case "picture": return Recorder.running;

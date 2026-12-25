@@ -6,6 +6,7 @@
 //! about other windows.
 
 mod agent;
+mod bar;
 mod card;
 mod clips;
 mod dress;

@@ -62,6 +62,7 @@ Item {
         case "mute": Audio.muted = !on; break;
         case "cooling": Daemon.change("fan", on ? { mode: "follow-profile" } : { mode: "custom", curve: kinds.cool }); break;
         case "values": Prefs.overlay = !on; break;
+        case "bar": Prefs.bar = !on; break;
         case "night": Prefs.nightLight = on ? "off" : "evening"; break;
         case "quiet": Prefs.quiet = !on; break;
         case "look": Prefs.look = on ? "dark" : "bright"; break;
@@ -109,7 +110,7 @@ Item {
     // Held with the finger, mostly the settings that belong to it.
     function more(id: string): void {
         const pages = { wifi: "network", tunnel: "tunnel", cooling: "fan", remote: "remote" };
-        const groups = { bluetooth: "bluetooth", mute: "sound", values: "display", night: "display", look: "look", quiet: "messages", keyboard: "input" };
+        const groups = { bluetooth: "bluetooth", mute: "sound", values: "display", bar: "display", night: "display", look: "look", quiet: "messages", keyboard: "input" };
         if (id === "picture") {
             // Holding films instead.
             close();
@@ -136,6 +137,10 @@ Item {
     function fill(window: int): void {
         leave();
         Desk.fill(window);
+    }
+    function shrink(window: int): void {
+        leave();
+        Desk.makeSmall(window);
     }
     function close(): void {
         if (!shown && progress === 0)
@@ -269,6 +274,7 @@ Item {
                             onChosen: menu.show(modelData.id)
                             onBesideRequested: menu.beside(modelData.id)
                             onFillRequested: menu.fill(modelData.id)
+                            onSmallRequested: menu.shrink(modelData.id)
                             onCloseRequested: {
                                 if (menu.origin === modelData.id)
                                     menu.origin = 0;

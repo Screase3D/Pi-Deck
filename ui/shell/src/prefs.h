@@ -146,6 +146,9 @@ class Prefs : public QObject
     /// Messages of programs only go to the list.
     Q_PROPERTY(bool quiet MEMBER m_quiet NOTIFY changed)
     /// Readings on top of other programs.
+    /// A bar with the time and the workspaces over programs.
+    Q_PROPERTY(bool bar MEMBER m_bar NOTIFY changed)
+    Q_PROPERTY(bool barBottom MEMBER m_barBottom NOTIFY changed)
     Q_PROPERTY(bool overlay MEMBER m_overlay NOTIFY changed)
     Q_PROPERTY(QStringList overlayItems MEMBER m_overlayItems NOTIFY changed)
     /// `top-left`, `top-right`, `bottom-left` or `bottom-right`.
@@ -286,6 +289,8 @@ private:
     QString m_paneLeft;
     QString m_paneRight;
     bool m_quiet = false;
+    bool m_bar = false;
+    bool m_barBottom = false;
     bool m_overlay = false;
     QStringList m_overlayItems{QStringLiteral("clock"), QStringLiteral("temperature"), QStringLiteral("cpu"),
                                QStringLiteral("power")};

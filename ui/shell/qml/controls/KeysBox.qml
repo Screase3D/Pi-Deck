@@ -36,6 +36,8 @@ Item {
         { key: "Super V", label: qsTr("Clipboard") },
         { key: "Super ← →", label: qsTr("Side by side") },
         { key: "Super ↑", label: qsTr("Whole screen") },
+        { key: "Super ↓", label: qsTr("Small in a corner") },
+        { key: "Super + −", label: qsTr("Magnifier") },
         { key: "Super Tab", label: qsTr("Workspaces") },
         { key: qsTr("Ctrl Alt ← →"), label: qsTr("Next workspace") },
         { key: qsTr("… and Shift"), label: qsTr("Take the program along") },

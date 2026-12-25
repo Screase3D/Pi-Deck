@@ -44,6 +44,65 @@ Item {
         value: onTop.readings.length > 0 ? { corner: Prefs.overlayCorner, readings: onTop.readings } : ({})
     }
 
+    // The bar shows what belongs to the deck, the helper adds the workspaces
+    // and the name of the window.
+    property string now
+    readonly property var barItems: {
+        const items = [];
+        if (Remote.watched)
+            items.push({ id: "remote", icon: "eye", tone: "accent" });
+        if (Recorder.running)
+            items.push({ id: "film", icon: "video", tone: "error" });
+        if (Desk.unread > 0)
+            items.push({ id: "bell", icon: "bell", text: String(Desk.unread), tone: "accent" });
+        else if (Prefs.quiet)
+            items.push({ id: "bell", icon: "bell-off", tone: "quiet" });
+        if (Tunnels.on)
+            items.push({ id: "tunnel", icon: "lock", tone: "quiet" });
+        if (Audio.muted)
+            items.push({ id: "sound", icon: "sound-off", tone: "quiet" });
+        if (Network.wifiOn && Network.kind === "wifi")
+            items.push({ id: "wifi", icon: "wifi", tone: "quiet" });
+        const value = Daemon.connected ? reading(Prefs.headline) : null;
+        if (value)
+            items.push(Object.assign({ id: "value" }, value, { tone: value.tone === "error" ? "error" : "quiet" }));
+        if (Timers.list.length > 0)
+            items.push({ id: "clock", icon: "timer", text: Fmt.countdown(rest), tone: "accent" });
+        else if (Timers.alarm.on)
+            items.push({ id: "clock", icon: "alarm", tone: "quiet" });
+        items.push({ id: "clock", text: now });
+        return items;
+    }
+    property int rest: 0
+    Timer {
+        // A timer counts in seconds, everything else in minutes.
+        interval: 1000
+        running: Prefs.bar && Desk.alone
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            onTop.now = Qt.formatTime(new Date(), "hh:mm");
+            if (Timers.list.length > 0)
+                onTop.rest = Math.max(0, Math.ceil((Timers.list[0].ends - Date.now()) / 1000));
+        }
+    }
+    Binding {
+        target: Desk
+        property: "bar"
+        value: Prefs.bar && Desk.alone ? { bottom: Prefs.barBottom, items: onTop.barItems } : ({})
+    }
+    Connections {
+        target: Desk
+        function onBarTouched(id: string): void {
+            switch (id) {
+            case "clock": Desk.Key("today"); break;
+            case "spaces": Desk.Key("spaces"); break;
+            case "film": onTop.film(); break;
+            default: Desk.Key("menu");
+            }
+        }
+    }
+
     // Between two hours, also over midnight.
     property int hour: new Date().getHours()
     readonly property bool evening: Prefs.nightFrom < Prefs.nightUntil
