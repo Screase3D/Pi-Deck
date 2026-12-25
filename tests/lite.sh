@@ -302,12 +302,17 @@ qmp key ret
 # The lists with the descriptions come by themselves the first time.
 wait_for 240 "ls /var/lib/apt/lists/*dep11* && ls /var/lib/swcatalog/yaml/*.gz"
 sleep 25
-look found FeatherPad Debian
+look found FeatherPad
 qmp key ret
 sleep 1
 qmp key ret
 sleep 8
-look sheet FeatherPad Installieren
+look sheet FeatherPad Debian
+qmp key ret
+sleep 4
+# Whoever installs something has to be an administrator.
+look password Passwort
+qmp text "$password"
 qmp key ret
 wait_for 240 "dpkg-query -W -f '\${db:Status-Status}' featherpad | grep -qx installed"
 sleep 8
