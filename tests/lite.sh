@@ -103,7 +103,11 @@ look() { # name, words that have to be there …
         sleep 2
     done
     echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
-    [ -z "$missing" ] || { small "$name"; echo "there is no \"$missing\" on the picture $name" >&2; return 1; }
+    [ -z "$missing" ] && return 0
+    small "$name"
+    in_deck "uptime; ps -eo pcpu,stat,etime,args --sort=-pcpu | head -n 12; journalctl --user -b --no-pager | tail -n 40; sudo dmesg | tail -n 5" 2>&1 | cut -c1-220 || true
+    echo "there is no \"$missing\" on the picture $name" >&2
+    return 1
 }
 restart() {
     in_deck sudo systemctl reboot || true

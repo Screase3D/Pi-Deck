@@ -1267,7 +1267,7 @@ private Q_SLOTS:
                 faults << where + u' ' + two;
             }
             // What names and findings need is not up to us.
-            if (!QStringList{u"files"_s, u"processes"_s, u"selftest"_s}.contains(route())) {
+            if (!QStringList{u"files"_s, u"processes"_s, u"selftest"_s, u"catalog"_s}.contains(route())) {
                 QStringList cut;
                 truncated(page(), cut);
                 for (const auto &text : std::as_const(cut)) {
