@@ -180,7 +180,10 @@ sides() { # name, colour on the left, colour on the right
     left=$(convert "$pictures/$1.png" -format '%[hex:p{100,480}]' info:)
     right=$(convert "$pictures/$1.png" -format '%[hex:p{924,480}]' info:)
     echo "   left $left, right $right"
-    [ "$right" = 141413 ] && [ "$left" != 141413 ] || { echo "they do not share the screen: $1" >&2; return 1; }
+    if [ "$right" != 141413 ] || [ "$left" = 141413 ]; then
+        echo "they do not share the screen: $1" >&2
+        return 1
+    fi
 }
 sides halves
 # Mousepad needs more than half of 1024 pixels. Twice more gives it 60 %.
