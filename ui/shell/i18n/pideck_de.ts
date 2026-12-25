@@ -6795,17 +6795,16 @@
         <translation>Debian und Flathub</translation>
     </message>
     <message>
-<<<<<<< HEAD
         <source>Show all workspaces</source>
         <translation>Alle Arbeitsflächen zeigen</translation>
     </message>
     <message>
         <source>overview windows desktops move</source>
         <translation>übersicht fenster desktops verschieben</translation>
-=======
+    </message>
+    <message>
         <source>Find the program “%1”</source>
         <translation>Programm „%1“ suchen</translation>
->>>>>>> zentrale
     </message>
 </context>
 <context>
