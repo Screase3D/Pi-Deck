@@ -8,6 +8,7 @@ on:
       - install.sh
       - packaging/**
       - tests/lite.sh
+      - tests/answers.py
       - tests/qmp.py
       - crates/pideck-session/**
       - crates/pideck-core/src/host.rs
