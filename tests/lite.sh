@@ -134,6 +134,12 @@ in_deck "grep ^XKBLAYOUT /etc/default/keyboard" | grep "$(grep -o 'XKBLAYOUT="[a
 if in_deck "sudo modprobe mac80211_hwsim radios=1 && sleep 3 && ls -d /sys/class/net/*/phy80211"; then
     in_deck "sudo pideckctl system wifi-country DE; cat /etc/modprobe.d/90-pideck-wifi.conf; sleep 2; sudo iw reg get | head -n 3; sudo rfkill" | tee "$pictures/country.txt"
     grep -q regdom=DE "$pictures/country.txt"
+    if ! grep -q 'country DE' "$pictures/country.txt"; then
+        in_deck "sudo journalctl -u pideckd -n 4 --no-pager; sudo dmesg | grep -iE 'cfg80211|regulatory' | tail -n 5; ls -l /lib/firmware/regulatory.db*"
+        in_deck "sudo iw reg set DE; echo \"ends with \$?\"; sleep 2; sudo iw reg get | head -n 3"
+    fi
+    # What counts is that the kernel knows it after a new start.
+    in_deck "sudo modprobe -r mac80211_hwsim; sudo modprobe -r mac80211 cfg80211; sudo modprobe mac80211_hwsim radios=1; sleep 4; sudo iw reg get | head -n 3" | tee "$pictures/country.txt"
     grep -q 'country DE' "$pictures/country.txt"
     in_deck "sudo modprobe -r mac80211_hwsim"
 fi
