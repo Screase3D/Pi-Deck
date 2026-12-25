@@ -83,16 +83,25 @@ small() {
 }
 # Takes a picture and reads what is written on it.
 look() { # name, words that have to be there …
-    local name=$1 word text
+    local name=$1 word text missing
     shift
-    qmp shot "$pictures/$name.png"
-    convert "$pictures/$name.png" -resize 300% -colorspace gray "$work/large.png"
-    text=$(tesseract "$work/large.png" - -l deu+eng --psm 11 2>/dev/null | sed '/^[[:space:]]*$/d')
-    printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
-    echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
-    for word in "$@"; do
-        grep -qi -- "$word" <<< "$text" || { small "$name"; echo "there is no \"$word\" on the picture $name" >&2; return 1; }
+    # Letters get lost now and then while they are read, and so do pictures that
+    # were taken a moment too early.
+    for size in 300 250 400; do
+        qmp shot "$pictures/$name.png"
+        convert "$pictures/$name.png" -resize "$size%" -colorspace gray "$work/large.png"
+        text=$(tesseract "$work/large.png" - -l deu+eng --psm 11 2>/dev/null | sed '/^[[:space:]]*$/d')
+        printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
+        missing=""
+        for word in "$@"; do
+            grep -qi -- "$word" <<< "$text" || missing=$word
+        done
+        [ -n "$missing" ] || break
+        echo "   there is no \"$missing\" on the picture $name"
+        sleep 2
     done
+    echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
+    [ -z "$missing" ] || { small "$name"; echo "there is no \"$missing\" on the picture $name" >&2; return 1; }
 }
 restart() {
     in_deck sudo systemctl reboot || true
