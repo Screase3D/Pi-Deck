@@ -191,7 +191,7 @@ Item {
         if (result !== "")
             best.unshift({ kind: "result", value: result, icon: "plus", label: "= " + result, detail: qsTr("Copy the result") , quiet: true });
         if (result === "" && parts.length > 0)
-            best.push({ kind: "store", value: query, icon: "download", label: qsTr("Look for “%1” among all programs").arg(query), detail: qsTr("Debian and Flathub") },
+            best.push({ kind: "store", value: query, icon: "download", label: qsTr("Find the program “%1”").arg(query), detail: qsTr("Debian and Flathub") },
                       { kind: "web", value: query, icon: "globe", label: qsTr("Search the web for “%1”").arg(query), detail: "" });
         return best;
     }

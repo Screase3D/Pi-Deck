@@ -6763,12 +6763,12 @@
         <translation>vnc browser touchpad tastatur controller handy pc desktop bildschirm teilen fernsteuern</translation>
     </message>
     <message>
-        <source>Look for “%1” among all programs</source>
-        <translation>„%1“ unter allen Programmen suchen</translation>
-    </message>
-    <message>
         <source>Debian and Flathub</source>
         <translation>Debian und Flathub</translation>
+    </message>
+    <message>
+        <source>Find the program “%1”</source>
+        <translation>Programm „%1“ suchen</translation>
     </message>
 </context>
 <context>
