@@ -58,6 +58,9 @@ QString kindOf(const QVariantMap &device)
     if (icon == "input-mouse"_L1 || icon == "input-tablet"_L1) {
         return u"mouse"_s;
     }
+    if (icon == "audio-card"_L1 || icon == "audio-speakers"_L1) {
+        return u"sound"_s;
+    }
     if (icon.startsWith("audio"_L1)) {
         return u"headphones"_s;
     }
@@ -179,6 +182,40 @@ void Bluetooth::show(const ManagedObjects &objects)
         registerAgent();
     }
     Q_EMIT changed();
+    compare();
+}
+
+void Bluetooth::compare()
+{
+    QHash<QString, QVariantMap> here;
+    for (const auto &one : std::as_const(m_devices)) {
+        const auto device = one.toMap();
+        const auto path = device.value(u"path"_s).toString();
+        if (!device.value(u"connected"_s).toBool() || !device.value(u"known"_s).toBool()) {
+            continue;
+        }
+        here.insert(path, device);
+        const int battery = device.value(u"battery"_s).toInt();
+        if (battery > 25) {
+            m_weak.removeAll(path);
+        } else if (battery >= 0 && battery <= 12 && !m_weak.contains(path)) {
+            m_weak << path;
+            Q_EMIT weak(device);
+        }
+    }
+    // What is there at the start is no news.
+    if (const auto before = std::exchange(m_here, here)) {
+        for (const auto &device : std::as_const(here)) {
+            if (!before->contains(device.value(u"path"_s).toString())) {
+                Q_EMIT arrived(device);
+            }
+        }
+        for (const auto &device : *before) {
+            if (!here.contains(device.value(u"path"_s).toString())) {
+                Q_EMIT left(device);
+            }
+        }
+    }
 }
 
 void Bluetooth::registerAgent()

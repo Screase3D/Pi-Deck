@@ -19,7 +19,8 @@ class Mixer : public QObject
     /// Only looks while somebody is interested.
     Q_PROPERTY(bool watching READ watching WRITE setWatching NOTIFY watchingChanged)
     Q_PROPERTY(bool available READ available NOTIFY changed)
-    /// Maps with `id`, `name`, `kind`, `volume`, `muted` and `chosen`.
+    /// Maps with `id`, `name`, `kind`, `volume`, `muted`, `wireless` and
+    /// `chosen`.
     Q_PROPERTY(QVariantList outputs READ outputs NOTIFY changed)
     Q_PROPERTY(QVariantList inputs READ inputs NOTIFY changed)
     /// Programs that make a sound, without `chosen`.
@@ -38,6 +39,9 @@ public:
     Q_INVOKABLE void setVolume(int id, qreal volume);
     Q_INVOKABLE void setMuted(int id, bool muted);
     Q_INVOKABLE void refresh();
+    /// Headphones or a speaker with this name have just been connected. As soon
+    /// as they can play, all sound goes there.
+    Q_INVOKABLE void expect(const QString &name);
 
     struct Devices
     {
@@ -51,6 +55,9 @@ public:
 Q_SIGNALS:
     void changed();
     void watchingChanged();
+    void moved(const QString &name);
+    /// It is connected, but no sound can go there.
+    void absent(const QString &name);
 
 private:
     explicit Mixer(QObject *parent);
@@ -67,6 +74,8 @@ private:
     bool m_available = false;
     /// What was read before the last wish is not worth showing any more.
     bool m_stale = false;
+    QString m_expected;
+    int m_patience = 0;
     QVariantList m_outputs;
     QVariantList m_inputs;
     QVariantList m_programs;

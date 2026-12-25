@@ -6,6 +6,7 @@ set(qml_files
     qml/Fmt.qml
     qml/FocusFrame.qml
     qml/OnTop.qml
+    qml/ControllerMaps.qml
     qml/PadLayouts.qml
     qml/PageHost.qml
     qml/Scenes.qml
@@ -38,6 +39,8 @@ set(qml_files
     qml/controls/HistoryGraph.qml
     qml/controls/InputBox.qml
     qml/controls/KeyHint.qml
+    qml/controls/ControllerBox.qml
+    qml/controls/ControllerPicture.qml
     qml/controls/KeysBox.qml
     qml/controls/LaunchCover.qml
     qml/controls/MenuBox.qml
@@ -115,11 +118,12 @@ set(qml_files
     qml/settings/BluetoothSettings.qml
     qml/settings/GameSettings.qml
     qml/settings/InputSettings.qml
+    qml/settings/ControllerSettings.qml
     qml/settings/ProgramSettings.qml
     qml/settings/ScreenSettings.qml
     qml/settings/SoundSettings.qml
 )
-set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/PadLayouts.qml qml/Scenes.qml qml/Tint.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/Fmt.qml qml/PadLayouts.qml qml/ControllerMaps.qml qml/Scenes.qml qml/Tint.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 if(PIDECK_QML_CACHE)
     set(cache_option "")

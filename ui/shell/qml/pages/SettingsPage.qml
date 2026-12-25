@@ -9,6 +9,8 @@ Item {
     signal setupRequested
     signal keysRequested
     signal placeRequested
+    // Whose buttons, see ControllerMaps, and the title.
+    signal controllerRequested(string subject, string title)
     signal openRequested(string id)
     signal inputRequested(var question, var callback)
     signal pickRequested(string title, var entries, string current, var callback)
@@ -36,6 +38,7 @@ Item {
         { id: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), content: bluetooth }
     ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard and mouse"), content: input }] : []).concat([
         { id: "games", icon: "game", label: qsTr("Games"), content: games },
+        { id: "controller", icon: "joystick", label: qsTr("Controller"), content: controller },
         { id: "control", icon: "touch", label: qsTr("Controls"), content: control },
         { id: "edge", icon: "power", label: qsTr("Edge and button"), content: edge },
         { id: "tiles", icon: "more", label: qsTr("Quick menu"), content: tiles },
@@ -578,6 +581,7 @@ Item {
             }
         }
     }
+    Component { id: controller; ControllerSettings { owner: page } }
     Component {
         id: control
         Column {
@@ -593,13 +597,6 @@ Item {
                 ]
                 current: Prefs.startPage
                 onPicked: value => Prefs.startPage = value
-            }
-            SwitchRow {
-                width: parent.width
-                label: qsTr("Controller")
-                detail: Controllers.names.length > 0 ? Controllers.names.join(", ") : qsTr("Cross and buttons lead through Pi-Deck, the one in the middle opens the quick menu")
-                on: Prefs.controller
-                onToggled: Prefs.controller = !on
             }
             SwitchRow {
                 width: parent.width

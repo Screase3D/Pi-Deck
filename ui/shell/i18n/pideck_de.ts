@@ -1196,6 +1196,347 @@
     </message>
 </context>
 <context>
+    <name>ControllerBox</name>
+    <message>
+        <source>What should %1 do?</source>
+        <translation>Was soll %1 tun?</translation>
+    </message>
+    <message>
+        <source>Start from</source>
+        <translation>Vorlage</translation>
+    </message>
+    <message>
+        <source>No controller is connected. The buttons can be tapped here.</source>
+        <translation>Es ist kein Controller verbunden. Die Tasten lassen sich hier antippen.</translation>
+    </message>
+    <message>
+        <source>Press a button on the controller or tap it here.</source>
+        <translation>Drück eine Taste auf dem Controller oder tippe sie hier an.</translation>
+    </message>
+    <message>
+        <source>Press everything once.</source>
+        <translation>Drück alles einmal.</translation>
+    </message>
+    <message>
+        <source>Holding %1 closes this.</source>
+        <translation>%1 gedrückt halten schließt das Fenster.</translation>
+    </message>
+    <message>
+        <source>What is changed has a coloured edge.</source>
+        <translation>Was geändert ist, hat einen farbigen Rand.</translation>
+    </message>
+    <message>
+        <source>Nothing chosen</source>
+        <translation>Nichts gewählt</translation>
+    </message>
+    <message>
+        <source>Now press a key or a combination on the keyboard</source>
+        <translation>Drück jetzt eine Taste oder Kombination auf der Tastatur</translation>
+    </message>
+    <message>
+        <source>Stays as it is</source>
+        <translation>Bleibt, wie es ist</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <source>Press a key</source>
+        <translation>Taste drücken</translation>
+    </message>
+    <message>
+        <source>As it was</source>
+        <translation>Wie vorher</translation>
+    </message>
+    <message>
+        <source>Nothing is held</source>
+        <translation>Nichts gedrückt</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+</context>
+<context>
+    <name>ControllerMaps</name>
+    <message>
+        <source>Unchanged</source>
+        <translation>Unverändert</translation>
+    </message>
+    <message>
+        <source>A and B swapped</source>
+        <translation>A und B getauscht</translation>
+    </message>
+    <message>
+        <source>Mouse</source>
+        <translation>Maus</translation>
+    </message>
+    <message>
+        <source>W A S D and mouse</source>
+        <translation>W A S D und Maus</translation>
+    </message>
+    <message>
+        <source>Arrow keys</source>
+        <translation>Pfeiltasten</translation>
+    </message>
+    <message>
+        <source>Your own</source>
+        <translation>Eigene</translation>
+    </message>
+    <message>
+        <source>Programs see the controller as it is</source>
+        <translation>Programme sehen den Controller, wie er ist</translation>
+    </message>
+    <message>
+        <source>X and Y as well</source>
+        <translation>X und Y ebenso</translation>
+    </message>
+    <message>
+        <source>Left stick moves the pointer, right stick scrolls, A clicks</source>
+        <translation>Linker Stick bewegt den Zeiger, rechter scrollt, A klickt</translation>
+    </message>
+    <message>
+        <source>For games that know no controller</source>
+        <translation>Für Spiele, die keinen Controller kennen</translation>
+    </message>
+    <message>
+        <source>For older games</source>
+        <translation>Für ältere Spiele</translation>
+    </message>
+    <message>
+        <source>Stays a stick</source>
+        <translation>Bleibt ein Stick</translation>
+    </message>
+    <message>
+        <source>Like the other stick</source>
+        <translation>Wie der andere Stick</translation>
+    </message>
+    <message>
+        <source>Mouse pointer</source>
+        <translation>Mauszeiger</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>Mausrad</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Nichts</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <source>Menu</source>
+        <translation>Menü</translation>
+    </message>
+    <message>
+        <source>Left stick, pressed</source>
+        <translation>Linker Stick, gedrückt</translation>
+    </message>
+    <message>
+        <source>Right stick, pressed</source>
+        <translation>Rechter Stick, gedrückt</translation>
+    </message>
+    <message>
+        <source>Button in the middle</source>
+        <translation>Taste in der Mitte</translation>
+    </message>
+    <message>
+        <source>Left stick</source>
+        <translation>Linker Stick</translation>
+    </message>
+    <message>
+        <source>Right stick</source>
+        <translation>Rechter Stick</translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation>Leertaste</translation>
+    </message>
+    <message>
+        <source>Backspace</source>
+        <translation>Rücktaste</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Entf</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Einfg</translation>
+    </message>
+    <message>
+        <source>Home key</source>
+        <translation>Pos1</translation>
+    </message>
+    <message>
+        <source>End key</source>
+        <translation>Ende</translation>
+    </message>
+    <message>
+        <source>Page up</source>
+        <translation>Bild ↑</translation>
+    </message>
+    <message>
+        <source>Page down</source>
+        <translation>Bild ↓</translation>
+    </message>
+    <message>
+        <source>Ctrl</source>
+        <translation>Strg</translation>
+    </message>
+    <message>
+        <source>Louder</source>
+        <translation>Lauter</translation>
+    </message>
+    <message>
+        <source>Quieter</source>
+        <translation>Leiser</translation>
+    </message>
+    <message>
+        <source>Play and pause</source>
+        <translation>Wiedergabe und Pause</translation>
+    </message>
+    <message>
+        <source>Next title</source>
+        <translation>Nächster Titel</translation>
+    </message>
+    <message>
+        <source>Left mouse button</source>
+        <translation>Linke Maustaste</translation>
+    </message>
+    <message>
+        <source>Right mouse button</source>
+        <translation>Rechte Maustaste</translation>
+    </message>
+    <message>
+        <source>Middle mouse button</source>
+        <translation>Mittlere Maustaste</translation>
+    </message>
+    <message>
+        <source>Wheel up</source>
+        <translation>Rad nach oben</translation>
+    </message>
+    <message>
+        <source>Wheel down</source>
+        <translation>Rad nach unten</translation>
+    </message>
+    <message>
+        <source>Keyboard on the screen</source>
+        <translation>Tastatur auf dem Bildschirm</translation>
+    </message>
+    <message>
+        <source>Back (Alt + ←)</source>
+        <translation>Zurück (Alt + ←)</translation>
+    </message>
+    <message>
+        <source>Close the program</source>
+        <translation>Programm schließen</translation>
+    </message>
+    <message>
+        <source>Next tab</source>
+        <translation>Nächster Tab</translation>
+    </message>
+    <message>
+        <source>Picture of the screen</source>
+        <translation>Bildschirmfoto</translation>
+    </message>
+    <message>
+        <source>Next program</source>
+        <translation>Nächstes Programm</translation>
+    </message>
+    <message>
+        <source>Button %1</source>
+        <translation>Taste %1</translation>
+    </message>
+</context>
+<context>
+    <name>ControllerSettings</name>
+    <message>
+        <source>Controller</source>
+        <translation>Controller</translation>
+    </message>
+    <message>
+        <source>Cross and buttons lead through Pi-Deck, the one in the middle opens the quick menu</source>
+        <translation>Steuerkreuz und Tasten führen durch Pi-Deck, die mittlere öffnet das Schnellmenü</translation>
+    </message>
+    <message>
+        <source>The right button confirms</source>
+        <translation>Die rechte Taste bestätigt</translation>
+    </message>
+    <message>
+        <source>As on controllers of Nintendo, only in Pi-Deck itself</source>
+        <translation>Wie bei Controllern von Nintendo, nur in Pi-Deck selbst</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Verbunden</translation>
+    </message>
+    <message>
+        <source>Try it out</source>
+        <translation>Testen</translation>
+    </message>
+    <message>
+        <source>No controller yet</source>
+        <translation>Noch kein Controller</translation>
+    </message>
+    <message>
+        <source>Another one</source>
+        <translation>Noch einer</translation>
+    </message>
+    <message>
+        <source>Over USB it is there at once, without a cable it is paired first</source>
+        <translation>Per USB ist er sofort da, ohne Kabel wird er zuerst gekoppelt</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>In other programs</source>
+        <translation>In anderen Programmen</translation>
+    </message>
+    <message>
+        <source>Mouse in programs</source>
+        <translation>Maus in Programmen</translation>
+    </message>
+    <message>
+        <source>Speed of the pointer</source>
+        <translation>Tempo des Zeigers</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>For all that have no buttons of their own</source>
+        <translation>Für alle ohne eigene Belegung</translation>
+    </message>
+    <message>
+        <source>Buttons in games</source>
+        <translation>Tasten in Spielen</translation>
+    </message>
+    <message>
+        <source>Change the buttons</source>
+        <translation>Tasten ändern</translation>
+    </message>
+    <message>
+        <source>Like all others</source>
+        <translation>Wie bei allen anderen</translation>
+    </message>
+    <message>
+        <source>Buttons for one program</source>
+        <translation>Tasten für ein Programm</translation>
+    </message>
+    <message>
+        <source>For which program?</source>
+        <translation>Für welches Programm?</translation>
+    </message>
+</context>
+<context>
     <name>Desk</name>
     <message>
         <source>Screenshots</source>
@@ -4572,6 +4913,34 @@
         <source>Looking for %1 …</source>
         <translation>%1 wird gesucht …</translation>
     </message>
+    <message>
+        <source>Try it out</source>
+        <translation>Testen</translation>
+    </message>
+    <message>
+        <source>Buttons in games</source>
+        <translation>Tasten in Spielen</translation>
+    </message>
+    <message>
+        <source>The sound comes from %1 now</source>
+        <translation>Der Ton kommt jetzt aus %1</translation>
+    </message>
+    <message>
+        <source>%1 is connected, but plays nothing. The self test shows whether a package is missing.</source>
+        <translation>%1 ist verbunden, spielt aber nichts ab. Der Selbsttest zeigt, ob ein Paket fehlt.</translation>
+    </message>
+    <message>
+        <source>%1 is connected, battery %2</source>
+        <translation>%1 ist verbunden, Akku %2</translation>
+    </message>
+    <message>
+        <source>%1 is gone</source>
+        <translation>%1 ist weg</translation>
+    </message>
+    <message>
+        <source>%1 has %2 battery left</source>
+        <translation>%1 hat noch %2 Akku</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -6964,10 +7333,6 @@
     <message>
         <source>Controller</source>
         <translation>Controller</translation>
-    </message>
-    <message>
-        <source>Cross and buttons lead through Pi-Deck, the one in the middle opens the quick menu</source>
-        <translation>Steuerkreuz und Tasten bedienen Pi-Deck, die mittlere Taste öffnet das Schnellmenü</translation>
     </message>
     <message>
         <source>Games on the start page</source>

@@ -1,5 +1,7 @@
 #include "desk.h"
 
+#include "controllers.h"
+
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDateTime>
@@ -105,6 +107,9 @@ void Desk::sendAll()
     if (!m_pad.isEmpty()) {
         send(QJsonObject{{u"pad"_s, QJsonObject::fromVariantMap(m_pad)}});
     }
+    if (!m_mapping.isEmpty()) {
+        send(QJsonObject{{u"controller"_s, QJsonObject::fromVariantMap(m_mapping)}});
+    }
     if (m_warmth > 0) {
         send(QJsonObject{{u"warmth"_s, m_warmth}});
     }
@@ -154,6 +159,10 @@ void Desk::read()
         m_buffer.remove(0, end + 1);
         if (line == "\"handle\"") {
             Q_EMIT handleTouched();
+        } else if (line == "\"guide\"") {
+            // The helper holds the controller, so it is the only one to notice.
+            Q_EMIT Controllers::instance()->used();
+            Q_EMIT Controllers::instance()->homePressed();
         } else if (line == "\"refused\"") {
             Q_EMIT arrangeFailed();
         } else {
@@ -394,6 +403,15 @@ void Desk::setPad(const QVariantMap &pad)
         m_pad = pad;
         Q_EMIT padChanged();
         send(QJsonObject{{u"pad"_s, pad.isEmpty() ? QJsonValue() : QJsonValue(QJsonObject::fromVariantMap(pad))}});
+    }
+}
+
+void Desk::setMapping(const QVariantMap &mapping)
+{
+    if (mapping != m_mapping) {
+        m_mapping = mapping;
+        Q_EMIT mappingChanged();
+        send(QJsonObject{{u"controller"_s, mapping.isEmpty() ? QJsonValue() : QJsonValue(QJsonObject::fromVariantMap(mapping))}});
     }
 }
 

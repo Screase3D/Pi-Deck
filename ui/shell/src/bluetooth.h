@@ -7,6 +7,7 @@
 #include <QDBusContext>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
+#include <QHash>
 #include <QMap>
 #include <QObject>
 #include <QTimer>
@@ -55,6 +56,12 @@ Q_SIGNALS:
     void changed();
     void questionChanged();
     void connected(const QString &name);
+    /// A known device has come or gone, by itself or because the user wanted it.
+    /// The same map as in `devices`.
+    void arrived(const QVariantMap &device);
+    void left(const QVariantMap &device);
+    /// Its battery is nearly empty. Once until it was charged.
+    void weak(const QVariantMap &device);
     /// `reason` is `unreachable`, `refused` or a message.
     void failed(const QString &name, const QString &reason);
 
@@ -70,6 +77,8 @@ private:
     void set(const QString &path, const QString &interface, const QString &property, const QVariant &value,
              Answer answer = {}, Answer refusal = {});
     void show(const ManagedObjects &objects);
+    /// Tells what has changed since the last look.
+    void compare();
     void reach(const QString &path, bool again);
     void finish(const QString &path, const QString &reason);
     void ask(const QVariantMap &question);
@@ -83,6 +92,9 @@ private:
     bool m_searching = false;
     bool m_agent = false;
     QStringList m_busy;
+    /// Connected ones by their path. Empty before the first look.
+    std::optional<QHash<QString, QVariantMap>> m_here;
+    QStringList m_weak;
     QVariantList m_devices;
     QVariantMap m_question;
     std::optional<QDBusMessage> m_waiting;
