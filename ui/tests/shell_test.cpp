@@ -493,7 +493,7 @@ private Q_SLOTS:
         key(Qt::Key_Return);
         QTRY_COMPARE(reported.size(), 1);
         const auto text = reported.first().at(1).toString();
-        QVERIFY(text.contains("| CPU "_L1) || text.contains("5.0"_L1));
+        QVERIFY(text.contains("MHz, CPU "_L1));
         QVERIFY(text.count(u'\n') > 33);
         QFile::remove(reported.first().first().toString());
 

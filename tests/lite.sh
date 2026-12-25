@@ -34,6 +34,8 @@ users:
   - name: deck
     gecos: Deck
     shell: /bin/bash
+    # An administrator for polkit too, like on Raspberry Pi OS.
+    groups: sudo
     lock_passwd: false
     plain_text_passwd: $password
     sudo: ALL=(ALL) NOPASSWD:ALL
