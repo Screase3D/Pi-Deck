@@ -1228,6 +1228,29 @@ private Q_SLOTS:
         open("start");
     }
 
+    void theSearchHandsOverToTheStore()
+    {
+        const auto store = Store::create(nullptr, nullptr);
+        open("start");
+        QMetaObject::invokeMethod(item("search"), "open");
+        QTRY_VERIFY(item("search")->property("shown").toBool());
+        type("sternw");
+        QTest::qWait(300);
+        key(Qt::Key_Return);
+        QTRY_COMPARE(route(), u"catalog"_s);
+        QTest::qWait(600);
+        // Still in the field, so that Enter leads to the first one.
+        QVERIFY(focus() && focus()->inherits("QQuickTextInput"));
+        key(Qt::Key_Return);
+        QTest::qWait(200);
+        QCOMPARE(store->found().size(), 1);
+        key(Qt::Key_Return);
+        QTRY_VERIFY(below(page(), "sheet")->property("shown").toBool());
+        key(Qt::Key_Escape, 2);
+        QTRY_VERIFY(!below(page(), "sheet")->property("shown").toBool());
+        open("start");
+    }
+
     void everythingHasItsRoom()
     {
         QTranslator translator;
@@ -1243,8 +1266,8 @@ private Q_SLOTS:
             if (!two.isEmpty()) {
                 faults << where + u' ' + two;
             }
-            // What the names of files and programs need is not up to us.
-            if (route() != "files"_L1 && route() != "processes"_L1) {
+            // What names and findings need is not up to us.
+            if (!QStringList{u"files"_s, u"processes"_s, u"selftest"_s}.contains(route())) {
                 QStringList cut;
                 truncated(page(), cut);
                 for (const auto &text : std::as_const(cut)) {

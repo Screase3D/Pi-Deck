@@ -364,6 +364,9 @@ Window {
     function refocusNow(): void {
         if (setup.active || Desk.leaving || dialog || quickMenu.shown)
             return;
+        // Something on the page has taken it since, such as the search.
+        if (active && !focusLost && Navigator.contains(host.page, activeFocusItem))
+            return;
         const last = remembered[route];
         const entry = host.page?.entry;
         if (last && last.visible && last.enabled)
