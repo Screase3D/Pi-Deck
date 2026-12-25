@@ -4,7 +4,7 @@
 #include "weather.h"
 
 #include <QFile>
-#include <QGuiApplication>
+#include <QCoreApplication>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -168,7 +168,7 @@ int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true);
     QFile::remove(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/pideck/timers.ini"_s);
-    QGuiApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
     TodayTest test;
     return QTest::qExec(&test, argc, argv);
 }
