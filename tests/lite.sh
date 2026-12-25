@@ -77,6 +77,10 @@ wait_for() { # seconds, command in the machine
     done
 }
 qmp() { python3 tests/qmp.py "$work/qmp" "$@"; }
+# For the log, where a picture is quicker to get at than in an archive.
+small() {
+    echo "   picture $1: $(convert "$pictures/$1.png" -resize 512x -quality 45 jpg:- | base64 -w0)"
+}
 # Takes a picture and reads what is written on it.
 look() { # name, words that have to be there …
     local name=$1 word text
@@ -87,7 +91,7 @@ look() { # name, words that have to be there …
     printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
     echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
     for word in "$@"; do
-        grep -qi -- "$word" <<< "$text" || { echo "there is no \"$word\" on the picture $name" >&2; return 1; }
+        grep -qi -- "$word" <<< "$text" || { small "$name"; echo "there is no \"$word\" on the picture $name" >&2; return 1; }
     done
 }
 restart() {
@@ -132,11 +136,76 @@ in_deck "sudo pideckctl selftest" | tee "$pictures/selftest.txt" || true
 
 echo "== without a password"
 in_deck "sudo pideckctl system autologin on"
+in_deck "mkdir -p ~/.config/pideck && printf '[General]\nsetup-done=true\nseen-version=99.0.0\n' > ~/.config/pideck/shell.ini"
 restart
 wait_for 90 "pgrep -u deck -f pideck-shell"
 sleep 15
 collect autologin
-look autologin Hallo
+look autologin Programme Dateien
+
+echo "== a program and the way back"
+in_session() { in_deck "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0; export DBUS_SESSION_BUS_ADDRESS=unix:path=\$XDG_RUNTIME_DIR/bus XDG_CONFIG_DIRS=\$XDG_RUNTIME_DIR/pideck/xdg:/etc/xdg; $*"; }
+in_session "nohup mousepad >/dev/null 2>&1 &"
+sleep 8
+look program Datei
+# Programs with GTK 3 have to follow the dark look.
+light=$(convert "$pictures/program.png" -colorspace gray -resize 1x1! -format '%[fx:int(100*u)]' info:)
+echo "   brightness of the program: $light %"
+[ "$light" -lt 40 ]
+# With the keys of a real keyboard, the way the compositor sees them.
+qmp key meta_l a
+sleep 4
+look menu Schnellmen Mousepad
+in_session "ls -l \$XDG_RUNTIME_DIR/pideck/windows" | grep ppm
+qmp key meta_l a
+sleep 2
+in_session "nohup foot sh -c 'echo; echo Zweites; sleep 600' >/dev/null 2>&1 &"
+sleep 5
+look second Zweites
+# The handle at the edge, held long enough to lead to the program before.
+qmp hold 0.995 0.5 0.8
+sleep 2
+look before Datei
+qmp hold 0.995 0.5 0.8
+sleep 2
+look again Zweites
+qmp hold 0.995 0.5 0.1
+sleep 4
+look tapped Schnellmen
+qmp key esc
+sleep 2
+qmp key meta_l right
+sleep 3
+# The terminal goes to the right and stays active. The letters of a program
+# that is not active are too pale to be read, its ground has to do.
+look halves
+sides() { # name, colour on the left, colour on the right
+    local left right
+    left=$(convert "$pictures/$1.png" -format '%[hex:p{100,480}]' info:)
+    right=$(convert "$pictures/$1.png" -format '%[hex:p{924,480}]' info:)
+    echo "   left $left, right $right"
+    if [ "$right" != 141413 ] || [ "$left" = 141413 ]; then
+        small "$1"
+        echo "they do not share the screen: $1" >&2
+        return 1
+    fi
+}
+sides halves
+# Mousepad needs more than half of 1024 pixels. Twice more gives it 60 %.
+qmp key meta_l right
+sleep 1
+qmp key meta_l right
+sleep 3
+look shares Zweites
+sides shares
+qmp key meta_l d
+sleep 4
+look today Wecker
+qmp key esc
+sleep 2
+look back Zweites
+sides back
+in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5

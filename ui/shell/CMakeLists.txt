@@ -74,6 +74,8 @@ set(qml_files
     qml/controls/Dial.qml
     qml/controls/MonthGrid.qml
     qml/controls/RingBox.qml
+    qml/controls/TileList.qml
+    qml/controls/TileChooser.qml
     qml/controls/TimeBox.qml
     qml/controls/TimerRow.qml
     qml/controls/TodayBox.qml

@@ -184,8 +184,12 @@ pub struct State {
     pub pad: Pad,
     pub glance: Glance,
     pub clips: Clips,
+    /// Other programs, the last used one first.
+    recent: Vec<u32>,
     /// Two windows that share the screen, left and right.
     pub pair: Option<(u32, u32)>,
+    /// Percent of the screen for the left one.
+    pub share: u32,
     /// Whether another program was in front the last time.
     pad_seen: bool,
 }
@@ -250,7 +254,9 @@ impl Screen {
             pad: Pad::default(),
             glance,
             clips,
+            recent: Vec::new(),
             pair: None,
+            share: 50,
             pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
@@ -341,21 +347,42 @@ impl State {
             .map(|k| k.window.id)
     }
 
+    /// The program that was used before the one in front.
+    fn window_before(&self) -> Option<u32> {
+        let front = self.window_in_front()?;
+        let mate = match self.pair {
+            Some((a, b)) if a == front => Some(b),
+            Some((a, b)) if b == front => Some(a),
+            _ => None,
+        };
+        let other = |id: &&u32| **id != front && Some(**id) != mate;
+        self.recent.iter().find(other).copied()
+    }
+
     /// Two programs next to each other. The compositor knows how, but only
     /// listens to keys, see `packaging/session/rc.xml`.
-    pub fn split(&mut self, left: u32, right: u32) {
-        const LEFT: u32 = 105;
-        const RIGHT: u32 = 106;
+    pub fn split(&mut self, (left, right): (u32, u32), share: u32, focus: u32) {
         let there = |id| self.windows.iter().any(|k| k.window.id == id);
         if left == right || !there(left) || !there(right) {
             return;
         }
+        // The arrows, or the digits from 1 to 4.
+        let (share, for_left, for_right) = match share {
+            60 => (60, 2, 3),
+            40 => (40, 4, 5),
+            _ => (50, 105, 106),
+        };
         self.pair = None;
-        self.raise(right);
-        self.press_for_compositor(RIGHT);
-        self.raise(left);
-        self.press_for_compositor(LEFT);
+        let mut sides = [(right, for_right), (left, for_left)];
+        if focus == right {
+            sides.reverse();
+        }
+        for (window, key) in sides {
+            self.raise(window);
+            self.press_for_compositor(key);
+        }
         self.pair = Some((left, right));
+        self.share = share;
     }
 
     /// The whole screen for one again.
@@ -456,6 +483,16 @@ impl State {
             .windows
             .iter()
             .any(|k| k.window.app == OWN && k.window.active);
+        let there = |id: &u32| others.iter().any(|w| w.id == *id);
+        self.recent.retain(there);
+        for window in &others {
+            if window.active {
+                self.recent.retain(|id| *id != window.id);
+                self.recent.insert(0, window.id);
+            } else if !self.recent.contains(&window.id) {
+                self.recent.push(window.id);
+            }
+        }
         self.show_handle();
         self.show_values();
         let over = self.covered();
@@ -627,7 +664,11 @@ impl State {
         let k = self.pace();
         let (x, y) = (x / k, y / k);
         match role {
-            Role::Handle => self.handle.press(x),
+            Role::Handle => {
+                let back = self.window_before().is_some();
+                self.handle.press(x, back);
+                self.draw_handle();
+            }
             Role::Keys => self.key_down(finger, x as f32, y as f32),
             Role::Pad(part) => self.pad_touched(part, finger, x, y),
             _ => {}
@@ -655,7 +696,15 @@ impl State {
             return;
         };
         match role {
-            Role::Handle if self.handle.release() => self.touched(),
+            Role::Handle => {
+                let tapped = self.handle.release();
+                if self.sheets.contains_key(&Role::Handle) {
+                    self.draw_handle();
+                }
+                if tapped {
+                    self.touched();
+                }
+            }
             Role::Keys => self.key_up(finger),
             Role::Pad(_) => self.pad_released(finger),
             Role::Notices => {
@@ -690,7 +739,7 @@ impl State {
     }
 
     fn draw_handle(&mut self) {
-        let canvas = self.handle.draw(self.scale());
+        let canvas = self.handle.draw(self.scale(), self.accent);
         self.put(Role::Handle, self.handle.place(), canvas);
     }
 
@@ -730,6 +779,7 @@ impl State {
             .chain(self.pad.next())
             .chain(self.glance.next())
             .chain(self.clips.next())
+            .chain(self.handle.next())
             .min()
     }
 
@@ -747,6 +797,12 @@ impl State {
         self.pad_tick(now);
         self.glance_tick(now);
         self.clips_tick(now);
+        if self.handle.held(now) {
+            self.draw_handle();
+            if let Some(before) = self.window_before() {
+                self.leave_for(Some(before));
+            }
+        }
         if self.notices.expire(now) {
             self.show_notices();
         }

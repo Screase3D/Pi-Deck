@@ -502,10 +502,10 @@ void Desk::close(int window)
     send(QJsonObject{{u"close"_s, window}});
 }
 
-void Desk::split(int left, int right)
+void Desk::split(int left, int right, int focus, int share)
 {
-    send(QJsonObject{{u"split"_s, QJsonObject{{u"left"_s, left}, {u"right"_s, right}}}});
-    setPair({left, right});
+    send(QJsonObject{{u"split"_s, QJsonObject{{u"left"_s, left}, {u"right"_s, right}, {u"share"_s, share}, {u"focus"_s, focus}}}});
+    setPair({left, right}, share);
 }
 
 void Desk::fill(int window)
@@ -553,10 +553,11 @@ int Desk::takeOrigin()
     return std::exchange(m_interrupted, 0);
 }
 
-void Desk::setPair(const QVariantList &pair)
+void Desk::setPair(const QVariantList &pair, int share)
 {
-    if (pair != m_pair) {
+    if (pair != m_pair || share != m_share) {
         m_pair = pair;
+        m_share = share;
         Q_EMIT pairChanged();
     }
 }

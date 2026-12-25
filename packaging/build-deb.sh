@@ -75,6 +75,8 @@ depends+=", qml6-module-qtqml-workerscript"
 depends+=", qt6-svg-plugins | libqt6svg6 (<< 6.5), qt6-wayland"
 # The ground of the session without a desktop.
 depends+=", labwc, xwayland, dbus-user-session, grim"
+# Tells other programs whether to be dark or bright.
+depends+=", libglib2.0-bin"
 
 install -d "$root/DEBIAN"
 install -m755 -t "$root/DEBIAN" packaging/debian/{postinst,prerm,postrm}

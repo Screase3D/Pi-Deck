@@ -8,27 +8,8 @@ Item {
     property bool shown: false
     signal openRequested(string id)
     signal launchRequested(string id)
-    signal removalRequested(string program)
     signal menuRequested(string title, string text, var entries, var callback, var refused)
-    signal besideRequested(string id)
-    function more(program: var): void {
-        const pinned = Prefs.pinned.includes(program.id);
-        const open = Desk.windows.find(w => w.program === program.id), other = Desk.windows.find(w => w.program !== program.id);
-        const entries = [{ id: "pin", icon: "pin", label: pinned ? qsTr("Unpin") : qsTr("Pin to the start page") }];
-        if (other)
-            entries.unshift({ id: "beside", icon: "split", label: qsTr("Open next to %1").arg(Programs.of(other.program, other.app).name ?? other.app) });
-        if (open)
-            entries.push({ id: "close", icon: "close", label: qsTr("Close") });
-        entries.push({ id: "remove", icon: "trash", label: qsTr("Uninstall …") });
-        menuRequested(program.name, program.comment ?? "", entries, id => {
-            switch (id) {
-            case "pin": Prefs.pin(program.id, !pinned); break;
-            case "beside": page.besideRequested(program.id); break;
-            case "close": Desk.close(open.id); break;
-            default: page.removalRequested(program.id);
-            }
-        }, null);
-    }
+    signal moreRequested(var program)
 
     // One of `kinds`, or `recent`, or empty for all.
     property string kind: ""
@@ -124,7 +105,7 @@ Item {
                 running: Desk.windows.some(w => w.program === program.id)
                 pinned: Prefs.pinned.includes(program.id)
                 onActivated: page.launchRequested(program.id)
-                onHeld: page.more(program)
+                onHeld: page.moreRequested(program)
             }
         }
     }

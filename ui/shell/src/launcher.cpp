@@ -248,7 +248,15 @@ std::optional<Program> launcher::read(const QString &file, const Place &place)
     }
     Program program;
     program.id = QFileInfo(file).completeBaseName();
+    // One terminal is enough, these only make sense for experts.
+    if (program.id.endsWith("footclient"_L1) || program.id.endsWith("foot-server"_L1)) {
+        return {};
+    }
     program.name = localized(entry, u"Name"_s, place.language);
+    // Nobody looks for a foot.
+    if (program.name == "Foot"_L1) {
+        program.name = u"Terminal"_s;
+    }
     program.comment = localized(entry, u"Comment"_s, place.language);
     program.file = file;
     program.exec = entry.value(u"Exec"_s);

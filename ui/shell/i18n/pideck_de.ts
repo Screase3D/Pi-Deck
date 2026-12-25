@@ -37,28 +37,8 @@
         <translation>Keine Programme gefunden. Unter „Entdecken“ gibt es etwas zu installieren.</translation>
     </message>
     <message>
-        <source>Unpin</source>
-        <translation>Lösen</translation>
-    </message>
-    <message>
-        <source>Pin to the start page</source>
-        <translation>Auf der Startseite anheften</translation>
-    </message>
-    <message>
-        <source>Uninstall …</source>
-        <translation>Deinstallieren …</translation>
-    </message>
-    <message>
         <source>More, or hold with the finger</source>
         <translation>Mehr, oder mit dem Finger halten</translation>
-    </message>
-    <message>
-        <source>Open next to %1</source>
-        <translation>Neben %1 öffnen</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
     </message>
     <message>
         <source>All</source>
@@ -4528,6 +4508,42 @@
         <source>The name and then the rough position go to open-meteo.com.</source>
         <translation>Der Name und danach die ungefähre Lage gehen an open-meteo.com.</translation>
     </message>
+    <message>
+        <source>The timer runs: %1</source>
+        <translation>Der Timer läuft: %1</translation>
+    </message>
+    <message>
+        <source>The alarm rings at %1</source>
+        <translation>Der Wecker klingelt um %1</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Lösen</translation>
+    </message>
+    <message>
+        <source>Pin to the start page</source>
+        <translation>Auf der Startseite anheften</translation>
+    </message>
+    <message>
+        <source>Open next to %1</source>
+        <translation>Neben %1 öffnen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>To streaming</source>
+        <translation>Zum Streaming</translation>
+    </message>
+    <message>
+        <source>To the library</source>
+        <translation>Zur Bibliothek</translation>
+    </message>
+    <message>
+        <source>Uninstall …</source>
+        <translation>Deinstallieren …</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -5295,28 +5311,12 @@
         <translation>Schnellmenü</translation>
     </message>
     <message>
-        <source>Extra cooling</source>
-        <translation>Kühl halten</translation>
-    </message>
-    <message>
         <source>To the desktop</source>
         <translation>Zum Desktop</translation>
     </message>
     <message>
         <source>Close menu</source>
         <translation>Menü schließen</translation>
-    </message>
-    <message>
-        <source>Mute</source>
-        <translation>Stumm</translation>
-    </message>
-    <message>
-        <source>Wi-Fi</source>
-        <translation>WLAN</translation>
-    </message>
-    <message>
-        <source>Bluetooth</source>
-        <translation>Bluetooth</translation>
     </message>
     <message>
         <source>Volume</source>
@@ -5355,26 +5355,6 @@
         <translation>Leeren</translation>
     </message>
     <message>
-        <source>Readings</source>
-        <translation>Messwerte</translation>
-    </message>
-    <message>
-        <source>Night light</source>
-        <translation>Nachtlicht</translation>
-    </message>
-    <message>
-        <source>Keyboard</source>
-        <translation>Tastatur</translation>
-    </message>
-    <message>
-        <source>Picture</source>
-        <translation>Foto</translation>
-    </message>
-    <message>
-        <source>Quiet</source>
-        <translation>Nicht stören</translation>
-    </message>
-    <message>
         <source>Previous title</source>
         <translation>Voriger Titel</translation>
     </message>
@@ -5391,16 +5371,16 @@
         <translation>Nächster Titel</translation>
     </message>
     <message>
-        <source>Stop %1</source>
-        <translation>Stopp %1</translation>
-    </message>
-    <message>
         <source>Clipboard</source>
         <translation>Zwischenablage</translation>
     </message>
     <message>
         <source>Day, weather and timers</source>
         <translation>Tag, Wetter und Timer</translation>
+    </message>
+    <message>
+        <source>Close all</source>
+        <translation>Alle schließen</translation>
     </message>
 </context>
 <context>
@@ -5964,6 +5944,62 @@
     <message>
         <source>test hardware report works broken</source>
         <translation>test hardware bericht prüfen funktioniert kaputt</translation>
+    </message>
+    <message>
+        <source>Timer of %1</source>
+        <translation>Timer über %1</translation>
+    </message>
+    <message>
+        <source>Start it now</source>
+        <translation>Jetzt starten</translation>
+    </message>
+    <message>
+        <source>Alarm at %1</source>
+        <translation>Wecker um %1</translation>
+    </message>
+    <message>
+        <source>Rings once</source>
+        <translation>Klingelt einmal</translation>
+    </message>
+    <message>
+        <source>Day, weather and timers</source>
+        <translation>Tag, Wetter und Timer</translation>
+    </message>
+    <message>
+        <source>calendar date alarm clock month forecast rain</source>
+        <translation>kalender datum wecker uhr monat vorhersage regen</translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Zwischenablage</translation>
+    </message>
+    <message>
+        <source>copied paste history</source>
+        <translation>kopiert einfügen verlauf</translation>
+    </message>
+    <message>
+        <source>Show all keys</source>
+        <translation>Alle Tasten zeigen</translation>
+    </message>
+    <message>
+        <source>shortcuts help</source>
+        <translation>tastenkürzel hilfe</translation>
+    </message>
+    <message>
+        <source>Switch off later</source>
+        <translation>Später ausschalten</translation>
+    </message>
+    <message>
+        <source>sleep timer shutdown</source>
+        <translation>einschlafen timer herunterfahren</translation>
+    </message>
+    <message>
+        <source>Quick menu</source>
+        <translation>Schnellmenü</translation>
+    </message>
+    <message>
+        <source>switches tiles arrange</source>
+        <translation>schalter kacheln anordnen</translation>
     </message>
 </context>
 <context>
@@ -7037,6 +7073,14 @@
         <source>Shows the time instead of the darkened page</source>
         <translation>Zeigt die Zeit statt der abgedunkelten Seite</translation>
     </message>
+    <message>
+        <source>Quick menu</source>
+        <translation>Schnellmenü</translation>
+    </message>
+    <message>
+        <source>A tap opens the quick menu, holding it leads to the program before</source>
+        <translation>Antippen öffnet das Schnellmenü, Halten führt zum vorigen Programm</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -7886,6 +7930,108 @@
     <message>
         <source>Go to the storage</source>
         <translation>Zum Speicher</translation>
+    </message>
+</context>
+<context>
+    <name>TileChooser</name>
+    <message>
+        <source>A tap takes a tile out or puts it at the end. Up to %1 fit.</source>
+        <translation>Antippen nimmt eine Kachel heraus oder hängt sie hinten an. Bis zu %1 passen hinein.</translation>
+    </message>
+    <message>
+        <source>In the menu</source>
+        <translation>Im Menü</translation>
+    </message>
+    <message>
+        <source>Also available</source>
+        <translation>Auch möglich</translation>
+    </message>
+    <message>
+        <source>The usual ones</source>
+        <translation>Die üblichen</translation>
+    </message>
+</context>
+<context>
+    <name>TileList</name>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>WLAN</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Stumm</translation>
+    </message>
+    <message>
+        <source>Extra cooling</source>
+        <translation>Kühl halten</translation>
+    </message>
+    <message>
+        <source>Readings</source>
+        <translation>Messwerte</translation>
+    </message>
+    <message>
+        <source>Night light</source>
+        <translation>Nachtlicht</translation>
+    </message>
+    <message>
+        <source>Keyboard</source>
+        <translation>Tastatur</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Foto</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Nicht stören</translation>
+    </message>
+    <message>
+        <source>Bright</source>
+        <translation>Hell</translation>
+    </message>
+    <message>
+        <source>Tunnel</source>
+        <translation>Tunnel</translation>
+    </message>
+    <message>
+        <source>Day</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
+        <source>Off later</source>
+        <translation>Später aus</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Sperren</translation>
+    </message>
+    <message>
+        <source>Screen off</source>
+        <translation>Bildschirm aus</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Handy</translation>
+    </message>
+    <message>
+        <source>Stop %1</source>
+        <translation>Stopp %1</translation>
+    </message>
+    <message>
+        <source>Off at %1</source>
+        <translation>Aus um %1</translation>
     </message>
 </context>
 <context>

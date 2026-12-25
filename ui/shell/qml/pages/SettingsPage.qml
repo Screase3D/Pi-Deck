@@ -37,6 +37,7 @@ Item {
         { id: "games", icon: "game", label: qsTr("Games"), content: games },
         { id: "control", icon: "touch", label: qsTr("Controls"), content: control },
         { id: "edge", icon: "power", label: qsTr("Edge and button"), content: edge },
+        { id: "tiles", icon: "more", label: qsTr("Quick menu"), content: tiles },
         { id: "programs", icon: "grid", label: qsTr("Programs"), content: programs },
         { id: "messages", icon: "bell", label: qsTr("Messages"), content: messages },
         { id: "warnings", icon: "warning", label: qsTr("Warnings"), content: warnings },
@@ -533,6 +534,7 @@ Item {
             }
         }
     }
+    Component { id: tiles; TileChooser {} }
     Component { id: sound; SoundSettings { owner: page } }
     Component { id: backup; BackupSettings { owner: page } }
     Component { id: games; GameSettings { owner: page } }
@@ -622,7 +624,7 @@ Item {
                 width: parent.width
                 visible: Desk.alone
                 label: qsTr("Handle over other programs")
-                detail: qsTr("Leads from every program to the quick menu")
+                detail: Prefs.edgeWay === "tap" ? qsTr("A tap opens the quick menu, holding it leads to the program before") : qsTr("Leads from every program to the quick menu")
                 on: Prefs.edgeHandle
                 onToggled: Prefs.edgeHandle = !Prefs.edgeHandle
             }

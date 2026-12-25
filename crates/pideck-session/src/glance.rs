@@ -28,6 +28,8 @@ const WIDTH: u32 = 480;
 
 struct Pending {
     window: u32,
+    /// Where to go after that, to the interface if it is nothing.
+    next: Option<u32>,
     frame: ZwlrScreencopyFrameV1,
     until: Instant,
     shape: Option<Shape>,
@@ -122,6 +124,16 @@ fn shrink(bytes: &[u8], shape: Shape, upside_down: bool) -> Option<(u32, u32, Ve
     Some((w, h, out))
 }
 
+/// One side of a picture that is `w` wide, if the left one has `share` percent
+/// of it. Also tells how wide that is.
+fn side(w: u32, pixels: &[u8], share: u32, right: bool) -> (u32, Vec<u8>) {
+    let left = w * share / 100;
+    let (from, to) = if right { (left, w) } else { (0, left) };
+    let line = |line: &[u8]| line[from as usize * 3..to as usize * 3].to_vec();
+    let pixels = pixels.chunks_exact(w as usize * 3).flat_map(line).collect();
+    (to - from, pixels)
+}
+
 fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
     let mut text = format!("P6\n{w} {h}\n255\n").into_bytes();
     text.extend_from_slice(pixels);
@@ -132,17 +144,29 @@ fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
 impl State {
     /// To the interface, after a last look at what was in front.
     pub fn home(&mut self) {
+        self.leave_for(None);
+    }
+
+    /// To another window or to the interface, after that look.
+    pub fn leave_for(&mut self, next: Option<u32>) {
         if self.glance.pending.is_some() {
             return;
         }
-        if !self.look_back() {
-            self.go_home();
+        if !self.look_back(next) {
+            self.go_on(next);
+        }
+    }
+
+    fn go_on(&self, next: Option<u32>) {
+        match next {
+            Some(window) => self.activate(window),
+            None => self.go_home(),
         }
     }
 
     /// Asks for a picture of the window in front. `false` if there is nothing
     /// to wait for.
-    fn look_back(&mut self) -> bool {
+    fn look_back(&mut self, next: Option<u32>) -> bool {
         let Some(window) = self.window_in_front() else {
             return false;
         };
@@ -152,6 +176,7 @@ impl State {
         let frame = manager.capture_output(0, output, &self.q, ());
         self.glance.pending = Some(Pending {
             window,
+            next,
             frame,
             until: Instant::now() + PATIENCE,
             shape: None,
@@ -163,8 +188,7 @@ impl State {
 
     pub fn glance_tick(&mut self, now: Instant) {
         if self.glance.next().is_some_and(|until| until <= now) {
-            self.glance.drop_pending();
-            self.go_home();
+            self.missed();
         }
     }
 
@@ -192,16 +216,19 @@ impl State {
         let Some(pending) = self.glance.drop_pending() else {
             return;
         };
-        self.go_home();
+        self.go_on(pending.next);
         let (Some(shape), Some(memory)) = (pending.shape, pending.memory) else {
             return;
         };
         self.glance.count += 1;
         let count = self.glance.count;
-        // Both that share the screen are in the picture.
+        // Both that share the screen are in the picture, a part for each.
+        let share = self.share;
         let windows = match self.pair {
-            Some((a, b)) if a == pending.window || b == pending.window => vec![a, b],
-            _ => vec![pending.window],
+            Some((a, b)) if a == pending.window || b == pending.window => {
+                vec![(a, Some(false)), (b, Some(true))]
+            }
+            _ => vec![(pending.window, None)],
         };
         // The interface comes up meanwhile.
         std::thread::spawn(move || {
@@ -212,10 +239,16 @@ impl State {
                 .and_then(|()| {
                     let (w, h, pixels) =
                         shrink(&bytes, shape, pending.upside_down).context("unknown colours")?;
-                    for id in windows {
+                    for (id, right) in windows {
                         forget(Some(id));
                         let path = directory()?.join(format!("{id}-{count}.ppm"));
-                        save(&path, w, h, &pixels)?;
+                        match right {
+                            Some(right) => {
+                                let (part, pixels) = side(w, &pixels, share, right);
+                                save(&path, part, h, &pixels)?;
+                            }
+                            None => save(&path, w, h, &pixels)?,
+                        }
                         let path = path.display().to_string();
                         tell(&News::Look { id, path });
                     }
@@ -228,8 +261,8 @@ impl State {
     }
 
     fn missed(&mut self) {
-        if self.glance.drop_pending().is_some() {
-            self.go_home();
+        if let Some(pending) = self.glance.drop_pending() {
+            self.go_on(pending.next);
         }
     }
 }
@@ -338,5 +371,15 @@ mod tests {
         };
         assert_eq!(shrink(&bytes, shape, false).unwrap().2[..3], [0, 10, 200]);
         assert!(shrink(&bytes[..100], shape, false).is_none());
+    }
+
+    #[test]
+    fn cuts_a_picture_in_two() {
+        // Three pixels wide, two lines.
+        let pixels: Vec<u8> = (0..18).collect();
+        assert_eq!(side(3, &pixels, 40, false), (1, vec![0, 1, 2, 9, 10, 11]));
+        let right = vec![3, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17];
+        assert_eq!(side(3, &pixels, 40, true), (2, right));
+        assert_eq!(side(2, &pixels[..6], 50, true), (1, vec![3, 4, 5]));
     }
 }

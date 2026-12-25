@@ -16,9 +16,9 @@ Item {
         const one = new Date(shown.getFullYear(), shown.getMonth(), 1);
         return new Date(one.getFullYear(), one.getMonth(), 1 - (one.getDay() - first + 7) % 7);
     }
-    // Weeks that begin on Monday are counted like everywhere in Europe.
-    function week(day: date): int {
-        const thursday = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 3 - (day.getDay() + 6) % 7);
+    // Counted like everywhere in Europe: the Thursday of a line decides.
+    function week(line: date): int {
+        const thursday = new Date(line.getFullYear(), line.getMonth(), line.getDate() + (4 - line.getDay() + 7) % 7);
         const january = new Date(thursday.getFullYear(), 0, 4);
         return 1 + Math.round(((thursday - january) / 86400000 - 3 + (january.getDay() + 6) % 7) / 7);
     }

@@ -138,6 +138,12 @@ private Q_SLOTS:
         QTRY_VERIFY(orders().contains("\"split\""));
         QTRY_VERIFY(active() != 0);
         touchHandle();
+        touch(u"60 : 40"_s);
+        QTRY_VERIFY(orders().contains("\"share\": 60"));
+        QCOMPARE(desk->share(), 60);
+        QCOMPARE(desk->pair().size(), 2);
+        QTRY_VERIFY(active() != 0);
+        touchHandle();
         touch(button(u"fill"_s));
         QTRY_VERIFY(orders().contains("\"fill\""));
         QVERIFY(desk->pair().isEmpty());

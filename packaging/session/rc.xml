@@ -21,6 +21,13 @@
     </windowRule>
     <windowRule identifier="*" type="dialog" serverDecoration="no"/>
   </windowRules>
+  <!-- Two programs that do not get the same room. -->
+  <regions>
+    <region name="left-wide" x="0%" y="0%" width="60%" height="100%"/>
+    <region name="right-slim" x="60%" y="0%" width="40%" height="100%"/>
+    <region name="left-slim" x="0%" y="0%" width="40%" height="100%"/>
+    <region name="right-wide" x="40%" y="0%" width="60%" height="100%"/>
+  </regions>
   <keyboard>
     <!-- Back to Pi-Deck and from there to the last program again. -->
     <keybind key="Super_L" onRelease="yes">
@@ -78,6 +85,10 @@
     <keybind key="W-C-Left"><action name="SnapToEdge" direction="left"/></keybind>
     <keybind key="W-C-Right"><action name="SnapToEdge" direction="right"/></keybind>
     <keybind key="W-C-Up"><action name="Maximize"/></keybind>
+    <keybind key="W-C-1"><action name="SnapToRegion" region="left-wide"/></keybind>
+    <keybind key="W-C-2"><action name="SnapToRegion" region="right-slim"/></keybind>
+    <keybind key="W-C-3"><action name="SnapToRegion" region="left-slim"/></keybind>
+    <keybind key="W-C-4"><action name="SnapToRegion" region="right-wide"/></keybind>
     <keybind key="W-space">
       <action name="Execute" command="pideck-session key search"/>
     </keybind>

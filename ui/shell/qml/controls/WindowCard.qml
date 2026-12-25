@@ -72,6 +72,8 @@ Rectangle {
             anchors.fill: parent
             ground: card.color
             source: Desk.pictures[card.window.id] ?? ""
+            // The upper end of a program says more than its middle.
+            verticalAlignment: Image.AlignTop
         }
         Rectangle {
             anchors { left: parent.left; bottom: parent.bottom; margins: 8 }

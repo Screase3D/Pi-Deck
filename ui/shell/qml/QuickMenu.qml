@@ -17,8 +17,8 @@ Item {
     // With the window the user came from.
     signal clipsRequested(int window)
     signal todayRequested(int window)
-    readonly property var presets: Daemon.settings.presets ?? {}
-    readonly property var fan: Daemon.settings.config?.fan ?? {}
+    // `lock`, `screen`, `later` or `terminal`.
+    signal actionRequested(string id)
 
     property bool shown: false
     // 0 is out of sight, 1 completely open. Follows the finger while pulling.
@@ -53,13 +53,75 @@ Item {
         leave();
         Desk.activate(window);
     }
+    function toggle(id: string): void {
+        const on = kinds.on(id);
+        switch (id) {
+        case "wifi": Network.wifiOn = !on; break;
+        case "bluetooth": Bluetooth.on = !on; break;
+        case "mute": Audio.muted = !on; break;
+        case "cooling": Daemon.change("fan", on ? { mode: "follow-profile" } : { mode: "custom", curve: kinds.cool }); break;
+        case "values": Prefs.overlay = !on; break;
+        case "night": Prefs.nightLight = on ? "off" : "evening"; break;
+        case "quiet": Prefs.quiet = !on; break;
+        case "look": Prefs.look = on ? "dark" : "bright"; break;
+        case "tunnel": Tunnels.set(Tunnels.list.find(t => t.on)?.id ?? Tunnels.list[0].id, !on); break;
+        case "keyboard":
+            Desk.keyboard = !on;
+            close();
+            break;
+        case "picture":
+            if (on) {
+                Recorder.toggle();
+                break;
+            }
+            close();
+            pictureRequested();
+            break;
+        case "today": {
+            const window = origin;
+            leave();
+            todayRequested(window);
+            break;
+        }
+        case "lock": case "screen":
+            close();
+            actionRequested(id);
+            break;
+        case "later":
+            leave();
+            actionRequested(id);
+            break;
+        case "files": case "terminal": case "send":
+            leave();
+            id === "terminal" ? actionRequested(id) : openRequested(id === "send" ? "transfer" : id);
+            break;
+        }
+    }
+    // Held with the finger, mostly the settings that belong to it.
+    function more(id: string): void {
+        const pages = { wifi: "network", tunnel: "tunnel", cooling: "fan" };
+        const groups = { bluetooth: "bluetooth", mute: "sound", values: "display", night: "display", look: "look", quiet: "messages", keyboard: "input" };
+        if (id === "picture") {
+            // Holding films instead.
+            close();
+            filmRequested();
+        } else if (pages[id]) {
+            leave();
+            openRequested(pages[id]);
+        } else if (groups[id]) {
+            leave();
+            settingsRequested(groups[id]);
+        }
+    }
+    TileList { id: kinds }
+
     // Next to the one that was used last.
     function beside(window: int): void {
         const other = Desk.windows.find(w => w.id !== window);
         if (!other)
             return;
         leave();
-        Desk.split(other.id, window);
+        Desk.split(other.id, window, window);
     }
     function fill(window: int): void {
         leave();
@@ -193,6 +255,44 @@ Item {
                         }
                     }
                 }
+                // Who gets how much of the screen.
+                Item {
+                    width: parent.width
+                    height: 48
+                    visible: Desk.pair.length === 2
+                    DeckText {
+                        anchors { left: parent.left; right: shares.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        text: {
+                            Programs.list;
+                            return Desk.pair.map(id => {
+                                const w = Desk.windows.find(w => w.id === id);
+                                return w ? Programs.of(w.program, w.app).name ?? w.app : "";
+                            }).join("  |  ");
+                        }
+                        color: Theme.quiet
+                        font.pixelSize: 14
+                    }
+                    Segmented {
+                        id: shares
+                        objectName: "shares"
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        padding: 14
+                        options: [
+                            { value: 40, label: "40 : 60" },
+                            { value: 50, label: "50 : 50" },
+                            { value: 60, label: "60 : 40" }
+                        ]
+                        current: Desk.share
+                        onPicked: value => {
+                            const [left, right] = Desk.pair;
+                            // The last used one of them.
+                            const focus = Desk.windows.find(w => w.id === left || w.id === right)?.id ?? left;
+                            menu.leave();
+                            Desk.split(left, right, focus, value);
+                        }
+                    }
+                    MouseArea { anchors.fill: shares; z: -1 }
+                }
                 Item {
                     width: parent.width
                     height: 52
@@ -236,6 +336,20 @@ Item {
             onClicked: {
                 menu.leave();
                 menu.homeRequested();
+            }
+        }
+        DeckButton {
+            anchors { left: home.right; leftMargin: 10; bottom: parent.bottom }
+            height: 52
+            visible: Desk.windows.length > 1
+            icon: "close"
+            text: qsTr("Close all")
+            MouseArea { anchors.fill: parent; z: -1 }
+            onClicked: {
+                menu.origin = 0;
+                // Those with unsaved work ask themselves.
+                for (const id of Desk.windows.map(w => w.id))
+                    Desk.close(id);
             }
         }
     }
@@ -303,100 +417,19 @@ Item {
                 width: parent.width
                 columns: 3
                 spacing: 8
-                QuickTile {
-                    width: tiles.third
-                    icon: "wifi"
-                    label: qsTr("Wi-Fi")
-                    enabled: Network.wifiPresent
-                    stateText: Network.kind === "wifi" ? Network.name : ""
-                    on: Network.wifiOn
-                    onToggled: Network.wifiOn = !Network.wifiOn
-                    onHeld: { menu.leave(); menu.openRequested("network"); }
-                }
-                QuickTile {
-                    width: tiles.third
-                    icon: "bluetooth"
-                    label: qsTr("Bluetooth")
-                    enabled: Bluetooth.present
-                    stateText: Bluetooth.devices.find(d => d.connected)?.name ?? ""
-                    on: Bluetooth.on
-                    onToggled: Bluetooth.on = !Bluetooth.on
-                    onHeld: { menu.leave(); menu.settingsRequested("bluetooth"); }
-                }
-                QuickTile {
-                    width: tiles.third
-                    icon: Audio.muted ? "sound-off" : "sound"
-                    label: qsTr("Mute")
-                    enabled: Audio.available
-                    on: Audio.muted
-                    onToggled: Audio.muted = !Audio.muted
-                    onHeld: { menu.leave(); menu.settingsRequested("sound"); }
-                }
-                QuickTile {
-                    width: tiles.third
-                    enabled: Daemon.connected && (Daemon.machine.has_fan ?? false)
-                    icon: "snow"
-                    label: qsTr("Extra cooling")
-                    on: menu.fan.mode === "custom" && Fmt.sameCurve(menu.fan.curve, menu.presets.cool)
-                    onToggled: Daemon.change("fan", on ? { mode: "follow-profile" } : { mode: "custom", curve: menu.presets.cool })
-                }
-                QuickTile {
-                    width: tiles.third
-                    visible: Desk.alone
-                    icon: "gauge"
-                    label: qsTr("Readings")
-                    on: Prefs.overlay
-                    onToggled: Prefs.overlay = !Prefs.overlay
-                    onHeld: { menu.leave(); menu.settingsRequested("display"); }
-                }
-                QuickTile {
-                    width: tiles.third
-                    visible: Desk.alone
-                    enabled: Tint.curves || Tint.matrix
-                    icon: "moon"
-                    label: qsTr("Night light")
-                    on: Prefs.nightLight !== "off"
-                    onToggled: Prefs.nightLight = on ? "off" : "evening"
-                    onHeld: { menu.leave(); menu.settingsRequested("display"); }
-                }
-                QuickTile {
-                    width: tiles.third
-                    visible: Desk.alone
-                    icon: "keyboard"
-                    label: qsTr("Keyboard")
-                    on: Desk.keyboard
-                    onToggled: {
-                        Desk.keyboard = !on;
-                        menu.close();
+                Repeater {
+                    model: kinds.chosen.filter(id => kinds.there(id))
+                    QuickTile {
+                        required property string modelData
+                        width: tiles.third
+                        icon: kinds.icon(modelData)
+                        label: kinds.names[modelData].label
+                        stateText: kinds.news(modelData)
+                        enabled: kinds.usable(modelData)
+                        on: kinds.on(modelData)
+                        onToggled: menu.toggle(modelData)
+                        onHeld: menu.more(modelData)
                     }
-                }
-                QuickTile {
-                    width: tiles.third
-                    visible: Desk.alone
-                    icon: Recorder.running ? "stop" : "camera"
-                    label: Recorder.running ? qsTr("Stop %1").arg(Math.floor(Recorder.seconds / 60) + ":" + String(Recorder.seconds % 60).padStart(2, "0")) : qsTr("Picture")
-                    on: Recorder.running
-                    onToggled: {
-                        if (Recorder.running) {
-                            Recorder.toggle();
-                            return;
-                        }
-                        menu.close();
-                        menu.pictureRequested();
-                    }
-                    // Holding films instead.
-                    onHeld: {
-                        menu.close();
-                        menu.filmRequested();
-                    }
-                }
-                QuickTile {
-                    width: tiles.third
-                    visible: Desk.alone
-                    icon: Prefs.quiet ? "bell-off" : "bell"
-                    label: qsTr("Quiet")
-                    on: Prefs.quiet
-                    onToggled: Prefs.quiet = !Prefs.quiet
                 }
             }
             SliderRow {

@@ -6,8 +6,10 @@ Turns a Raspberry Pi 5 with a small touch screen into a handheld with an interfa
 
 ![Start page](docs/bilder/start.jpg)
 
-| Games | Streaming |
+| Open programs | Day, weather, timers |
 |---|---|
+| ![Open programs](docs/bilder/fenster.jpg) | ![Day](docs/bilder/tag.jpg) |
+| **Games** | **Streaming** |
 | ![Library](docs/bilder/spiele.jpg) | ![Streaming](docs/bilder/streaming.jpg) |
 | **Clock** | **Assistant** |
 | ![Clock](docs/bilder/takt.jpg) | ![Findings](docs/bilder/befunde.jpg) |
@@ -43,7 +45,7 @@ The script looks which desktop and login screen are there and only adds what is 
 | Raspberry Pi OS **Lite** | Pi-Deck becomes the interface, with a login screen, sound and a few programs |
 | With a desktop | Pi-Deck is added, the desktop stays. *Settings, Device* makes it the interface |
 
-Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 0.33.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
+Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 0.35.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
 
 ## Keys
 
@@ -58,6 +60,8 @@ Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves
 | Super + ← → ↑ | two programs side by side, or one on the whole screen |
 | Super + H | shows all keys |
 | Alt + Tab, Alt + F4 | next window, close |
+
+The handle at the edge does the same for fingers: a tap opens the quick menu, holding it leads to the program before.
 
 ## Without a Pi
 
