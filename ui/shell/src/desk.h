@@ -31,6 +31,8 @@ class Desk : public QObject
     Q_PROPERTY(QVariantMap pictures READ pictures NOTIFY picturesChanged)
     /// Ids of the two windows that share the screen, left and right, or empty.
     Q_PROPERTY(QVariantList pair READ pair NOTIFY pairChanged)
+    /// Percent of the screen the left one of them has: 40, 50 or 60.
+    Q_PROPERTY(int share READ share NOTIFY pairChanged)
     /// Texts that were copied in any program, the newest first.
     Q_PROPERTY(QStringList clips READ clips NOTIFY clipsChanged)
     /// Whether to keep them.
@@ -85,6 +87,7 @@ public:
     QVariantList windows() const { return m_windows; }
     QVariantMap pictures() const { return m_pictures; }
     QVariantList pair() const { return m_pair; }
+    int share() const { return m_share; }
     QStringList clips() const { return m_clips; }
     bool keepsClips() const { return m_keepsClips; }
     void setKeepsClips(bool keeps);
@@ -125,7 +128,8 @@ public:
     Q_INVOKABLE bool resume(const QString &program);
     Q_INVOKABLE void close(int window);
     /// Two windows next to each other, and one on the whole screen again.
-    Q_INVOKABLE void split(int left, int right);
+    /// `focus` is the one that goes on listening to the keyboard.
+    Q_INVOKABLE void split(int left, int right, int focus, int share = 50);
     Q_INVOKABLE void fill(int window);
     /// Hands a text to all programs, or puts it into one window right away.
     Q_INVOKABLE void copy(const QString &text);
@@ -215,7 +219,7 @@ private:
     void sendAll();
     void takeNotice(QVariantMap notice);
     void takeWindows(const QJsonArray &windows);
-    void setPair(const QVariantList &pair);
+    void setPair(const QVariantList &pair, int share = 50);
 
     QProcess m_helper;
     QByteArray m_buffer;
@@ -223,6 +227,7 @@ private:
     QVariantList m_windows;
     QVariantMap m_pictures;
     QVariantList m_pair;
+    int m_share = 50;
     QStringList m_clips;
     bool m_keepsClips = true;
     QVariantMap m_question;

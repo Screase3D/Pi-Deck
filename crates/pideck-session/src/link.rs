@@ -186,6 +186,12 @@ pub enum Order {
     Split {
         left: u32,
         right: u32,
+        /// Percent of the screen for the left one: 40, 50 or 60.
+        #[serde(default = "half")]
+        share: u32,
+        /// Which of them listens to the keyboard after that. Usually the left.
+        #[serde(default)]
+        focus: u32,
     },
     /// The whole screen for this window.
     Fill(u32),
@@ -251,6 +257,10 @@ pub enum Order {
     Cancel(u32),
 }
 
+fn half() -> u32 {
+    50
+}
+
 pub fn tell(news: &News) {
     let mut out = std::io::stdout().lock();
     // Without a listener there is nothing left to do, the loop ends as well.
@@ -286,6 +296,7 @@ mod tests {
             r#"{"screen":false}"#,
             r#"{"rest":600}"#,
             r#"{"split":{"left":3,"right":5}}"#,
+            r#"{"split":{"left":3,"right":5,"share":60,"focus":5}}"#,
             r#"{"fill":3}"#,
             r#"{"copy":"a word"}"#,
             r#"{"paste":{"text":"a word","window":3,"terminal":true}}"#,

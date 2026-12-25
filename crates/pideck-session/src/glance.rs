@@ -124,15 +124,14 @@ fn shrink(bytes: &[u8], shape: Shape, upside_down: bool) -> Option<(u32, u32, Ve
     Some((w, h, out))
 }
 
-/// One side of a picture that is `w` wide.
-fn half(w: u32, pixels: &[u8], right: bool) -> Vec<u8> {
-    let (row, part) = (w as usize * 3, (w / 2) as usize * 3);
-    let from = if right { row - part } else { 0 };
-    pixels
-        .chunks_exact(row)
-        .flat_map(|line| &line[from..from + part])
-        .copied()
-        .collect()
+/// One side of a picture that is `w` wide, if the left one has `share` percent
+/// of it. Also tells how wide that is.
+fn side(w: u32, pixels: &[u8], share: u32, right: bool) -> (u32, Vec<u8>) {
+    let left = w * share / 100;
+    let (from, to) = if right { (left, w) } else { (0, left) };
+    let line = |line: &[u8]| line[from as usize * 3..to as usize * 3].to_vec();
+    let pixels = pixels.chunks_exact(w as usize * 3).flat_map(line).collect();
+    (to - from, pixels)
 }
 
 fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
@@ -223,7 +222,8 @@ impl State {
         };
         self.glance.count += 1;
         let count = self.glance.count;
-        // Both that share the screen are in the picture, a half for each.
+        // Both that share the screen are in the picture, a part for each.
+        let share = self.share;
         let windows = match self.pair {
             Some((a, b)) if a == pending.window || b == pending.window => {
                 vec![(a, Some(false)), (b, Some(true))]
@@ -243,7 +243,10 @@ impl State {
                         forget(Some(id));
                         let path = directory()?.join(format!("{id}-{count}.ppm"));
                         match right {
-                            Some(right) => save(&path, w / 2, h, &half(w, &pixels, right))?,
+                            Some(right) => {
+                                let (part, pixels) = side(w, &pixels, share, right);
+                                save(&path, part, h, &pixels)?;
+                            }
                             None => save(&path, w, h, &pixels)?,
                         }
                         let path = path.display().to_string();
@@ -371,11 +374,12 @@ mod tests {
     }
 
     #[test]
-    fn cuts_a_picture_in_halves() {
+    fn cuts_a_picture_in_two() {
         // Three pixels wide, two lines.
         let pixels: Vec<u8> = (0..18).collect();
-        assert_eq!(half(3, &pixels, false), [0, 1, 2, 9, 10, 11]);
-        assert_eq!(half(3, &pixels, true), [6, 7, 8, 15, 16, 17]);
-        assert_eq!(half(2, &pixels[..6], true), [3, 4, 5]);
+        assert_eq!(side(3, &pixels, 40, false), (1, vec![0, 1, 2, 9, 10, 11]));
+        let right = vec![3, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17];
+        assert_eq!(side(3, &pixels, 40, true), (2, right));
+        assert_eq!(side(2, &pixels[..6], 50, true), (1, vec![3, 4, 5]));
     }
 }

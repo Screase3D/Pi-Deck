@@ -133,7 +133,12 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
     match order {
         Order::Activate(id) => state.activate(id),
         Order::Close(id) => state.close(id),
-        Order::Split { left, right } => state.split(left, right),
+        Order::Split {
+            left,
+            right,
+            share,
+            focus,
+        } => state.split((left, right), share, focus),
         Order::Fill(id) => state.fill(id),
         Order::Copy(text) => state.copy_text(text),
         Order::Paste {

@@ -7,7 +7,10 @@ Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im
 Schneller zwischen Programmen wechseln.
 
 - Den Griff am Rand gedrückt halten führt direkt zum vorigen Programm, noch einmal halten wieder zurück. Der Griff leuchtet auf, sobald du ihn triffst
+- Zwei Programme nebeneinander müssen sich den Bildschirm nicht mehr gleich teilen: 40 zu 60, 50 zu 50 oder 60 zu 40, im Schnellmenü oder mit mehrmals Super + ← oder →
+- Nach dem Anordnen bleibt das Programm aktiv, in dem du warst
 - Ein langer Druck öffnet jetzt auch auf der Startseite das ganze Menü: neben ein anderes Programm öffnen, anheften, schließen, deinstallieren. Bei Spielen führt es zur Bibliothek
+- Das Terminal foot steht nur noch einmal in der Liste und heißt Terminal
 
 ## 0.34.0
 

@@ -7987,7 +7987,7 @@
     </message>
     <message>
         <source>Quiet</source>
-        <translation>Leise</translation>
+        <translation>Nicht stören</translation>
     </message>
     <message>
         <source>Bright</source>

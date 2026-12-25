@@ -188,6 +188,8 @@ pub struct State {
     recent: Vec<u32>,
     /// Two windows that share the screen, left and right.
     pub pair: Option<(u32, u32)>,
+    /// Percent of the screen for the left one.
+    pub share: u32,
     /// Whether another program was in front the last time.
     pad_seen: bool,
 }
@@ -254,6 +256,7 @@ impl Screen {
             clips,
             recent: Vec::new(),
             pair: None,
+            share: 50,
             pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
@@ -358,19 +361,28 @@ impl State {
 
     /// Two programs next to each other. The compositor knows how, but only
     /// listens to keys, see `packaging/session/rc.xml`.
-    pub fn split(&mut self, left: u32, right: u32) {
-        const LEFT: u32 = 105;
-        const RIGHT: u32 = 106;
+    pub fn split(&mut self, (left, right): (u32, u32), share: u32, focus: u32) {
         let there = |id| self.windows.iter().any(|k| k.window.id == id);
         if left == right || !there(left) || !there(right) {
             return;
         }
+        // The arrows, or the digits from 1 to 4.
+        let (share, for_left, for_right) = match share {
+            60 => (60, 2, 3),
+            40 => (40, 4, 5),
+            _ => (50, 105, 106),
+        };
         self.pair = None;
-        self.raise(right);
-        self.press_for_compositor(RIGHT);
-        self.raise(left);
-        self.press_for_compositor(LEFT);
+        let mut sides = [(right, for_right), (left, for_left)];
+        if focus == right {
+            sides.reverse();
+        }
+        for (window, key) in sides {
+            self.raise(window);
+            self.press_for_compositor(key);
+        }
         self.pair = Some((left, right));
+        self.share = share;
     }
 
     /// The whole screen for one again.

@@ -110,7 +110,7 @@ Window {
         const left = beside, right = openWindow(program)?.id ?? 0;
         beside = 0;
         if (left && right && Desk.windows.some(w => w.id === left))
-            Desk.split(left, right);
+            Desk.split(left, right, right);
     }
     // By its number on the start page.
     function launchPinned(number: int): void {
@@ -135,11 +135,15 @@ Window {
         const mate = Desk.pair.find(id => id !== front && Desk.pair.includes(front)) ?? Desk.windows[1]?.id ?? 0;
         if (!front)
             return;
-        if (where === "fill")
+        if (where === "fill") {
             Desk.fill(front);
-        else if (mate)
-            Desk.split(where === "left" ? front : mate, where === "left" ? mate : front);
-        else
+        } else if (mate) {
+            const left = where === "left" ? front : mate, right = where === "left" ? mate : front;
+            // Again for the one that is there already: more room, then less.
+            const again = Desk.pair[0] === left && Desk.pair[1] === right;
+            const more = where === "left" ? 60 : 40;
+            Desk.split(left, right, front, !again ? 50 : Desk.share === 50 ? more : Desk.share === more ? 100 - more : 50);
+        } else
             Session.notify("Pi-Deck", qsTr("Open a second program first"), false);
     }
     // Programs the user always wants, once when the session begins.

@@ -172,14 +172,19 @@ qmp key esc
 sleep 2
 qmp key meta_l right
 sleep 3
-# Mousepad needs more than half of 1024 pixels and covers a bit of the other.
 look halves Datei
+# Mousepad needs more than half of 1024 pixels. Twice more gives it 60 %.
+qmp key meta_l right
+sleep 1
+qmp key meta_l right
+sleep 3
+look shares Datei Zweites
 qmp key meta_l d
 sleep 4
 look today Wecker
 qmp key esc
 sleep 2
-look back Datei
+look back Datei Zweites
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== and away again"

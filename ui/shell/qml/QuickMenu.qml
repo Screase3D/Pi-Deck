@@ -121,7 +121,7 @@ Item {
         if (!other)
             return;
         leave();
-        Desk.split(other.id, window);
+        Desk.split(other.id, window, window);
     }
     function fill(window: int): void {
         leave();
@@ -254,6 +254,44 @@ Item {
                             }
                         }
                     }
+                }
+                // Who gets how much of the screen.
+                Item {
+                    width: parent.width
+                    height: 48
+                    visible: Desk.pair.length === 2
+                    DeckText {
+                        anchors { left: parent.left; right: shares.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        text: {
+                            Programs.list;
+                            return Desk.pair.map(id => {
+                                const w = Desk.windows.find(w => w.id === id);
+                                return w ? Programs.of(w.program, w.app).name ?? w.app : "";
+                            }).join("  |  ");
+                        }
+                        color: Theme.quiet
+                        font.pixelSize: 14
+                    }
+                    Segmented {
+                        id: shares
+                        objectName: "shares"
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        padding: 14
+                        options: [
+                            { value: 40, label: "40 : 60" },
+                            { value: 50, label: "50 : 50" },
+                            { value: 60, label: "60 : 40" }
+                        ]
+                        current: Desk.share
+                        onPicked: value => {
+                            const [left, right] = Desk.pair;
+                            // The last used one of them.
+                            const focus = Desk.windows.find(w => w.id === left || w.id === right)?.id ?? left;
+                            menu.leave();
+                            Desk.split(left, right, focus, value);
+                        }
+                    }
+                    MouseArea { anchors.fill: shares; z: -1 }
                 }
                 Item {
                     width: parent.width
