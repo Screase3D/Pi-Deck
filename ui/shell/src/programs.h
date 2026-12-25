@@ -51,6 +51,8 @@ Q_SIGNALS:
     void openersChanged();
     /// Nothing is there that could open it.
     void unknown(const QString &path);
+    /// Would need Wine, which is not installed.
+    void windowsProgram(const QString &path);
     /// Ids, the usual program first.
     void suited(const QString &path, const QStringList &ids);
     void started(const QString &id, const QString &name);

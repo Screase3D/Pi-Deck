@@ -16,7 +16,7 @@ Window {
     readonly property var areas: [
         { id: "start", label: qsTr("Start"), pages: [{ id: "start", label: qsTr("Start") }] },
         { id: "games", label: qsTr("Games"), pages: [{ id: "games", label: qsTr("Library") }, { id: "stream", label: qsTr("Streaming") }, { id: "layouts", label: qsTr("Touch buttons") }] },
-        { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }, { id: "tidy", label: qsTr("Tidy up") }] },
+        { id: "apps", label: qsTr("Programs"), pages: [{ id: "apps", label: qsTr("Installed") }, { id: "catalog", label: qsTr("Discover") }, { id: "tidy", label: qsTr("Tidy up") }].concat(Wine.installed ? [{ id: "windows", label: "Windows" }] : []) },
         { id: "files", label: qsTr("Files"), pages: [{ id: "files", label: qsTr("Files") }, { id: "transfer", label: qsTr("Phone") }] },
         { id: "code", label: qsTr("Code"), pages: [{ id: "projects", label: qsTr("Projects") }] },
         { id: "tuning", label: qsTr("Tuning"), pages: [{ id: "clock", label: qsTr("Clock") }, { id: "fan", label: qsTr("Fan") }, { id: "power", label: qsTr("Power") }, { id: "tweaks", label: qsTr("Optimise") }, { id: "services", label: qsTr("Services") }] },
@@ -57,9 +57,31 @@ Window {
             Daemon.installApp(id);
         }
     }
-    onInstallingChanged: if (!installing) nextInstall.restart()
+    onInstallingChanged: {
+        if (installing) {
+            working = Daemon.appStatus.phase === "installing" ? Daemon.appStatus.app ?? "" : "";
+            return;
+        }
+        nextInstall.restart();
+        Wine.refresh();
+        const done = Daemon.apps.find(a => a.id === working);
+        if (done?.small_pages && !Daemon.appStatus.fault && !Session.simulated && Daemon.machine.page_size !== 4096)
+            trySmallPages();
+        working = "";
+    }
+    // The one that is installed right now.
+    property string working
+    // For programs that were made for Intel processors.
+    function trySmallPages(): void {
+        if (!Daemon.boot.small_pages_possible) {
+            toast.show(qsTr("The kernel with 4K pages is not installed"), true);
+            return;
+        }
+        confirm.ask(qsTr("Restart with the 4K kernel?"), qsTr("Programs for Intel processors need it. It counts for one start at first, then you decide whether it stays."),
+            qsTr("Restart"), () => Daemon.tryBoot(Object.assign({}, Daemon.boot.saved, { "small-pages": true })), true);
+    }
     readonly property var pages: ({
-        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml", tidy: "pages/TidyPage.qml", services: "pages/ServicesPage.qml",
+        start: "pages/StartPage.qml", clock: "pages/ClockPage.qml", fan: "pages/FanPage.qml", power: "pages/PowerPage.qml", tweaks: "pages/TweaksPage.qml", apps: "pages/AppsPage.qml", catalog: "pages/CatalogPage.qml", tidy: "pages/TidyPage.qml", windows: "pages/WindowsPage.qml", services: "pages/ServicesPage.qml",
         games: "pages/GamesPage.qml", layouts: "pages/LayoutsPage.qml", stream: "pages/StreamPage.qml", files: "pages/FilesPage.qml", projects: "pages/ProjectsPage.qml", transfer: "pages/TransferPage.qml", check: "pages/CheckPage.qml", selftest: "pages/SelfTestPage.qml", chat: "pages/ChatPage.qml",
         monitor: "pages/MonitorPage.qml", processes: "pages/ProcessPage.qml", network: "pages/NetworkPage.qml", tunnel: "pages/TunnelPage.qml", settings: "pages/SettingsPage.qml", storage: "pages/StoragePage.qml", history: "pages/HistoryPage.qml", colours: "pages/ColoursPage.qml", updates: "pages/UpdatePage.qml"
     })
@@ -596,6 +618,7 @@ Window {
             function onLaunchRequested(id: string): void { window.launch(id); }
             function onMoreRequested(program: var): void { window.programMenu(program); }
             function onInstallRequested(id: string): void { window.enqueue([id]); }
+            function onKernelRequested(): void { window.trySmallPages(); }
             function onToolsRequested(): void {
                 window.open("catalog");
                 host.page.group = "code";
@@ -1141,6 +1164,12 @@ Window {
             Qt.callLater(window.settleFocus);
             window.startCompanions();
         }
+        function onWindowsProgram(path: string): void {
+            confirm.ask(qsTr("This is a program for Windows"), qsTr("With Wine from the catalogue, many of them run on the deck. It needs about 5 GB with everything that belongs to it."), qsTr("Show it"), () => {
+                window.open("catalog");
+                host.page.group = "tools";
+            }, true);
+        }
         function onUnknown(path: string): void { toast.show(qsTr("There is no program for %1").arg(path.split("/").pop()), true); }
         function onStarted(id: string, name: string): void {
             if (window.bringing)
@@ -1165,6 +1194,12 @@ Window {
             if (reason !== "password")
                 toast.show(reason === "unreachable" ? qsTr("%1 cannot be reached").arg(name) : reason, true);
         }
+    }
+    Connections {
+        target: Wine
+        function onPreparing(): void { window.tell(qsTr("Wine prepares its folder, that takes about a minute. It may ask for a package, install it."), false); }
+        function onBegun(name: string): void { if (name) toast.show(qsTr("%1 is starting …").arg(name), false); }
+        function onFailed(reason: string): void { window.tell(reason === "prepare" ? qsTr("Wine could not prepare its folder") : qsTr("Wine could not be started"), true); }
     }
     Connections {
         target: Mixer

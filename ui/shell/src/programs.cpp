@@ -1,9 +1,11 @@
 #include "programs.h"
 
 #include "mimeapps.h"
+#include "wine.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QHash>
 #include <QLocale>
 #include <QMimeDatabase>
@@ -115,7 +117,7 @@ Programs::Programs(QObject *parent)
     // Installing a package touches the directory many times.
     m_delay.setSingleShot(true);
     m_delay.setInterval(2000);
-    connect(&m_delay, &QTimer::timeout, this, &Programs::scan);
+    connect(&m_delay, &QTimer::timeout, this, &Programs::refresh);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_delay, qOverload<>(&QTimer::start));
     refresh();
 }
@@ -124,8 +126,20 @@ void Programs::refresh()
 {
     const auto known = m_watcher.directories();
     for (const auto &dir : dataDirs()) {
-        if (const auto path = dir + u"/applications"_s; !known.contains(path) && QDir(path).exists()) {
-            m_watcher.addPath(path);
+        const auto path = dir + u"/applications"_s;
+        if (!QDir(path).exists()) {
+            continue;
+        }
+        QStringList paths{path};
+        // Wine has a folder for every program.
+        QDirIterator below(path, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+        while (below.hasNext()) {
+            paths << below.next();
+        }
+        for (const auto &one : std::as_const(paths)) {
+            if (!known.contains(one)) {
+                m_watcher.addPath(one);
+            }
         }
     }
     scan();
@@ -299,6 +313,15 @@ void Programs::open(const QString &target, const QString &id)
         return;
     }
     const bool address = target.contains("://"_L1);
+    // Wine hides its own entry, so that nobody starts it without a program.
+    if (!address && Wine::isFor(target)) {
+        if (Wine::isThere()) {
+            Wine::instance()->open(target);
+        } else {
+            Q_EMIT windowsProgram(target);
+        }
+        return;
+    }
     QThreadPool::globalInstance()->start([this, target, address, programs = m_programs] {
         const auto best = address ? able(programs, {u"x-scheme-handler/"_s + target.section(u':', 0, 0)})
                                   : suitable(programs, target);

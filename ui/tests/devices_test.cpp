@@ -4,6 +4,7 @@
 #include "layouts.h"
 #include "mixer.h"
 #include "storage.h"
+#include "wine.h"
 
 #include <QDir>
 #include <QFile>
@@ -142,6 +143,14 @@ private Q_SLOTS:
         QVERIFY(!controllers->hands().value(u"buttons"_s).toStringList().contains(u"south"_s));
         controllers->setWatching(false);
         QVERIFY(controllers->hands().value(u"buttons"_s).toStringList().isEmpty());
+    }
+
+    void knowsWindowsPrograms()
+    {
+        QVERIFY(Wine::isFor(u"/home/me/Setup.EXE"_s) && Wine::isFor(u"/a/b.msi"_s));
+        QVERIFY(!Wine::isFor(u"/home/me/exe"_s) && !Wine::isFor(u"/home/me/a.exe.txt"_s));
+        // The name of a file stays one word, whatever is in it.
+        QCOMPARE(Wine::command(u"/a b/$(x).exe"_s).size(), 3);
     }
 
     void countsWhatIsOnTheDisk()

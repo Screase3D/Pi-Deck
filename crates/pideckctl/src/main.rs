@@ -6,6 +6,7 @@ mod doctor;
 mod mcp;
 mod probe;
 mod selftest;
+mod steam;
 mod text;
 
 use std::io::Write;
@@ -44,6 +45,14 @@ struct Args {
 
     #[command(subcommand)]
     command: Command,
+}
+
+#[derive(Subcommand)]
+enum SteamAction {
+    /// Fetch it if it is not there yet, and start it
+    Start { address: Option<String> },
+    /// Remove the client, the games stay
+    Remove,
 }
 
 #[derive(Subcommand)]
@@ -107,6 +116,11 @@ enum Command {
     App {
         #[command(subcommand)]
         action: Option<AppAction>,
+    },
+    /// Steam for ARM, a beta of Valve in your home folder
+    Steam {
+        #[command(subcommand)]
+        action: SteamAction,
     },
     /// Set the estimated draw of display, USB and SSD in watts
     BaseWatts { watts: f32 },
@@ -396,6 +410,12 @@ fn run(args: Args) -> Result<()> {
         Command::Ai {
             action: Some(AiAction::Remote),
         } => return assistant::remote(),
+        Command::Steam {
+            action: SteamAction::Start { address },
+        } => return steam::start(address.as_deref()),
+        Command::Steam {
+            action: SteamAction::Remove,
+        } => return steam::remove(),
         _ => {}
     }
     let client = Client::connect(args.simulate)?;
@@ -419,6 +439,8 @@ fn run(args: Args) -> Result<()> {
         Command::Share { action } => share(&client, action)?,
         Command::Check { fix, hide, show } => check(&client, fix, hide, show)?,
         Command::Mcp => mcp::serve(&client, args.simulate)?,
+        // Done above.
+        Command::Steam { .. } => {}
         Command::Ai { action } => match action {
             None | Some(AiAction::Show) => assistant::show(&client)?,
             Some(AiAction::Level { level }) => {

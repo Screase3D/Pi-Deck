@@ -114,6 +114,7 @@ set(qml_files
     qml/pages/TunnelPage.qml
     qml/pages/TweaksPage.qml
     qml/pages/UpdatePage.qml
+    qml/pages/WindowsPage.qml
     qml/settings/BackupSettings.qml
     qml/settings/BluetoothSettings.qml
     qml/settings/GameSettings.qml
@@ -200,6 +201,7 @@ qt_add_qml_module(deckshell
         src/transfers.cpp src/transfers.h
         src/tunnels.cpp src/tunnels.h
         src/weather.cpp src/weather.h
+        src/wine.cpp src/wine.h
 )
 target_include_directories(deckshell PUBLIC src)
 target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")

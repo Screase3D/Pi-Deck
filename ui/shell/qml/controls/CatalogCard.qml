@@ -58,7 +58,7 @@ Rectangle {
     DeckText {
         anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 12 }
         visible: !card.working
-        text: card.app.origin === "flathub" ? "Flathub" : card.app.origin === "download" ? qsTr("From the maker") : ""
+        text: card.app.origin === "flathub" ? "Flathub" : ["download", "home"].includes(card.app.origin) ? qsTr("From the maker") : card.app.origin === "github" ? "GitHub" : ""
         color: Theme.quiet
         font.pixelSize: 12
     }

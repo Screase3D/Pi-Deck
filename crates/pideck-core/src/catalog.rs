@@ -39,6 +39,24 @@ pub enum Origin {
         package: &'static str,
         url: &'static str,
     },
+    /// Packages in an archive of the latest release of a project on GitHub. The
+    /// checksum GitHub has for the archive has to fit.
+    Release {
+        /// The one that shows whether it is installed. All names begin with
+        /// the part before the first hyphen.
+        package: &'static str,
+        project: &'static str,
+        /// How the name of the archive ends.
+        archive: &'static str,
+    },
+    /// Packages of the system and an entry among the programs. Its maker has no
+    /// package, so `pideckctl` fetches the program into the home folder of the
+    /// user when it is started for the first time.
+    Entry {
+        packages: &'static [&'static str],
+        file: &'static str,
+        text: &'static str,
+    },
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -72,7 +90,7 @@ const fn app(
 pub const FLATHUB: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 
 use Group::{Code, Desktops, Games, Media, Office, Services, Tools, Web};
-use Origin::{Apt, Download, Flatpak, Repository};
+use Origin::{Apt, Download, Entry, Flatpak, Release, Repository};
 
 pub const APPS: &[App] = &[
     app(
@@ -138,6 +156,53 @@ pub const APPS: &[App] = &[
         Apt(&["dosbox-x"]),
         "Spiele aus der DOS-Zeit",
         "Games from the days of DOS",
+    ),
+    app(
+        "steam",
+        "Steam",
+        Games,
+        Entry {
+            // What the client looks for on the system, the rest it brings.
+            packages: &[
+                "libarchive-tools",
+                "dbus-x11",
+                "libegl1",
+                "libgl1",
+                "libdbus-glib-1-2",
+                "libgtk2.0-0t64",
+                "libibus-1.0-5",
+                "libnm0",
+                "libnss3",
+                "libva2",
+                "libva-drm2",
+                "libva-x11-2",
+                "libvdpau1",
+                "libvpx9",
+                "libvulkan1",
+                "mesa-vulkan-drivers",
+                "xwayland",
+            ],
+            file: "pideck-steam.desktop",
+            text: "[Desktop Entry]\nType=Application\nName=Steam\n\
+                Comment=Fetches the client from Valve at the first start\n\
+                Comment[de]=Holt den Client beim ersten Start von Valve\n\
+                Exec=pideckctl steam start %u\nIcon=applications-games\n\
+                Categories=Game;\nMimeType=x-scheme-handler/steam;\n",
+        },
+        "Beta für ARM, nur für leichte Spiele",
+        "Beta for ARM, only for light games",
+    ),
+    app(
+        "wine",
+        "Windows-Programme",
+        Tools,
+        Release {
+            package: "hangover-wine",
+            project: "AndreRH/hangover",
+            archive: "_debian13_trixie_arm64.tar",
+        },
+        "Wine mit Übersetzer für Intel-Programme",
+        "Wine that translates Intel programs",
     ),
     app(
         "chrome",
@@ -522,6 +587,74 @@ pub fn keyring(package: &str) -> String {
     format!("/etc/apt/keyrings/{package}.asc")
 }
 
+/// Programs for Intel processors expect small pages. The usual kernel of the
+/// Pi 5 has larger ones.
+pub fn needs_small_pages(id: &str) -> bool {
+    matches!(id, "steam" | "wine")
+}
+
+/// An archive that belongs to a release.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Archive {
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+}
+
+/// Finds it in what GitHub says about a release.
+pub fn archive_of(answer: &str, project: &str, ending: &str) -> Option<Archive> {
+    #[derive(Deserialize)]
+    struct Answer {
+        assets: Vec<Asset>,
+    }
+    #[derive(Deserialize)]
+    struct Asset {
+        name: String,
+        browser_download_url: String,
+        #[serde(default)]
+        digest: Option<String>,
+        #[serde(default)]
+        size: u64,
+    }
+    let answer: Answer = serde_json::from_str(answer).ok()?;
+    let one = answer
+        .assets
+        .into_iter()
+        .find(|a| a.name.ends_with(ending))?;
+    let sha256 = one.digest?.strip_prefix("sha256:")?.to_lowercase();
+    let home = format!("https://github.com/{project}/releases/download/");
+    let sound = one.browser_download_url.starts_with(&home)
+        && sha256.len() == 64
+        && sha256.chars().all(|c| c.is_ascii_hexdigit());
+    sound.then_some(Archive {
+        url: one.browser_download_url,
+        sha256,
+        size: one.size,
+    })
+}
+
+/// Files of an archive that are packages of this family. Anything with a
+/// strange name spoils the whole archive.
+pub fn packages_in(listing: &str, family: &str) -> Option<Vec<String>> {
+    let mut found = Vec::new();
+    for line in listing.lines().filter(|l| !l.ends_with('/')) {
+        let path = line.strip_prefix("./").unwrap_or(line);
+        let plain = !path.starts_with(['-', '/'])
+            && path.split('/').all(|part| !part.is_empty() && part != "..")
+            && path
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "/._+~-".contains(c));
+        if !plain {
+            return None;
+        }
+        let name = path.rsplit('/').next().unwrap_or(path);
+        if name.ends_with(".deb") && name.starts_with(family) && !name.contains("-dbg") {
+            found.push(line.to_owned());
+        }
+    }
+    (!found.is_empty()).then_some(found)
+}
+
 pub fn find(id: &str) -> Option<&'static App> {
     APPS.iter().find(|a| a.id == id)
 }
@@ -764,6 +897,23 @@ mod tests {
                 Download { package, url } => {
                     assert!(plain(package) && url.starts_with("https://"));
                 }
+                Release {
+                    package,
+                    project,
+                    archive,
+                } => {
+                    assert!(plain(package) && package.contains('-'));
+                    assert!(project.split('/').all(plain) && archive.ends_with("_arm64.tar"));
+                }
+                Entry {
+                    packages,
+                    file,
+                    text,
+                } => {
+                    assert!(packages.iter().all(|p| plain(p)) && plain(file));
+                    assert!(text.starts_with("[Desktop Entry]\nType=Application\nName="));
+                    assert!(text.contains("\nExec=pideckctl ") && !text.contains("\n "));
+                }
             }
         }
         assert!(find("ppsspp").is_some() && find("nonsense").is_none());
@@ -776,7 +926,9 @@ mod tests {
         const RASPBERRY_ONLY: &[&str] = &["code"];
         let mut missing = Vec::new();
         for app in APPS {
-            let Apt(packages) = app.origin else { continue };
+            let (Apt(packages) | Entry { packages, .. }) = app.origin else {
+                continue;
+            };
             for package in packages.iter().filter(|p| !RASPBERRY_ONLY.contains(p)) {
                 let found = std::process::Command::new("apt-cache")
                     .args(["show", package])
@@ -787,6 +939,65 @@ mod tests {
             }
         }
         assert!(missing.is_empty(), "not in Debian: {missing:?}");
+    }
+
+    #[test]
+    fn takes_only_the_archive_that_fits() {
+        const PROJECT: &str = "AndreRH/hangover";
+        const ENDING: &str = "_debian13_trixie_arm64.tar";
+        let sum = "ab".repeat(32);
+        let answer = |url: &str, digest: &str| {
+            format!(
+                r#"{{"tag_name":"hangover-11.16","assets":[
+                    {{"name":"hangover_11.16_debian12_bookworm_arm64.tar","size":1,"digest":"sha256:{sum}",
+                      "browser_download_url":"https://github.com/{PROJECT}/releases/download/x/other.tar"}},
+                    {{"name":"hangover_11.16{ENDING}","size":270000000,"digest":{digest},"browser_download_url":"{url}"}}]}}"#
+            )
+        };
+        let good = format!("https://github.com/{PROJECT}/releases/download/hangover-11.16/a.tar");
+        let found = archive_of(
+            &answer(&good, &format!("\"sha256:{sum}\"")),
+            PROJECT,
+            ENDING,
+        );
+        assert_eq!(
+            found,
+            Some(Archive {
+                url: good.clone(),
+                sha256: sum.clone(),
+                size: 270_000_000
+            })
+        );
+        for (url, digest) in [
+            (&*good, "null"),
+            (&*good, "\"sha256:12\""),
+            ("https://example.org/a.tar", &*format!("\"sha256:{sum}\"")),
+        ] {
+            assert_eq!(archive_of(&answer(url, digest), PROJECT, ENDING), None);
+        }
+        assert_eq!(archive_of("{}", PROJECT, ENDING), None);
+    }
+
+    #[test]
+    fn takes_only_packages_of_the_family() {
+        let listing = "./\n./hangover-wine_11.16~trixie_arm64.deb\nhangover-libarm64ecfex_11.16_arm64.deb\n\
+            hangover-wine-dbgsym_11.16_arm64.deb\nREADME.md\nother_1_arm64.deb\n";
+        assert_eq!(
+            packages_in(listing, "hangover-").unwrap(),
+            [
+                "./hangover-wine_11.16~trixie_arm64.deb",
+                "hangover-libarm64ecfex_11.16_arm64.deb"
+            ]
+        );
+        for bad in [
+            "../hangover-a.deb\n",
+            "/etc/hangover-a.deb\n",
+            "hangover-a b.deb\n",
+            "-hangover.deb\n",
+            "README\n",
+        ] {
+            assert_eq!(packages_in(bad, "hangover-"), None, "{bad}");
+        }
     }
 
     #[test]
