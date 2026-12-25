@@ -5,6 +5,7 @@ use std::io::Write;
 
 use serde::{Deserialize, Serialize};
 
+use crate::gamepad::Mapping;
 use crate::input::Input;
 use crate::levels::Colours;
 use crate::outputs::{Output, Wish};
@@ -39,6 +40,8 @@ pub enum News {
     Front(bool),
     /// The user has touched the handle at the edge.
     Handle,
+    /// The button in the middle of a controller that has a mapping.
+    Guide,
     /// Somebody needs a password.
     Ask {
         id: u32,
@@ -240,6 +243,8 @@ pub enum Order {
     Input(Input),
     /// Buttons for games, nothing to take them away.
     Pad(Option<Layout>),
+    /// What real controllers do, nothing to leave them as they are.
+    Controller(Option<Mapping>),
     /// Warmer colours, in Kelvin. Nothing for the usual ones.
     Warmth(Option<u32>),
     /// Makes up for what the screen does with colours.
@@ -311,6 +316,8 @@ mod tests {
             r#"{"range":"limited"}"#,
             r#"{"keyboard":true}"#,
             r#"{"pad":null}"#,
+            r#"{"controller":null}"#,
+            r#"{"controller":{"left":"pointer","speed":1.5,"buttons":{"south":"mouse-left","guide":"none"}}}"#,
             r#"{"pad":{"parts":[{"kind":"stick","x":120,"y":450}]}}"#,
             r#"{"input":{"layout":"de","speed":0.2}}"#,
             r#"{"arrange":{"name":"HDMI-A-1","keep":true,"on":true,"scale":0.8,"turn":180}}"#,

@@ -27,6 +27,13 @@ class Prefs : public QObject
     Q_PROPERTY(QString headline MEMBER m_headline NOTIFY changed)
     /// Page that opens first.
     Q_PROPERTY(QString startPage MEMBER m_startPage NOTIFY changed)
+    /// What controllers do in other programs, see ControllerMaps.qml. JSON.
+    Q_PROPERTY(QString controllerMaps MEMBER m_controllerMaps NOTIFY changed)
+    /// In programs that are no games the controller is a mouse.
+    Q_PROPERTY(bool controllerMouse MEMBER m_controllerMouse NOTIFY changed)
+    Q_PROPERTY(qreal controllerSpeed MEMBER m_controllerSpeed NOTIFY changed)
+    /// The lower and the right button change places in Pi-Deck.
+    Q_PROPERTY(bool controllerSwap MEMBER m_controllerSwap NOTIFY changed)
     /// No mouse pointer while it is not moved.
     Q_PROPERTY(bool hidePointer MEMBER m_hidePointer NOTIFY changed)
     /// Copied texts are kept until logging out.
@@ -289,6 +296,10 @@ private:
     QString m_startOrder = QStringLiteral("recent");
     QStringList m_pinned;
     QStringList m_tiles;
+    QString m_controllerMaps;
+    bool m_controllerMouse = true;
+    qreal m_controllerSpeed = 1;
+    bool m_controllerSwap = false;
     bool m_startGames = true;
     QStringList m_recent;
     int m_offAfter = 0;

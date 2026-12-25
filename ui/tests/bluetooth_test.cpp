@@ -54,11 +54,17 @@ private Q_SLOTS:
     void connectsWhatIsKnown()
     {
         QSignalSpy connected(m_bluetooth, &Bluetooth::connected);
+        QSignalSpy arrived(m_bluetooth, &Bluetooth::arrived);
+        QSignalSpy left(m_bluetooth, &Bluetooth::left);
         m_bluetooth->connectTo(find(u"Pad"_s).value(u"path"_s).toString());
         QTRY_COMPARE(connected.size(), 1);
         QTRY_VERIFY(find(u"Pad"_s).value(u"connected"_s).toBool());
         m_bluetooth->disconnectFrom(find(u"Pad"_s).value(u"path"_s).toString());
         QTRY_VERIFY(!find(u"Pad"_s).value(u"connected"_s).toBool());
+        // Each of them only once.
+        QCOMPARE(arrived.size(), 1);
+        QCOMPARE(arrived.first().first().toMap().value(u"name"_s), u"Pad"_s);
+        QCOMPARE(left.size(), 1);
     }
 
     void pairsWhatIsNew()

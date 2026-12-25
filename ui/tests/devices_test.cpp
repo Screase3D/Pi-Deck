@@ -1,4 +1,5 @@
 // What other tools and files say about devices.
+#include "controllers.h"
 #include "exam.h"
 #include "layouts.h"
 #include "mixer.h"
@@ -6,6 +7,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
@@ -103,6 +105,43 @@ private Q_SLOTS:
         QVERIFY(text.startsWith("# Test\n\n| "_L1));
         QVERIFY(text.contains("\n| Fan | ok | a \\| b c |\n"_L1));
         QVERIFY(text.endsWith("| x |\n"_L1));
+    }
+
+    void knowsTheControllersOfAllMakers()
+    {
+        const auto cable = Controllers::shapeOf(0x045e, {ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ, ABS_HAT0X, ABS_HAT0Y});
+        QCOMPARE(cable.family, u"xbox"_s);
+        // The button with the X, at the left.
+        QCOMPARE(Controllers::place(cable, BTN_NORTH), u"west"_s);
+        QVERIFY(Controllers::place(cable, BTN_TL2).isEmpty());
+        const auto air = Controllers::shapeOf(0x045e, {ABS_X, ABS_Y, ABS_Z, ABS_RZ, ABS_GAS, ABS_BRAKE});
+        QCOMPARE(air.rightX, ABS_Z);
+        QCOMPARE(air.triggerR, ABS_GAS);
+        const auto sony = Controllers::shapeOf(0x054c, {ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ});
+        QCOMPARE(sony.family, u"playstation"_s);
+        QCOMPARE(Controllers::place(sony, BTN_NORTH), u"north"_s);
+        const auto other = Controllers::shapeOf(0x057e, {ABS_X, ABS_Y, ABS_RX, ABS_RY});
+        QCOMPARE(other.triggerL, -1);
+        QCOMPARE(Controllers::place(other, BTN_TL2), u"l2"_s);
+
+        auto *controllers = Controllers::instance();
+        QSignalSpy pressed(controllers, &Controllers::pressed);
+        controllers->observe(cable, EV_KEY, BTN_SOUTH, 1);
+        QVERIFY(controllers->hands().value(u"buttons"_s).toStringList().isEmpty());
+        controllers->setWatching(true);
+        controllers->observe(cable, EV_KEY, BTN_SOUTH, 1);
+        controllers->observe(cable, EV_ABS, ABS_HAT0Y, -1, -1, 1);
+        controllers->observe(cable, EV_ABS, ABS_RZ, 200, 0, 255);
+        controllers->observe(cable, EV_ABS, ABS_RX, 32767);
+        const auto hands = controllers->hands();
+        QCOMPARE(hands.value(u"buttons"_s).toStringList(), QStringList({u"south"_s, u"up"_s, u"r2"_s}));
+        QCOMPARE(hands.value(u"right"_s).toMap().value(u"x"_s).toDouble(), 1.0);
+        QVERIFY(hands.value(u"pull"_s).toList().value(1).toDouble() > 0.7);
+        QCOMPARE(pressed.size(), 3);
+        controllers->observe(cable, EV_KEY, BTN_SOUTH, 0);
+        QVERIFY(!controllers->hands().value(u"buttons"_s).toStringList().contains(u"south"_s));
+        controllers->setWatching(false);
+        QVERIFY(controllers->hands().value(u"buttons"_s).toStringList().isEmpty());
     }
 
     void countsWhatIsOnTheDisk()

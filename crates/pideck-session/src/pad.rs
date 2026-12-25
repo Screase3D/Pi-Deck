@@ -346,7 +346,7 @@ fn shape(c: &mut Canvas, key: KeyCode, x: f32, y: f32, r: f32, tone: Tone) {
 }
 
 /// The controller the kernel shows to other programs.
-fn controller() -> Result<VirtualDevice> {
+pub fn controller(name: &str) -> Result<VirtualDevice> {
     let mut keys = AttributeSet::<KeyCode>::new();
     for key in [
         KeyCode::BTN_SOUTH,
@@ -368,7 +368,7 @@ fn controller() -> Result<VirtualDevice> {
     let hat = AbsInfo::new(0, -1, 1, 0, 0, 0);
     let mut device = VirtualDevice::builder()
         .context("this user may not make a controller")?
-        .name(NAME)
+        .name(name)
         // Every game knows this one.
         .input_id(InputId::new(BusType::BUS_USB, 0x045e, 0x028e, 0x0110))
         .with_keys(&keys)?;
@@ -521,7 +521,7 @@ impl State {
             return;
         }
         if self.pad.device.is_none() {
-            match controller() {
+            match controller(NAME) {
                 Ok(device) => self.pad.device = Some(device),
                 Err(e) => {
                     eprintln!("no touch buttons: {e:#}");

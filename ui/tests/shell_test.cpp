@@ -12,6 +12,7 @@
 
 #include <QJSValue>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
@@ -971,6 +972,59 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(below(page(), "remedy"), "clicked");
         QTRY_VERIFY(!page()->property("closed").toBool());
         QTRY_VERIFY(!hurdle->isVisible());
+        open("start");
+    }
+
+    void buttonsOfAControllerCanBeChanged()
+    {
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        QQmlComponent peephole(&m_engine);
+        peephole.setData("import QtQuick\nimport PiDeck\nQtObject { property var maps: ControllerMaps }", QUrl());
+        const std::unique_ptr<QObject> view(peephole.create());
+        auto *maps = view ? view->property("maps").value<QObject *>() : nullptr;
+        QVERIFY(maps);
+        const auto wanted = [maps](const QString &program, bool playing) {
+            QVariant answer;
+            QMetaObject::invokeMethod(maps, "wanted", Q_RETURN_ARG(QVariant, answer), Q_ARG(QString, program), Q_ARG(bool, playing));
+            return (answer.canConvert<QJSValue>() ? answer.value<QJSValue>().toVariant() : answer).toMap();
+        };
+        // Nobody has changed anything: a mouse where there is no game.
+        QCOMPARE(wanted(u"Alpha"_s, false).value(u"left"_s).toString(), u"pointer"_s);
+        QVERIFY(wanted(u"Alpha"_s, true).isEmpty());
+        QVERIFY(wanted(u"something.exe"_s, false).isEmpty());
+        QVERIFY(wanted(QString(), false).isEmpty());
+
+        open("settings");
+        page()->setProperty("group", u"controller"_s);
+        QTRY_VERIFY(below(page(), "gamesMap"));
+        QMetaObject::invokeMethod(below(page(), "gamesMap"), "requested");
+        auto *box = qobject_cast<QQuickItem *>(item("controllerBox"));
+        QTRY_VERIFY(box->property("shown").toBool());
+        QMetaObject::invokeMethod(box, "select", Q_ARG(QString, u"south"_s));
+        QTRY_VERIFY(below(box, "choose")->isVisible());
+        QMetaObject::invokeMethod(below(box, "choose"), "clicked");
+        QTRY_VERIFY(item("picker")->property("shown").toBool());
+        key(Qt::Key_Escape);
+        QVERIFY(!item("picker")->property("shown").toBool() && box->property("shown").toBool());
+
+        // The next key of the keyboard, whatever it usually does.
+        QMetaObject::invokeMethod(below(box, "catch"), "clicked");
+        QTRY_VERIFY(box->property("catching").toBool());
+        QTest::keyClick(m_window, Qt::Key_C, Qt::ControlModifier);
+        QTRY_VERIFY(!box->property("catching").toBool());
+        QMetaObject::invokeMethod(box, "select", Q_ARG(QString, u"stick-right"_s));
+        QMetaObject::invokeMethod(box, "assign", Q_ARG(QString, u"wheel"_s));
+        const auto games = wanted(u"something.exe"_s, false);
+        QCOMPARE(games.value(u"buttons"_s).toMap().value(u"south"_s).toString(), u"ctrl+c"_s);
+        QCOMPARE(games.value(u"right"_s).toString(), u"wheel"_s);
+        QCOMPARE(games.value(u"left"_s).toString(), u"same"_s);
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!box->property("shown").toBool());
+
+        prefs->setProperty("controllerMouse", false);
+        QVERIFY(wanted(u"Alpha"_s, false).isEmpty());
+        prefs->setProperty("controllerMouse", true);
+        prefs->setProperty("controllerMaps", QString());
         open("start");
     }
 

@@ -9,6 +9,7 @@ mod agent;
 mod card;
 mod clips;
 mod dress;
+mod gamepad;
 mod glance;
 mod handle;
 mod helper;

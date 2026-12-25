@@ -11,6 +11,7 @@ use wayland_client::backend::WaylandError;
 
 use crate::agent::{self, Desk};
 use crate::dress;
+use crate::gamepad::Mapper;
 use crate::input;
 use crate::levels::{Level, Values};
 use crate::link::{News, Order, tell};
@@ -41,6 +42,9 @@ pub fn run() -> Result<()> {
             None
         }
     };
+    let mapper = Mapper::start()
+        .map_err(|e| eprintln!("controllers stay as they are: {e:#}"))
+        .ok();
     screen.state.settle();
     tell_range();
 
@@ -112,7 +116,7 @@ pub fn run() -> Result<()> {
             while let Some(end) = text.iter().position(|b| *b == b'\n') {
                 let line: Vec<u8> = text.drain(..=end).collect();
                 match serde_json::from_slice(&line) {
-                    Ok(order) => obey(order, &mut screen, &desk)?,
+                    Ok(order) => obey(order, &mut screen, &desk, mapper.as_ref())?,
                     // Not printed, it may be a password.
                     Err(_) => eprintln!("an order was not understood"),
                 }
@@ -128,7 +132,7 @@ fn tell_range() {
     }
 }
 
-fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
+fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>) -> Result<()> {
     let state = &mut screen.state;
     match order {
         Order::Activate(id) => state.activate(id),
@@ -197,6 +201,11 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk) -> Result<()> {
             Err(e) => eprintln!("keyboard and pointer stay as they are: {e:#}"),
         },
         Order::Pad(layout) => state.show_pad(layout),
+        Order::Controller(mapping) => {
+            if let Some(mapper) = mapper {
+                mapper.set(mapping);
+            }
+        }
         Order::Warmth(kelvin) => state.set_warmth(kelvin),
         Order::Colours(colours) => state.set_colours(colours.sane()),
         Order::Range(range) => match range::set(range) {

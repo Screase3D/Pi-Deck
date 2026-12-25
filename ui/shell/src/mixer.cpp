@@ -10,6 +10,7 @@
 #include <QThreadPool>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -19,6 +20,9 @@ QString kindOf(const QJsonObject &props)
 {
     const auto name = props["node.name"_L1].toString();
     const auto form = props["device.form-factor"_L1].toString();
+    if (form == "speaker"_L1 || form == "portable"_L1) {
+        return u"sound"_s;
+    }
     if (name.startsWith("bluez"_L1) || form.startsWith("head"_L1)) {
         return u"headphones"_s;
     }
@@ -154,6 +158,7 @@ Mixer::Devices Mixer::parse(const QByteArray &dump)
             // The way it sounds to us, like in every other program.
             {u"volume"_s, std::round(std::cbrt(loudest) * 100) / 100},
             {u"muted"_s, state["mute"_L1].toBool()},
+            {u"wireless"_s, props["node.name"_L1].toString().startsWith("bluez"_L1)},
             {u"chosen"_s, !program && chosen.value(key) == props["node.name"_L1].toString()},
         };
         (output ? devices.outputs : input ? devices.inputs : devices.programs) << found;
@@ -176,6 +181,36 @@ void Mixer::take(const Devices &devices)
         m_programs = devices.programs;
         Q_EMIT changed();
     }
+    if (m_expected.isEmpty()) {
+        return;
+    }
+    for (const auto &one : std::as_const(m_outputs)) {
+        const auto output = one.toMap();
+        if (output.value(u"wireless"_s).toBool() && output.value(u"name"_s) == m_expected) {
+            const auto name = std::exchange(m_expected, {});
+            if (!output.value(u"chosen"_s).toBool()) {
+                choose(output.value(u"id"_s).toInt());
+            }
+            Q_EMIT moved(name);
+            return;
+        }
+    }
+    if (--m_patience <= 0) {
+        Q_EMIT absent(std::exchange(m_expected, {}));
+    } else {
+        QTimer::singleShot(1000, this, &Mixer::refresh);
+    }
+}
+
+void Mixer::expect(const QString &name)
+{
+    if (Session::isSimulated()) {
+        return;
+    }
+    // Connected long before the sound server knows about it.
+    m_expected = name;
+    m_patience = 14;
+    refresh();
 }
 
 void Mixer::choose(int id)

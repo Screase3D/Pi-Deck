@@ -247,7 +247,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : today.shown ? today : null
+    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : null
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -349,10 +349,16 @@ Window {
         "box-day": () => { Prefs.startCardKind = "today"; },
         "box-rest": () => { restClock.shown = true; },
         "box-keys": () => keysBox.open(),
-        "box-power": () => powerMenu.open()
+        "box-power": () => powerMenu.open(),
+        "box-try": () => controllerBox.open("", qsTr("Try it out")),
+        "box-buttons": () => {
+            ControllerMaps.set("games", ControllerMaps.presets.shooter);
+            controllerBox.open("games", qsTr("Buttons in games"));
+            controllerBox.select("south");
+        }
     })
     function screenshotPages(): var {
-        const groups = ["start", "display", "sound", "bluetooth", "input", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
+        const groups = ["start", "display", "sound", "bluetooth", "input", "controller", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
         return Object.keys(pages).concat(groups, ["quickmenu"], Object.keys(boxShots), setupShots.map(s => "setup-" + s));
     }
     function showForScreenshot(name: string): void {
@@ -562,6 +568,7 @@ Window {
             function onSetupRequested(): void { setup.active = true; }
             function onKeysRequested(): void { keysBox.open(); }
             function onPlaceRequested(): void { window.choosePlace(); }
+            function onControllerRequested(subject: string, title: string): void { controllerBox.open(subject, title); }
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {
                 confirm.ask(title, text, action, callback);
             }
@@ -765,6 +772,14 @@ Window {
             onPlaceWanted: window.choosePlace()
             onAlarmWanted: timeBox.open(true)
             onLengthWanted: timeBox.open(false)
+        }
+        ControllerBox {
+            id: controllerBox
+            objectName: "controllerBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onPickRequested: (title, entries, current, callback) => picker.ask(title, entries, current, callback)
+            onMenuRequested: (title, text, entries, callback) => menuBox.ask(title, text, entries, callback, null)
         }
         ConfirmBox {
             id: confirm
@@ -1151,6 +1166,14 @@ Window {
                 toast.show(reason === "unreachable" ? qsTr("%1 cannot be reached").arg(name) : reason, true);
         }
     }
+    Connections {
+        target: Mixer
+        function onMoved(name: string): void {
+            Audio.refresh();
+            toast.show(qsTr("The sound comes from %1 now").arg(name), false);
+        }
+        function onAbsent(name: string): void { window.tell(qsTr("%1 is connected, but plays nothing. The self test shows whether a package is missing.").arg(name), true); }
+    }
     // A device wants to be sure that it talks to the right one.
     Connections {
         target: Bluetooth
@@ -1170,7 +1193,14 @@ Window {
             else
                 confirm.insist(question.code, qsTr("Type this number on %1 and press Enter there.").arg(question.name), qsTr("Done"), () => { asking = false; }, true, refused, 0);
         }
-        function onConnected(name: string): void { toast.show(qsTr("Connected with %1").arg(name), false); }
+        function onArrived(device: var): void {
+            toast.show(device.battery >= 0 ? qsTr("%1 is connected, battery %2").arg(device.name).arg(Fmt.percent(device.battery)) : qsTr("Connected with %1").arg(device.name), false);
+            if (["headphones", "sound"].includes(device.kind))
+                Mixer.expect(device.name);
+        }
+        // In the middle of a game nobody knows why nothing moves any more.
+        function onLeft(device: var): void { if (device.kind === "game") window.tell(qsTr("%1 is gone").arg(device.name), false); }
+        function onWeak(device: var): void { window.tell(qsTr("%1 has %2 battery left").arg(device.name).arg(Fmt.percent(device.battery)), true); }
         function onFailed(name: string, reason: string): void {
             toast.show(reason === "refused" ? qsTr("%1 did not agree").arg(name) : qsTr("%1 cannot be reached").arg(name), true);
         }
@@ -1425,7 +1455,19 @@ Window {
             return wish === "on" || (wish === "auto" && Controllers.names.length === 0) ? PadLayouts.of(game, Games.pads) : ({});
         }
     }
-    Binding { target: Controllers; property: "steering"; value: window.active && Prefs.controller }
+    Binding { target: ControllerMaps; property: "prefs"; value: Prefs }
+    Binding { target: ControllerMaps; property: "programs"; value: Programs }
+    // While the buttons are tried out, they do nothing else.
+    Binding { target: Controllers; property: "steering"; value: window.active && Prefs.controller && window.dialog !== controllerBox }
+    Binding { target: Controllers; property: "swapped"; value: Prefs.controllerSwap }
+    Binding {
+        target: Desk
+        property: "mapping"
+        value: {
+            const front = Desk.windows.find(w => w.active);
+            return front && Controllers.names.length > 0 ? ControllerMaps.wanted(front.program || front.app, !!window.played.path) : ({});
+        }
+    }
     Connections {
         target: Controllers
         function onUsed(): void {

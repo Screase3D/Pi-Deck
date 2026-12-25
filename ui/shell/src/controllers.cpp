@@ -8,6 +8,7 @@
 #include <QKeyEvent>
 #include <QQmlEngine>
 #include <QWindow>
+#include <algorithm>
 #include <cerrno>
 #include <fcntl.h>
 #include <sys/ioctl.h>
@@ -20,16 +21,20 @@ namespace {
 const auto directory = u"/dev/input"_s;
 /// See NAME in crates/pideck-session/src/pad.rs.
 const auto ours = "Pi-Deck touch buttons"_L1;
+/// See NAME in crates/pideck-session/src/gamepad.rs.
+const auto mapped = "Pi-Deck controller"_L1;
+constexpr int sony = 0x054c;
+constexpr int nintendo = 0x057e;
 constexpr int firstRepeat = 420;
 constexpr int nextRepeat = 110;
 
-int keyFor(quint16 button)
+int keyFor(quint16 button, bool swapped)
 {
     switch (button) {
     case BTN_SOUTH:
-        return Qt::Key_Return;
+        return swapped ? Qt::Key_Escape : Qt::Key_Return;
     case BTN_EAST:
-        return Qt::Key_Escape;
+        return swapped ? Qt::Key_Return : Qt::Key_Escape;
     case BTN_NORTH:
         return Qt::Key_Space;
     case BTN_WEST:
@@ -80,6 +85,10 @@ Controllers::Controllers(QObject *parent)
         press(m_held, true, true);
     });
     if (Session::isSimulated()) {
+        m_buttons = {u"south"_s, u"right"_s};
+        m_sticks[0] = 0.6;
+        m_sticks[1] = -0.5;
+        m_pull[1] = 0.7;
         return;
     }
     // The rights come a moment after the file.
@@ -102,10 +111,142 @@ QStringList Controllers::names() const
 {
     QStringList names;
     for (const auto &device : m_devices) {
-        names << device->name;
+        if (!device->hidden) {
+            names << device->name;
+        }
     }
     names.sort();
     return names;
+}
+
+QVariantList Controllers::devices() const
+{
+    if (Session::isSimulated()) {
+        return {QVariantMap{{u"name"_s, u"Simulated Controller"_s}, {u"family"_s, u"xbox"_s}}};
+    }
+    QVariantList all;
+    for (const auto &device : m_devices) {
+        if (!device->hidden) {
+            all << QVariantMap{{u"name"_s, device->name}, {u"family"_s, device->shape.family}};
+        }
+    }
+    return all;
+}
+
+Controllers::Shape Controllers::shapeOf(int vendor, const QSet<int> &axes)
+{
+    // The same rules as in crates/pideck-session/src/gamepad.rs.
+    Shape shape;
+    shape.trueNames = vendor == sony || vendor == nintendo;
+    shape.family = vendor == sony ? u"playstation"_s : vendor == nintendo ? u"nintendo"_s : u"xbox"_s;
+    const bool own = axes.contains(ABS_RX);
+    if (axes.contains(ABS_GAS) && axes.contains(ABS_BRAKE)) {
+        // An Xbox controller over Bluetooth.
+        shape.triggerL = ABS_BRAKE;
+        shape.triggerR = ABS_GAS;
+    } else if (!own || !axes.contains(ABS_Z)) {
+        shape.triggerL = shape.triggerR = -1;
+    }
+    if (!own) {
+        shape.rightX = ABS_Z;
+        shape.rightY = ABS_RZ;
+    }
+    return shape;
+}
+
+QString Controllers::place(const Shape &shape, quint16 code)
+{
+    switch (code) {
+    case BTN_SOUTH: return u"south"_s;
+    case BTN_EAST: return u"east"_s;
+    case BTN_NORTH: return shape.trueNames ? u"north"_s : u"west"_s;
+    case BTN_WEST: return shape.trueNames ? u"west"_s : u"north"_s;
+    case BTN_TL: return u"l1"_s;
+    case BTN_TR: return u"r1"_s;
+    case BTN_TL2: return shape.triggerL < 0 ? u"l2"_s : QString();
+    case BTN_TR2: return shape.triggerR < 0 ? u"r2"_s : QString();
+    case BTN_THUMBL: return u"l3"_s;
+    case BTN_THUMBR: return u"r3"_s;
+    case BTN_SELECT: return u"select"_s;
+    case BTN_START: return u"start"_s;
+    case BTN_MODE: return u"guide"_s;
+    case BTN_DPAD_UP: return u"up"_s;
+    case BTN_DPAD_DOWN: return u"down"_s;
+    case BTN_DPAD_LEFT: return u"left"_s;
+    case BTN_DPAD_RIGHT: return u"right"_s;
+    }
+    return {};
+}
+
+QVariantMap Controllers::hands() const
+{
+    const auto stick = [this](int at) { return QVariantMap{{u"x"_s, m_sticks[at]}, {u"y"_s, m_sticks[at + 1]}}; };
+    return {{u"buttons"_s, m_buttons},
+            {u"left"_s, stick(0)},
+            {u"right"_s, stick(2)},
+            {u"pull"_s, QVariantList{m_pull[0], m_pull[1]}}};
+}
+
+void Controllers::setWatching(bool watching)
+{
+    if (watching != m_watching) {
+        m_watching = watching;
+        if (!Session::isSimulated()) {
+            m_buttons.clear();
+            std::ranges::fill(m_sticks, 0);
+            std::ranges::fill(m_pull, 0);
+        }
+        Q_EMIT handsChanged();
+    }
+}
+
+void Controllers::observe(const Shape &shape, quint16 type, quint16 code, qint32 value, qint32 least, qint32 most)
+{
+    if (!m_watching) {
+        return;
+    }
+    const auto before = m_buttons;
+    const auto hold = [this](const QString &name, bool down) {
+        if (!down) {
+            m_buttons.removeAll(name);
+        } else if (!m_buttons.contains(name)) {
+            m_buttons << name;
+        }
+    };
+    if (type == EV_KEY) {
+        const auto name = place(shape, code);
+        if (name.isEmpty() || value == 2) {
+            return;
+        }
+        hold(name, value == 1);
+    } else if (type == EV_ABS && most > least) {
+        const double share = (value - least) / (double(most) - least);
+        const double way = 2 * share - 1;
+        if (code == ABS_HAT0X) {
+            hold(u"left"_s, way < -0.5);
+            hold(u"right"_s, way > 0.5);
+        } else if (code == ABS_HAT0Y) {
+            hold(u"up"_s, way < -0.5);
+            hold(u"down"_s, way > 0.5);
+        } else if (code == shape.triggerL || code == shape.triggerR) {
+            const int at = code == shape.triggerL ? 0 : 1;
+            m_pull[at] = share;
+            const auto name = at == 0 ? u"l2"_s : u"r2"_s;
+            hold(name, share > (m_buttons.contains(name) ? 0.28 : 0.4));
+        } else if (const int at = code == ABS_X ? 0 : code == ABS_Y ? 1 : code == shape.rightX ? 2 : code == shape.rightY ? 3 : -1; at >= 0) {
+            m_sticks[at] = way;
+        } else {
+            return;
+        }
+    } else {
+        return;
+    }
+    Q_EMIT handsChanged();
+    for (const auto &name : std::as_const(m_buttons)) {
+        if (!before.contains(name)) {
+            Q_EMIT pressed(name);
+        }
+    }
 }
 
 void Controllers::look()
@@ -133,12 +274,20 @@ void Controllers::look()
         auto device = std::make_shared<Device>();
         device->name = QString::fromUtf8(title);
         device->file = file;
-        for (const int axis : {ABS_X, ABS_Y, ABS_HAT0X, ABS_HAT0Y}) {
+        device->hidden = QLatin1StringView(title) == mapped;
+        unsigned char bits[ABS_MAX / 8 + 1] = {};
+        ::ioctl(file, EVIOCGBIT(EV_ABS, sizeof(bits)), bits);
+        QSet<int> axes;
+        for (int axis = ABS_X; axis <= ABS_HAT0Y; ++axis) {
             input_absinfo info = {};
-            if (::ioctl(file, EVIOCGABS(axis), &info) == 0) {
+            if (hasBit(bits, axis) && ::ioctl(file, EVIOCGABS(axis), &info) == 0) {
                 device->axes.insert(axis, info);
+                axes << axis;
             }
         }
+        input_id id = {};
+        ::ioctl(file, EVIOCGID, &id);
+        device->shape = shapeOf(id.vendor, axes);
         device->notifier = std::make_unique<QSocketNotifier>(file, QSocketNotifier::Read);
         connect(device->notifier.get(), &QSocketNotifier::activated, this, [this, path] { read(path); });
         m_devices.insert(path, device);
@@ -179,7 +328,14 @@ void Controllers::read(const QString &path)
         for (size_t i = 0; i < size_t(got) / sizeof(input_event); ++i) {
             const auto &event = events[i];
             const auto range = device->axes.value(event.code);
+            if (device->hidden) {
+                if (event.type == EV_KEY || event.type == EV_ABS) {
+                    Q_EMIT used();
+                }
+                continue;
+            }
             feed(event.type, event.code, event.value, range.minimum, range.maximum);
+            observe(device->shape, event.type, event.code, event.value, range.minimum, range.maximum);
         }
         if (size_t(got) < sizeof(events)) {
             return;
@@ -195,7 +351,7 @@ void Controllers::feed(quint16 type, quint16 code, qint32 value, qint32 least, q
             if (value == 1) {
                 Q_EMIT homePressed();
             }
-        } else if (const int key = keyFor(code); key != 0 && value != 2) {
+        } else if (const int key = keyFor(code, m_swapped); key != 0 && value != 2) {
             press(key, value == 1);
         }
         return;
