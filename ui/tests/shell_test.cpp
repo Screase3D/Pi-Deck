@@ -8,6 +8,7 @@
 #include "prefs.h"
 #include "session.h"
 #include "shell.h"
+#include "timers.h"
 
 #include <QJSValue>
 #include <QQmlApplicationEngine>
@@ -761,6 +762,59 @@ private Q_SLOTS:
         key(Qt::Key_Return);
         QTRY_COMPARE(route(), u"settings"_s);
         QTRY_VERIFY(focusOnPage());
+        open("start");
+    }
+
+    void theSearchStartsTimers()
+    {
+        auto *timers = Timers::create(nullptr, nullptr);
+        auto *search = item("search");
+        const auto first = [search](const QString &name) { return search->property("entries").value<QJSValue>().property(0).property(name).toVariant(); };
+        key(Qt::Key_F3);
+        type("timer 10 pizza");
+        QTRY_COMPARE(first(u"kind"_s).toString(), u"timer"_s);
+        QCOMPARE(first(u"value"_s).toMap().value(u"seconds"_s).toInt(), 600);
+        key(Qt::Key_Return);
+        QTRY_COMPARE(timers->list().size(), 1);
+        QCOMPARE(timers->list().first().toMap().value(u"label"_s).toString(), u"pizza"_s);
+        timers->stop(timers->list().first().toMap().value(u"id"_s).toInt());
+
+        const QList<std::pair<const char *, int>> lengths{{"timer 1:30", 90}, {"timer 45s", 45}, {"timer 2h", 7200}, {"timer 20 min", 1200}};
+        for (const auto &[text, seconds] : lengths) {
+            key(Qt::Key_F3);
+            type(text);
+            QTRY_COMPARE(first(u"value"_s).toMap().value(u"seconds"_s).toInt(), seconds);
+            key(Qt::Key_Escape);
+        }
+        key(Qt::Key_F3);
+        type("alarm 7:15");
+        QTRY_COMPARE(first(u"value"_s).toString(), u"07:15"_s);
+        key(Qt::Key_Escape);
+        key(Qt::Key_F3);
+        type("alarm 25");
+        QTest::qWait(100);
+        QVERIFY(first(u"kind"_s).toString() != "alarm"_L1);
+        key(Qt::Key_Escape);
+        QVERIFY(!timers->alarm().value(u"on"_s).toBool());
+    }
+
+    void tilesCanBeChosen()
+    {
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        const auto tiles = [prefs] { return prefs->property("tiles").toStringList(); };
+        open("settings");
+        page()->setProperty("group", u"tiles"_s);
+        QTRY_VERIFY(below(page(), "tile-wifi"));
+        QVERIFY(tiles().isEmpty());
+        below(page(), "tile-wifi")->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_COMPARE(tiles().size(), 8);
+        QVERIFY(!tiles().contains(u"wifi"_s));
+        QTRY_VERIFY(focusOnPage());
+        below(page(), "tile-today")->forceActiveFocus();
+        key(Qt::Key_Return);
+        QTRY_COMPARE(tiles().value(8), u"today"_s);
+        prefs->setProperty("tiles", QStringList());
         open("start");
     }
 

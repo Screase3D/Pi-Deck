@@ -14,6 +14,7 @@ Column {
 
     component Chip: QuickTile {
         required property string modelData
+        objectName: "tile-" + modelData
         width: (chooser.width - 4 * 8) / 5
         icon: kinds.names[modelData].icon
         label: kinds.names[modelData].label
