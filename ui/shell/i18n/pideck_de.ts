@@ -5398,6 +5398,10 @@
         <source>Clipboard</source>
         <translation>Zwischenablage</translation>
     </message>
+    <message>
+        <source>Day, weather and timers</source>
+        <translation>Tag, Wetter und Timer</translation>
+    </message>
 </context>
 <context>
     <name>Recorder</name>

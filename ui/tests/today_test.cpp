@@ -25,7 +25,32 @@ class TodayTest : public QObject
     }
 
 private Q_SLOTS:
-    void initTestCase() { Session::setSimulated(); }
+    void initTestCase()
+    {
+        if (!qEnvironmentVariableIsSet("PIDECK_LIVE")) {
+            Session::setSimulated();
+        }
+    }
+
+    /// Only by request, it needs the network.
+    void theServiceAnswers()
+    {
+        if (!qEnvironmentVariableIsSet("PIDECK_LIVE")) {
+            QSKIP("asks open-meteo.com with PIDECK_LIVE=1");
+        }
+        auto *weather = Weather::create(nullptr, nullptr);
+        QSignalSpy found(weather, &Weather::found);
+        weather->find(u"Köln"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(found.size(), 1, 20'000);
+        const auto places = found.first().first().toList();
+        QVERIFY(!places.isEmpty());
+        qInfo() << places.first();
+        weather->choose(places.first().toMap());
+        QTRY_VERIFY_WITH_TIMEOUT(!weather->now().isEmpty(), 20'000);
+        qInfo() << weather->now() << weather->days().first();
+        QCOMPARE(weather->days().size(), 6);
+        QCOMPARE(weather->days().first().toMap().value(u"date"_s).toDate(), QDate::currentDate());
+    }
 
     void knowsWhenTheAlarmRings()
     {

@@ -713,6 +713,10 @@ Window {
             onPictureRequested: onTop.takePicture()
             onFilmRequested: onTop.film()
             onClipsRequested: window => clipBox.open(window)
+            onTodayRequested: window => {
+                today.origin = window;
+                today.open();
+            }
             onHomeRequested: window.open("start")
             onOpenRequested: id => window.open(id)
         }
@@ -1179,6 +1183,7 @@ Window {
         function onRingingChanged(): void {
             if (Timers.ringing.kind !== undefined) {
                 Idle.wake();
+                Desk.used();
                 Desk.interrupt();
             }
         }

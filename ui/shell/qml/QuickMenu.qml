@@ -16,6 +16,7 @@ Item {
     signal openRequested(string id)
     // With the window the user came from.
     signal clipsRequested(int window)
+    signal todayRequested(int window)
     readonly property var presets: Daemon.settings.presets ?? {}
     readonly property var fan: Daemon.settings.config?.fan ?? {}
 
@@ -35,6 +36,7 @@ Item {
             Backlight.refresh();
             Network.refresh();
             Player.refresh();
+            Weather.refresh();
         }
         shown = true;
         progress = 1;
@@ -119,7 +121,43 @@ Item {
                 x: 6
                 width: parent.width - 12
                 spacing: 10
-                Heading { text: qsTr("Open"); font.pixelSize: 22; height: 40 }
+                Item {
+                    width: parent.width
+                    height: 40
+                    Heading { text: qsTr("Open"); font.pixelSize: 22; height: 40 }
+                    // The time, for those who come from a program.
+                    Row {
+                        id: watch
+                        objectName: "menuClock"
+                        anchors { right: parent.right; rightMargin: 4; top: parent.top; topMargin: 1 }
+                        spacing: 10
+                        activeFocusOnTab: true
+                        readonly property int focusMargin: 6
+                        readonly property int radius: 8
+                        property date now: new Date()
+                        function lead(): void {
+                            const window = menu.origin;
+                            menu.leave();
+                            menu.todayRequested(window);
+                        }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: hour.text
+                        Accessible.description: qsTr("Day, weather and timers")
+                        Keys.onReturnPressed: lead()
+                        Keys.onEnterPressed: lead()
+                        Timer { interval: 1000; repeat: true; running: menu.shown; triggeredOnStart: true; onTriggered: watch.now = new Date() }
+                        WeatherIcon { anchors.verticalCenter: hour.verticalCenter; visible: Weather.now.temp !== undefined; code: Weather.now.code ?? 0; day: Weather.now.day ?? true; size: 22; tone: Theme.quiet }
+                        DeckText {
+                            anchors.verticalCenter: hour.verticalCenter
+                            text: (Weather.now.temp !== undefined ? Math.round(Weather.now.temp) + "°  " : "") + Qt.locale().standaloneDayName(watch.now.getDay(), Locale.ShortFormat) + " " + watch.now.getDate() + "."
+                            color: Theme.quiet
+                        }
+                        DeckText { id: hour; text: Qt.formatTime(watch.now, "hh:mm"); font.family: Theme.display; font.weight: Font.Bold; font.pixelSize: 22 }
+                        // Not also the ground below, which closes the menu.
+                        Tap { margin: 6; onHit: watch.lead() }
+                    }
+                    MouseArea { anchors.fill: watch; anchors.margins: -6; z: -1 }
+                }
                 DeckText {
                     visible: Desk.windows.length === 0
                     text: qsTr("No other program is open.")
