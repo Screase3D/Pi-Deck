@@ -71,6 +71,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Alle Programme: eines aus Debian und eines von Flathub suchen, installieren, öffnen und über den Verlauf zurücknehmen
 
 - [ ] Offene Programme mit Bild, zwei nebeneinander, Griff halten zum Wechseln
+- [ ] Arbeitsflächen: wechseln mit Tasten und am Griff, Fenster in der Übersicht mit dem Finger verschieben
 - [ ] Zwischenablage mit Verlauf, auch nach dem Schließen eines Programms
 - [ ] Tagesansicht mit Wetter, Timer und Wecker, Klingeln über einem Spiel
 
