@@ -246,10 +246,13 @@ in_deck "sudo systemctl disable --now firewalld >/dev/null 2>&1"
 echo "== programs of KDE find the others"
 in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends kde-cli-tools libkf6service-bin 2>&1" | tail -n 3
 # Without our menu, KDE would not know a single one.
-menu() { in_session "$1 QT_QPA_PLATFORM=offscreen kbuildsycoca6 --menutest 2>/dev/null" | grep -ci mousepad; }
-[ "$(menu)" -gt 0 ]
-[ "$(menu XDG_CONFIG_DIRS=/etc/xdg)" = 0 ]
-in_session "pkill mousepad; echo Hallo > ~/Notiz.txt; QT_QPA_PLATFORM=offscreen timeout 20 kde-open ~/Notiz.txt; sleep 5; pgrep -a mousepad" | grep Notiz.txt
+menu() { in_session "$* QT_QPA_PLATFORM=offscreen kbuildsycoca6 --menutest 2>&1" > "$pictures/menu.txt" || true; grep -ci mousepad "$pictures/menu.txt" || true; }
+found=$(menu) without=$(menu XDG_CONFIG_DIRS=/etc/xdg)
+echo "   with our menu $found, without $without"
+[ "$found" -gt 0 ] || { head -n 20 "$pictures/menu.txt"; exit 1; }
+[ "$without" = 0 ]
+in_session "pkill mousepad; echo Hallo > ~/Notiz.txt; QT_QPA_PLATFORM=offscreen timeout 20 kde-open ~/Notiz.txt 2>&1; sleep 5; pgrep -a mousepad" | tee "$pictures/kde-open.txt"
+grep -q Notiz.txt "$pictures/kde-open.txt"
 
 echo "== and away again"
 in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 bash -s -- --uninstall --yes" | tail -n 5
