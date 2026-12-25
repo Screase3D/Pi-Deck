@@ -83,19 +83,23 @@ print(f"the pointer went {way} pixels")
 if not 700 < way < 1800:
     fail("the pointer does not move as it should")
 
-send(e.EV_KEY, e.BTN_SOUTH, 1)
-send(e.EV_KEY, e.BTN_SOUTH, 0)
-clicks = [ev.value for ev in listener.heard() if ev.type == e.EV_KEY and ev.code == e.BTN_LEFT]
-print(f"clicks: {clicks}")
-if clicks != [1, 0]:
-    fail("the button does not click")
-
 send(e.EV_ABS, e.ABS_RY, 32767, 1.0)
 send(e.EV_ABS, e.ABS_RY, 0)
 notches = sum(ev.value for ev in listener.heard() if ev.type == e.EV_REL and ev.code == e.REL_WHEEL)
 print(f"the wheel turned {notches} notches")
 if notches >= -3:
     fail("the wheel does not turn")
+
+# Away from the edge of the screen, there Pi-Deck has a handle of its own.
+send(e.EV_ABS, e.ABS_X, -32768, 0.5)
+send(e.EV_ABS, e.ABS_X, 0)
+listener.heard()
+send(e.EV_KEY, e.BTN_SOUTH, 1)
+send(e.EV_KEY, e.BTN_SOUTH, 0)
+clicks = [ev.value for ev in listener.heard() if ev.type == e.EV_KEY and ev.code == e.BTN_LEFT]
+print(f"clicks: {clicks}")
+if clicks != [1, 0]:
+    fail("the button does not click")
 
 # The button in the middle leads to Pi-Deck. From then on the controller is
 # free again.
