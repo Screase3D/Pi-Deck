@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QHash>
 #include <QLocale>
+#include <QMap>
 #include <QQmlEngine>
 #include <QTimeZone>
 #include <algorithm>
@@ -44,11 +45,30 @@ constexpr QLatin1StringView layouts[]{
     "ru"_L1, "se"_L1, "si"_L1, "sk"_L1, "tr"_L1, "ua"_L1, "us"_L1,
 };
 
-/// Where the first language of a country is not the one to begin with.
-QLocale localeOf(QLocale::Territory territory)
+/// The language most people speak there. Qt would begin with the first one in
+/// its list, which is Cornish for Great Britain.
+const QMap<QString, QLocale::Language> &languages()
 {
-    const auto best = QLocale(QLocale::AnyLanguage, territory);
-    return best.territory() == territory ? best : QLocale(QLocale::English, QLocale::UnitedStates);
+    using L = QLocale;
+    static const QMap<QString, QLocale::Language> all{
+        {u"AR"_s, L::Spanish}, {u"AT"_s, L::German}, {u"AU"_s, L::English}, {u"BE"_s, L::Dutch}, {u"BG"_s, L::Bulgarian},
+        {u"BR"_s, L::Portuguese}, {u"CA"_s, L::English}, {u"CH"_s, L::German}, {u"CL"_s, L::Spanish}, {u"CN"_s, L::Chinese},
+        {u"CO"_s, L::Spanish}, {u"CY"_s, L::Greek}, {u"CZ"_s, L::Czech}, {u"DE"_s, L::German}, {u"DK"_s, L::Danish},
+        {u"EE"_s, L::Estonian}, {u"ES"_s, L::Spanish}, {u"FI"_s, L::Finnish}, {u"FR"_s, L::French}, {u"GB"_s, L::English},
+        {u"GR"_s, L::Greek}, {u"HR"_s, L::Croatian}, {u"HU"_s, L::Hungarian}, {u"IE"_s, L::English}, {u"IL"_s, L::Hebrew},
+        {u"IN"_s, L::English}, {u"IS"_s, L::Icelandic}, {u"IT"_s, L::Italian}, {u"JP"_s, L::Japanese}, {u"KR"_s, L::Korean},
+        {u"LI"_s, L::German}, {u"LT"_s, L::Lithuanian}, {u"LU"_s, L::German}, {u"LV"_s, L::Latvian}, {u"MX"_s, L::Spanish},
+        {u"NL"_s, L::Dutch}, {u"NO"_s, L::NorwegianBokmal}, {u"NZ"_s, L::English}, {u"PE"_s, L::Spanish}, {u"PL"_s, L::Polish},
+        {u"PT"_s, L::Portuguese}, {u"RO"_s, L::Romanian}, {u"RS"_s, L::Serbian}, {u"RU"_s, L::Russian}, {u"SE"_s, L::Swedish},
+        {u"SG"_s, L::English}, {u"SI"_s, L::Slovenian}, {u"SK"_s, L::Slovak}, {u"TR"_s, L::Turkish}, {u"TW"_s, L::Chinese},
+        {u"UA"_s, L::Ukrainian}, {u"US"_s, L::English}, {u"UY"_s, L::Spanish}, {u"ZA"_s, L::English},
+    };
+    return all;
+}
+
+QLocale localeOf(const QString &code)
+{
+    return QLocale(languages().value(code, QLocale::English), QLocale::codeToTerritory(code));
 }
 
 } // namespace
@@ -66,16 +86,8 @@ QVariantList Regions::all()
         return m_all;
     }
     QList<std::pair<QString, QString>> found;
-    for (int i = QLocale::AnyTerritory + 1; i <= QLocale::LastTerritory; ++i) {
-        const auto territory = QLocale::Territory(i);
-        const auto code = QLocale::territoryToCode(territory);
-        // Continents have numbers.
-        if (code.size() != 2 || localeOf(territory).territory() != territory) {
-            continue;
-        }
-        if (const auto name = countryName(code); !name.isEmpty()) {
-            found << std::pair(code, name);
-        }
+    for (auto it = languages().cbegin(); it != languages().cend(); ++it) {
+        found << std::pair(it.key(), countryName(it.key()));
     }
     std::ranges::sort(found, [](const auto &a, const auto &b) { return a.second.localeAwareCompare(b.second) < 0; });
     for (const auto &[code, name] : std::as_const(found)) {
@@ -86,8 +98,8 @@ QVariantList Regions::all()
 
 QString Regions::countryName(const QString &code)
 {
-    const auto territory = QLocale::codeToTerritory(code);
-    return territory == QLocale::AnyTerritory ? code : localeOf(territory).nativeTerritoryName();
+    // One that is not in the list was set by somebody else.
+    return languages().contains(code) ? localeOf(code).nativeTerritoryName() : code;
 }
 
 QString Regions::languageName(const QString &locale)
@@ -108,13 +120,12 @@ QString Regions::languageName(const QString &locale)
 
 QVariantMap Regions::of(const QString &code)
 {
-    const auto territory = QLocale::codeToTerritory(code);
-    if (territory == QLocale::AnyTerritory) {
+    if (!languages().contains(code)) {
         return {};
     }
     auto zone = capitals().value(code);
     if (zone.isEmpty()) {
-        const auto zones = QTimeZone::availableTimeZoneIds(territory);
+        const auto zones = QTimeZone::availableTimeZoneIds(QLocale::codeToTerritory(code));
         zone = zones.isEmpty() ? u"Etc/UTC"_s : QString::fromLatin1(zones.first());
     }
     auto keyboard = keyboards().value(code);
@@ -123,8 +134,7 @@ QVariantMap Regions::of(const QString &code)
         keyboard = std::ranges::any_of(layouts, [&own](auto one) { return own == one; }) ? own : u"us"_s;
     }
     // Without the script some of them have in their name.
-    const auto locale = localeOf(territory);
-    const auto name = QLocale::languageToCode(locale.language()) + u'_' + code;
+    const auto name = QLocale::languageToCode(languages().value(code)) + u'_' + code;
     return {{u"country"_s, code},
             {u"language"_s, name + u".UTF-8"_s},
             {u"timezone"_s, zone},

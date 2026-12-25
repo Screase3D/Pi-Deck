@@ -15,6 +15,8 @@ Turns a Raspberry Pi 5 with a small touch screen into a handheld with an interfa
 | ![Clock](docs/bilder/takt.jpg) | ![Findings](docs/bilder/befunde.jpg) |
 | **Bright look** | **Login** |
 | ![Bright look](docs/bilder/hell.jpg) | ![Login](docs/bilder/anmeldung.jpg) |
+| **Controller** | **First setup** |
+| ![Controller](docs/bilder/controller.jpg) | ![First setup](docs/bilder/einrichtung.jpg) |
 
 *Pictures from the simulation, the games are made up. Pi-Deck speaks English and German.*
 

@@ -194,15 +194,15 @@ pub const APPS: &[App] = &[
     ),
     app(
         "wine",
-        "Windows-Programme",
+        "Wine",
         Tools,
         Release {
             package: "hangover-wine",
             project: "AndreRH/hangover",
             archive: "_debian13_trixie_arm64.tar",
         },
-        "Wine mit Übersetzer für Intel-Programme",
-        "Wine that translates Intel programs",
+        "Programme für Windows starten",
+        "Runs programs for Windows",
     ),
     app(
         "chrome",

@@ -3,6 +3,7 @@
 #include "exam.h"
 #include "layouts.h"
 #include "mixer.h"
+#include "regions.h"
 #include "storage.h"
 #include "wine.h"
 
@@ -143,6 +144,24 @@ private Q_SLOTS:
         QVERIFY(!controllers->hands().value(u"buttons"_s).toStringList().contains(u"south"_s));
         controllers->setWatching(false);
         QVERIFY(controllers->hands().value(u"buttons"_s).toStringList().isEmpty());
+    }
+
+    void knowsWhatGoesWithACountry()
+    {
+        const auto of = [](const char *code) {
+            const auto one = Regions::of(QString::fromLatin1(code));
+            return QStringList{one.value(u"language"_s).toString(), one.value(u"timezone"_s).toString(), one.value(u"keyboard"_s).toString()};
+        };
+        QCOMPARE(of("DE"), QStringList({u"de_DE.UTF-8"_s, u"Europe/Berlin"_s, u"de"_s}));
+        QCOMPARE(of("AT"), QStringList({u"de_AT.UTF-8"_s, u"Europe/Vienna"_s, u"at"_s}));
+        QCOMPARE(of("GB"), QStringList({u"en_GB.UTF-8"_s, u"Europe/London"_s, u"gb"_s}));
+        QCOMPARE(of("US"), QStringList({u"en_US.UTF-8"_s, u"America/New_York"_s, u"us"_s}));
+        QCOMPARE(of("NO").first(), u"nb_NO.UTF-8"_s);
+        QVERIFY(Regions::of(u"XX"_s).isEmpty());
+        QCOMPARE(Regions::countryName(u"US"_s), u"United States"_s);
+        QCOMPARE(Regions::countryName(u"CH"_s), u"Schweiz"_s);
+        QCOMPARE(Regions::languageName(u"de_AT.UTF-8"_s), u"Deutsch (Österreich)"_s);
+        QCOMPARE(Regions::languageName(u"en_GB.UTF-8"_s), u"English (United Kingdom)"_s);
     }
 
     void knowsWindowsPrograms()
