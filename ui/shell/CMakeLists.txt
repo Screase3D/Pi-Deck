@@ -71,6 +71,15 @@ set(qml_files
     qml/controls/ValueRow.qml
     qml/controls/WifiList.qml
     qml/controls/WindowCard.qml
+    qml/controls/Dial.qml
+    qml/controls/MonthGrid.qml
+    qml/controls/RingBox.qml
+    qml/controls/TimeBox.qml
+    qml/controls/TimerRow.qml
+    qml/controls/TodayBox.qml
+    qml/controls/TodayCard.qml
+    qml/controls/RestClock.qml
+    qml/controls/WeatherIcon.qml
     qml/pages/AppsPage.qml
     qml/pages/CatalogPage.qml
     qml/pages/ChatPage.qml
@@ -181,8 +190,10 @@ qt_add_qml_module(deckshell
         src/shell.cpp src/shell.h
         src/storage.cpp src/storage.h
         src/streams.cpp src/streams.h
+        src/timers.cpp src/timers.h
         src/transfers.cpp src/transfers.h
         src/tunnels.cpp src/tunnels.h
+        src/weather.cpp src/weather.h
 )
 target_include_directories(deckshell PUBLIC src)
 target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")
@@ -209,7 +220,7 @@ qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
 file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*.ttf)
 file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)
 file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
-qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} shaders/tint.frag.qsb web/phone.html web/pin.html)
+qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} shaders/tint.frag.qsb sounds/chime.wav web/phone.html web/pin.html)
 
 # Shown after an update.
 set(changes "${CMAKE_CURRENT_SOURCE_DIR}/../../CHANGELOG.md")

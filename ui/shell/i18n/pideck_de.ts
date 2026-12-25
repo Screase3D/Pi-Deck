@@ -3099,6 +3099,78 @@
         <source>Start without a password</source>
         <translation>Ohne Passwort starten</translation>
     </message>
+    <message>
+        <source>Once</source>
+        <translation>Einmal</translation>
+    </message>
+    <message>
+        <source>Every day</source>
+        <translation>Jeden Tag</translation>
+    </message>
+    <message>
+        <source>On weekdays</source>
+        <translation>Mo bis Fr</translation>
+    </message>
+    <message>
+        <source>On weekends</source>
+        <translation>Am Wochenende</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
+        <source>Mostly clear</source>
+        <translation>Meist klar</translation>
+    </message>
+    <message>
+        <source>Partly cloudy</source>
+        <translation>Leicht bewölkt</translation>
+    </message>
+    <message>
+        <source>Overcast</source>
+        <translation>Bedeckt</translation>
+    </message>
+    <message>
+        <source>Fog</source>
+        <translation>Nebel</translation>
+    </message>
+    <message>
+        <source>Drizzle</source>
+        <translation>Nieselregen</translation>
+    </message>
+    <message>
+        <source>Freezing rain</source>
+        <translation>Eisregen</translation>
+    </message>
+    <message>
+        <source>Heavy rain</source>
+        <translation>Starker Regen</translation>
+    </message>
+    <message>
+        <source>Rain</source>
+        <translation>Regen</translation>
+    </message>
+    <message>
+        <source>Heavy snow</source>
+        <translation>Starker Schneefall</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>Schnee</translation>
+    </message>
+    <message>
+        <source>Showers</source>
+        <translation>Schauer</translation>
+    </message>
+    <message>
+        <source>Snow showers</source>
+        <translation>Schneeschauer</translation>
+    </message>
+    <message>
+        <source>Thunderstorm</source>
+        <translation>Gewitter</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -3377,6 +3449,10 @@
     <message>
         <source>Search</source>
         <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Day, weather and timers</source>
+        <translation>Tag, Wetter und Timer</translation>
     </message>
 </context>
 <context>
@@ -3696,6 +3772,10 @@
     <message>
         <source>Terminal</source>
         <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Day and timers</source>
+        <translation>Tag und Timer</translation>
     </message>
 </context>
 <context>
@@ -4376,6 +4456,78 @@
         <source>Ready to be pasted</source>
         <translation>Zum Einfügen bereit</translation>
     </message>
+    <message>
+        <source>Pizza</source>
+        <translation>Pizza</translation>
+    </message>
+    <message>
+        <source>Weather for which place?</source>
+        <translation>Wetter für welchen Ort?</translation>
+    </message>
+    <message>
+        <source>Town</source>
+        <translation>Ort</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Switch off later</source>
+        <translation>Später ausschalten</translation>
+    </message>
+    <message>
+        <source>Right now it is %1.</source>
+        <translation>Zurzeit um %1 Uhr.</translation>
+    </message>
+    <message>
+        <source>A minute before, the deck says so.</source>
+        <translation>Eine Minute vorher sagt das Deck Bescheid.</translation>
+    </message>
+    <message>
+        <source>Stay on</source>
+        <translation>An lassen</translation>
+    </message>
+    <message>
+        <source>In %1 minutes</source>
+        <translation>In %1 Minuten</translation>
+    </message>
+    <message>
+        <source>In an hour</source>
+        <translation>In einer Stunde</translation>
+    </message>
+    <message>
+        <source>In %1 hours</source>
+        <translation>In %1 Stunden</translation>
+    </message>
+    <message>
+        <source>The weather service cannot be reached</source>
+        <translation>Der Wetterdienst ist nicht erreichbar</translation>
+    </message>
+    <message>
+        <source>No such place was found</source>
+        <translation>Diesen Ort gibt es nicht</translation>
+    </message>
+    <message>
+        <source>Which one?</source>
+        <translation>Welcher?</translation>
+    </message>
+    <message>
+        <source>No weather any more</source>
+        <translation>Kein Wetter mehr</translation>
+    </message>
+    <message>
+        <source>The deck switches off in a minute</source>
+        <translation>Das Deck geht in einer Minute aus</translation>
+    </message>
+    <message>
+        <source>Tap the clock to stay on</source>
+        <translation>Auf die Uhr tippen, um es anzulassen</translation>
+    </message>
+    <message>
+        <source>The name and then the rough position go to open-meteo.com.</source>
+        <translation>Der Name und danach die ungefähre Lage gehen an open-meteo.com.</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -4477,6 +4629,17 @@
     <message>
         <source>Running for</source>
         <translation>Läuft seit</translation>
+    </message>
+</context>
+<context>
+    <name>MonthGrid</name>
+    <message>
+        <source>Month before</source>
+        <translation>Voriger Monat</translation>
+    </message>
+    <message>
+        <source>Month after</source>
+        <translation>Nächster Monat</translation>
     </message>
 </context>
 <context>
@@ -4697,6 +4860,14 @@
     <message>
         <source>Lock</source>
         <translation>Sperren</translation>
+    </message>
+    <message>
+        <source>Off at %1</source>
+        <translation>Aus um %1</translation>
+    </message>
+    <message>
+        <source>Switch off later …</source>
+        <translation>Später ausschalten …</translation>
     </message>
 </context>
 <context>
@@ -5227,12 +5398,31 @@
         <source>Clipboard</source>
         <translation>Zwischenablage</translation>
     </message>
+    <message>
+        <source>Day, weather and timers</source>
+        <translation>Tag, Wetter und Timer</translation>
+    </message>
 </context>
 <context>
     <name>Recorder</name>
     <message>
         <source>Recordings</source>
         <translation>Aufnahmen</translation>
+    </message>
+</context>
+<context>
+    <name>RingBox</name>
+    <message>
+        <source>Time is up</source>
+        <translation>Zeit ist um</translation>
+    </message>
+    <message>
+        <source>%1 more minutes</source>
+        <translation>Noch %1 Minuten</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
     </message>
 </context>
 <context>
@@ -6332,14 +6522,6 @@
         <translation>Nach Name</translation>
     </message>
     <message>
-        <source>Card with readings</source>
-        <translation>Karte mit Messwerten</translation>
-    </message>
-    <message>
-        <source>Heat, clock, fan and profile. Problems always show up.</source>
-        <translation>Wärme, Takt, Lüfter und Profil. Probleme erscheinen immer.</translation>
-    </message>
-    <message>
         <source>Handle over other programs</source>
         <translation>Griff über anderen Programmen</translation>
     </message>
@@ -6826,6 +7008,34 @@
     <message>
         <source>Show all</source>
         <translation>Alle zeigen</translation>
+    </message>
+    <message>
+        <source>Card on the right</source>
+        <translation>Karte rechts</translation>
+    </message>
+    <message>
+        <source>Problems always show up</source>
+        <translation>Probleme stehen immer da</translation>
+    </message>
+    <message>
+        <source>Readings</source>
+        <translation>Messwerte</translation>
+    </message>
+    <message>
+        <source>Day and weather</source>
+        <translation>Tag und Wetter</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <source>Clock while it is dark</source>
+        <translation>Uhr im Dunkeln</translation>
+    </message>
+    <message>
+        <source>Shows the time instead of the darkened page</source>
+        <translation>Zeigt die Zeit statt der abgedunkelten Seite</translation>
     </message>
 </context>
 <context>
@@ -7679,6 +7889,56 @@
     </message>
 </context>
 <context>
+    <name>TimeBox</name>
+    <message>
+        <source>Alarm</source>
+        <translation>Wecker</translation>
+    </message>
+    <message>
+        <source>Timer</source>
+        <translation>Timer</translation>
+    </message>
+    <message>
+        <source>Hours</source>
+        <translation>Stunden</translation>
+    </message>
+    <message>
+        <source>Minutes</source>
+        <translation>Minuten</translation>
+    </message>
+    <message>
+        <source>Without a day it rings once. The deck has to be switched on.</source>
+        <translation>Ohne Tag klingelt er einmal. Das Deck muss an sein.</translation>
+    </message>
+    <message>
+        <source>The deck has to be switched on for it.</source>
+        <translation>Das Deck muss dafür an sein.</translation>
+    </message>
+    <message>
+        <source>What for, for example pizza</source>
+        <translation>Wofür, zum Beispiel Pizza</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Set</source>
+        <translation>Stellen</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Starten</translation>
+    </message>
+</context>
+<context>
+    <name>TimerRow</name>
+    <message>
+        <source>Stop the timer</source>
+        <translation>Timer beenden</translation>
+    </message>
+</context>
+<context>
     <name>Tint</name>
     <message>
         <source>As it is</source>
@@ -7691,6 +7951,84 @@
     <message>
         <source>Very rich</source>
         <translation>Sehr kräftig</translation>
+    </message>
+</context>
+<context>
+    <name>TodayBox</name>
+    <message>
+        <source>The weather service cannot be reached</source>
+        <translation>Der Wetterdienst ist nicht erreichbar</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <translation>Heute</translation>
+    </message>
+    <message>
+        <source>Pi-Deck can show the weather here. Only the rough position of the place you choose goes to open-meteo.com.</source>
+        <translation>Pi-Deck kann hier das Wetter zeigen. An open-meteo.com geht nur die ungefähre Lage des Orts, den du wählst.</translation>
+    </message>
+    <message>
+        <source>Choose a place</source>
+        <translation>Ort wählen</translation>
+    </message>
+    <message>
+        <source>Alarm</source>
+        <translation>Wecker</translation>
+    </message>
+    <message>
+        <source>Set the alarm</source>
+        <translation>Wecker stellen</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>An</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Switches off in %1</source>
+        <translation>Geht aus in %1</translation>
+    </message>
+    <message>
+        <source>Stay on</source>
+        <translation>An lassen</translation>
+    </message>
+    <message>
+        <source>Timer for %1 minutes</source>
+        <translation>Timer für %1 Minuten</translation>
+    </message>
+    <message>
+        <source>Timer of another length</source>
+        <translation>Timer mit anderer Länge</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Weather data by Open-Meteo.com, CC BY 4.0</source>
+        <translation>Wetterdaten von Open-Meteo.com, CC BY 4.0</translation>
+    </message>
+</context>
+<context>
+    <name>TodayCard</name>
+    <message>
+        <source>Today</source>
+        <translation>Heute</translation>
+    </message>
+    <message>
+        <source>Tap for weather, calendar and timers</source>
+        <translation>Antippen für Wetter, Kalender und Timer</translation>
+    </message>
+    <message>
+        <source>Alarm %1</source>
+        <translation>Wecker %1</translation>
     </message>
 </context>
 <context>

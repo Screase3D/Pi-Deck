@@ -151,6 +151,10 @@ class Prefs : public QObject
     Q_PROPERTY(qreal backgroundCut MEMBER m_backgroundCut NOTIFY changed)
     /// Card with readings on the start page.
     Q_PROPERTY(bool startCard MEMBER m_startCard NOTIFY changed)
+    /// What it shows: `values` or `today`.
+    Q_PROPERTY(QString startCardKind MEMBER m_startCardKind NOTIFY changed)
+    /// A clock instead of a dark screen while nobody uses the deck.
+    Q_PROPERTY(bool restClock MEMBER m_restClock NOTIFY changed)
     /// Order of the programs there: `recent` or `name`. Pinned ones are first.
     Q_PROPERTY(QString startOrder MEMBER m_startOrder NOTIFY changed)
     /// Games and streams are among them, their ids begin with `game:`.
@@ -278,6 +282,8 @@ private:
     QString m_background = QStringLiteral("sea");
     qreal m_backgroundCut = 0.5;
     bool m_startCard = true;
+    QString m_startCardKind = QStringLiteral("values");
+    bool m_restClock = false;
     QString m_startOrder = QStringLiteral("recent");
     QStringList m_pinned;
     bool m_startGames = true;

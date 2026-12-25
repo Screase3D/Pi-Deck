@@ -2,6 +2,18 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.33.0
+
+Der Tag auf einen Blick.
+
+- Antippen der Uhr oder Super + D öffnet eine Tagesansicht mit Kalender, Wetter, Timern und Wecker. Aus Programmen kommst du über die Uhr im Schnellmenü dorthin
+- Mehrere Timer mit Namen, der nächste läuft oben neben der Uhr mit. Ist einer um, kommt Pi-Deck nach vorn und klingelt, danach geht es zurück ins Spiel oder Programm
+- Wecker mit Wochentagen und Schlummern. Das Deck muss dafür an sein
+- „Später ausschalten“ im Dialog des Power-Tasters: in 15 Minuten bis 2 Stunden. Eine Minute vorher sagt das Deck Bescheid
+- Wetter für einen Ort deiner Wahl, mit den nächsten Tagen und der Regenwahrscheinlichkeit. Ohne Ort fragt Pi-Deck nichts ab. Die Daten kommen von open-meteo.com
+- Die Karte rechts auf der Startseite zeigt auf Wunsch Tag und Wetter statt der Messwerte (Einstellungen, Startseite)
+- Statt des abgedunkelten Bildschirms kann eine große Uhr stehen (Einstellungen, Anzeige)
+
 ## 0.32.0
 
 Mit offenen Programmen arbeiten.

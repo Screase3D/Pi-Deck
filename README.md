@@ -23,6 +23,7 @@ Turns a Raspberry Pi 5 with a small touch screen into a handheld with an interfa
 - **Files:** two panes, NAS, USB, exchange with the phone by QR code
 - **Tuning:** overclocking with a trial start, fan curve, power monitor, switches for the system
 - **Programs:** install and remove, tidy up, switch services
+- **Every day:** open programs side by side, clipboard with a memory, calendar, weather, timers, alarm
 - **System:** Wi-Fi, Bluetooth, sound, screens, WireGuard, updates, backup, camera, self test
 - **Assistant:** finds problems and fixes them after you agree, [also from the phone](docs/KI.md)
 - **History:** nearly every change can be taken back
@@ -42,7 +43,7 @@ The script looks which desktop and login screen are there and only adds what is 
 | Raspberry Pi OS **Lite** | Pi-Deck becomes the interface, with a login screen, sound and a few programs |
 | With a desktop | Pi-Deck is added, the desktop stays. *Settings, Device* makes it the interface |
 
-Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 0.32.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
+Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 0.33.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
 
 ## Keys
 
@@ -52,7 +53,7 @@ Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves
 | Super + Space | search for everything |
 | Super + E, C, T | files, code, terminal |
 | Super + K, L, P, R, O | on-screen keyboard, lock, screenshot, record, readings |
-| Super + A, V, I | quick menu, clipboard, settings |
+| Super + A, V, D, I | quick menu, clipboard, day and timers, settings |
 | Super + 1 to 9 | pinned program |
 | Super + ← → ↑ | two programs side by side, or one on the whole screen |
 | Super + H | shows all keys |

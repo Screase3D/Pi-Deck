@@ -472,7 +472,7 @@ void Desk::clearNotices()
 void Desk::Key(const QString &name)
 {
     // Those that lead into Pi-Deck.
-    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"help"_s, u"settings"_s};
+    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"help"_s, u"settings"_s, u"today"_s};
     if (inside.contains(name)) {
         comeUp();
     }

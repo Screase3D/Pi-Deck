@@ -220,7 +220,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : null
+    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : today.shown ? today : null
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -298,15 +298,36 @@ Window {
 
     // For the test that looks at every page.
     readonly property var setupShots: ["hello", "wifi", "look", "start", "programs", "deck", "done"]
+    // Boxes on top of the start page.
+    readonly property var boxShots: ({
+        "box-today": () => {
+            Timers.start(754, qsTr("Pizza"));
+            today.open();
+        },
+        "box-alarm": () => timeBox.open(true),
+        "box-timer": () => timeBox.open(false),
+        "box-ring": () => ring.show({ kind: "timer", label: qsTr("Pizza") }),
+        "box-day": () => { Prefs.startCardKind = "today"; },
+        "box-rest": () => { restClock.shown = true; },
+        "box-keys": () => keysBox.open(),
+        "box-power": () => powerMenu.open()
+    })
     function screenshotPages(): var {
         const groups = ["start", "display", "sound", "bluetooth", "input", "games", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
-        return Object.keys(pages).concat(groups, ["quickmenu"], setupShots.map(s => "setup-" + s));
+        return Object.keys(pages).concat(groups, ["quickmenu"], Object.keys(boxShots), setupShots.map(s => "setup-" + s));
     }
     function showForScreenshot(name: string): void {
         if (name === "quickmenu")
             quickMenu.open();
         else
             quickMenu.close();
+        if (dialog)
+            dialog.close();
+        restClock.shown = name === "box-rest";
+        if (boxShots[name]) {
+            open("start");
+            boxShots[name]();
+        }
         setup.active = name.startsWith("setup-");
         if (setup.active)
             setup.item.show(name.slice(6));
@@ -394,7 +415,8 @@ Window {
     }
     Connections {
         target: Idle
-        function onAsleepChanged(): void { Backlight.rest(Idle.asleep); }
+        // The clock has to be seen from the other end of the room.
+        function onAsleepChanged(): void { Backlight.rest(Idle.asleep && !Prefs.restClock); }
     }
     Binding {
         target: Daemon
@@ -497,6 +519,7 @@ Window {
             // Lists may take a moment until there is something to choose.
             function onEntryChanged(): void { Qt.callLater(window.settleFocus); }
             function onOpenRequested(id: string): void { window.open(id); }
+            function onTodayRequested(): void { today.open(); }
             function onSetupRequested(): void { setup.active = true; }
             function onKeysRequested(): void { keysBox.open(); }
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {
@@ -551,6 +574,7 @@ Window {
             onUpdateRequested: window.open("updates")
             onMenuRequested: quickMenu.open()
             onSearchRequested: window.openSearch()
+            onTodayRequested: today.open()
         }
         // The names of the pages are longer in some languages than in others.
         function tellRoom(): void {
@@ -689,6 +713,10 @@ Window {
             onPictureRequested: onTop.takePicture()
             onFilmRequested: onTop.film()
             onClipsRequested: window => clipBox.open(window)
+            onTodayRequested: window => {
+                today.origin = window;
+                today.open();
+            }
             onHomeRequested: window.open("start")
             onOpenRequested: id => window.open(id)
         }
@@ -744,6 +772,15 @@ Window {
             onDismissed: Desk.goBack()
             onChosen: (kind, value) => window.take(kind, value)
         }
+        TodayBox {
+            id: today
+            objectName: "today"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onPlaceWanted: window.choosePlace()
+            onAlarmWanted: timeBox.open(true)
+            onLengthWanted: timeBox.open(false)
+        }
         ClipBox {
             id: clipBox
             objectName: "clipBox"
@@ -764,13 +801,28 @@ Window {
             onClosed: window.refocus()
             onOverdue: name => toast.show(qsTr("%1 has not opened a window").arg(name), true)
         }
+        TimeBox {
+            id: timeBox
+            objectName: "timeBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+        }
+        RingBox {
+            id: ring
+            objectName: "ring"
+            anchors.fill: parent
+            onClosed: {
+                window.refocus();
+                Desk.goBack();
+            }
+        }
         PowerMenu {
             id: powerMenu
             objectName: "powerMenu"
             anchors.fill: parent
             onClosed: window.refocus()
             onDismissed: Desk.goBack()
-            onChosen: id => window.power(id)
+            onChosen: id => id === "later" ? window.switchOffLater() : window.power(id)
         }
         ExamBox {
             id: exam
@@ -838,10 +890,11 @@ Window {
             anchors.fill: parent
             z: 100
             color: "black"
-            opacity: Idle.asleep ? 0.9 : 0
+            opacity: Idle.asleep ? (Prefs.restClock ? 1 : 0.9) : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Idle.asleep ? 5 * Theme.slow : Theme.normal } }
         }
+        RestClock { id: restClock; anchors.fill: parent; z: 101; shown: Idle.asleep && Prefs.restClock }
     }
 
     Connections {
@@ -939,6 +992,12 @@ Window {
                 }
                 break;
             }
+            case "today":
+                today.origin = quickMenu.shown ? quickMenu.origin : Desk.takeOrigin();
+                if (quickMenu.shown)
+                    quickMenu.leave();
+                today.open();
+                break;
             case "settings":
                 if (quickMenu.shown)
                     quickMenu.leave();
@@ -1092,6 +1151,45 @@ Window {
     }
     // Next to the window, pages have no ground of their own that would hide it.
     LockPicture { x: window.width + 10; width: window.width; height: window.height }
+    // ---------------------------------------------------------- time
+    // Asks for a name first and then which of the places it is.
+    function choosePlace(): void {
+        const known = Weather.place.name ?? "";
+        input.ask({ title: qsTr("Weather for which place?"), text: qsTr("The name and then the rough position go to open-meteo.com."), placeholder: qsTr("Town"), value: known, action: qsTr("Search") }, name => Weather.find(name));
+    }
+    function switchOffLater(): void {
+        const minutes = [15, 30, 60, 90, 120];
+        const running = Timers.offAt > 0;
+        menuBox.ask(qsTr("Switch off later"), running ? qsTr("Right now it is %1.").arg(Qt.formatTime(new Date(Timers.offAt), "hh:mm")) : qsTr("A minute before, the deck says so."),
+            (running ? [{ id: 0, icon: "close", label: qsTr("Stay on") }] : []).concat(minutes.map(m => ({ id: m, icon: "timer", label: m < 60 ? qsTr("In %1 minutes").arg(m) : m === 60 ? qsTr("In an hour") : qsTr("In %1 hours").arg((m / 60).toLocaleString(Qt.locale(), "f", m % 60 ? 1 : 0)) }))),
+            m => {
+                Timers.switchOffIn(m);
+                Desk.goBack();
+            }, () => Desk.goBack());
+    }
+    Connections {
+        target: Weather
+        function onFound(places: var, offline: bool): void {
+            if (places.length === 0) {
+                toast.show(offline ? qsTr("The weather service cannot be reached") : qsTr("No such place was found"), true);
+                return;
+            }
+            menuBox.ask(qsTr("Which one?"), "", places.map((p, i) => ({ id: i, icon: "globe", label: p.name, detail: p.detail })).concat(Weather.place.name ? [{ id: -1, icon: "trash", label: qsTr("No weather any more") }] : []),
+                i => Weather.choose(i < 0 ? {} : places[i]), null);
+        }
+    }
+    Connections {
+        target: Timers
+        function onRingingChanged(): void {
+            if (Timers.ringing.kind !== undefined) {
+                Idle.wake();
+                Desk.used();
+                Desk.interrupt();
+            }
+        }
+        function onOffSoon(): void { Session.notify(qsTr("The deck switches off in a minute"), qsTr("Tap the clock to stay on"), true); }
+        function onOffNow(): void { window.power("off"); }
+    }
     // --------------------------------------------------------- games
     property var played: ({})
     // Also after a crash or an update in the middle of a game.
