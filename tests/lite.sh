@@ -181,19 +181,19 @@ sleep 3
 look halves
 sides() { # name
     local left right
-    # Everything is drawn without a graphics card here. Once in a while a
-    # picture catches the screen while it changes.
-    for _ in $(seq 5); do
+    # Everything is drawn without a graphics card here, so a change may take a
+    # few seconds until it can be seen.
+    for _ in $(seq 10); do
         left=$(convert "$pictures/$1.png" -format '%[hex:p{100,480}]' info:)
         right=$(convert "$pictures/$1.png" -format '%[hex:p{924,480}]' info:)
         echo "   left $left, right $right"
         if [ "$right" = 141413 ] && [ "$left" != 141413 ]; then
             return 0
         fi
-        small "$1"
         sleep 1
         qmp shot "$pictures/$1.png"
     done
+    small "$1"
     echo "they do not share the screen: $1" >&2
     return 1
 }
@@ -210,8 +210,9 @@ sleep 4
 look today Wecker
 qmp key esc
 sleep 2
-look back Zweites
+qmp shot "$pictures/back.png"
 sides back
+look back Zweites
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== and away again"
