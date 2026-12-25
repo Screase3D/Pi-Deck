@@ -168,11 +168,15 @@ if [ "$views" != 2 ]; then
     exit 1
 fi
 echo "ok: both have a picture"
+pideck-session home
+in_front foot "and to both again"
 pideck-session key menu
+in_front "$own" "the quick menu comes up over them"
 picture windows
 pideck-session key menu
-in_front second "the menu leads back"
+in_front foot "and leads back"
 pideck-session key fill
+sleep 0.5
 wlrctl toplevel close app_id:second
 wlrctl toplevel close app_id:foot
 in_front "$own" "Pi-Deck is there when the program ends"

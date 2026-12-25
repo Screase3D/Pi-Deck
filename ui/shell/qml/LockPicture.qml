@@ -12,7 +12,6 @@ Item {
     property string drawn: ""
     readonly property bool allowed: Desk.alone && Session.canLock() && width > 0 && height > 0
 
-    z: -1
     onWantedChanged: later.restart()
     onAllowedChanged: later.restart()
     Timer {
