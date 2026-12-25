@@ -56,6 +56,24 @@ Item {
         Finder.look(query.startsWith(">") || result !== "" ? "" : query);
     }
     readonly property string result: Finder.calculate(query)
+    // "timer 10 pizza", "timer 1:30" or "alarm 7:15".
+    readonly property var clock: {
+        const words = query.toLowerCase();
+        const timer = /^(?:timer|countdown)\s+(\d{1,3})(?::(\d{2}))?\s*(s|sec|sek|m|min|h|std)?(?:\s+(.*))?$/.exec(words);
+        if (timer) {
+            const unit = /^h|std/.test(timer[3] ?? "") ? 3600 : /^s/.test(timer[3] ?? "") && timer[3] !== "std" ? 1 : 60;
+            const seconds = timer[2] !== undefined ? Number(timer[1]) * 60 + Number(timer[2]) : Number(timer[1]) * unit;
+            const label = timer[4] ? query.slice(query.length - timer[4].length) : "";
+            if (seconds > 0)
+                return { kind: "timer", value: { seconds: seconds, label: label }, icon: "timer", label: qsTr("Timer of %1").arg(Fmt.countdown(seconds)) + (label ? " · " + label : ""), detail: qsTr("Start it now"), quiet: true };
+        }
+        const alarm = /^(?:alarm|wecker)\s+(\d{1,2})(?:[:.](\d{2}))?$/.exec(words);
+        if (alarm && Number(alarm[1]) < 24 && Number(alarm[2] ?? 0) < 60) {
+            const time = alarm[1].padStart(2, "0") + ":" + (alarm[2] ?? "00");
+            return { kind: "alarm", value: time, icon: "alarm", label: qsTr("Alarm at %1").arg(time), detail: qsTr("Rings once"), quiet: true };
+        }
+        return null;
+    }
 
     // What can be done without looking for it on a page. `quiet` ones lead back
     // to the program that was in front.
@@ -67,6 +85,10 @@ Item {
         { kind: "do", value: "bluetooth", icon: "bluetooth", label: Bluetooth.on ? qsTr("Switch Bluetooth off") : qsTr("Switch Bluetooth on"), words: qsTr("headphones controller"), quiet: true },
         { kind: "do", value: "night", icon: "moon", label: Prefs.nightLight === "off" ? qsTr("Switch the night light on") : qsTr("Switch the night light off"), words: qsTr("warm colours eyes"), quiet: true },
         { kind: "do", value: "values", icon: "gauge", label: Prefs.overlay ? qsTr("Hide the readings") : qsTr("Show readings over programs"), words: qsTr("overlay temperature fps"), quiet: true },
+        { kind: "do", value: "today", icon: "calendar", label: qsTr("Day, weather and timers"), words: qsTr("calendar date alarm clock month forecast rain") },
+        { kind: "do", value: "clips", icon: "paste", label: qsTr("Clipboard"), words: qsTr("copied paste history") },
+        { kind: "do", value: "keys", icon: "keyboard", label: qsTr("Show all keys"), words: qsTr("shortcuts help") },
+        { kind: "do", value: "later", icon: "timer", label: qsTr("Switch off later"), words: qsTr("sleep timer shutdown") },
         { kind: "do", value: "terminal", icon: "terminal", label: qsTr("Open a terminal"), words: qsTr("console shell command") },
         { kind: "profile", value: "quiet", icon: "gauge", label: qsTr("Profile %1").arg(Fmt.profile("quiet")), words: qsTr("silent slow cool"), quiet: true },
         { kind: "profile", value: "balanced", icon: "gauge", label: qsTr("Profile %1").arg(Fmt.profile("balanced")), words: qsTr("normal standard"), quiet: true },
@@ -86,6 +108,7 @@ Item {
         { value: "games", icon: "game", label: qsTr("Games"), words: qsTr("pause profile emulator resolution ppsspp retroarch") },
         { value: "control", icon: "touch", label: qsTr("Controls"), words: qsTr("controller pointer first page") },
         { value: "edge", icon: "power", label: qsTr("Edge and button"), words: qsTr("quick menu handle power button swipe") },
+        { value: "tiles", icon: "more", label: qsTr("Quick menu"), words: qsTr("switches tiles arrange") },
         { value: "programs", icon: "grid", label: qsTr("Programs"), words: qsTr("standard browser autostart editor") },
         { value: "messages", icon: "bell", label: qsTr("Messages"), words: qsTr("notifications quiet") },
         { value: "warnings", icon: "warning", label: qsTr("Warnings"), words: qsTr("temperature heat voltage") },
@@ -164,6 +187,8 @@ Item {
         }
         found.sort((a, b) => b.score - a.score);
         const best = found.slice(0, 12);
+        if (clock)
+            best.unshift(clock);
         if (result !== "")
             best.unshift({ kind: "result", value: result, icon: "plus", label: "= " + result, detail: qsTr("Copy the result") , quiet: true });
         else if (parts.length > 0)

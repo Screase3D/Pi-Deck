@@ -160,6 +160,8 @@ class Prefs : public QObject
     /// Games and streams are among them, their ids begin with `game:`.
     Q_PROPERTY(bool startGames MEMBER m_startGames NOTIFY changed)
     Q_PROPERTY(QStringList pinned MEMBER m_pinned NOTIFY changed)
+    /// Switches in the quick menu, see TileList.qml. Empty for the usual ones.
+    Q_PROPERTY(QStringList tiles MEMBER m_tiles NOTIFY changed)
     /// Programs in the order they were used, the last one first.
     Q_PROPERTY(QStringList recent MEMBER m_recent NOTIFY changed)
     /// Minutes without input until the screen gets dark, 0 for never.
@@ -286,6 +288,7 @@ private:
     bool m_restClock = false;
     QString m_startOrder = QStringLiteral("recent");
     QStringList m_pinned;
+    QStringList m_tiles;
     bool m_startGames = true;
     QStringList m_recent;
     int m_offAfter = 0;

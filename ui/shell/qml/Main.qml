@@ -256,6 +256,14 @@ Window {
         case "web": Programs.open((engines[Prefs.webSearch] ?? engines.duckduckgo) + encodeURIComponent(value)); break;
         case "profile": Daemon.change("profile", value); break;
         case "power": ["screen", "lock"].includes(value) ? power(value) : confirm.ask(value === "off" ? qsTr("Switch off?") : value === "restart" ? qsTr("Restart?") : qsTr("Log out?"), qsTr("Open programs are closed."), qsTr("Yes"), () => window.power(value), true); break;
+        case "timer":
+            Timers.start(value.seconds, value.label);
+            tell(qsTr("The timer runs: %1").arg(Fmt.countdown(value.seconds)), false);
+            break;
+        case "alarm":
+            Timers.alarm = { on: true, time: value, days: [] };
+            tell(qsTr("The alarm rings at %1").arg(Fmt.soon(Timers.alarmAt)), false);
+            break;
         case "result":
             Session.copy(value);
             tell(qsTr("%1 is in the clipboard").arg(value), false);
@@ -272,6 +280,10 @@ Window {
             case "night": Prefs.nightLight = Prefs.nightLight === "off" ? "evening" : "off"; break;
             case "values": Prefs.overlay = !Prefs.overlay; break;
             case "terminal": Programs.openTerminal(Places.home); break;
+            case "today": today.open(); break;
+            case "clips": clipBox.open(0); break;
+            case "keys": keysBox.open(); break;
+            case "later": switchOffLater(); break;
             }
         }
     }
@@ -313,7 +325,7 @@ Window {
         "box-power": () => powerMenu.open()
     })
     function screenshotPages(): var {
-        const groups = ["start", "display", "sound", "bluetooth", "input", "games", "programs", "edge", "backup", "deck"].map(g => "settings-" + g);
+        const groups = ["start", "display", "sound", "bluetooth", "input", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
         return Object.keys(pages).concat(groups, ["quickmenu"], Object.keys(boxShots), setupShots.map(s => "setup-" + s));
     }
     function showForScreenshot(name: string): void {
@@ -713,6 +725,7 @@ Window {
             onPictureRequested: onTop.takePicture()
             onFilmRequested: onTop.film()
             onClipsRequested: window => clipBox.open(window)
+            onActionRequested: id => id === "terminal" ? Programs.openTerminal(Places.home) : id === "later" ? window.switchOffLater() : window.power(id)
             onTodayRequested: window => {
                 today.origin = window;
                 today.open();
