@@ -37,28 +37,8 @@
         <translation>Keine Programme gefunden. Unter „Entdecken“ gibt es etwas zu installieren.</translation>
     </message>
     <message>
-        <source>Unpin</source>
-        <translation>Lösen</translation>
-    </message>
-    <message>
-        <source>Pin to the start page</source>
-        <translation>Auf der Startseite anheften</translation>
-    </message>
-    <message>
-        <source>Uninstall …</source>
-        <translation>Deinstallieren …</translation>
-    </message>
-    <message>
         <source>More, or hold with the finger</source>
         <translation>Mehr, oder mit dem Finger halten</translation>
-    </message>
-    <message>
-        <source>Open next to %1</source>
-        <translation>Neben %1 öffnen</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
     </message>
     <message>
         <source>All</source>
@@ -4536,6 +4516,34 @@
         <source>The alarm rings at %1</source>
         <translation>Der Wecker klingelt um %1</translation>
     </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Lösen</translation>
+    </message>
+    <message>
+        <source>Pin to the start page</source>
+        <translation>Auf der Startseite anheften</translation>
+    </message>
+    <message>
+        <source>Open next to %1</source>
+        <translation>Neben %1 öffnen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>To streaming</source>
+        <translation>Zum Streaming</translation>
+    </message>
+    <message>
+        <source>To the library</source>
+        <translation>Zur Bibliothek</translation>
+    </message>
+    <message>
+        <source>Uninstall …</source>
+        <translation>Deinstallieren …</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -7068,6 +7076,10 @@
     <message>
         <source>Quick menu</source>
         <translation>Schnellmenü</translation>
+    </message>
+    <message>
+        <source>A tap opens the quick menu, holding it leads to the program before</source>
+        <translation>Antippen öffnet das Schnellmenü, Halten führt zum vorigen Programm</translation>
     </message>
 </context>
 <context>

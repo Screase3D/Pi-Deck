@@ -8,6 +8,7 @@ Item {
     property bool shown: false
     signal openRequested(string id)
     signal todayRequested
+    signal moreRequested(var program)
     signal launchRequested(string id)
     property string chosen: Prefs.lastProgram
     // Pinned ones first, then the order the user has chosen.
@@ -267,7 +268,7 @@ Item {
             height: row.height
             Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
             onActiveFocusChanged: if (activeFocus && Navigator.keyboard) page.chosen = modelData.id
-            onHeld: Prefs.pin(modelData.id, !pinned)
+            onHeld: page.moreRequested(modelData)
             onActivated: {
                 if (selected)
                     page.start();

@@ -624,7 +624,7 @@ Item {
                 width: parent.width
                 visible: Desk.alone
                 label: qsTr("Handle over other programs")
-                detail: qsTr("Leads from every program to the quick menu")
+                detail: Prefs.edgeWay === "tap" ? qsTr("A tap opens the quick menu, holding it leads to the program before") : qsTr("Leads from every program to the quick menu")
                 on: Prefs.edgeHandle
                 onToggled: Prefs.edgeHandle = !Prefs.edgeHandle
             }

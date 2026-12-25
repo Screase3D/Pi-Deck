@@ -83,6 +83,29 @@ Window {
         else
             launch(id);
     }
+    // What else can be done with a program or a game.
+    function programMenu(program: var): void {
+        const game = !!(program.path || program.stream), pinned = Prefs.pinned.includes(program.id);
+        const running = Desk.windows.find(w => w.program === program.id), other = Desk.windows.find(w => w.program !== program.id);
+        const entries = [{ id: "pin", icon: "pin", label: pinned ? qsTr("Unpin") : qsTr("Pin to the start page") }];
+        if (!game && other)
+            entries.unshift({ id: "beside", icon: "split", label: qsTr("Open next to %1").arg(Programs.of(other.program, other.app).name ?? other.app) });
+        if (running)
+            entries.push({ id: "close", icon: "close", label: qsTr("Close") });
+        entries.push(game ? { id: "library", icon: "game", label: program.stream ? qsTr("To streaming") : qsTr("To the library") } : { id: "remove", icon: "trash", label: qsTr("Uninstall …") });
+        menuBox.ask(program.name, program.comment ?? "", entries, id => {
+            switch (id) {
+            case "pin": Prefs.pin(program.id, !pinned); break;
+            case "beside": launchBeside(program.id); break;
+            case "close": Desk.close(running.id); break;
+            case "library": open(program.stream ? "stream" : "games"); break;
+            case "remove":
+                open("tidy");
+                host.page.mark(program.id);
+                break;
+            }
+        }, null);
+    }
     function putBeside(program: string): void {
         const left = beside, right = openWindow(program)?.id ?? 0;
         beside = 0;
@@ -559,7 +582,7 @@ Window {
             }
             function onPictureRequested(callback: var): void { pictures.ask(callback); }
             function onLaunchRequested(id: string): void { window.launch(id); }
-            function onBesideRequested(id: string): void { window.launchBeside(id); }
+            function onMoreRequested(program: var): void { window.programMenu(program); }
             function onInstallRequested(id: string): void { window.enqueue([id]); }
             function onToolsRequested(): void {
                 window.open("catalog");
@@ -568,11 +591,6 @@ Window {
             function onCatalogRequested(group: string): void {
                 window.open("catalog");
                 host.page.group = group;
-            }
-            // From a program to where it can be uninstalled.
-            function onRemovalRequested(program: string): void {
-                window.open("tidy");
-                host.page.mark(program);
             }
             function onFolderRequested(path: string, name: string): void { window.openFolder(path, name); }
         }

@@ -184,6 +184,8 @@ pub struct State {
     pub pad: Pad,
     pub glance: Glance,
     pub clips: Clips,
+    /// Other programs, the last used one first.
+    recent: Vec<u32>,
     /// Two windows that share the screen, left and right.
     pub pair: Option<(u32, u32)>,
     /// Whether another program was in front the last time.
@@ -250,6 +252,7 @@ impl Screen {
             pad: Pad::default(),
             glance,
             clips,
+            recent: Vec::new(),
             pair: None,
             pad_seen: false,
         };
@@ -339,6 +342,18 @@ impl State {
             .iter()
             .find(|k| k.window.active && k.window.app != OWN)
             .map(|k| k.window.id)
+    }
+
+    /// The program that was used before the one in front.
+    fn window_before(&self) -> Option<u32> {
+        let front = self.window_in_front()?;
+        let mate = match self.pair {
+            Some((a, b)) if a == front => Some(b),
+            Some((a, b)) if b == front => Some(a),
+            _ => None,
+        };
+        let other = |id: &&u32| **id != front && Some(**id) != mate;
+        self.recent.iter().find(other).copied()
     }
 
     /// Two programs next to each other. The compositor knows how, but only
@@ -456,6 +471,16 @@ impl State {
             .windows
             .iter()
             .any(|k| k.window.app == OWN && k.window.active);
+        let there = |id: &u32| others.iter().any(|w| w.id == *id);
+        self.recent.retain(there);
+        for window in &others {
+            if window.active {
+                self.recent.retain(|id| *id != window.id);
+                self.recent.insert(0, window.id);
+            } else if !self.recent.contains(&window.id) {
+                self.recent.push(window.id);
+            }
+        }
         self.show_handle();
         self.show_values();
         let over = self.covered();
@@ -627,7 +652,11 @@ impl State {
         let k = self.pace();
         let (x, y) = (x / k, y / k);
         match role {
-            Role::Handle => self.handle.press(x),
+            Role::Handle => {
+                let back = self.window_before().is_some();
+                self.handle.press(x, back);
+                self.draw_handle();
+            }
             Role::Keys => self.key_down(finger, x as f32, y as f32),
             Role::Pad(part) => self.pad_touched(part, finger, x, y),
             _ => {}
@@ -655,7 +684,15 @@ impl State {
             return;
         };
         match role {
-            Role::Handle if self.handle.release() => self.touched(),
+            Role::Handle => {
+                let tapped = self.handle.release();
+                if self.sheets.contains_key(&Role::Handle) {
+                    self.draw_handle();
+                }
+                if tapped {
+                    self.touched();
+                }
+            }
             Role::Keys => self.key_up(finger),
             Role::Pad(_) => self.pad_released(finger),
             Role::Notices => {
@@ -690,7 +727,7 @@ impl State {
     }
 
     fn draw_handle(&mut self) {
-        let canvas = self.handle.draw(self.scale());
+        let canvas = self.handle.draw(self.scale(), self.accent);
         self.put(Role::Handle, self.handle.place(), canvas);
     }
 
@@ -730,6 +767,7 @@ impl State {
             .chain(self.pad.next())
             .chain(self.glance.next())
             .chain(self.clips.next())
+            .chain(self.handle.next())
             .min()
     }
 
@@ -747,6 +785,12 @@ impl State {
         self.pad_tick(now);
         self.glance_tick(now);
         self.clips_tick(now);
+        if self.handle.held(now) {
+            self.draw_handle();
+            if let Some(before) = self.window_before() {
+                self.leave_for(Some(before));
+            }
+        }
         if self.notices.expire(now) {
             self.show_notices();
         }

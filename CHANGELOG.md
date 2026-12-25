@@ -2,6 +2,13 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.35.0
+
+Schneller zwischen Programmen wechseln.
+
+- Den Griff am Rand gedrückt halten führt direkt zum vorigen Programm, noch einmal halten wieder zurück. Der Griff leuchtet auf, sobald du ihn triffst
+- Ein langer Druck öffnet jetzt auch auf der Startseite das ganze Menü: neben ein anderes Programm öffnen, anheften, schließen, deinstallieren. Bei Spielen führt es zur Bibliothek
+
 ## 0.34.0
 
 Das Schnellmenü nach deinem Geschmack.

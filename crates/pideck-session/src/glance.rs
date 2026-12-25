@@ -28,6 +28,8 @@ const WIDTH: u32 = 480;
 
 struct Pending {
     window: u32,
+    /// Where to go after that, to the interface if it is nothing.
+    next: Option<u32>,
     frame: ZwlrScreencopyFrameV1,
     until: Instant,
     shape: Option<Shape>,
@@ -143,17 +145,29 @@ fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
 impl State {
     /// To the interface, after a last look at what was in front.
     pub fn home(&mut self) {
+        self.leave_for(None);
+    }
+
+    /// To another window or to the interface, after that look.
+    pub fn leave_for(&mut self, next: Option<u32>) {
         if self.glance.pending.is_some() {
             return;
         }
-        if !self.look_back() {
-            self.go_home();
+        if !self.look_back(next) {
+            self.go_on(next);
+        }
+    }
+
+    fn go_on(&self, next: Option<u32>) {
+        match next {
+            Some(window) => self.activate(window),
+            None => self.go_home(),
         }
     }
 
     /// Asks for a picture of the window in front. `false` if there is nothing
     /// to wait for.
-    fn look_back(&mut self) -> bool {
+    fn look_back(&mut self, next: Option<u32>) -> bool {
         let Some(window) = self.window_in_front() else {
             return false;
         };
@@ -163,6 +177,7 @@ impl State {
         let frame = manager.capture_output(0, output, &self.q, ());
         self.glance.pending = Some(Pending {
             window,
+            next,
             frame,
             until: Instant::now() + PATIENCE,
             shape: None,
@@ -174,8 +189,7 @@ impl State {
 
     pub fn glance_tick(&mut self, now: Instant) {
         if self.glance.next().is_some_and(|until| until <= now) {
-            self.glance.drop_pending();
-            self.go_home();
+            self.missed();
         }
     }
 
@@ -203,7 +217,7 @@ impl State {
         let Some(pending) = self.glance.drop_pending() else {
             return;
         };
-        self.go_home();
+        self.go_on(pending.next);
         let (Some(shape), Some(memory)) = (pending.shape, pending.memory) else {
             return;
         };
@@ -244,8 +258,8 @@ impl State {
     }
 
     fn missed(&mut self) {
-        if self.glance.drop_pending().is_some() {
-            self.go_home();
+        if let Some(pending) = self.glance.drop_pending() {
+            self.go_on(pending.next);
         }
     }
 }
