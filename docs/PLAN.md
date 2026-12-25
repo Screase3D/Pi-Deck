@@ -68,6 +68,10 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Empfang vom Handy per QR-Code und PIN
 - [ ] Desktops und Programme aus dem Katalog installieren und restlos entfernen
 
+- [ ] Offene Programme mit Bild, zwei nebeneinander, Griff halten zum Wechseln
+- [ ] Zwischenablage mit Verlauf, auch nach dem Schließen eines Programms
+- [ ] Tagesansicht mit Wetter, Timer und Wecker, Klingeln über einem Spiel
+
 ## Meilenstein 5: Spiele
 
 - [ ] Bibliothek, Start von PPSSPP und RetroArch, Einstellungen pro Spiel
