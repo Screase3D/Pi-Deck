@@ -25,6 +25,8 @@ Mehr Überblick, wenn Programme laufen.
 
 - Nach dem Schließen eines Menüs kam manchmal Pi-Deck statt des Programms nach vorn
 - Schlägt eine Installation von Flathub fehl, steht jetzt der Grund da
+- Auf der Seite Prozesse lag der Schalter für CPU und RAM auf dem Reiter Updates. Jetzt sortiert ein Tippen auf die Spalte
+- Die Tastenliste passt wieder in ihr Fenster, abgeschnittene Texte sind kürzer
 
 ## 1.4.0
 

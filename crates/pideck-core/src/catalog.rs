@@ -481,8 +481,8 @@ pub const APPS: &[App] = &[
             fingerprint: "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE",
             source: "deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main",
         },
-        "KI-Assistent, braucht ein eigenes Konto",
-        "AI assistant, needs an account of your own",
+        "KI-Assistent, mit eigenem Konto",
+        "AI assistant, needs an account",
     ),
     app(
         "unattended-upgrades",

@@ -36,7 +36,7 @@ Item {
         { id: "display", icon: "display", label: qsTr("Display"), content: display },
         { id: "sound", icon: "sound", label: qsTr("Sound"), content: sound },
         { id: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), content: bluetooth }
-    ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard and mouse"), content: input }] : []).concat([
+    ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard, mouse"), content: input }] : []).concat([
         { id: "games", icon: "game", label: qsTr("Games"), content: games },
         { id: "controller", icon: "joystick", label: qsTr("Controller"), content: controller },
         { id: "control", icon: "touch", label: qsTr("Controls"), content: control },

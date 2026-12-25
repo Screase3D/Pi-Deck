@@ -76,7 +76,7 @@ Item {
     component Line: Item {
         required property var modelData
         width: parent.width
-        height: 32
+        height: 30
         Rectangle {
             id: cap
             anchors.verticalCenter: parent.verticalCenter
@@ -108,25 +108,25 @@ Item {
         anchors.centerIn: parent
         scale: 0.96 + 0.04 * box.opacity
         width: Math.min(960, box.width - 32)
-        height: 548
+        height: 568
         MouseArea { anchors.fill: parent }
-        Heading { id: head; x: 28; y: 18; text: Desk.alone || Session.simulated ? qsTr("Keys everywhere") : qsTr("Keys"); font.pixelSize: 22 }
+        Heading { id: head; x: 28; y: 14; text: Desk.alone || Session.simulated ? qsTr("Keys everywhere") : qsTr("Keys"); font.pixelSize: 22 }
         Grid {
             id: grid
             visible: Desk.alone || Session.simulated
-            anchors { left: parent.left; leftMargin: 28; top: head.bottom; topMargin: 12 }
+            anchors { left: parent.left; leftMargin: 28; top: head.bottom; topMargin: 8 }
             width: (parent.width - 56) * 2 / 3
             columns: 2
             flow: Grid.TopToBottom
             rows: Math.ceil(box.everywhere.length / 2)
             columnSpacing: 20
-            rowSpacing: 8
+            rowSpacing: 6
             Repeater {
                 model: box.everywhere
                 Item {
                     required property var modelData
                     width: (grid.width - grid.columnSpacing) / 2
-                    height: 32
+                    height: 30
                     Line { modelData: parent.modelData }
                 }
             }
@@ -137,7 +137,7 @@ Item {
             x: grid.visible ? grid.x + grid.width + 28 : 28
             anchors.top: grid.top
             width: parent.width - x - 24
-            spacing: 8
+            spacing: 6
             Repeater { model: box.inside; Line {} }
         }
         DeckButton {

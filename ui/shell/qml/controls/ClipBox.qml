@@ -136,7 +136,7 @@ Item {
             wrapMode: Text.Wrap
             elide: Text.ElideNone
             lineHeight: 1.25
-            text: Prefs.clipHistory ? qsTr("Nothing copied yet. Everything you copy in any program shows up here until you log out.") : qsTr("Switched off under Settings, Keyboard and mouse.")
+            text: Prefs.clipHistory ? qsTr("Nothing copied yet. Everything you copy in any program shows up here until you log out.") : qsTr("Switched off under Settings, Keyboard, mouse.")
             color: Theme.quiet
         }
         DeckButton {

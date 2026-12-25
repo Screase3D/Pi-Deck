@@ -920,16 +920,16 @@
         <translation>Noch nichts kopiert. Was du in irgendeinem Programm kopierst, steht hier, bis du dich abmeldest.</translation>
     </message>
     <message>
-        <source>Switched off under Settings, Keyboard and mouse.</source>
-        <translation>Ausgeschaltet unter Einstellungen, Tastatur und Maus.</translation>
-    </message>
-    <message>
         <source>Empty</source>
         <translation>Leeren</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Switched off under Settings, Keyboard, mouse.</source>
+        <translation>Ausgeschaltet unter Einstellungen, Tastatur und Maus.</translation>
     </message>
 </context>
 <context>
@@ -3559,8 +3559,8 @@
         <translation>Firewall lässt Handy und PC herein</translation>
     </message>
     <message>
-        <source>Opens the ports 8475 and 8476 for exchange and remote access, only used while they run</source>
-        <translation>Öffnet die Ports 8475 und 8476 für Austausch und Fernzugriff, genutzt nur, solange sie laufen</translation>
+        <source>Opens the ports 8475 and 8476 for exchange and remote access</source>
+        <translation>Öffnet die Ports 8475 und 8476 für Austausch und Fernzugriff</translation>
     </message>
 </context>
 <context>
@@ -3589,7 +3589,7 @@
     </message>
     <message>
         <source>Afterwards everything is as before. Each game can have its own.</source>
-        <translation>Danach gilt wieder das vorige. Jedes Spiel kann ein eigenes haben.</translation>
+        <translation>Danach gilt wieder das vorige. Auch je Spiel.</translation>
     </message>
     <message>
         <source>as it is</source>
@@ -5614,6 +5614,10 @@
         <source>Anything it has not saved is lost.</source>
         <translation>Was dort nicht gespeichert ist, geht verloren.</translation>
     </message>
+    <message>
+        <source>Program</source>
+        <translation>Programm</translation>
+    </message>
 </context>
 <context>
     <name>ProgramSettings</name>
@@ -6447,10 +6451,6 @@
         <translation>koppeln kopfhörer controller</translation>
     </message>
     <message>
-        <source>Keyboard and mouse</source>
-        <translation>Tastatur und Maus</translation>
-    </message>
-    <message>
         <source>layout touchpad pointer speed scroll</source>
         <translation>belegung touchpad zeiger geschwindigkeit scrollen</translation>
     </message>
@@ -6825,6 +6825,10 @@
     <message>
         <source>panel taskbar clock time workspaces</source>
         <translation>panel taskleiste uhr zeit arbeitsflächen</translation>
+    </message>
+    <message>
+        <source>Keyboard, mouse</source>
+        <translation>Tastatur und Maus</translation>
     </message>
 </context>
 <context>
@@ -7292,7 +7296,7 @@
     </message>
     <message>
         <source>Smaller ones answer faster and use less of your plan</source>
-        <translation>Kleinere antworten schneller und verbrauchen weniger vom Kontingent</translation>
+        <translation>Kleinere sind schneller und schonen dein Kontingent</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -7735,10 +7739,6 @@
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <source>Keyboard and mouse</source>
-        <translation>Tastatur und Maus</translation>
-    </message>
-    <message>
         <source>Is it fine like this?</source>
         <translation>Passt es so?</translation>
     </message>
@@ -7917,6 +7917,10 @@
     <message>
         <source>Edge</source>
         <translation>Rand</translation>
+    </message>
+    <message>
+        <source>Keyboard, mouse</source>
+        <translation>Tastatur und Maus</translation>
     </message>
 </context>
 <context>
@@ -8251,7 +8255,7 @@
     </message>
     <message>
         <source>Quicker start and network, more memory for games. Tuning, Optimise shows each switch.</source>
-        <translation>Schnellerer Start und Netz, mehr Speicher für Spiele. Alle Schalter stehen unter Tuning, Optimieren.</translation>
+        <translation>Schnellerer Start und Netz, mehr Speicher für Spiele. Alles einzeln unter Optimieren.</translation>
     </message>
 </context>
 <context>

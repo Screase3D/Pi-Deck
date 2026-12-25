@@ -105,7 +105,7 @@ Item {
         { value: "display", icon: "display", label: qsTr("Display"), words: qsTr("screen resolution scaling rotate dim night light brightness") },
         { value: "sound", icon: "sound", label: qsTr("Sound"), words: qsTr("volume headphones speaker microphone") },
         { value: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), words: qsTr("pair headphones controller") },
-        { value: "input", icon: "keyboard", label: qsTr("Keyboard and mouse"), words: qsTr("layout touchpad pointer speed scroll") },
+        { value: "input", icon: "keyboard", label: qsTr("Keyboard, mouse"), words: qsTr("layout touchpad pointer speed scroll") },
         { value: "games", icon: "game", label: qsTr("Games"), words: qsTr("pause profile emulator resolution ppsspp retroarch") },
         { value: "control", icon: "touch", label: qsTr("Controls"), words: qsTr("controller pointer first page") },
         { value: "edge", icon: "power", label: qsTr("Edge and button"), words: qsTr("quick menu handle power button swipe") },

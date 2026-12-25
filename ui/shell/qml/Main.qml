@@ -801,6 +801,7 @@ Window {
         Connections { target: window; function onQueueChanged(): void { stage.tellQueue(); } }
         Pivot {
             id: pivot
+            objectName: "pivot"
             x: Theme.margin
             onWidthChanged: stage.tellRoom()
             y: header.height + 10
