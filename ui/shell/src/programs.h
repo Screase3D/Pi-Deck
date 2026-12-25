@@ -62,12 +62,15 @@ private:
     explicit Programs(QObject *parent);
     void scan();
     void show(const QList<Program> &programs);
+    /// Tells other programs what opens what, below the choice of the user.
+    void propose(const QString &text);
     void readOpeners();
     void run(const Program &program, const QStringList &targets);
     const Program *find(const QString &id) const;
 
     QList<Program> m_programs;
     QVariantList m_list;
+    QString m_proposal;
     QVariantList m_openers;
     QFileSystemWatcher m_watcher;
     QTimer m_delay;

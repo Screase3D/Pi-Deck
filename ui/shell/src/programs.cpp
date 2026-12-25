@@ -1,11 +1,13 @@
 #include "programs.h"
 
+#include "desk.h"
 #include "mimeapps.h"
 #include "wine.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
+#include <QFileInfo>
 #include <QHash>
 #include <QLocale>
 #include <QMimeDatabase>
@@ -15,6 +17,7 @@
 #include <QStandardPaths>
 #include <QThreadPool>
 #include <QUrl>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -61,19 +64,40 @@ QList<Kind> kinds()
     };
 }
 
-QStringList whereToLook()
+/// What opens files as long as the user has chosen nothing, for all other
+/// programs of the session. See dress.rs for the directory.
+QString usualFile()
 {
-    return mimeapps::files(QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation), dataDirs(),
-                           qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(u':', Qt::SkipEmptyParts));
+    const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    return runtime.isEmpty() ? QString() : runtime + u"/pideck/xdg/mimeapps.list"_s;
 }
 
+QStringList whereToLook()
+{
+    auto files = mimeapps::files(QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation), dataDirs(),
+                                 qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(u':', Qt::SkipEmptyParts));
+    // Our own proposal is no choice.
+    files.removeAll(usualFile());
+    return files;
+}
+
+/// The simple ones first, those for the terminal last.
 QStringList capable(const QList<Program> &programs, const QString &type)
 {
-    QStringList ids;
+    static const QStringList simple{u"org.xfce.mousepad"_s, u"org.kde.kwrite"_s, u"qimgv"_s, u"org.kde.gwenview"_s,
+                                    u"io.github.celluloid_player.Celluloid"_s, u"vlc"_s, u"org.gnome.Evince"_s,
+                                    u"org.kde.okular"_s, u"google-chrome"_s, u"chromium"_s};
+    QList<std::pair<qsizetype, QString>> found;
     for (const auto &program : programs) {
         if (program.types.contains(type)) {
-            ids << program.id;
+            const auto at = simple.indexOf(program.id);
+            found << std::pair(program.terminal ? 1000 : at < 0 ? 100 : at, program.id);
         }
+    }
+    std::ranges::stable_sort(found, {}, &std::pair<qsizetype, QString>::first);
+    QStringList ids;
+    for (const auto &one : std::as_const(found)) {
+        ids << one.second;
     }
     return ids;
 }
@@ -226,6 +250,7 @@ void Programs::readOpeners()
         }
         QMetaObject::invokeMethod(this, [this, chosen] {
             QVariantList openers;
+            QString proposal;
             for (const auto &kind : kinds()) {
                 const auto options = capable(m_programs, kind.types.first());
                 const auto usual = chosen.value(kind.name);
@@ -234,12 +259,40 @@ void Programs::readOpeners()
                 openers << QVariantMap{{u"kind"_s, kind.name},
                                        {u"options"_s, options},
                                        {u"chosen"_s, now != usual.cend() ? *now : options.value(0)}};
+                if (now == usual.cend() && !options.isEmpty()) {
+                    const auto *program = find(options.first());
+                    QStringList types;
+                    for (const auto &type : kind.types) {
+                        if (program && program->types.contains(type)) {
+                            types << type;
+                        }
+                    }
+                    proposal = mimeapps::with(proposal, types, options.first());
+                }
             }
+            propose(proposal);
             if (openers != m_openers) {
                 m_openers = openers;
                 Q_EMIT openersChanged();
             }
         });
+    });
+}
+
+void Programs::propose(const QString &text)
+{
+    const auto name = usualFile();
+    if (!Desk::isAlone() || name.isEmpty() || text == m_proposal) {
+        return;
+    }
+    m_proposal = text;
+    QThreadPool::globalInstance()->start([name, text] {
+        QDir().mkpath(QFileInfo(name).path());
+        QSaveFile file(name);
+        if (file.open(QIODevice::WriteOnly)) {
+            file.write(text.toUtf8());
+            file.commit();
+        }
     });
 }
 
