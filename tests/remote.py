@@ -81,7 +81,7 @@ with sync_playwright() as play:
     page.fill("#clip textarea", "Grüße 😀")
     page.click("#clip-send")
     check("the clipboard goes over", until(lambda: "Grüße 😀" in on_deck(f"{SESSION} wl-paste -n")))
-    on_deck(f"{SESSION} printf 'zurück ö' | wl-copy")
+    on_deck(f"{SESSION} printf 'zurück ö' | wl-copy >/dev/null 2>&1")
     check("and back", until(lambda: page.evaluate("navigator.clipboard.readText()") == "zurück ö"))
 
     # The code changes with every guest, a phone in the same browser would be
