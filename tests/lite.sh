@@ -132,7 +132,7 @@ echo "   before $before, now $(layout)"
 in_deck "grep ^XKBLAYOUT /etc/default/keyboard" | grep "$(grep -o 'XKBLAYOUT="[a-z,]*"' <<< "$before")"
 # A Wi-Fi that only exists in the kernel, if this one has it.
 if in_deck "sudo modprobe mac80211_hwsim radios=1 && sleep 3 && ls -d /sys/class/net/*/phy80211"; then
-    in_deck "sudo pideckctl system wifi-country DE; cat /etc/modprobe.d/90-pideck-wifi.conf; sudo iw reg get; rfkill" | tee "$pictures/country.txt"
+    in_deck "sudo pideckctl system wifi-country DE; cat /etc/modprobe.d/90-pideck-wifi.conf; sleep 2; sudo iw reg get | head -n 3; sudo rfkill" | tee "$pictures/country.txt"
     grep -q regdom=DE "$pictures/country.txt"
     grep -q 'country DE' "$pictures/country.txt"
     in_deck "sudo modprobe -r mac80211_hwsim"
