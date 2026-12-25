@@ -27,7 +27,8 @@ QtObject {
         screen: { icon: "screen-off", label: qsTr("Screen off") },
         files: { icon: "folder", label: qsTr("Files") },
         terminal: { icon: "terminal", label: qsTr("Terminal") },
-        send: { icon: "phone", label: qsTr("Phone") }
+        send: { icon: "phone", label: qsTr("Phone") },
+        remote: { icon: "link", label: qsTr("Remote") }
     })
     readonly property var fan: Daemon.settings.config?.fan ?? {}
     readonly property var cool: (Daemon.settings.presets ?? {}).cool
@@ -35,7 +36,7 @@ QtObject {
     // Some only make sense without a desktop below.
     function there(id: string): bool {
         switch (id) {
-        case "values": case "night": case "keyboard": case "picture": case "quiet": case "screen": return Desk.alone;
+        case "values": case "night": case "keyboard": case "picture": case "quiet": case "screen": case "remote": return Desk.alone;
         case "lock": return Desk.alone && Session.canLock();
         }
         return true;
@@ -65,6 +66,7 @@ QtObject {
         case "look": return Theme.bright;
         case "tunnel": return Tunnels.on;
         case "later": return Timers.offAt > 0;
+        case "remote": return Prefs.remote;
         }
         return false;
     }
@@ -82,6 +84,7 @@ QtObject {
         case "wifi": return Network.kind === "wifi" ? Network.name : "";
         case "bluetooth": return Bluetooth.devices.find(d => d.connected)?.name ?? "";
         case "picture": return Recorder.running ? qsTr("Stop %1").arg(Math.floor(Recorder.seconds / 60) + ":" + String(Recorder.seconds % 60).padStart(2, "0")) : "";
+        case "remote": return Remote.visitors[0]?.name ?? "";
         case "later": return Timers.offAt > 0 ? qsTr("Off at %1").arg(Qt.formatTime(new Date(Timers.offAt), "hh:mm")) : "";
         }
         return "";

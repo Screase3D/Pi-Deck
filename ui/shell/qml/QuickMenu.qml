@@ -77,6 +77,14 @@ Item {
             close();
             pictureRequested();
             break;
+        case "remote":
+            Prefs.remote = !on;
+            if (!on) {
+                // The code is there.
+                leave();
+                openRequested("remote");
+            }
+            break;
         case "today": {
             const window = origin;
             leave();
@@ -99,7 +107,7 @@ Item {
     }
     // Held with the finger, mostly the settings that belong to it.
     function more(id: string): void {
-        const pages = { wifi: "network", tunnel: "tunnel", cooling: "fan" };
+        const pages = { wifi: "network", tunnel: "tunnel", cooling: "fan", remote: "remote" };
         const groups = { bluetooth: "bluetooth", mute: "sound", values: "display", night: "display", look: "look", quiet: "messages", keyboard: "input" };
         if (id === "picture") {
             // Holding films instead.

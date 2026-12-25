@@ -66,6 +66,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Projekte mit Stand aus Git, Editor, Terminal, Claude Code und seriellem Monitor
 - [ ] Terminal mit Touch-Tasten und SSH-Zielen
 - [ ] Empfang vom Handy per QR-Code und PIN
+- [ ] Fernzugriff: Bildschirm im Browser von Windows, Handy als Touchpad und als Controller in einem Spiel
 - [ ] Desktops und Programme aus dem Katalog installieren und restlos entfernen
 
 - [ ] Offene Programme mit Bild, zwei nebeneinander, Griff halten zum Wechseln

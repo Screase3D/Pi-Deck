@@ -248,6 +248,12 @@ fn key(name: &str, layout: &str) -> Option<KeyCode> {
     }
 }
 
+/// Such as `ctrl+shift+c`, in the order they are pressed.
+pub fn keys(text: &str, layout: &str) -> Option<Vec<KeyCode>> {
+    let keys: Option<Vec<KeyCode>> = text.split('+').map(|name| key(name, layout)).collect();
+    keys.filter(|k| (1..=4).contains(&k.len()))
+}
+
 impl Target {
     fn parse(text: &str, layout: &str) -> Option<Self> {
         match text {
@@ -260,8 +266,7 @@ impl Target {
             let button = serde_json::from_value(serde_json::Value::String(name.into())).ok()?;
             return Some(Self::Pad(button));
         }
-        let keys: Option<Vec<KeyCode>> = text.split('+').map(|name| key(name, layout)).collect();
-        keys.filter(|k| (1..=4).contains(&k.len())).map(Self::Keys)
+        keys(text, layout).map(Self::Keys)
     }
 }
 
@@ -654,7 +659,8 @@ impl Voice {
     }
 }
 
-fn keyboard_and_mouse() -> Result<VirtualDevice> {
+/// A device with every key that has a name here, and a pointer.
+pub fn keyboard_and_mouse(name: &str) -> Result<VirtualDevice> {
     let mut keys = AttributeSet::<KeyCode>::new();
     for code in NAMED
         .iter()
@@ -678,7 +684,7 @@ fn keyboard_and_mouse() -> Result<VirtualDevice> {
     }
     Ok(VirtualDevice::builder()
         .context("this user may not make a keyboard")?
-        .name(KEYS_NAME)
+        .name(name)
         .with_keys(&keys)?
         .with_relative_axes(&axes)?
         .build()?)
@@ -824,7 +830,7 @@ impl Work {
             };
             // Only taken away from others if there is something instead.
             if self.keys.is_none() {
-                match keyboard_and_mouse() {
+                match keyboard_and_mouse(KEYS_NAME) {
                     Ok(device) => self.keys = Some(device),
                     Err(e) => {
                         eprintln!("no mapping: {e:#}");

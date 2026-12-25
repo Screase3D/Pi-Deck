@@ -9,6 +9,9 @@ on:
       - packaging/**
       - tests/lite.sh
       - tests/answers.py
+      - tests/remote.py
+      - tests/hands.py
+      - web/**
       - tests/qmp.py
       - crates/pideck-session/**
       - crates/pideckd/src/packages.rs
@@ -67,7 +70,8 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage \
-            imagemagick tesseract-ocr tesseract-ocr-deu
+            imagemagick tesseract-ocr tesseract-ocr-deu zbar-tools
+          pip install playwright
       - name: Install, log in, remove
         run: tests/lite.sh dist/pideck_*_amd64.deb pictures
       - uses: actions/upload-artifact@v4

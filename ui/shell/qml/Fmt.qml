@@ -241,7 +241,7 @@ QtObject {
         case "lean-downloads": return { icon: "archive", label: qsTr("Delete installation files at once"), detail: qsTr("Packages do not stay on the SSD after they are installed") };
         case "quick-installs": return { icon: "bolt", label: qsTr("Install quicker"), detail: qsTr("The index of the manuals is built at night, not after every package") };
         case "no-indexer": return { icon: "search", label: qsTr("Plasma does not index files"), detail: qsTr("Its search in the background costs processor time and space") };
-        case "phone-door": return { icon: "phone", label: qsTr("Firewall lets the phone in"), detail: qsTr("Opens port 8475 for the exchange of files, only used while it runs") };
+        case "phone-door": return { icon: "phone", label: qsTr("Firewall lets phone and PC in"), detail: qsTr("Opens the ports 8475 and 8476 for exchange and remote access, only used while they run") };
         case "internet-time": return { icon: "timer", label: qsTr("Set the clock from the internet"), detail: qsTr("A Pi has no battery for it, a wrong time disturbs updates and secure pages") };
         case "skip-cloud-init": return { icon: "bolt", label: qsTr("Leave out the cloud setup"), detail: qsTr("Raspberry Pi OS looks for it at every start, a deck needs it only once") };
         }

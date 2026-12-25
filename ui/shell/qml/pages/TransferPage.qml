@@ -39,7 +39,7 @@ Item {
         function onListChanged(): void { Exchange.look(); }
     }
     readonly property var hurdle: Exchange.visited ? null
-        : closed ? { icon: "lock", title: qsTr("The firewall lets nobody in"), text: qsTr("It is opened for port 8475 only, the history takes it back."), action: qsTr("Let in") }
+        : closed ? { icon: "lock", title: qsTr("The firewall lets nobody in"), text: qsTr("It is opened for the ports 8475 and 8476 only, the history takes it back."), action: qsTr("Let in") }
         : !Exchange.running ? null
         : Exchange.detour !== "" ? { icon: "globe", title: qsTr("The tunnel “%1” carries off the answers").arg(tunnels[0]?.name ?? Exchange.detour), text: qsTr("It claims your own network for itself. Disconnect it while you exchange files."), action: tunnels.length > 0 ? qsTr("Disconnect") : "" }
         : waited ? { icon: "info", title: qsTr("The page does not open?"), text: qsTr("The phone has to be in the same Wi-Fi, not in a network for guests, and without a VPN of its own."), action: "" }

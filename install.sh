@@ -196,6 +196,9 @@ look_around() {
     need mesa-vulkan-drivers
     need libgl1-mesa-dri
     need xwayland
+    # The screen in a browser, and text from a phone.
+    need wayvnc
+    need wtype
     need rtkit
     need plymouth
     # Language, keyboard and the rules for the radio.

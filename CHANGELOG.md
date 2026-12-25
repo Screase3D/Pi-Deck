@@ -2,6 +2,19 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.2.0
+
+Das Deck im Browser und in der Hand.
+
+**Fernzugriff** (System, Fernzugriff)
+
+- Den Bildschirm des Decks siehst und bedienst du im Browser eines Computers. Dort muss nichts installiert werden, alles läuft auf dem Deck
+- Ein Handy wird zu Touchpad, Tastatur und Controller. Kamera auf den Code halten genügt. Medien, Lautstärke und Suche sind auch dabei
+- Text und Zwischenablage gehen in beide Richtungen, mit Umlauten und Emoji
+- Neue Geräte brauchen einmal den Code vom Deck. Du kannst sie dir merken lassen und jederzeit wieder vergessen
+- Die Verbindung ist verschlüsselt und nur aus dem eigenen Netz oder durch deinen Tunnel möglich. Weil das Zertifikat vom Deck selbst stammt, warnt der Browser beim ersten Mal
+- Solange jemand zuschaut, steht das auf dem Bildschirm
+
 ## 1.1.0
 
 Installationen, die wirklich fertig werden.

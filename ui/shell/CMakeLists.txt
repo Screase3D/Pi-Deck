@@ -102,6 +102,7 @@ set(qml_files
     qml/pages/PowerPage.qml
     qml/pages/ProjectsPage.qml
     qml/pages/ProcessPage.qml
+    qml/pages/RemotePage.qml
     qml/pages/SelfTestPage.qml
     qml/pages/ServicesPage.qml
     qml/pages/SettingsPage.qml
@@ -171,6 +172,7 @@ qt_add_qml_module(deckshell
         src/emulators.cpp src/emulators.h
         src/exam.cpp src/exam.h
         src/exchange.cpp src/exchange.h
+        src/remote.cpp src/remote.h
         src/finder.cpp src/finder.h
         src/folder.cpp src/folder.h
         src/framemeter.cpp src/framemeter.h
