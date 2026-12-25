@@ -186,6 +186,8 @@ look_around() {
     need pipewire-audio pipewire-pulse pulseaudio
     need xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-desktop-portal-gnome xdg-desktop-portal-lxqt
     need network-manager
+    # A Pi has no battery for its clock.
+    need systemd-timesyncd chrony ntpsec ntp openntpd
     need xdg-utils
     need xdg-user-dirs
     [ ${#desktops[@]} -eq 0 ] || return 0
@@ -437,6 +439,8 @@ install_deck() {
     chmod 755 "$dir"
     chmod 644 "$dir/$package"
     step "Installiere, dafür fragt sudo nach deinem Passwort" "Installing, sudo will ask for your password"
+    # Something may have been cut off before, then apt refuses to work.
+    as_root dpkg --configure -a || true
     as_root apt-get update -qq || warn "Die Paketlisten ließen sich nicht erneuern." "The package lists could not be refreshed."
     add_parts
     as_root apt-get install -y "$dir/$package"

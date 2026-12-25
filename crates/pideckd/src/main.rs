@@ -228,7 +228,10 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
             OBJECT_PATH,
             JournalApi::new(engine.clone(), hands.clone(), guard),
         )?
-        .serve_at(OBJECT_PATH, BootApi::new(engine.clone(), guard))?
+        .serve_at(
+            OBJECT_PATH,
+            BootApi::new(engine.clone(), packages.clone(), guard),
+        )?
         .serve_at(OBJECT_PATH, AppsApi::new(packages.clone(), guard))?
         .serve_at(OBJECT_PATH, SharesApi::new(shares.clone(), guard))?
         .serve_at(OBJECT_PATH, AssistantApi::new(engine.clone(), hands, guard))?
@@ -248,6 +251,7 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     }
     if !args.simulate {
         tokio::spawn(farewell::watch(connection.clone(), shares.clone()));
+        tokio::spawn(packages.clone().finish_cut_off());
     }
     let checks = tokio::spawn(updater.clone().check_daily());
 
@@ -258,6 +262,8 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
     if !args.simulate && engine.with(|e| e.boot_status().trial.is_some()).await {
         power::watch_for_hangs(&connection).await;
     }
+    // A restart waits until no package is left in the middle.
+    let mut due = None;
     let end = loop {
         tokio::select! {
             _ = clock.tick() => {
@@ -267,7 +273,8 @@ async fn run(args: &Args, sim: Option<&SimHandle>) -> Result<Option<Restart>> {
                 for alert in alerts {
                     announce(&connection, &alert).await;
                 }
-                if let Some(restart) = restart {
+                due = restart.or(due);
+                if let Some(restart) = due.take_if(|_| !packages.busy()) {
                     if args.simulate {
                         break Some(restart);
                     }

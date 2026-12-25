@@ -1053,10 +1053,6 @@
         <translation>GPU-Takt</translation>
     </message>
     <message>
-        <source>SSD with PCIe Gen 3</source>
-        <translation>SSD mit PCIe Gen 3</translation>
-    </message>
-    <message>
         <source>USB with full current</source>
         <translation>USB mit vollem Strom</translation>
     </message>
@@ -1111,6 +1107,10 @@
     <message>
         <source>now, %1 after the trial start</source>
         <translation>jetzt, nach dem Probestart %1</translation>
+    </message>
+    <message>
+        <source>SSD, PCIe</source>
+        <translation>SSD, PCIe</translation>
     </message>
 </context>
 <context>
@@ -2463,14 +2463,6 @@
         <translation>Die SSD wird heiß</translation>
     </message>
     <message>
-        <source>The SSD could be faster</source>
-        <translation>Die SSD könnte schneller sein</translation>
-    </message>
-    <message>
-        <source>PCIe Gen 3 doubles the speed, but is not guaranteed on the Pi 5.</source>
-        <translation>PCIe Gen 3 ist doppelt so schnell, am Pi 5 aber nicht garantiert.</translation>
-    </message>
-    <message>
         <source>%1 has failed</source>
         <translation>%1 ist ausgefallen</translation>
     </message>
@@ -3543,6 +3535,30 @@
     <message>
         <source>Country for the Wi-Fi</source>
         <translation>Land fürs WLAN</translation>
+    </message>
+    <message>
+        <source>Repair the packages</source>
+        <translation>Pakete reparieren</translation>
+    </message>
+    <message>
+        <source>An installation was cut off</source>
+        <translation>Eine Installation wurde unterbrochen</translation>
+    </message>
+    <message>
+        <source>Until it is repaired, nothing can be installed, removed or updated: %1</source>
+        <translation>Bis zur Reparatur lässt sich nichts installieren, entfernen oder aktualisieren: %1</translation>
+    </message>
+    <message>
+        <source>Set the clock from the internet</source>
+        <translation>Uhrzeit aus dem Internet stellen</translation>
+    </message>
+    <message>
+        <source>A Pi has no battery for it, a wrong time disturbs updates and secure pages</source>
+        <translation>Ein Pi hat dafür keine Batterie, eine falsche Zeit stört Updates und sichere Seiten</translation>
+    </message>
+    <message>
+        <source>Nothing here asks the internet for it.</source>
+        <translation>Hier fragt nichts im Internet danach.</translation>
     </message>
 </context>
 <context>
@@ -5013,6 +5029,78 @@
         <source>Only start again</source>
         <translation>Nur neu starten</translation>
     </message>
+    <message>
+        <source>then off</source>
+        <translation>danach aus</translation>
+    </message>
+    <message>
+        <source>then a restart</source>
+        <translation>danach Neustart</translation>
+    </message>
+    <message>
+        <source>Repairing the packages …</source>
+        <translation>Pakete werden repariert …</translation>
+    </message>
+    <message>
+        <source>Stay on after all?</source>
+        <translation>Doch anbleiben?</translation>
+    </message>
+    <message>
+        <source>The deck waits until everything is installed, and only then it leaves.</source>
+        <translation>Das Deck wartet, bis alles installiert ist, und geht erst dann aus oder startet neu.</translation>
+    </message>
+    <message>
+        <source>Something is still being installed</source>
+        <translation>Es wird noch etwas installiert</translation>
+    </message>
+    <message>
+        <source>Cut off in the middle, it would keep all other programs from being installed. The deck can wait for it and then go on by itself.</source>
+        <translation>Mittendrin abgebrochen, ließe sich danach kein Programm mehr installieren. Das Deck kann so lange warten und macht dann von selbst weiter.</translation>
+    </message>
+    <message>
+        <source>Switch off when it is done</source>
+        <translation>Danach ausschalten</translation>
+    </message>
+    <message>
+        <source>Restart when it is done</source>
+        <translation>Danach neu starten</translation>
+    </message>
+    <message>
+        <source>The deck switches off as soon as it is done</source>
+        <translation>Das Deck schaltet sich aus, sobald alles fertig ist</translation>
+    </message>
+    <message>
+        <source>The deck restarts as soon as it is done</source>
+        <translation>Das Deck startet neu, sobald alles fertig ist</translation>
+    </message>
+    <message>
+        <source>An installation was cut off. Until it is finished, no program can be installed, removed or updated.</source>
+        <translation>Eine Installation wurde unterbrochen. Bis sie abgeschlossen ist, lässt sich kein Programm installieren, entfernen oder aktualisieren.</translation>
+    </message>
+    <message>
+        <source>Unfinished: %1</source>
+        <translation>Nicht fertig: %1</translation>
+    </message>
+    <message>
+        <source>Has to go for it: %1</source>
+        <translation>Muss dafür weg: %1</translation>
+    </message>
+    <message>
+        <source>Repair the packages?</source>
+        <translation>Pakete reparieren?</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Reparieren</translation>
+    </message>
+    <message>
+        <source>The repair did not work: %1</source>
+        <translation>Die Reparatur hat nicht geklappt: %1</translation>
+    </message>
+    <message>
+        <source>The packages are in order again</source>
+        <translation>Die Pakete sind wieder in Ordnung</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -6242,10 +6330,6 @@
         <translation>lizenz version</translation>
     </message>
     <message>
-        <source>overclock voltage gpu ram</source>
-        <translation>übertakten spannung gpu ram</translation>
-    </message>
-    <message>
         <source>cooling curve noise</source>
         <translation>kühlung kurve lautstärke</translation>
     </message>
@@ -6516,6 +6600,10 @@
     <message>
         <source>switches tiles arrange</source>
         <translation>schalter kacheln anordnen</translation>
+    </message>
+    <message>
+        <source>overclock voltage gpu ram ssd nvme pcie gen 2 gen 3 usb 4k</source>
+        <translation>übertakten spannung gpu ram ssd nvme pcie gen 2 gen 3 usb 4k</translation>
     </message>
 </context>
 <context>
@@ -7923,6 +8011,14 @@
     <message>
         <source>Another one</source>
         <translation>Anderes</translation>
+    </message>
+    <message>
+        <source>Set the system up for a handheld</source>
+        <translation>System für ein Handheld einrichten</translation>
+    </message>
+    <message>
+        <source>Quicker start and network, more memory for games. Tuning, Optimise shows each switch.</source>
+        <translation>Schnellerer Start und Netz, mehr Speicher für Spiele. Alle Schalter stehen unter Tuning, Optimieren.</translation>
     </message>
 </context>
 <context>

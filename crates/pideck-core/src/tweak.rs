@@ -44,10 +44,12 @@ pub enum Tweak {
     /// The firewall lets phones in while files are exchanged. Only there with
     /// a firewall that is switched on.
     PhoneDoor,
+    /// The clock is set from the internet.
+    InternetTime,
 }
 
 impl Tweak {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::WifiAwake,
         Self::GameMemory,
         Self::Foreground,
@@ -61,6 +63,7 @@ impl Tweak {
         Self::QuickInstalls,
         Self::NoIndexer,
         Self::PhoneDoor,
+        Self::InternetTime,
     ];
 
     pub fn name(self) -> &'static str {
@@ -78,6 +81,7 @@ impl Tweak {
             Self::QuickInstalls => "quick-installs",
             Self::NoIndexer => "no-indexer",
             Self::PhoneDoor => "phone-door",
+            Self::InternetTime => "internet-time",
         }
     }
 
@@ -609,6 +613,16 @@ impl Tweaks for System {
                     firewall.is_some(),
                 )
             }
+            Tweak::InternetTime => {
+                let text =
+                    (self.run)(&["timedatectl", "show", "--property=NTP", "--property=CanNTP"])
+                        .unwrap_or_default();
+                let yes = |key: &str| {
+                    text.lines()
+                        .any(|l| l.strip_prefix(key).is_some_and(|v| v == "=yes"))
+                };
+                (yes("NTP"), yes("CanNTP"))
+            }
         };
         let busy = id == Tweak::BootLogo && possible && self.splash_busy();
         Offer {
@@ -650,6 +664,9 @@ impl Tweaks for System {
             ),
             Tweak::NoIndexer => self.remove(INDEXER),
             Tweak::PhoneDoor => self.set_door(on),
+            Tweak::InternetTime => {
+                self.order(&["timedatectl", "set-ntp", if on { "true" } else { "false" }])
+            }
         }
     }
 

@@ -17,30 +17,8 @@ Item {
     readonly property Item entry: rows.count > 0 ? rows.itemAt(0) : null
     onShownChanged: if (shown) Daemon.loadTweaks()
 
-    readonly property var tweaks: (Daemon.tweaks.tweaks ?? []).filter(t => (t.possible || t.on) && !["boot-logo", "login-screen"].includes(t.id))
-    // The others have a page of their own.
-    readonly property var services: (Daemon.tweaks.services ?? []).filter(s => s.unit.includes("wait-online"))
     readonly property var bootloader: Daemon.tweaks.bootloader ?? ({})
-    // Everything that is not yet how it should be.
-    // A hole in the firewall is for those who need it.
-    readonly property var open: tweaks.filter(t => !t.on && t.id !== "phone-door").map(t => ({ key: "tweak", value: { id: t.id, on: true } }))
-        .concat(services.filter(s => s.enabled).map(s => ({ key: "service", value: { unit: s.unit, enabled: false } })))
-
-    // One after the other, the service only does one thing at a time.
-    property var waiting: []
-    function next(): void {
-        if (waiting.length === 0)
-            return;
-        const one = waiting[0];
-        waiting = waiting.slice(1);
-        Daemon.change(one.key, one.value);
-    }
-    Connections {
-        target: Daemon
-        function onDone(action: string): void { if (action === "change") page.next(); }
-        // Somebody who does not enter the password does not want to be asked again.
-        function onFailed(): void { page.waiting = []; }
-    }
+    Optimiser { id: optimiser }
 
     Flickable {
         id: scroll
@@ -58,10 +36,10 @@ Item {
             Repeater {
                 id: rows
                 // Counts, so that the focus stays when a state changes.
-                model: page.tweaks.length
+                model: optimiser.tweaks.length
                 SwitchRow {
                     required property int index
-                    readonly property var one: page.tweaks[index] ?? ({ id: "", on: false })
+                    readonly property var one: optimiser.tweaks[index] ?? ({ id: "", on: false })
                     width: list.width
                     label: Fmt.tweak(one.id).label
                     detail: Fmt.tweak(one.id).detail
@@ -71,17 +49,17 @@ Item {
                 }
             }
             Repeater {
-                model: page.services.length
+                model: optimiser.services.length
                 SwitchRow {
                     required property int index
-                    readonly property var one: page.services[index] ?? ({ unit: "", enabled: false, seconds: 0 })
+                    readonly property var one: optimiser.services[index] ?? ({ unit: "", enabled: false, seconds: 0 })
                     width: list.width
                     readonly property var words: Fmt.service(one.unit)
                     label: words ? words.label : ""
                     detail: [words ? words.detail : "", one.seconds >= 1 ? qsTr("took %1 s at the last start").arg(Math.round(one.seconds)) : ""].filter(t => t).join(", ")
                     on: one.enabled
                     enabled: Daemon.connected
-                    onToggled: Daemon.change("service", { unit: one.unit, enabled: !one.enabled })
+                    onToggled: optimiser.wait(!one.enabled)
                 }
             }
         }
@@ -102,7 +80,7 @@ Item {
                 spacing: 10
                 Heading {
                     width: parent.width
-                    text: page.waiting.length > 0 ? qsTr("One moment …") : page.open.length === 0 ? qsTr("Set up for a handheld") : page.open.length === 1 ? qsTr("One thing could be better") : qsTr("%1 things could be better").arg(page.open.length)
+                    text: optimiser.working ? qsTr("One moment …") : optimiser.count === 0 ? qsTr("Set up for a handheld") : optimiser.count === 1 ? qsTr("One thing could be better") : qsTr("%1 things could be better").arg(optimiser.count)
                     font.pixelSize: 19
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
@@ -114,20 +92,17 @@ Item {
                     lineHeight: 1.2
                     color: Theme.quiet
                     font.pixelSize: 15
-                    text: page.open.length === 0 ? qsTr("Everything that helps this deck is on.") : qsTr("Each switch can be taken back on its own.")
+                    text: optimiser.count === 0 ? qsTr("Everything that helps this deck is on.") : qsTr("Each switch can be taken back on its own.")
                 }
                 DeckButton {
                     objectName: "optimise"
                     width: parent.width
                     height: 50
                     primary: true
-                    visible: page.open.length > 0
-                    enabled: Daemon.connected && page.waiting.length === 0
+                    visible: optimiser.count > 0
+                    enabled: Daemon.connected && !optimiser.working
                     text: qsTr("Switch on what makes sense")
-                    onClicked: {
-                        page.waiting = page.open;
-                        page.next();
-                    }
+                    onClicked: optimiser.begin()
                 }
             }
         }

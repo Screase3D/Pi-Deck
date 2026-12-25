@@ -825,6 +825,109 @@ pub fn installed_packages(status: &str) -> HashSet<String> {
     found
 }
 
+/// Packages dpkg has begun with and not finished, for example because the deck
+/// was switched off in the middle.
+pub fn unfinished(status: &str) -> Vec<String> {
+    status
+        .split("\n\n")
+        .filter(|part| {
+            let mut words = field(part, "Status").unwrap_or_default().split(' ');
+            let (_, flag, state) = (words.next(), words.next(), words.next());
+            flag == Some("reinstreq")
+                || matches!(
+                    state,
+                    Some(
+                        "half-installed"
+                            | "half-configured"
+                            | "unpacked"
+                            | "triggers-awaited"
+                            | "triggers-pending"
+                    )
+                )
+        })
+        .filter_map(|part| Some(field(part, "Package")?.to_owned()))
+        .collect()
+}
+
+/// Begins an error that goes away once the packages are repaired. The
+/// interface looks for it.
+pub const DISORDER: &str = "packages are left unfinished";
+
+/// What apt has to say about a failure, in one line. The newer versions end
+/// with an explanation for developers, which helps nobody.
+pub fn trouble(out: &str, err: &str) -> String {
+    let unmet = unmet(out);
+    if ["--fix-broken install", "dpkg --configure -a"]
+        .iter()
+        .any(|hint| err.contains(hint))
+    {
+        return match unmet.as_slice() {
+            [] => DISORDER.to_owned(),
+            some => format!("{DISORDER}: {}", some.join("; ")),
+        };
+    }
+    let mut message = err
+        .lines()
+        .rev()
+        .filter_map(|l| l.strip_prefix("E: "))
+        .find(|l| !l.contains("--solver"))
+        .or_else(|| {
+            err.lines()
+                .rev()
+                .map(str::trim)
+                .find(|l| !l.is_empty() && !l.starts_with("E: "))
+        })
+        .unwrap_or("apt does not say why")
+        .trim_start_matches("error: ")
+        .to_owned();
+    // dpkg names those it could not finish at the end.
+    let stuck: Vec<&str> = err
+        .lines()
+        .skip_while(|l| !l.starts_with("Errors were encountered while processing"))
+        .skip(1)
+        .take_while(|l| l.starts_with(' '))
+        .map(str::trim)
+        .collect();
+    let details = if unmet.is_empty() {
+        stuck.join(", ")
+    } else {
+        unmet.join("; ")
+    };
+    if !details.is_empty() {
+        message = format!("{}: {details}", message.trim_end_matches(['.', ':']));
+    }
+    message
+}
+
+/// The first few packages apt cannot please, such as "foo needs bar".
+fn unmet(out: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut name = "";
+    for line in out
+        .lines()
+        .skip_while(|l| !l.ends_with("have unmet dependencies:"))
+        .skip(1)
+        .take_while(|l| l.starts_with(' '))
+    {
+        // " foo : Depends: bar (>= 2) but it is not going to be installed",
+        // and further lines of the same package begin with the colon's place.
+        let rest = match line.split_once(" : ") {
+            Some((left, rest)) => {
+                name = left.trim();
+                rest
+            }
+            None => line,
+        };
+        let wanted = rest.trim().split_once(": ").map_or(rest, |(_, w)| w);
+        let wanted = wanted.split(" but ").next().unwrap_or(wanted).trim();
+        found.push(format!("{name} → {wanted}"));
+        if found.len() == 3 {
+            break;
+        }
+    }
+    found
+}
+
 /// Packages that were removed, but whose settings are still there.
 pub fn left_settings(status: &str) -> Vec<String> {
     status
@@ -867,6 +970,53 @@ pub fn installed_kilobytes(status: &str, names: &[String]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_what_dpkg_has_not_finished() {
+        let status = "Package: bash\nStatus: install ok installed\nVersion: 5\n\n\
+            Package: man-db\nStatus: install ok half-configured\nVersion: 2\n\n\
+            Package: old\nStatus: deinstall ok config-files\nVersion: 1\n\n\
+            Package: torn\nStatus: install reinstreq half-installed\nVersion: 1\n\n\
+            Package: libc-bin\nStatus: install ok triggers-pending\nVersion: 2\n";
+        assert_eq!(unfinished(status), ["man-db", "torn", "libc-bin"]);
+        assert!(unfinished("").is_empty());
+    }
+
+    #[test]
+    fn explains_what_apt_complains_about() {
+        let out = "Reading package lists...\nThe following packages have unmet dependencies:\n \
+            foo : Depends: bar (>= 2) but it is not going to be installed\n       \
+            Recommends: baz but it is not installable\n";
+        let broken = "E: Unmet dependencies. Try 'apt --fix-broken install' with no packages (or specify a solution).\n\
+            E: The following information from --solver 3.0 may provide additional context:\n   \
+            Unable to satisfy dependencies. Reached two conflicting decisions:\n";
+        assert_eq!(
+            trouble(out, broken),
+            format!("{DISORDER}: foo → bar (>= 2); foo → baz")
+        );
+        assert_eq!(
+            trouble(
+                "",
+                "E: dpkg was interrupted, you must manually run 'dpkg --configure -a' to correct the problem.\n"
+            ),
+            DISORDER
+        );
+        let held = "E: Unable to correct problems, you have held broken packages.\n\
+            E: The following information from --solver 3.0 may provide additional context:\n   1. x\n";
+        assert_eq!(
+            trouble(out, held),
+            "Unable to correct problems, you have held broken packages: foo → bar (>= 2); foo → baz"
+        );
+        assert_eq!(
+            trouble(
+                "",
+                "Errors were encountered while processing:\n man-db\n dbus\nE: Sub-process /usr/bin/dpkg returned an error code (1)\n"
+            ),
+            "Sub-process /usr/bin/dpkg returned an error code (1): man-db, dbus"
+        );
+        assert_eq!(trouble("", "error: no remote\n"), "no remote");
+        assert_eq!(trouble("", ""), "apt does not say why");
+    }
 
     #[test]
     fn the_catalogue_is_consistent() {

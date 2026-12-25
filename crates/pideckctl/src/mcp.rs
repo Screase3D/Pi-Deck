@@ -265,6 +265,7 @@ impl Server<'_> {
             },
             "set_system" => set(system(args)?),
             "update_system" => Request::Upgrade,
+            "repair_packages" => Request::Repair,
             "make_room" => Request::Clean {
                 what: serde_json::from_value(need("what")?.into())
                     .context("what is downloads, orphans, log or settings")?,
@@ -674,9 +675,16 @@ fn tools() -> Vec<Value> {
             vec![],
         ),
         change(
+            "repair_packages",
+            "Repair the packages",
+            "Finishes installations that were cut off, with dpkg --configure -a and apt --fix-broken install. Only needed if check_health reports packages-broken or apt refuses to work. This cannot be taken back.",
+            json!({}),
+            vec![],
+        ),
+        change(
             "set_tweak",
             "Use a switch of the system",
-            "wifi-awake: no power saving of the Wi-Fi, quicker streaming and SSH, costs a little power. game-memory: uses compressed memory earlier. foreground: services in the background get less processor time. watchdog: restarts a deck that hangs. skip-cloud-init: quicker start. boot-logo: the start screen of Pi-Deck, needs a minute with power. login-screen: the login screen of SDDM looks like Pi-Deck. quick-stop: nothing holds up switching off for longer than 12 seconds. kept-log: messages of the system survive a restart, at most 100 MB. lean-downloads: apt deletes packages after installing them. quick-installs: the index of the manuals is only built at night. no-indexer: Plasma does not read all files for its search. phone-door: the firewall lets phones in to exchange files.",
+            "wifi-awake: no power saving of the Wi-Fi, quicker streaming and SSH, costs a little power. game-memory: uses compressed memory earlier. foreground: services in the background get less processor time. watchdog: restarts a deck that hangs. skip-cloud-init: quicker start. boot-logo: the start screen of Pi-Deck, needs a minute with power. login-screen: the login screen of SDDM looks like Pi-Deck. quick-stop: nothing holds up switching off for longer than 12 seconds. kept-log: messages of the system survive a restart, at most 100 MB. lean-downloads: apt deletes packages after installing them. quick-installs: the index of the manuals is only built at night. no-indexer: Plasma does not read all files for its search. phone-door: the firewall lets phones in to exchange files. internet-time: the clock is set from the internet.",
             json!({
                 "tweak": {"type": "string", "enum": Tweak::ALL.map(Tweak::name)},
                 "on": {"type": "boolean"},

@@ -310,11 +310,11 @@ impl SelfTest {
     async fn health(&self, connection: &Connection) -> Verdict {
         match self.0.hands.check(connection).await {
             Ok(report) => {
-                let kinds: Vec<&str> = report
+                let kinds: Vec<String> = report
                     .findings
                     .iter()
                     .filter(|f| !f.hidden)
-                    .map(|f| f.kind)
+                    .map(rules::finding)
                     .collect();
                 if kinds.is_empty() {
                     (Passed, "", String::new())
@@ -505,35 +505,22 @@ fn secrets(directory: &Path) -> Verdict {
 fn packages() -> Verdict {
     let status = std::fs::read_to_string(DPKG_STATUS).unwrap_or_default();
     let count = catalog::installed_packages(&status).len();
-    let broken = |(_, text): (bool, String)| (Failed, "broken", last_line(&text));
-    match output("dpkg", &["--audit"]) {
-        Some((true, text)) if text.is_empty() => {}
-        Some(answer) => return broken(answer),
-        None => return (Failed, "broken", "dpkg".into()),
+    match crate::packages::disorder() {
+        Some(names) => (Failed, "broken", names.join(", ")),
+        None => (Passed, "", count.to_string()),
     }
-    // Does nothing, but complains if something does not fit together.
-    match output("apt-get", &["--simulate", "install"]) {
-        Some((true, _)) => (Passed, "", count.to_string()),
-        Some(answer) => broken(answer),
-        None => (Failed, "broken", "apt-get".into()),
-    }
-}
-
-fn last_line(text: &str) -> String {
-    text.lines()
-        .rev()
-        .find(|l| !l.trim().is_empty())
-        .unwrap_or_default()
-        .trim()
-        .chars()
-        .take(160)
-        .collect()
 }
 
 fn time() -> Verdict {
     let (_, text) = output(
         "timedatectl",
-        &["show", "--property=NTPSynchronized,Timezone"],
+        // It does not take a list, unlike systemctl.
+        &[
+            "show",
+            "--property=NTPSynchronized",
+            "--property=NTP",
+            "--property=Timezone",
+        ],
     )
     .unwrap_or_default();
     let field = |key: &str| {
@@ -545,7 +532,9 @@ fn time() -> Verdict {
     if field("NTPSynchronized") == "yes" {
         (Passed, "", field("Timezone"))
     } else {
-        (Doubt, "not-set", field("Timezone"))
+        // Whether anything here asks for the time at all.
+        let facts = format!("{}, NTP: {}", field("Timezone"), field("NTP"));
+        (Doubt, "not-set", facts)
     }
 }
 

@@ -20,6 +20,9 @@ class Session : public QObject
     Q_PROPERTY(bool own READ own CONSTANT)
     Q_PROPERTY(bool firstStart READ firstStart CONSTANT)
     Q_PROPERTY(bool touch READ touch NOTIFY inputChanged)
+    /// Something is going on that must not be cut off. Switching off and
+    /// restarting only lead to `heldBack` then.
+    Q_PROPERTY(bool held MEMBER m_held NOTIFY heldChanged)
 
 public:
     static void setSimulated();
@@ -63,10 +66,14 @@ public:
 Q_SIGNALS:
     void inputChanged();
     void failed(const QString &message);
+    void heldChanged();
+    /// `how` is `off` or `restart`.
+    void heldBack(const QString &how);
 
 private:
     explicit Session(QObject *parent);
     void askLogind(const QString &method);
 
     uint m_notification = 0;
+    bool m_held = false;
 };

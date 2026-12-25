@@ -136,7 +136,11 @@ fn shown<T>(value: Option<T>, text: impl FnOnce(T) -> String) -> String {
 pub fn sensors(first: &Snapshot, second: &Snapshot) -> Verdict {
     let facts = [
         shown(second.temp_c, |t| format!("{t:.1} °C")),
-        shown(second.cpu.mhz, |m| format!("{m} MHz")),
+        // Close to nothing is going on, so the highest clock is worth a word.
+        match (second.cpu.mhz, second.cpu.max_mhz) {
+            (Some(now), Some(max)) => format!("{now} / {max} MHz"),
+            (now, _) => shown(now, |m| format!("{m} MHz")),
+        },
         format!("CPU {:.0} %", second.cpu.usage),
         shown(second.gpu_usage, |g| format!("GPU {g:.0} %")),
         format!("{} / {} MB", second.memory.used_mb, second.memory.total_mb),
@@ -155,6 +159,26 @@ pub fn sensors(first: &Snapshot, second: &Snapshot) -> Verdict {
         return (Doubt, "no-gpu", facts);
     }
     (Passed, "", facts)
+}
+
+/// A finding of the health check with what it is about, for the report.
+pub fn finding(f: &crate::health::Finding) -> String {
+    let word = |key: &str| f.args.get(key).and_then(|v| v.as_str());
+    let about: Vec<String> = ["unit", "names", "name"]
+        .into_iter()
+        .filter_map(|key| word(key).map(str::to_owned))
+        .chain(
+            f.args
+                .get("seconds")
+                .and_then(serde_json::Value::as_f64)
+                .map(|s| format!("{s} s")),
+        )
+        .collect();
+    if about.is_empty() {
+        f.kind.to_owned()
+    } else {
+        format!("{} ({})", f.kind, about.join(", "))
+    }
 }
 
 pub fn power(s: &Snapshot) -> Verdict {

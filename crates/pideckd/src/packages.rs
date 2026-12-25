@@ -3,7 +3,7 @@
 use std::io::{BufRead, BufReader};
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, SystemTime};
 
@@ -21,6 +21,8 @@ use crate::Shared;
 use crate::service::{ApiError, AppsApi};
 
 mod removal;
+mod repair;
+pub use repair::{disorder, finish_begun};
 
 /// The daemon itself may not write to the system, so apt runs in a unit of
 /// its own.
@@ -40,6 +42,8 @@ pub enum Phase {
     Removing,
     /// Updates of the system.
     Upgrading,
+    /// Finishes what was cut off.
+    Repairing,
     Cleaning,
 }
 
@@ -125,6 +129,19 @@ impl Packages {
 
     pub fn status(&self) -> Status {
         self.lock().clone()
+    }
+
+    /// The deck should not be switched off now.
+    pub fn busy(&self) -> bool {
+        self.lock().phase != Phase::Idle
+    }
+
+    /// Before anything that restarts the deck.
+    pub fn may_restart(&self) -> Result<(), ApiError> {
+        if self.busy() {
+            return Err(ApiError::Busy("programs are being installed".into()));
+        }
+        Ok(())
     }
 
     async fn set(&self, change: impl FnOnce(&mut Status)) {
@@ -218,7 +235,7 @@ impl Packages {
             })
         })
         .await
-        .map_err(ApiError::Failed)
+        .map_err(failure)
     }
 
     /// Asks the sources for updates of the system.
@@ -252,7 +269,7 @@ impl Packages {
             Ok(preview)
         })
         .await
-        .map_err(ApiError::Failed)
+        .map_err(failure)
     }
 
     /// Updates the system in the background. Returns the journal entry.
@@ -337,7 +354,7 @@ impl Packages {
             })
         })
         .await
-        .map_err(ApiError::Failed)
+        .map_err(failure)
     }
 
     /// Returns a journal entry if packages of the system go.
@@ -425,7 +442,7 @@ impl Packages {
             s.fault = Some(message.clone());
         })
         .await;
-        ApiError::Failed(message)
+        failure(message)
     }
 
     fn claim(&self, phase: Phase, app: Option<&App>) -> Result<(), ApiError> {
@@ -578,9 +595,11 @@ impl Packages {
             }
         });
         let result = blocking(move || {
-            work(&|percent| {
+            let report = |percent| {
                 let _ = report.send_if_modified(|p| std::mem::replace(p, percent) != percent);
-            })
+            };
+            finish_begun(&report);
+            work(&report)
         })
         .await;
         let _ = reporter.await;
@@ -630,7 +649,7 @@ fn upgrade_text(options: &[&str]) -> Outcome<String> {
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
-    Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+    Err(trouble(&output))
 }
 
 fn has_flatpaks() -> bool {
@@ -691,7 +710,24 @@ fn listen(command: &[&str]) -> Outcome<String> {
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     } else {
-        Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+        Err(trouble(&output))
+    }
+}
+
+/// What a command that did not work has to say.
+fn trouble(output: &Output) -> String {
+    catalog::trouble(
+        &String::from_utf8_lossy(&output.stdout),
+        &String::from_utf8_lossy(&output.stderr),
+    )
+}
+
+/// Keeps apart what a repair helps against.
+fn failure(message: String) -> ApiError {
+    if message.starts_with(catalog::DISORDER) {
+        ApiError::Disorder(message)
+    } else {
+        ApiError::Failed(message)
     }
 }
 
@@ -724,7 +760,7 @@ fn ask_apt(options: &[&str], packages: &[&str]) -> Outcome<String> {
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
-    Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+    Err(trouble(&output))
 }
 
 fn simulate(options: &[&str], verb: &str, packages: &[&str]) -> Outcome<Plan> {
@@ -740,7 +776,7 @@ fn simulate(options: &[&str], verb: &str, packages: &[&str]) -> Outcome<Plan> {
     if output.status.success() {
         return Ok(Plan::parse(&String::from_utf8_lossy(&output.stdout)));
     }
-    Err(last_error(&String::from_utf8_lossy(&output.stderr)))
+    Err(trouble(&output))
 }
 
 /// On a fresh system there are no package lists yet.
@@ -752,14 +788,6 @@ fn plan_install(packages: &[&str]) -> Outcome<Plan> {
         run(&["apt-get", "update", "-qq"], &|_| {})?;
         simulate(&[], "install", packages)
     })
-}
-
-fn last_error(text: &str) -> String {
-    text.lines()
-        .rev()
-        .find_map(|l| l.strip_prefix("E: "))
-        .unwrap_or("apt does not say why")
-        .to_owned()
 }
 
 /// Packages that will come or go. Refuses to remove anything that is in use by
@@ -860,6 +888,16 @@ fn leaving(recorded: Vec<String>) -> Outcome<Vec<String>> {
     Ok(going)
 }
 
+/// Nobody switches the deck off while dpkg is at work, that would leave
+/// packages in the middle.
+pub const HELD: [&str; 5] = [
+    "systemd-inhibit",
+    "--what=shutdown",
+    "--mode=block",
+    "--who=Pi-Deck",
+    "--why=Programs are being installed or removed",
+];
+
 /// Runs a command in a unit of its own and passes on its progress.
 fn run(command: &[&str], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
     let mut child = Command::new("systemd-run")
@@ -873,6 +911,7 @@ fn run(command: &[&str], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
             "--property=Nice=5",
             "--",
         ])
+        .args(HELD)
         .args(command)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -881,38 +920,62 @@ fn run(command: &[&str], report: &dyn Fn(Option<u8>)) -> Outcome<()> {
         .map_err(|e| format!("systemd-run: {e}"))?;
     let errors = child.stderr.take().map(|pipe| {
         std::thread::spawn(move || {
-            let mut last = String::new();
+            let mut text = Tail::default();
             for line in BufReader::new(pipe).lines().map_while(Result::ok) {
-                if !line.trim().is_empty() {
-                    last = line;
-                }
+                text.add(&line);
             }
-            last
+            text.0
         })
     });
+    let mut text = Tail::default();
     if let Some(pipe) = child.stdout.take() {
         for line in BufReader::new(pipe).lines().map_while(Result::ok) {
-            if let Some(percent) = catalog::progress(&line) {
-                report(Some(percent));
+            match catalog::progress(&line) {
+                Some(percent) => report(Some(percent)),
+                None => text.add(&line),
             }
         }
     }
     let status = child.wait().map_err(|e| e.to_string())?;
-    let message = errors.and_then(|t| t.join().ok()).unwrap_or_default();
+    let errors = errors.and_then(|t| t.join().ok()).unwrap_or_default();
     if status.success() {
         return Ok(());
     }
-    Err(message
-        .trim_start_matches("E: ")
-        .trim_start_matches("error: ")
-        .to_owned())
+    Err(catalog::trouble(&text.0, &errors))
 }
 
-const APT: [&str; 7] = [
+/// The end of what a command says, in case it goes wrong.
+#[derive(Default)]
+struct Tail(String);
+
+impl Tail {
+    fn add(&mut self, line: &str) {
+        const LONG: usize = 64 * 1024;
+        if self.0.len() > LONG {
+            let half = self.0[..].char_indices().find(|(at, _)| *at >= LONG / 2);
+            self.0 = self.0.split_off(half.map_or(0, |(at, _)| at));
+        }
+        self.0.push_str(line);
+        self.0.push('\n');
+    }
+}
+
+/// apt closes the channel it reports to for everything it starts. If that were
+/// the ordinary output, every script of a package that says a word would fail,
+/// and the package would stay in the middle. So the reports get a channel of
+/// their own that leads to the same place. The text is fixed, what to run comes
+/// as arguments.
+const ANOTHER_CHANNEL: &str = r#"exec "$@" 3>&1"#;
+
+const APT: [&str; 11] = [
+    "sh",
+    "-c",
+    ANOTHER_CHANNEL,
+    "sh",
     "apt-get",
     "-y",
     "-o",
-    "APT::Status-Fd=1",
+    "APT::Status-Fd=3",
     "-o",
     "Dpkg::Use-Pty=0",
     "-o",
@@ -1252,7 +1315,7 @@ fn package_name_of(file: &Path) -> Outcome<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Command, family_of, key_fingerprint, only_fingerprint, open_archive};
+    use super::{APT, Command, family_of, key_fingerprint, only_fingerprint, open_archive};
 
     /// Made for this test.
     const KEY: &str = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\
@@ -1273,6 +1336,24 @@ mod tests {
         VBkHezsMu+CxaA==\n\
         =gmi1\n\
         -----END PGP PUBLIC KEY BLOCK-----\n";
+
+    #[test]
+    fn reports_and_words_do_not_share_a_channel() {
+        assert!(APT.contains(&"APT::Status-Fd=3"));
+        // Closes the channel of the reports the way apt does, then a script of
+        // a package says something.
+        let apt = "echo pmstatus:x:50.0:y >&3; exec 3>&-; sh -ec 'echo Building the index; exit 0'";
+        let output = Command::new(APT[0])
+            .args(&APT[1..4])
+            .args(["sh", "-c", apt])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "pmstatus:x:50.0:y\nBuilding the index\n"
+        );
+    }
 
     #[test]
     fn asks_gpg_for_the_fingerprint() {

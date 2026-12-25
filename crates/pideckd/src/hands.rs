@@ -83,6 +83,7 @@ impl Hands {
             | Request::Remove { .. }
             | Request::Uninstall { .. }
             | Request::Upgrade
+            | Request::Repair
             | Request::AddParts
             | Request::Clean { .. } => Action::Apps,
             Request::Restart { .. } | Request::StressTest { .. } => Action::Tune,
@@ -122,6 +123,7 @@ impl Hands {
                 (entry, key)
             }
             Request::TryBoot { config } => {
+                self.0.packages.may_restart()?;
                 engine.with(move |e| e.try_boot(config)).await?;
                 (None, "boot")
             }
@@ -151,6 +153,10 @@ impl Hands {
             ),
             Request::Upgrade => (
                 Some(self.0.packages.upgrade(source, uid).await?),
+                "packages",
+            ),
+            Request::Repair => (
+                Some(self.0.packages.repair(false, source, uid).await?),
                 "packages",
             ),
             Request::Clean { what } => {
@@ -221,6 +227,7 @@ impl Hands {
         // Going back to other values than the regular ones is a trial again.
         let before = entry.before.clone();
         if let Some(config) = engine.with(move |e| e.needs_trial(&before)).await {
+            self.0.packages.may_restart()?;
             engine.with(move |e| e.try_boot(config)).await?;
             return Ok(None);
         }
@@ -247,6 +254,7 @@ impl Hands {
         let look = move || {
             let mut facts = services.facts();
             facts.missing = packages.missing_parts();
+            facts.disorder = packages.disorder();
             let bootloader = tweaks.bootloader();
             facts.cuts_power = bootloader.get("POWER_OFF_ON_HALT").map(|v| v == "1");
             facts

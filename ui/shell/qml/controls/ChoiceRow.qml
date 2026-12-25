@@ -9,6 +9,8 @@ Rectangle {
     property string detail
     property alias options: choices.options
     property alias current: choices.current
+    property alias buttonHeight: choices.buttonHeight
+    property alias padding: choices.padding
     signal picked(var value)
 
     implicitHeight: 62

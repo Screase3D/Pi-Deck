@@ -321,7 +321,7 @@ impl Packages {
             Ok(items)
         })
         .await
-        .map_err(ApiError::Failed)
+        .map_err(super::failure)
     }
 
     pub async fn preview_removal(&self, ids: Vec<String>) -> Result<Removal, ApiError> {
@@ -332,7 +332,7 @@ impl Packages {
         let cache = self.0.cache.clone();
         blocking(move || Ok(plan(&ids, false, &cache)?.removal))
             .await
-            .map_err(ApiError::Failed)
+            .map_err(super::failure)
     }
 
     fn simulated_plan(&self, ids: &[String]) -> Result<Planned, ApiError> {

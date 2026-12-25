@@ -843,7 +843,10 @@ private Q_SLOTS:
         key(Qt::Key_Return);
         QTRY_COMPARE(off(), 0);
         const auto services = [] { return Daemon::instance()->tweaks().value(u"services"_s).toList(); };
+        // Two programs that wait for the network, one switch for both.
+        QCOMPARE(services().size(), 2);
         QTRY_VERIFY(!services().first().toMap().value(u"enabled"_s).toBool());
+        QTRY_VERIFY(!services().last().toMap().value(u"enabled"_s).toBool());
         QTRY_VERIFY(!button->isVisible());
         // The button is gone, but the focus is not lost.
         QTRY_VERIFY(focusOnPage());
@@ -865,6 +868,40 @@ private Q_SLOTS:
         // The simulation does not switch anything off.
         QTRY_COMPARE(refused.size(), 1);
         QVERIFY(!menu->property("shown").toBool());
+    }
+
+    void doesNotLeaveInTheMiddleOfAnInstallation()
+    {
+        auto *daemon = Daemon::instance();
+        auto *session = Session::create(nullptr, nullptr);
+        auto *confirm = item("confirm");
+        QSignalSpy refused(session, &Session::failed);
+        QSignalSpy finished(daemon, &Daemon::appFinished);
+        daemon->installApp(u"btop"_s);
+        QTRY_VERIFY(session->property("held").toBool());
+        session->powerOff();
+        QTRY_VERIFY(confirm->property("shown").toBool());
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!confirm->property("shown").toBool());
+        QCOMPARE(m_window->property("wayOut").toString(), u"off"_s);
+        QCOMPARE(refused.size(), 0);
+        // The simulation does not switch anything off, but it tries to.
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 20'000);
+        QTRY_COMPARE_WITH_TIMEOUT(refused.size(), 1, 5000);
+        QCOMPARE(m_window->property("wayOut").toString(), QString());
+    }
+
+    void offersToRepairThePackages()
+    {
+        auto *daemon = Daemon::instance();
+        auto *confirm = item("confirm");
+        QSignalSpy repaired(daemon, &Daemon::repaired);
+        Q_EMIT daemon->failed(u"upgrade"_s, u"Disorder"_s, u"packages are left unfinished"_s);
+        QTRY_VERIFY(confirm->property("shown").toBool());
+        QVERIFY(confirm->property("text").toString().contains("man-db"_L1));
+        key(Qt::Key_Return);
+        QTRY_COMPARE_WITH_TIMEOUT(repaired.size(), 1, 20'000);
+        QCOMPARE(repaired.first().first().toString(), QString());
     }
 
     void tellsWhatIsNew()

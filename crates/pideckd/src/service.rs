@@ -31,6 +31,8 @@ pub enum ApiError {
     NotFound(String),
     Unsupported(String),
     Busy(String),
+    /// The packages have to be repaired first.
+    Disorder(String),
     Failed(String),
 }
 
@@ -43,6 +45,7 @@ impl ApiError {
             | Self::NotFound(m)
             | Self::Unsupported(m)
             | Self::Busy(m)
+            | Self::Disorder(m)
             | Self::Failed(m) => m.clone(),
         }
     }
@@ -276,12 +279,17 @@ impl JournalApi {
 /// for one start, then kept or dropped.
 pub struct BootApi {
     engine: Shared,
+    packages: Packages,
     guard: Guard,
 }
 
 impl BootApi {
-    pub fn new(engine: Shared, guard: Guard) -> Self {
-        Self { engine, guard }
+    pub fn new(engine: Shared, packages: Packages, guard: Guard) -> Self {
+        Self {
+            engine,
+            packages,
+            guard,
+        }
     }
 }
 
@@ -315,6 +323,7 @@ impl BootApi {
     ) -> Result<(), ApiError> {
         let config: BootConfig =
             serde_json::from_str(&config).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        self.packages.may_restart()?;
         self.guard.check(connection, &header, Action::Boot).await?;
         Ok(self.engine.with(move |e| e.try_boot(config)).await?)
     }
@@ -364,6 +373,7 @@ impl BootApi {
     ) -> Result<(), ApiError> {
         let limits: Limits =
             serde_json::from_str(&limits).map_err(|e| ApiError::InvalidValue(e.to_string()))?;
+        self.packages.may_restart()?;
         self.guard.check(connection, &header, Action::Boot).await?;
         Ok(self.engine.with(move |e| e.search_clock(limits)).await?)
     }
@@ -418,6 +428,23 @@ impl AppsApi {
     ) -> Result<String, ApiError> {
         self.guard.check(connection, &header, Action::Tune).await?;
         to_json(&self.packages.preview_upgrade().await?)
+    }
+
+    /// What repairing the packages means, see `packages::Repair`.
+    async fn preview_repair(&self) -> Result<String, ApiError> {
+        to_json(&self.packages.preview_repair().await?)
+    }
+
+    /// Finishes installations that were cut off. Cannot be taken back.
+    async fn repair(
+        &self,
+        source: String,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> Result<i64, ApiError> {
+        let source = person(&source)?;
+        let uid = self.guard.check(connection, &header, Action::Apps).await?;
+        self.packages.repair(false, source, uid).await
     }
 
     /// What could be deleted, see `packages::Leftovers`.

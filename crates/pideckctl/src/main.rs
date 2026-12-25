@@ -271,6 +271,11 @@ enum SystemAction {
         #[arg(long)]
         yes: bool,
     },
+    /// Show what is left of an installation that was cut off, or finish it
+    Repair {
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -773,6 +778,34 @@ fn system(client: &Client, action: Option<SystemAction>) -> Result<()> {
                 say(
                     "Löschen zum Beispiel mit: pideckctl system clean downloads. Zurücknehmen geht nicht.",
                     "Delete it for example with: pideckctl system clean downloads. There is no way back."
+                )
+            );
+            Ok(())
+        }
+        Some(SystemAction::Repair { yes }) => {
+            if yes {
+                client.carry_out(&Request::Repair)?;
+                return follow_job(client, "apt");
+            }
+            let plan = client.preview_repair()?;
+            let lines = [
+                (say("nicht fertig", "unfinished"), &plan.unfinished),
+                (say("kommt dazu", "comes along"), &plan.install),
+                (say("wird erneuert", "gets renewed"), &plan.upgrade),
+                (say("wird entfernt", "is removed"), &plan.remove),
+            ];
+            if lines.iter().all(|(_, names)| names.is_empty()) {
+                println!("{}", say("Alles in Ordnung.", "Everything is fine."));
+                return Ok(());
+            }
+            for (what, names) in lines.iter().filter(|(_, names)| !names.is_empty()) {
+                println!("{what}: {}", names.join(", "));
+            }
+            println!(
+                "{}",
+                say(
+                    "Reparieren mit --yes, zurücknehmen geht nicht.",
+                    "Repair it with --yes, there is no way back."
                 )
             );
             Ok(())

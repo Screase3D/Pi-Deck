@@ -309,8 +309,37 @@ grep -q '^text/plain=org.xfce.mousepad.desktop' "$pictures/mimeapps.txt"
 in_session "pkill mousepad; echo Hallo > ~/Notiz.txt; QT_QPA_PLATFORM=offscreen timeout 20 kde-open ~/Notiz.txt 2>&1; sleep 5; pgrep -a mousepad" | tee "$pictures/kde-open.txt"
 grep -q Notiz.txt "$pictures/kde-open.txt"
 
+echo "== an installation that is cut off"
+in_deck "sudo sh -c 'pideckctl app install vlc > /tmp/vlc.log 2>&1 &'"
+wait_for 60 "systemd-inhibit --list --no-pager | grep -q 'Programs are being'"
+# Would restart the machine if nobody kept it from doing so.
+in_deck "systemctl --no-ask-password --check-inhibitors=yes reboot 2>&1" | tee "$pictures/inhibit.txt" || true
+grep -qi inhibit "$pictures/inhibit.txt"
+wait_for 300 "! systemctl is-active --quiet pideck-packages && dpkg-query -W -f '\${db:Status-Status}' vlc | grep -qx installed"
+# Scripts of packages may say something while they work.
+in_deck "cat /tmp/vlc.log | tr '\r' '\n' | tail -n 1; ! dpkg --audit | grep ."
+# The way a deck looks that has lost its power: unpacked, and what it needs is
+# not there. From then on, apt refuses everything.
+in_deck "cd /tmp && apt-get download -qq fortunes 2>/dev/null; sudo dpkg --unpack fortunes_*.deb >/dev/null; ! sudo apt-get --simulate install >/dev/null 2>&1"
+in_deck "sudo pideckctl app install btop 2>&1" | tee "$pictures/broken.txt" || true
+grep -q 'left unfinished.*fortune' "$pictures/broken.txt"
+in_deck "sudo pideckctl system repair" | tee "$pictures/repair.txt"
+grep -q 'fortune-mod' "$pictures/repair.txt"
+in_deck "sudo pideckctl system repair --yes" | tail -n 1
+in_deck "sudo dpkg --audit; sudo apt-get check -qq && dpkg-query -W fortune-mod"
+in_deck "sudo pideckctl app install btop | tail -n 1; dpkg-query -W btop"
+# What only has to be finished happens by itself after the next start.
+in_deck "cd /tmp && apt-get download -qq sl 2>/dev/null; sudo dpkg --unpack sl_*.deb >/dev/null; dpkg-query -W -f '\${db:Status-Status}\n' sl; sudo systemctl restart pideckd"
+wait_for 90 "dpkg-query -W -f '\${db:Status-Status}' sl | grep -qx installed"
+in_deck "sudo pideckctl journal | head -n 5" || true
+
 echo "== what the self test says"
 in_deck "sudo pideckctl selftest" | tee "$pictures/selftest-end.txt" || true
+grep -E 'Uhrzeit.*Europe/Berlin' "$pictures/selftest-end.txt"
+in_deck "sudo pideckctl system tweak" | tee "$pictures/tweaks.txt" | grep '^internet-time'
+in_deck "sudo pideckctl system tweak internet-time off; sleep 2; timedatectl show --property=NTP; sudo pideckctl system tweak internet-time on; sleep 2; timedatectl show --property=NTP" | tee "$pictures/time.txt"
+grep -qx NTP=no "$pictures/time.txt"
+grep -qx NTP=yes "$pictures/time.txt"
 if grep -qiE '(Zusatzpakete|Extra packages).*(xwayland|bluez|spa)' "$pictures/selftest-end.txt"; then exit 1; fi
 
 echo "== and away again"

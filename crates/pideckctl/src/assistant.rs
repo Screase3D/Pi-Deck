@@ -58,6 +58,7 @@ pub fn request(request: &Request) -> String {
         )
         .into(),
         Request::Upgrade => say("System aktualisieren", "Update the system").into(),
+        Request::Repair => say("Pakete reparieren", "Repair the packages").into(),
         Request::Clean { what } => match what {
             Rubbish::Downloads => say(
                 "Heruntergeladene Pakete löschen",

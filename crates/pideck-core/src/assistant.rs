@@ -71,6 +71,8 @@ pub enum Request {
     },
     /// Installs all updates of the system. Cannot be taken back.
     Upgrade,
+    /// Finishes installations that were cut off. Cannot be taken back.
+    Repair,
     /// Makes room. Cannot be taken back.
     Clean {
         what: Rubbish,
@@ -100,7 +102,11 @@ impl Request {
                 .map(|_| ())
                 .ok_or_else(|| Error::NotFound(format!("not in the catalogue: {id}"))),
             Self::Uninstall { ids } => programs::check_picks(ids),
-            Self::Undo { .. } | Self::Upgrade | Self::AddParts | Self::Clean { .. } => Ok(()),
+            Self::Undo { .. }
+            | Self::Upgrade
+            | Self::Repair
+            | Self::AddParts
+            | Self::Clean { .. } => Ok(()),
             Self::Restart { unit } => {
                 let plain = !unit.starts_with('-')
                     && unit.len() < 256
