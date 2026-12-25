@@ -19,6 +19,12 @@ pub struct Window {
     pub app: String,
     pub title: String,
     pub active: bool,
+    /// The number of the space it belongs to.
+    pub space: u32,
+    /// From where to where it reaches, in percent of the width. Missing if it
+    /// has the whole screen.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<(u32, u32)>,
 }
 
 /// Depends on the graphics hardware and the kernel.
@@ -36,6 +42,8 @@ pub struct Means {
 pub enum News {
     /// All windows but those of the interface itself.
     Windows(Vec<Window>),
+    /// The space on the screen, see `spaces`.
+    Space(u32),
     /// The interface is in front.
     Front(bool),
     /// The user has touched the handle at the edge.
@@ -198,6 +206,17 @@ pub enum Order {
     },
     /// The whole screen for this window.
     Fill(u32),
+    /// To the space with this number. The first free one is made for it.
+    Go(u32),
+    /// So many spaces further, or back.
+    Step(i32),
+    /// Puts a window into another space, and leaves it there.
+    Move {
+        window: u32,
+        space: u32,
+    },
+    /// Goes along with the window in front.
+    Take(i32),
     /// Has it ready for all programs.
     Copy(String),
     /// Puts it into a window. Terminals want other keys.
@@ -286,10 +305,12 @@ mod tests {
             app: "org.kde.dolphin".into(),
             title: "Home".into(),
             active: true,
+            space: 2,
+            part: None,
         };
         assert_eq!(
             serde_json::to_string(&News::Windows(vec![window])).unwrap(),
-            r#"{"windows":[{"id":3,"app":"org.kde.dolphin","title":"Home","active":true}]}"#
+            r#"{"windows":[{"id":3,"app":"org.kde.dolphin","title":"Home","active":true,"space":2}]}"#
         );
         assert_eq!(serde_json::to_string(&News::Handle).unwrap(), r#""handle""#);
         for text in [
@@ -303,6 +324,10 @@ mod tests {
             r#"{"split":{"left":3,"right":5}}"#,
             r#"{"split":{"left":3,"right":5,"share":60,"focus":5}}"#,
             r#"{"fill":3}"#,
+            r#"{"go":2}"#,
+            r#"{"step":-1}"#,
+            r#"{"move":{"window":3,"space":2}}"#,
+            r#"{"take":1}"#,
             r#"{"copy":"a word"}"#,
             r#"{"paste":{"text":"a word","window":3,"terminal":true}}"#,
             r##"{"look":{"accent":"#E8703A","quiet":true}}"##,

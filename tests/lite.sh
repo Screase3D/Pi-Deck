@@ -259,6 +259,19 @@ sleep 2
 qmp shot "$pictures/back.png"
 sides back
 look back Zweite
+# Groups of windows, with the real keys.
+qmp key ctrl alt right
+sleep 3
+look workspace Schnellmen
+qmp key ctrl alt left
+sleep 3
+qmp shot "$pictures/again.png"
+sides again
+qmp key meta_l tab
+sleep 3
+look workspaces Arbeitsfl Neue
+qmp key esc
+sleep 3
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== a controller"

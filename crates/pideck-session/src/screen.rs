@@ -58,8 +58,8 @@ use wayland_protocols_wlr::output_power_management::v1::client::{
 
 use crate::card::{Card, Matrix};
 use crate::clips::Clips;
-use crate::glance::{self, Glance};
-use crate::handle::Handle;
+use crate::glance::{self, After, Glance};
+use crate::handle::{Handle, Pull};
 use crate::keys::{self, Keys};
 use crate::levels::{Colours, Level, Values};
 use crate::link::{Means, News, Window, tell};
@@ -67,6 +67,7 @@ use crate::notices::Notices;
 use crate::outputs::Outputs;
 use crate::pad::Pad;
 use crate::paint::{Canvas, Tone};
+use crate::spaces::{Pair, Spaces};
 
 /// The interface itself.
 const OWN: &str = "io.github.screase3d.PiDeck";
@@ -117,6 +118,18 @@ struct Sheet {
 struct Known {
     handle: ZwlrForeignToplevelHandleV1,
     window: Window,
+    away: Away,
+}
+
+/// Whether a window was put away because it belongs to another space.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Away {
+    No,
+    /// The compositor has not answered yet.
+    Asked,
+    Yes,
+    /// Somebody else has brought it back, for example Alt and Tab.
+    Back,
 }
 
 /// Objects of the compositor we ask things of.
@@ -157,7 +170,7 @@ pub struct State {
     pub outputs: Outputs,
     windows: Vec<Known>,
     last: u32,
-    told: Option<(Vec<Window>, bool)>,
+    told: Option<(Vec<Window>, u32, bool)>,
     sheets: HashMap<Role, Sheet>,
     /// Which sheet the pointer is on, and where.
     under: Option<(Role, f64, f64)>,
@@ -186,10 +199,8 @@ pub struct State {
     pub clips: Clips,
     /// Other programs, the last used one first.
     recent: Vec<u32>,
-    /// Two windows that share the screen, left and right.
-    pub pair: Option<(u32, u32)>,
-    /// Percent of the screen for the left one.
-    pub share: u32,
+    /// Which windows are on the screen together.
+    pub spaces: Spaces,
     /// Whether another program was in front the last time.
     pad_seen: bool,
 }
@@ -255,8 +266,7 @@ impl Screen {
             glance,
             clips,
             recent: Vec::new(),
-            pair: None,
-            share: 50,
+            spaces: Spaces::default(),
             pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
@@ -310,18 +320,27 @@ impl Monitor {
 // -------------------------------------------------------------- windows
 
 impl State {
-    pub fn activate(&self, id: u32) {
+    pub fn activate(&mut self, id: u32) {
+        if !self.spaces.is_here(id) {
+            self.enter(self.spaces.of(id), Some(id));
+            return;
+        }
+        // Moved here while only the interface was to be seen.
+        let waits = |k: &Known| k.away != Away::No && self.spaces.is_here(k.window.id);
+        if self.windows.iter().any(waits) {
+            self.arrange_space(Some(id));
+            return;
+        }
         // Whoever shares the screen comes along, below the wanted one.
-        match self.pair {
-            Some((a, b)) if a == id => self.raise(b),
-            Some((a, b)) if b == id => self.raise(a),
-            _ => {}
+        if let Some(mate) = self.spaces.pair_of(id).and_then(|p| p.mate(id)) {
+            self.raise(mate);
         }
         self.raise(id);
     }
 
-    fn raise(&self, id: u32) {
-        if let Some(known) = self.windows.iter().find(|k| k.window.id == id) {
+    fn raise(&mut self, id: u32) {
+        if let Some(known) = self.windows.iter_mut().find(|k| k.window.id == id) {
+            known.away = Away::No;
             known.handle.unset_minimized();
             known.handle.activate(&self.tools.seat);
         }
@@ -333,10 +352,104 @@ impl State {
         }
     }
 
-    pub fn go_home(&self) {
-        if let Some(known) = self.windows.iter().find(|k| k.window.app == OWN) {
-            self.raise(known.window.id);
+    pub fn go_home(&mut self) {
+        if let Some(own) = self.windows.iter().find(|k| k.window.app == OWN) {
+            self.raise(own.window.id);
         }
+    }
+
+    fn put_away(&mut self, id: u32) {
+        if let Some(known) = self.windows.iter_mut().find(|k| k.window.id == id) {
+            if matches!(known.away, Away::No | Away::Back) {
+                known.away = Away::Asked;
+                known.handle.set_minimized();
+            }
+        }
+    }
+
+    /// Shows the windows of another space, with this one in front, and puts
+    /// all others away. Without any it is the interface that is seen.
+    pub fn enter(&mut self, space: u32, front: Option<u32>) {
+        // The same one again, if the interface covers it.
+        if self.spaces.go(space) || self.window_in_front().is_none() {
+            self.arrange_space(front);
+        }
+        self.show_space();
+        self.settle();
+    }
+
+    fn arrange_space(&mut self, front: Option<u32>) {
+        let (mut here, others): (Vec<u32>, Vec<u32>) = self
+            .recent
+            .iter()
+            .copied()
+            .partition(|id| self.spaces.is_here(*id));
+        let front = front.or(here.first().copied());
+        let mate = front.and_then(|id| self.spaces.pair_of(id)?.mate(id));
+        here.retain(|id| Some(*id) != front && Some(*id) != mate);
+        // The last one ends up on top. All of them come back, otherwise nothing
+        // would be there when the first one is closed.
+        for id in here.into_iter().rev().chain(mate).chain(front) {
+            self.raise(id);
+        }
+        if front.is_none() {
+            self.go_home();
+        }
+        // Only now, so that nothing else gets the keyboard in between.
+        for id in others {
+            self.put_away(id);
+        }
+    }
+
+    fn show_space(&mut self) {
+        self.show_level(Level::spaces(self.spaces.now(), self.spaces.count()));
+    }
+
+    /// To the next space or to the one before.
+    pub fn step(&mut self, by: i32) {
+        match self.spaces.step(by) {
+            Some(space) => self.leave_for(After::Space(space)),
+            None => self.show_space(),
+        }
+    }
+
+    pub fn move_window(&mut self, id: u32, space: u32) {
+        let moved = self.spaces.put(id, space);
+        if moved.is_empty() {
+            return;
+        }
+        let front = self.window_in_front();
+        let mut left = false;
+        for one in moved {
+            if !self.spaces.is_here(one) {
+                left |= front == Some(one);
+                self.put_away(one);
+            } else if front.is_some() {
+                self.raise(one);
+            }
+            // While somebody arranges things in the interface, it waits until
+            // the windows are to be seen again.
+        }
+        if left {
+            self.arrange_space(None);
+        }
+        self.settle();
+    }
+
+    /// Moves the window in front to the next space, and goes there too.
+    pub fn take_along(&mut self, by: i32) {
+        let Some(id) = self.window_in_front() else {
+            return self.step(by);
+        };
+        if let Some(space) = self.spaces.step(by) {
+            self.spaces.put(id, space);
+            let space = self.spaces.of(id);
+            if self.spaces.go(space) {
+                self.arrange_space(Some(id));
+            }
+            self.settle();
+        }
+        self.show_space();
     }
 
     /// Another program, if one is in front.
@@ -350,12 +463,8 @@ impl State {
     /// The program that was used before the one in front.
     fn window_before(&self) -> Option<u32> {
         let front = self.window_in_front()?;
-        let mate = match self.pair {
-            Some((a, b)) if a == front => Some(b),
-            Some((a, b)) if b == front => Some(a),
-            _ => None,
-        };
-        let other = |id: &&u32| **id != front && Some(**id) != mate;
+        let mate = self.spaces.pair_of(front).and_then(|p| p.mate(front));
+        let other = |id: &&u32| **id != front && Some(**id) != mate && self.spaces.is_here(**id);
         self.recent.iter().find(other).copied()
     }
 
@@ -372,7 +481,13 @@ impl State {
             40 => (40, 4, 5),
             _ => (50, 105, 106),
         };
-        self.pair = None;
+        // Both belong to where the user is going to look.
+        for one in [left, right] {
+            if !self.spaces.is_here(one) {
+                self.spaces.put(one, self.spaces.now());
+            }
+        }
+        self.spaces.set_pair(None);
         let mut sides = [(right, for_right), (left, for_left)];
         if focus == right {
             sides.reverse();
@@ -381,20 +496,17 @@ impl State {
             self.raise(window);
             self.press_for_compositor(key);
         }
-        self.pair = Some((left, right));
-        self.share = share;
+        self.spaces.set_pair(Some(Pair { left, right, share }));
+        self.settle();
     }
 
     /// The whole screen for one again.
     pub fn fill(&mut self, id: u32) {
         const UP: u32 = 103;
-        if let Some((a, b)) = self.pair.take() {
-            for one in [a, b] {
-                if one != id {
-                    self.raise(one);
-                    self.press_for_compositor(UP);
-                }
-            }
+        if let Some(mate) = self.spaces.pair_of(id).and_then(|p| p.mate(id)) {
+            self.spaces.set_pair(None);
+            self.raise(mate);
+            self.press_for_compositor(UP);
         }
         self.raise(id);
         self.press_for_compositor(UP);
@@ -455,7 +567,7 @@ impl State {
     }
 
     /// Brings the program to the front that sent a notice.
-    pub fn activate_app(&self, app: &str) {
+    pub fn activate_app(&mut self, app: &str) {
         let same = |k: &&Known| {
             let name = k.window.app.rsplit('.').next().unwrap_or_default();
             k.window.app.eq_ignore_ascii_case(app) || name.eq_ignore_ascii_case(app)
@@ -473,11 +585,33 @@ impl State {
 
     /// Tells the interface what has changed and shows what belongs on top.
     pub fn settle(&mut self) {
+        // Somebody else has chosen a window of another space, so that is where
+        // the user wants to be.
+        let chosen = |k: &&Known| {
+            k.window.active && k.away == Away::Back && !self.spaces.is_here(k.window.id)
+        };
+        if let Some(id) = self.windows.iter().find(chosen).map(|k| k.window.id) {
+            self.enter(self.spaces.of(id), Some(id));
+            return;
+        }
+        for known in &self.windows {
+            // Until it has a name it may be one of our own.
+            if known.window.app != OWN && !known.window.app.is_empty() {
+                self.spaces.come(known.window.id);
+            }
+        }
         let others: Vec<Window> = self
             .windows
             .iter()
             .filter(|k| k.window.app != OWN)
-            .map(|k| k.window.clone())
+            .map(|k| Window {
+                space: self.spaces.of(k.window.id),
+                part: self
+                    .spaces
+                    .pair_of(k.window.id)
+                    .and_then(|p| p.part(k.window.id)),
+                ..k.window.clone()
+            })
             .collect();
         let front = self
             .windows
@@ -500,10 +634,11 @@ impl State {
             self.pad_seen = over;
             self.draw_pad();
         }
-        let now = (others, front);
+        let now = (others, self.spaces.now(), front);
         if self.told.as_ref() != Some(&now) {
             tell(&News::Windows(now.0.clone()));
-            tell(&News::Front(now.1));
+            tell(&News::Space(now.1));
+            tell(&News::Front(now.2));
             self.told = Some(now);
         }
     }
@@ -666,7 +801,7 @@ impl State {
         match role {
             Role::Handle => {
                 let back = self.window_before().is_some();
-                self.handle.press(x, back);
+                self.handle.press(x, y, back);
                 self.draw_handle();
             }
             Role::Keys => self.key_down(finger, x as f32, y as f32),
@@ -686,8 +821,16 @@ impl State {
             return;
         }
         self.under = Some((role, x, y));
-        if role == Role::Handle && self.handle.drag(x) {
-            self.touched();
+        if role != Role::Handle {
+            return;
+        }
+        match self.handle.drag(x, y) {
+            Some(Pull::Menu) => self.touched(),
+            Some(Pull::Space(by)) => {
+                self.draw_handle();
+                self.step(by);
+            }
+            None => {}
         }
     }
 
@@ -800,7 +943,7 @@ impl State {
         if self.handle.held(now) {
             self.draw_handle();
             if let Some(before) = self.window_before() {
-                self.leave_for(Some(before));
+                self.leave_for(After::Window(before));
             }
         }
         if self.notices.expire(now) {
@@ -1012,7 +1155,10 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for State {
                     app: String::new(),
                     title: String::new(),
                     active: false,
+                    space: 0,
+                    part: None,
                 },
+                away: Away::No,
             });
         }
     }
@@ -1034,15 +1180,25 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for State {
         let Some(at) = state.windows.iter().position(|k| k.handle == *handle) else {
             return;
         };
-        let window = &mut state.windows[at].window;
+        let known = &mut state.windows[at];
+        let window = &mut known.window;
         match event {
             toplevel::Event::Title { title } => window.title = title,
             toplevel::Event::AppId { app_id } => window.app = app_id,
             toplevel::Event::State { state } => {
-                window.active = state
-                    .chunks_exact(4)
-                    .filter_map(|b| b.try_into().ok().map(u32::from_ne_bytes))
-                    .any(|s| s == toplevel::State::Activated as u32);
+                let has = |wanted: toplevel::State| {
+                    state
+                        .chunks_exact(4)
+                        .filter_map(|b| b.try_into().ok().map(u32::from_ne_bytes))
+                        .any(|s| s == wanted as u32)
+                };
+                window.active = has(toplevel::State::Activated);
+                known.away = match (known.away, has(toplevel::State::Minimized)) {
+                    (Away::Asked, true) => Away::Yes,
+                    (Away::Yes, false) => Away::Back,
+                    (Away::Back, true) => Away::Yes,
+                    (other, _) => other,
+                };
             }
             // Several changes belong together until here.
             toplevel::Event::Done => state.settle(),
@@ -1050,9 +1206,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for State {
                 handle.destroy();
                 let gone = state.windows.remove(at).window.id;
                 glance::forget(Some(gone));
-                if state.pair.is_some_and(|(a, b)| a == gone || b == gone) {
-                    state.pair = None;
-                }
+                state.spaces.leave(gone);
                 state.settle();
             }
             _ => {}

@@ -8,9 +8,10 @@ import sys
 import tempfile
 
 windows = [
-    {"id": 1, "app": "Alpha", "title": "Alpha", "active": False},
-    {"id": 2, "app": "Beta", "title": "Beta", "active": True},
+    {"id": 1, "app": "Alpha", "title": "Alpha", "active": False, "space": 1},
+    {"id": 2, "app": "Beta", "title": "Beta", "active": True, "space": 1},
 ]
+here = 1
 
 
 def tell(news):
@@ -19,6 +20,7 @@ def tell(news):
 
 def show():
     tell({"windows": windows})
+    tell({"space": here})
     tell({"front": not any(w["active"] for w in windows)})
 
 
@@ -36,12 +38,33 @@ for line in sys.stdin:
     order = json.loads(line)
     print(json.dumps(order), file=log, flush=True)
     kind, value = (order, None) if isinstance(order, str) else next(iter(order.items()))
+    if kind in ("split", "fill"):
+        for window in windows:
+            window.pop("part", None)
+    if kind == "split":
+        for window in windows:
+            if window["id"] in (value["left"], value["right"]):
+                left = window["id"] == value["left"]
+                window["part"] = [0, value["share"]] if left else [value["share"], 100]
     if kind in ("split", "fill", "paste"):
         value = value if kind == "fill" else value["left" if kind == "split" else "window"]
         kind = "activate"
     if kind in ("home", "activate"):
         for window in windows:
             window["active"] = window["id"] == value
+            if window["active"]:
+                here = window["space"]
+        show()
+    elif kind == "go":
+        here = value
+        front = [w for w in windows if w["space"] == here]
+        for window in windows:
+            window["active"] = front[:1] == [window]
+        show()
+    elif kind == "move":
+        for window in windows:
+            if window["id"] == value["window"]:
+                window["space"] = value["space"]
         show()
     elif kind == "close":
         windows = [w for w in windows if w["id"] != value]

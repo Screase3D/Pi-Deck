@@ -2,6 +2,22 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.4.0
+
+Ordnung für viele Programme.
+
+**Arbeitsflächen**
+
+- Programme liegen auf bis zu sechs Flächen, zu sehen ist immer eine. Zwei nebeneinander bleiben zusammen
+- Super und Tab zeigt alle Flächen mit den Bildern ihrer Fenster. Ziehe ein Fenster dahin, wo es hingehört, oder drücke die Zahl der Fläche
+- Strg, Alt und die Pfeile links und rechts wechseln die Fläche, mit Umschalt kommt das Programm mit
+- Am Griff nach oben oder unten wischen wechselt auch
+- Hinter der letzten Fläche ist immer eine neue frei, leere verschwinden von selbst
+- Wer ein Programm über Suche, Startseite oder Alt und Tab wählt, landet auf dessen Fläche
+- Das Schnellmenü sagt, wo ein Programm liegt, und führt zur Übersicht
+
+Super und Tab öffnete bisher das Schnellmenü, das liegt weiter auf Super und A.
+
 ## 1.3.0
 
 Alle Programme an einem Ort.

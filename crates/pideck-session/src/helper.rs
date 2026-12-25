@@ -12,6 +12,7 @@ use wayland_client::backend::WaylandError;
 use crate::agent::{self, Desk};
 use crate::dress;
 use crate::gamepad::Mapper;
+use crate::glance::After;
 use crate::input;
 use crate::levels::{Level, Values};
 use crate::link::{News, Order, tell};
@@ -144,6 +145,10 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>)
             focus,
         } => state.split((left, right), share, focus),
         Order::Fill(id) => state.fill(id),
+        Order::Go(space) => state.leave_for(After::Space(space)),
+        Order::Step(by) => state.step(by),
+        Order::Move { window, space } => state.move_window(window, space),
+        Order::Take(by) => state.take_along(by),
         Order::Copy(text) => state.copy_text(text),
         Order::Paste {
             text,

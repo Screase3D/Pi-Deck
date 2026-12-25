@@ -4168,6 +4168,26 @@
         <source>Day and timers</source>
         <translation>Tag und Timer</translation>
     </message>
+    <message>
+        <source>Workspaces</source>
+        <translation>Arbeitsflächen</translation>
+    </message>
+    <message>
+        <source>Ctrl Alt ← →</source>
+        <translation>Strg Alt ← →</translation>
+    </message>
+    <message>
+        <source>Next workspace</source>
+        <translation>Nächste Arbeitsfläche</translation>
+    </message>
+    <message>
+        <source>… and Shift</source>
+        <translation>… und Umsch</translation>
+    </message>
+    <message>
+        <source>Take the program along</source>
+        <translation>Programm mitnehmen</translation>
+    </message>
 </context>
 <context>
     <name>LaunchCover</name>
@@ -5961,6 +5981,14 @@
         <source>Close all</source>
         <translation>Alle schließen</translation>
     </message>
+    <message>
+        <source>Workspace %1 of %2</source>
+        <translation>Arbeitsfläche %1 von %2</translation>
+    </message>
+    <message>
+        <source>Workspaces</source>
+        <translation>Arbeitsflächen</translation>
+    </message>
 </context>
 <context>
     <name>Recorder</name>
@@ -6765,6 +6793,14 @@
     <message>
         <source>Debian and Flathub</source>
         <translation>Debian und Flathub</translation>
+    </message>
+    <message>
+        <source>Show all workspaces</source>
+        <translation>Alle Arbeitsflächen zeigen</translation>
+    </message>
+    <message>
+        <source>overview windows desktops move</source>
+        <translation>übersicht fenster desktops verschieben</translation>
     </message>
     <message>
         <source>Find the program “%1”</source>
@@ -8218,6 +8254,53 @@
     <message>
         <source>No sound device was found.</source>
         <translation>Es wurde kein Tongerät gefunden.</translation>
+    </message>
+</context>
+<context>
+    <name>SpacesBox</name>
+    <message>
+        <source>Workspaces</source>
+        <translation>Arbeitsflächen</translation>
+    </message>
+    <message>
+        <source>Drag a window to where it belongs</source>
+        <translation>Fenster dahin ziehen, wo sie hingehören</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>New workspace</source>
+        <translation>Neue Arbeitsfläche</translation>
+    </message>
+    <message>
+        <source>Workspace %1</source>
+        <translation>Arbeitsfläche %1</translation>
+    </message>
+    <message>
+        <source>Close %1</source>
+        <translation>%1 schließen</translation>
+    </message>
+    <message>
+        <source>empty</source>
+        <translation>leer</translation>
+    </message>
+    <message>
+        <source>Go there</source>
+        <translation>Hingehen</translation>
+    </message>
+    <message>
+        <source>Move the window</source>
+        <translation>Fenster verschieben</translation>
+    </message>
+    <message>
+        <source>Del</source>
+        <translation>Entf</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
     </message>
 </context>
 <context>
@@ -9777,6 +9860,10 @@
     <message>
         <source>%1 next to the last program</source>
         <translation>%1 neben das letzte Programm</translation>
+    </message>
+    <message>
+        <source>Workspace %1</source>
+        <translation>Arbeitsfläche %1</translation>
     </message>
 </context>
 <context>

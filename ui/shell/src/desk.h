@@ -23,9 +23,13 @@ class Desk : public QObject
     Q_CLASSINFO("D-Bus Interface", "io.github.screase3d.PiDeck.Shell")
     /// There is no desktop below.
     Q_PROPERTY(bool alone READ alone CONSTANT)
-    /// Maps with `id`, `app`, `title`, `active` and `program`, the last used
-    /// one first.
+    /// Maps with `id`, `app`, `title`, `active`, `program` and `space`, the
+    /// last used one first.
     Q_PROPERTY(QVariantList windows READ windows NOTIFY windowsChanged)
+    /// Windows are in groups, of which only one is on the screen. Its number,
+    /// and how many there are.
+    Q_PROPERTY(int space READ space NOTIFY windowsChanged)
+    Q_PROPERTY(int spaces READ spaces NOTIFY windowsChanged)
     /// Small pictures of the windows from when they were last in front, a file
     /// for every id.
     Q_PROPERTY(QVariantMap pictures READ pictures NOTIFY picturesChanged)
@@ -88,6 +92,8 @@ public:
     static bool isAlone();
     bool alone() const { return isAlone(); }
     QVariantList windows() const { return m_windows; }
+    int space() const { return m_space; }
+    int spaces() const;
     QVariantMap pictures() const { return m_pictures; }
     QVariantList pair() const { return m_pair; }
     int share() const { return m_share; }
@@ -136,6 +142,12 @@ public:
     /// `focus` is the one that goes on listening to the keyboard.
     Q_INVOKABLE void split(int left, int right, int focus, int share = 50);
     Q_INVOKABLE void fill(int window);
+    /// To another group of windows. The number after the last one is a new one.
+    Q_INVOKABLE void go(int space);
+    /// To the next one or the one before, alone or with the window in front.
+    Q_INVOKABLE void step(int by, bool along = false);
+    /// Puts a window into another group and stays here.
+    Q_INVOKABLE void moveTo(int window, int space);
     /// Hands a text to all programs, or puts it into one window right away.
     Q_INVOKABLE void copy(const QString &text);
     Q_INVOKABLE void paste(const QString &text, int window, bool terminal);
@@ -227,12 +239,13 @@ private:
     void sendAll();
     void takeNotice(QVariantMap notice);
     void takeWindows(const QJsonArray &windows);
-    void setPair(const QVariantList &pair, int share = 50);
+    void findPair();
 
     QProcess m_helper;
     QByteArray m_buffer;
     QTimer m_again;
     QVariantList m_windows;
+    int m_space = 1;
     QVariantMap m_pictures;
     QVariantList m_pair;
     int m_share = 50;

@@ -151,6 +151,84 @@ private Q_SLOTS:
         QTRY_COMPARE(active(), 1);
     }
 
+    void windowsMoveBetweenSpaces()
+    {
+        auto *desk = Desk::create(nullptr, nullptr);
+        auto *box = qobject_cast<QQuickItem *>(item("spacesBox"));
+        const auto middle = [](QQuickItem *one) { return one->mapToScene({one->width() / 2, one->height() / 2}).toPoint(); };
+        const auto spaceOf = [desk](int id) {
+            const auto windows = desk->windows();
+            for (const auto &window : windows) {
+                if (window.toMap().value(u"id"_s).toInt() == id) {
+                    return window.toMap().value(u"space"_s).toInt();
+                }
+            }
+            return 0;
+        };
+        QCOMPARE(desk->spaces(), 1);
+        desk->Key(u"spaces"_s);
+        QTRY_VERIFY(box->property("shown").toBool());
+        QTRY_COMPARE(active(), 0);
+        QTest::qWait(400);
+        // One of its own, and the next one that is still free.
+        QCOMPARE(box->property("cards").toInt(), 2);
+        auto *beta = below(box, u"Beta"_s);
+        auto *free = below(box, u"New workspace"_s);
+        QVERIFY(beta && free);
+        const auto from = middle(beta) - QPoint(0, 40), to = middle(free) - QPoint(0, 90);
+        QTest::touchEvent(m_window, m_screen).press(0, from, m_window);
+        for (int i = 1; i <= 8; ++i) {
+            QTest::qWait(16);
+            QTest::touchEvent(m_window, m_screen).move(0, from + (to - from) * i / 8, m_window);
+        }
+        QTest::touchEvent(m_window, m_screen).release(0, to, m_window);
+        QTRY_VERIFY(orders().contains(R"({"move": {"space": 2, "window": 2}})"));
+        QTRY_COMPARE(spaceOf(2), 2);
+        QCOMPARE(desk->spaces(), 2);
+        QVERIFY(box->property("shown").toBool());
+        QTRY_COMPARE(box->property("cards").toInt(), 3);
+        // A digit does the same, and the focus goes along.
+        QTest::qWait(200);
+        auto *alpha = below(box, u"Alpha"_s)->parentItem()->parentItem();
+        alpha->forceActiveFocus();
+        QTest::keyClick(m_window, Qt::Key_2);
+        QTRY_COMPARE(spaceOf(1), 2);
+        QTest::qWait(200);
+        QCOMPARE(m_window->activeFocusItem()->property("name").toString(), u"Alpha"_s);
+        QTest::keyClick(m_window, Qt::Key_1);
+        QTRY_COMPARE(spaceOf(1), 1);
+
+        // Esc leads back, a touch to the window.
+        QTest::keyClick(m_window, Qt::Key_Escape);
+        QTRY_COMPARE(active(), 1);
+        QVERIFY(!box->property("shown").toBool());
+        QCOMPARE(desk->space(), 1);
+        desk->Key(u"spaces"_s);
+        QTRY_VERIFY(box->property("shown").toBool());
+        QTest::qWait(400);
+        touch(middle(below(box, u"Beta"_s)) - QPoint(0, 40));
+        QTRY_COMPARE(active(), 2);
+        QTRY_COMPARE(desk->space(), 2);
+        QVERIFY(!box->property("shown").toBool());
+
+        // Without a window of its own it is the start page that is seen.
+        desk->Key(u"spaces"_s);
+        QTRY_VERIFY(box->property("shown").toBool());
+        QTest::qWait(400);
+        touch(middle(below(box, u"New workspace"_s)));
+        QTRY_VERIFY(orders().contains("{\"go\": 3}"));
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QCOMPARE(m_window->property("route").toString(), u"start"_s);
+        desk->Key(u"space-before"_s);
+        QTRY_VERIFY(orders().contains("{\"step\": -1}"));
+        desk->Key(u"space-take-next"_s);
+        QTRY_VERIFY(orders().contains("{\"take\": 1}"));
+        desk->moveTo(2, 1);
+        desk->activate(1);
+        QTRY_COMPARE(active(), 1);
+        QTRY_COMPARE(desk->spaces(), 1);
+    }
+
     void whatWasCopiedGoesIntoTheProgram()
     {
         auto *desk = Desk::create(nullptr, nullptr);

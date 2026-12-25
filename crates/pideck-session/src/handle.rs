@@ -10,8 +10,18 @@ use crate::screen::Place;
 
 /// So far a finger has to move for a swipe.
 const SWIPE: f64 = 36.0;
+/// The same along the edge, where a finger slips more easily.
+const ALONG: f64 = 54.0;
 /// Held for this long, it leads to the program before.
 const HOLD: Duration = Duration::from_millis(450);
+
+/// What a finger wants that moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pull {
+    Menu,
+    /// To the next space, or to the one before.
+    Space(i32),
+}
 
 #[derive(Default)]
 pub struct Handle {
@@ -19,15 +29,15 @@ pub struct Handle {
     /// Something is wrong with the deck.
     pub alarm: bool,
     /// Where a touch has begun.
-    begun: Option<f64>,
+    begun: Option<(f64, f64)>,
     /// When it counts as held. Nothing if there is nowhere to go.
     due: Option<Instant>,
 }
 
 impl Handle {
     /// `back` tells whether there is another program to go to.
-    pub fn press(&mut self, x: f64, back: bool) {
-        self.begun = Some(x);
+    pub fn press(&mut self, x: f64, y: f64, back: bool) {
+        self.begun = Some((x, y));
         // A hand at the edge does nothing, however long it stays there.
         self.due = (back && self.grip.way == Way::Tap).then(|| Instant::now() + HOLD);
     }
@@ -45,20 +55,28 @@ impl Handle {
         done
     }
 
-    /// Whether this was the swipe that opens the menu.
-    pub fn drag(&mut self, x: f64) -> bool {
-        let Some(begun) = self.begun else {
-            return false;
-        };
+    /// Away from the edge opens the menu, if that is the way. Up and down lead
+    /// to other spaces.
+    pub fn drag(&mut self, x: f64, y: f64) -> Option<Pull> {
+        let begun = self.begun?;
         let away = match self.grip.side {
-            Side::Right => begun - x,
-            Side::Left => x - begun,
+            Side::Right => begun.0 - x,
+            Side::Left => x - begun.0,
         };
-        let done = self.grip.way == Way::Swipe && away > SWIPE;
-        if done {
-            self.forget();
-        }
-        done
+        let up = begun.1 - y;
+        let pull = if self.grip.way == Way::Swipe && away > SWIPE {
+            Pull::Menu
+        } else if up.abs() > ALONG && up.abs() > away.abs() * 1.5 {
+            Pull::Space(if up > 0.0 { 1 } else { -1 })
+        } else {
+            // A finger on its way somewhere is not holding still.
+            if up.abs() > ALONG / 3.0 {
+                self.due = None;
+            }
+            return None;
+        };
+        self.forget();
+        Some(pull)
     }
 
     /// Whether this was the tap that opens the menu.
@@ -141,29 +159,45 @@ mod tests {
     #[test]
     fn a_swipe_goes_away_from_the_edge() {
         let mut handle = Handle::default();
-        handle.press(10.0, true);
-        assert!(!handle.drag(-90.0));
+        handle.press(10.0, 50.0, true);
+        assert_eq!(handle.drag(-90.0, 50.0), None);
         assert!(handle.release());
         handle.grip.way = Way::Swipe;
-        handle.press(10.0, true);
+        handle.press(10.0, 50.0, true);
         assert_eq!(handle.next(), None, "a hand at the edge");
         assert!(!handle.release(), "a tap alone does nothing");
-        handle.press(10.0, true);
-        assert!(!handle.drag(40.0));
-        assert!(handle.drag(-40.0));
+        handle.press(10.0, 50.0, true);
+        assert_eq!(handle.drag(40.0, 50.0), None);
+        assert_eq!(handle.drag(-40.0, 60.0), Some(Pull::Menu));
         assert!(!handle.release(), "only once");
+    }
+
+    #[test]
+    fn up_and_down_lead_to_other_spaces() {
+        for way in [Way::Tap, Way::Swipe] {
+            let mut handle = Handle::default();
+            handle.grip.way = way;
+            handle.press(10.0, 100.0, true);
+            assert_eq!(handle.drag(8.0, 70.0), None);
+            assert_eq!(handle.next(), None, "it is not held any more");
+            assert_eq!(handle.drag(4.0, 40.0), Some(Pull::Space(1)));
+            assert_eq!(handle.drag(4.0, -40.0), None, "one at a time");
+            assert!(!handle.release(), "no menu after that");
+            handle.press(10.0, 20.0, true);
+            assert_eq!(handle.drag(14.0, 80.0), Some(Pull::Space(-1)));
+        }
     }
 
     #[test]
     fn holding_leads_to_the_program_before() {
         let mut handle = Handle::default();
-        handle.press(10.0, true);
+        handle.press(10.0, 50.0, true);
         let due = handle.next().unwrap();
         assert!(!handle.held(Instant::now()));
         assert!(handle.held(due));
         assert!(!handle.release(), "no menu after that");
         assert_eq!(handle.next(), None);
-        handle.press(10.0, false);
+        handle.press(10.0, 50.0, false);
         assert_eq!(handle.next(), None, "there is no other program");
         assert!(handle.release());
     }

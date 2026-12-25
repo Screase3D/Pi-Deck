@@ -242,6 +242,13 @@ Window {
         if (left && right && Desk.windows.some(w => w.id === left))
             Desk.split(left, right, right);
     }
+    // All groups of windows, over the one the user came from.
+    function showSpaces(from: int): void {
+        if (quickMenu.shown)
+            quickMenu.leave();
+        spacesBox.origin = from;
+        spacesBox.open();
+    }
     // By its number on the start page.
     function launchPinned(number: int): void {
         const id = Prefs.pinned[number - 1] ?? "";
@@ -262,7 +269,7 @@ Window {
     // The one in front goes to a side, the one before it takes the other.
     function arrangeFront(where: string): void {
         const front = Desk.windows[0]?.id ?? 0;
-        const mate = Desk.pair.find(id => id !== front && Desk.pair.includes(front)) ?? Desk.windows[1]?.id ?? 0;
+        const mate = Desk.pair.find(id => id !== front && Desk.pair.includes(front)) ?? Desk.windows.slice(1).find(w => w.space === Desk.space)?.id ?? Desk.windows[1]?.id ?? 0;
         if (!front)
             return;
         if (where === "fill") {
@@ -377,7 +384,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : null
+    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -443,6 +450,7 @@ Window {
             case "terminal": Programs.openTerminal(Places.home); break;
             case "today": today.open(); break;
             case "clips": clipBox.open(0); break;
+            case "spaces": showSpaces(0); break;
             case "keys": keysBox.open(); break;
             case "later": switchOffLater(); break;
             }
@@ -483,6 +491,7 @@ Window {
         "box-day": () => { Prefs.startCardKind = "today"; },
         "box-rest": () => { restClock.shown = true; },
         "box-keys": () => keysBox.open(),
+        "box-spaces": () => spacesBox.open(),
         "box-power": () => powerMenu.open(),
         "box-try": () => controllerBox.open("", qsTr("Try it out")),
         "box-buttons": () => {
@@ -899,6 +908,7 @@ Window {
                 today.open();
             }
             onHomeRequested: window.open("start")
+            onSpacesRequested: from => window.showSpaces(from)
             onOpenRequested: id => window.open(id)
         }
         // Asks questions of its own, which have to lie on top.
@@ -977,6 +987,13 @@ Window {
             anchors.fill: parent
             onClosed: window.refocus()
             onCopied: toast.show(qsTr("Ready to be pasted"), false)
+        }
+        SpacesBox {
+            id: spacesBox
+            objectName: "spacesBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onHomeRequested: window.open("start")
         }
         KeysBox {
             id: keysBox
@@ -1170,6 +1187,12 @@ Window {
                 Session.lock(Theme.accent);
         }
         function onKeyPressed(name: string): void {
+            if (spacesBox.shown) {
+                // The same key leads back.
+                if (name === "spaces")
+                    spacesBox.close();
+                return;
+            }
             if (window.dialog || setup.active) {
                 // From another program at least to what waits for an answer.
                 if (name === "menu" && !window.active)
@@ -1182,6 +1205,13 @@ Window {
             }
             switch (name) {
             case "search": window.openSearch(); break;
+            case "space-next": Desk.step(1); break;
+            case "space-before": Desk.step(-1); break;
+            case "space-take-next": Desk.step(1, true); break;
+            case "space-take-before": Desk.step(-1, true); break;
+            case "spaces":
+                window.showSpaces(quickMenu.shown ? quickMenu.origin : Desk.takeOrigin());
+                break;
             case "menu":
                 if (quickMenu.shown)
                     quickMenu.close();

@@ -64,6 +64,7 @@ set(qml_files
     qml/controls/SignalIcon.qml
     qml/controls/SlashMeter.qml
     qml/controls/SliderRow.qml
+    qml/controls/SpacesBox.qml
     qml/controls/StartTile.qml
     qml/controls/StoreCard.qml
     qml/controls/StoreSheet.qml
