@@ -160,13 +160,14 @@ sleep 5
 look second Zweites
 qmp key meta_l right
 sleep 3
-look halves Datei Zweites
+# Mousepad needs more than half of 1024 pixels and covers a bit of the other.
+look halves Datei
 qmp key meta_l d
 sleep 4
 look today Wecker
 qmp key esc
 sleep 2
-look back Datei Zweites
+look back Datei
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== and away again"
