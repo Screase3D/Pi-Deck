@@ -219,7 +219,8 @@ echo "== a phone comes along"
 page() { curl -fsS -m 6 http://127.0.0.1:8475/ 2>/dev/null; }
 qmp key meta_l spc
 sleep 3
-qmp text handy
+# The machine has a German keyboard, where Z and Y have changed places.
+qmp text handz
 sleep 2
 qmp key ret
 sleep 4
