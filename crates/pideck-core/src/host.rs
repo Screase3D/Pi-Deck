@@ -597,7 +597,7 @@ impl Host for Linux {
                 return Err(Error::NotFound(format!("the system does not know {name}")));
             }
             self.write(LOCALES, &with_language(&self.read(LOCALES), name))?;
-            outside(&["locale-gen"])?;
+            outside(&["locale-gen", "--keep-existing"])?;
         }
         let value = format!("LANG={name}");
         // A list of languages would count more than the one that was chosen.

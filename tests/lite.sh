@@ -240,6 +240,14 @@ sides back
 look back Zweites
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
+echo "== a controller"
+in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3-evdev >/dev/null 2>&1; sudo modprobe uinput"
+scp -q -i "$work/key" -P 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null tests/controller.py deck@127.0.0.1:
+in_deck "sudo python3 controller.py" || { collect controller; grep -iE 'controller|uinput|mapping' "$pictures/controller.log" | tail -n 20; exit 1; }
+look guide Schnellmen
+qmp key esc
+sleep 2
+
 echo "== a phone comes along"
 page() { curl -fsS -m 6 http://127.0.0.1:8475/ 2>/dev/null; }
 qmp key meta_l spc
