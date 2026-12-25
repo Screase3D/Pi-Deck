@@ -205,5 +205,5 @@ private Q_SLOTS:
     }
 };
 
-QTEST_MAIN(StoreTest)
+QTEST_GUILESS_MAIN(StoreTest)
 #include "store_test.moc"
