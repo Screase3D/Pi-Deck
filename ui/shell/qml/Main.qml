@@ -274,6 +274,9 @@ Window {
             return;
         if (where === "fill") {
             Desk.fill(front);
+        } else if (where === "small") {
+            // The one that is small already goes on, whoever is in front.
+            Desk.makeSmall(Desk.windows.find(w => w.small)?.id ?? front);
         } else if (mate) {
             const left = where === "left" ? front : mate, right = where === "left" ? mate : front;
             // Again for the one that is there already: more room, then less.
@@ -354,8 +357,15 @@ Window {
     }
     // Where the user was on each page.
     property var remembered: ({})
-    function refocus(): void {
-        if (setup.active)
+    // Taking the focus asks the compositor to bring Pi-Deck to the front. When
+    // a menu closes because another program is chosen, that must not happen,
+    // and who is chosen is only known a moment later.
+    function refocus(): void { Qt.callLater(refocusNow); }
+    function refocusNow(): void {
+        if (setup.active || Desk.leaving || dialog || quickMenu.shown)
+            return;
+        // Something on the page has taken it since, such as the search.
+        if (active && !focusLost && Navigator.contains(host.page, activeFocusItem))
             return;
         const last = remembered[route];
         const entry = host.page?.entry;
@@ -385,6 +395,10 @@ Window {
 
     // The one in front that wants an answer.
     readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
+
+    // The small window of another program would lie on top.
+    readonly property bool crowded: Desk.windows.some(w => w.small) && (dialog !== null && dialog !== cover || quickMenu.shown)
+    onCrowdedChanged: Desk.makeRoom(crowded)
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -447,6 +461,7 @@ Window {
             case "bluetooth": Bluetooth.on = !Bluetooth.on; break;
             case "night": Prefs.nightLight = Prefs.nightLight === "off" ? "evening" : "off"; break;
             case "values": Prefs.overlay = !Prefs.overlay; break;
+            case "bar": Prefs.bar = !Prefs.bar; break;
             case "terminal": Programs.openTerminal(Places.home); break;
             case "today": today.open(); break;
             case "clips": clipBox.open(0); break;
@@ -545,6 +560,7 @@ Window {
     onActiveChanged: {
         if (active) {
             missedAlert = false;
+            Qt.callLater(settleFocus);
             copyPhoneText();
         }
     }
@@ -552,7 +568,7 @@ Window {
     Binding {
         target: Daemon
         property: "paused"
-        value: !window.active && window.visibility !== Window.Windowed && !Prefs.overlay
+        value: !window.active && window.visibility !== Window.Windowed && !Prefs.overlay && !Prefs.bar
     }
     OnTop {
         id: onTop
@@ -788,6 +804,7 @@ Window {
         Connections { target: window; function onQueueChanged(): void { stage.tellQueue(); } }
         Pivot {
             id: pivot
+            objectName: "pivot"
             x: Theme.margin
             onWidthChanged: stage.tellRoom()
             y: header.height + 10
@@ -1252,7 +1269,7 @@ Window {
                 else if (Session.canLock())
                     window.tell(qsTr("Lock once from the power menu first"), false);
                 break;
-            case "left": case "right": case "fill":
+            case "left": case "right": case "fill": case "small":
                 // Only from inside of a program.
                 if (quickMenu.shown || window.active)
                     break;

@@ -30,6 +30,9 @@ class Desk : public QObject
     /// and how many there are.
     Q_PROPERTY(int space READ space NOTIFY windowsChanged)
     Q_PROPERTY(int spaces READ spaces NOTIFY windowsChanged)
+    /// Another program is about to come to the front. Whoever takes the focus
+    /// in Pi-Deck now would bring it back again.
+    Q_PROPERTY(bool leaving READ leaving NOTIFY leavingChanged)
     /// Small pictures of the windows from when they were last in front, a file
     /// for every id.
     Q_PROPERTY(QVariantMap pictures READ pictures NOTIFY picturesChanged)
@@ -53,6 +56,9 @@ class Desk : public QObject
     /// Readings on top of programs: `corner` and `readings` with `text` and
     /// `tone`. Empty to take them away.
     Q_PROPERTY(QVariantMap values READ values WRITE setValues NOTIFY valuesChanged)
+    /// The bar along the edge, see `Bar` in crates/pideck-session/src/bar.rs.
+    /// Empty to take it away.
+    Q_PROPERTY(QVariantMap bar READ bar WRITE setBar NOTIFY barChanged)
     /// Colour temperature of the screen in Kelvin, 0 for its own.
     Q_PROPERTY(int warmth READ warmth WRITE setWarmth NOTIFY warmthChanged)
     /// What is changed about the picture, see `Colours` in
@@ -93,6 +99,7 @@ public:
     bool alone() const { return isAlone(); }
     QVariantList windows() const { return m_windows; }
     int space() const { return m_space; }
+    bool leaving() const { return m_leaving.isActive(); }
     int spaces() const;
     QVariantMap pictures() const { return m_pictures; }
     QVariantList pair() const { return m_pair; }
@@ -109,6 +116,8 @@ public:
     void setLook(const QVariantMap &look);
     QVariantMap values() const { return m_values; }
     void setValues(const QVariantMap &values);
+    QVariantMap bar() const { return m_bar; }
+    void setBar(const QVariantMap &bar);
     int warmth() const { return m_warmth; }
     QVariantMap colours() const { return m_colours; }
     void setColours(const QVariantMap &colours);
@@ -142,6 +151,12 @@ public:
     /// `focus` is the one that goes on listening to the keyboard.
     Q_INVOKABLE void split(int left, int right, int focus, int share = 50);
     Q_INVOKABLE void fill(int window);
+    /// Small in a corner above everything else, then to the next corner, and at
+    /// the end large again.
+    Q_INVOKABLE void makeSmall(int window);
+    /// The small window goes away while something in Pi-Deck needs all of the
+    /// screen.
+    Q_INVOKABLE void makeRoom(bool clear);
     /// To another group of windows. The number after the last one is a new one.
     Q_INVOKABLE void go(int space);
     /// To the next one or the one before, alone or with the window in front.
@@ -193,6 +208,7 @@ public Q_SLOTS:
 
 Q_SIGNALS:
     void windowsChanged();
+    void leavingChanged();
     void picturesChanged();
     void pairChanged();
     void clipsChanged();
@@ -209,6 +225,9 @@ Q_SIGNALS:
     void keyPressed(const QString &name);
     void lookChanged();
     void valuesChanged();
+    void barChanged();
+    /// `title`, `spaces` or an item of the bar.
+    void barTouched(const QString &id);
     void warmthChanged();
     void coloursChanged();
     void rangeChanged();
@@ -255,6 +274,8 @@ private:
     QHash<int, QString> m_programs;
     QString m_expected;
     QTimer m_patience;
+    /// Runs until the other program is there, or for a moment at most.
+    QTimer m_leaving;
     bool m_front = true;
     /// The window Pi-Deck has interrupted.
     int m_interrupted = 0;
@@ -262,6 +283,7 @@ private:
     bool m_alarm = false;
     QVariantMap m_look;
     QVariantMap m_values;
+    QVariantMap m_bar;
     int m_warmth = 0;
     QVariantMap m_colours;
     QVariantMap m_range;

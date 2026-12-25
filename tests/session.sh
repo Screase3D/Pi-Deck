@@ -137,7 +137,7 @@ picture start
 pideck-session home
 in_front foot "and back to the program"
 # A second program next to it, with a key.
-foot --app-id=second --title=Second --override=colors.background=203050 &
+foot --app-id=second --title=Second --override=colors.background=304060 &
 in_front second "a second program opens"
 sleep 1
 # Groups of windows. The compositor only knows that some are put away.
@@ -182,6 +182,40 @@ wlrctl toplevel focus app_id:second
 in_front second "one workspace is left"
 away 0 "nothing is gone"
 sleep 2
+# Small in a corner, above the other one.
+corner() { # x and y in hundredths, the colour there, what it means
+    local now=
+    for _ in $(seq 40); do
+        now=$(grim -t ppm - | python3 -c '
+import sys
+_, w, h, _, pixels = sys.stdin.buffer.read().split(maxsplit=4)
+w, h = int(w), int(h)
+pixels = pixels[-w * h * 3:]
+i = (h * int(sys.argv[2]) // 100 * w + w * int(sys.argv[1]) // 100) * 3
+print(pixels[i:i + 3].hex())' "$1" "$2")
+        [ "$now" = "$3" ] && { echo "ok: $4"; return; }
+        sleep 0.1
+    done
+    grim "$pictures/session-failure.png"
+    echo "$4, but the colour is $now" >&2
+    return 1
+}
+pideck-session key small
+in_front foot "the program below gets the keyboard"
+corner 80 75 304060 "a program is small in a corner"
+corner 20 75 141413 "and the other one is seen beside it"
+picture small
+pideck-session key small
+corner 20 75 304060 "again, and it is in the next corner"
+pideck-session key menu
+in_front "$own" "the quick menu comes up"
+away 1 "the small one makes room for it"
+pideck-session key menu
+corner 20 75 304060 "and comes back"
+for _ in 1 2 3; do pideck-session key small; sleep 0.7; done
+in_front second "after the last corner it is large"
+corner 80 20 304060 "and fills the screen"
+sleep 1
 pideck-session key right
 sleep 1.5
 halves=$(grim -t ppm - | python3 -c '
@@ -191,7 +225,7 @@ w, h = int(w), int(h)
 pixels = pixels[-w * h * 3:]
 at = lambda x, y: pixels[(y * w + x) * 3:(y * w + x) * 3 + 3].hex()
 print(at(w // 4, h * 3 // 4), at(w * 3 // 4, h * 3 // 4))')
-if [ "$halves" != "141413 203050" ]; then
+if [ "$halves" != "141413 304060" ]; then
     grim "$pictures/session-failure.png"
     echo "they do not share the screen: $halves" >&2
     exit 1
@@ -220,6 +254,8 @@ in_front second "and leads back"
 pideck-session key fill
 sleep 0.5
 wlrctl toplevel close app_id:second
+# It stumbles over windows that go away while it looks at them.
+sleep 1
 wlrctl toplevel close app_id:foot
 in_front "$own" "Pi-Deck is there when the program ends"
 picture end

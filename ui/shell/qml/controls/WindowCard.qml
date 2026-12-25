@@ -21,10 +21,12 @@ Rectangle {
     // There is another one it could share the screen with, or already does.
     property bool company: false
     readonly property bool shared: Desk.pair.includes(window.id)
+    readonly property bool tiny: window.small ?? false
     signal chosen
     signal closeRequested
     signal besideRequested
     signal fillRequested
+    signal smallRequested
 
     implicitHeight: Math.round(width * 0.5) + 56
     radius: Theme.radius
@@ -84,7 +86,7 @@ Rectangle {
             DeckText {
                 id: state
                 anchors.centerIn: parent
-                text: (card.window.space ?? Desk.space) !== Desk.space ? qsTr("Workspace %1").arg(card.window.space) : card.paused ? qsTr("Paused") : card.game ? qsTr("Runs") : card.shared ? qsTr("Side by side") : ""
+                text: (card.window.space ?? Desk.space) !== Desk.space ? qsTr("Workspace %1").arg(card.window.space) : card.tiny ? qsTr("In the corner") : card.paused ? qsTr("Paused") : card.game ? qsTr("Runs") : card.shared ? qsTr("Side by side") : ""
                 color: "white"
                 font.pixelSize: 13
             }
@@ -99,7 +101,7 @@ Rectangle {
         name: card.name
     }
     DeckText {
-        anchors { left: icon.right; leftMargin: 10; right: beside.visible ? beside.left : end.left; rightMargin: 4; verticalCenter: end.verticalCenter }
+        anchors { left: icon.right; leftMargin: 10; right: corner.left; rightMargin: 4; verticalCenter: end.verticalCenter }
         text: card.name
         font.pixelSize: 15
         font.weight: Font.DemiBold
@@ -110,20 +112,31 @@ Rectangle {
         Tap { id: tap; onHit: card.chosen() }
     }
     Item {
-        anchors { left: parent.left; right: beside.visible ? beside.left : end.left; top: end.top; bottom: parent.bottom }
+        anchors { left: parent.left; right: corner.left; top: end.top; bottom: parent.bottom }
         Tap { onHit: card.chosen() }
     }
     DeckButton {
         id: beside
         anchors { right: end.left; bottom: parent.bottom; bottomMargin: 4 }
-        visible: card.company || card.shared
-        width: 44; height: 44
+        visible: card.company || card.shared || card.tiny
+        width: visible ? 44 : 0; height: 44
         padding: 0
-        icon: card.shared ? "fill" : "split"
+        icon: card.shared || card.tiny ? "fill" : "split"
         color: "transparent"
         border.width: 0
-        Accessible.name: card.shared ? qsTr("%1 on the whole screen").arg(card.name) : qsTr("%1 next to the last program").arg(card.name)
-        onClicked: card.shared ? card.fillRequested() : card.besideRequested()
+        Accessible.name: card.shared || card.tiny ? qsTr("%1 on the whole screen").arg(card.name) : qsTr("%1 next to the last program").arg(card.name)
+        onClicked: card.shared || card.tiny ? card.fillRequested() : card.besideRequested()
+    }
+    DeckButton {
+        id: corner
+        anchors { right: beside.left; bottom: parent.bottom; bottomMargin: 4 }
+        width: 44; height: 44
+        padding: 0
+        icon: "small"
+        color: "transparent"
+        border.width: 0
+        Accessible.name: card.tiny ? qsTr("%1 to the next corner").arg(card.name) : qsTr("%1 small in a corner").arg(card.name)
+        onClicked: card.smallRequested()
     }
     DeckButton {
         id: end

@@ -41,6 +41,7 @@ for line in sys.stdin:
     if kind in ("split", "fill"):
         for window in windows:
             window.pop("part", None)
+            window.pop("small", None)
     if kind == "split":
         for window in windows:
             if window["id"] in (value["left"], value["right"]):
@@ -65,6 +66,10 @@ for line in sys.stdin:
         for window in windows:
             if window["id"] == value["window"]:
                 window["space"] = value["space"]
+        show()
+    elif kind == "small":
+        for window in windows:
+            window["small"] = window["id"] == value
         show()
     elif kind == "close":
         windows = [w for w in windows if w["id"] != value]

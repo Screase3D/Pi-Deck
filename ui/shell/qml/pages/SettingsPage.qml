@@ -36,7 +36,7 @@ Item {
         { id: "display", icon: "display", label: qsTr("Display"), content: display },
         { id: "sound", icon: "sound", label: qsTr("Sound"), content: sound },
         { id: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), content: bluetooth }
-    ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard and mouse"), content: input }] : []).concat([
+    ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard, mouse"), content: input }] : []).concat([
         { id: "games", icon: "game", label: qsTr("Games"), content: games },
         { id: "controller", icon: "joystick", label: qsTr("Controller"), content: controller },
         { id: "control", icon: "touch", label: qsTr("Controls"), content: control },
@@ -490,6 +490,22 @@ Item {
                 ]
                 current: Prefs.nightWarmth
                 onPicked: value => Prefs.nightWarmth = value
+            }
+            SwitchRow {
+                width: parent.width
+                visible: Desk.alone || Session.simulated
+                label: qsTr("Bar over other programs")
+                detail: qsTr("With workspaces, the name of the window and the time. Games in full screen cover it.")
+                on: Prefs.bar
+                onToggled: Prefs.bar = !Prefs.bar
+            }
+            ChoiceRow {
+                width: parent.width
+                visible: Prefs.bar && (Desk.alone || Session.simulated)
+                label: qsTr("Edge")
+                options: [{ value: false, label: qsTr("Top") }, { value: true, label: qsTr("Bottom") }]
+                current: Prefs.barBottom
+                onPicked: value => Prefs.barBottom = value
             }
             SwitchRow {
                 width: parent.width

@@ -5,6 +5,7 @@ use std::io::Write;
 
 use serde::{Deserialize, Serialize};
 
+use crate::bar::Bar;
 use crate::gamepad::Mapping;
 use crate::input::Input;
 use crate::levels::Colours;
@@ -25,6 +26,9 @@ pub struct Window {
     /// has the whole screen.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub part: Option<(u32, u32)>,
+    /// It lies small in a corner, above all others and in every space.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub small: bool,
 }
 
 /// Depends on the graphics hardware and the kernel.
@@ -84,6 +88,8 @@ pub enum News {
     Refused,
     /// Whether the keyboard on the screen is there.
     Keyboard(bool),
+    /// Something in the bar was touched: `title`, `spaces` or an item.
+    Bar(String),
     /// The screen was switched off or on again.
     Asleep(bool),
     /// Nobody has touched anything for as long as `Order::Rest` says, or
@@ -206,6 +212,12 @@ pub enum Order {
     },
     /// The whole screen for this window.
     Fill(u32),
+    /// Small in a corner, above everything else. Again for the next corner, and
+    /// after the last one it is large again.
+    Small(u32),
+    /// The interface needs all of the screen, the small window has to go for as
+    /// long as this is true.
+    Clear(bool),
     /// To the space with this number. The first free one is made for it.
     Go(u32),
     /// So many spaces further, or back.
@@ -248,6 +260,8 @@ pub enum Order {
         corner: Corner,
         readings: Vec<Reading>,
     },
+    /// The bar along the edge, nothing to take it away.
+    Bar(Option<Bar>),
     /// The keyboard on the screen.
     Keyboard(bool),
     /// Changes a screen, for good only with `keep`.
@@ -307,6 +321,7 @@ mod tests {
             active: true,
             space: 2,
             part: None,
+            small: false,
         };
         assert_eq!(
             serde_json::to_string(&News::Windows(vec![window])).unwrap(),
@@ -324,6 +339,8 @@ mod tests {
             r#"{"split":{"left":3,"right":5}}"#,
             r#"{"split":{"left":3,"right":5,"share":60,"focus":5}}"#,
             r#"{"fill":3}"#,
+            r#"{"small":3}"#,
+            r#"{"clear":true}"#,
             r#"{"go":2}"#,
             r#"{"step":-1}"#,
             r#"{"move":{"window":3,"space":2}}"#,
@@ -340,6 +357,8 @@ mod tests {
             r#"{"colours":{}}"#,
             r#"{"range":"limited"}"#,
             r#"{"keyboard":true}"#,
+            r#"{"bar":null}"#,
+            r#"{"bar":{"bottom":true,"items":[{"id":"wifi","icon":"wifi"},{"id":"clock","text":"20:12","tone":"accent"}]}}"#,
             r#"{"pad":null}"#,
             r#"{"controller":null}"#,
             r#"{"controller":{"left":"pointer","speed":1.5,"buttons":{"south":"mouse-left","guide":"none"}}}"#,

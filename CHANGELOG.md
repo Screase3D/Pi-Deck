@@ -2,6 +2,32 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.5.0
+
+Mehr Überblick, wenn Programme laufen.
+
+**Leiste** (Einstellungen, Anzeige, oder als Kachel im Schnellmenü)
+
+- Eine schmale Leiste über Programmen zeigt Arbeitsflächen, Fenstertitel, WLAN, Messwert und Uhrzeit, dazu neue Mitteilungen, Timer und laufende Aufnahmen
+- Tippen auf eine Zahl wechselt die Fläche, auf die Uhr öffnet den Tag, auf alles andere das Schnellmenü
+- Oben oder unten. Spiele im Vollbild haben weiter den ganzen Bildschirm
+
+**Kleines Fenster**
+
+- Super und Pfeil nach unten legt ein Programm klein in eine Ecke, über alle anderen und auf jeder Fläche. Noch einmal drücken führt durch die Ecken, danach ist es wieder groß
+- Im Schnellmenü geht das mit dem Finger. Braucht Pi-Deck den Platz für ein Menü, macht es solange Platz
+
+**Lupe**
+
+- Super mit Plus und Minus vergrößert den ganzen Bildschirm, Super und 0 schaltet sie ein und aus
+
+**Behoben**
+
+- Nach dem Schließen eines Menüs kam manchmal Pi-Deck statt des Programms nach vorn
+- Schlägt eine Installation von Flathub fehl, steht jetzt der Grund da
+- Auf der Seite Prozesse lag der Schalter für CPU und RAM auf dem Reiter Updates. Jetzt sortiert ein Tippen auf die Spalte
+- Die Tastenliste passt wieder in ihr Fenster, abgeschnittene Texte sind kürzer
+
 ## 1.4.0
 
 Ordnung für viele Programme.

@@ -103,7 +103,11 @@ look() { # name, words that have to be there …
         sleep 2
     done
     echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
-    [ -z "$missing" ] || { small "$name"; echo "there is no \"$missing\" on the picture $name" >&2; return 1; }
+    [ -z "$missing" ] && return 0
+    small "$name"
+    in_deck "uptime; ps -eo pcpu,stat,etime,args --sort=-pcpu | head -n 12; journalctl --user -b --no-pager | tail -n 40; sudo dmesg | tail -n 5" 2>&1 | cut -c1-220 || true
+    echo "there is no \"$missing\" on the picture $name" >&2
+    return 1
 }
 restart() {
     in_deck sudo systemctl reboot || true
@@ -272,6 +276,27 @@ sleep 3
 look workspaces Arbeitsfl Neue
 qmp key esc
 sleep 3
+# The bar begins with the number of the workspace in the colour of Pi-Deck.
+bar() { # the colour that is there, or not
+    local now=
+    qmp key meta_l spc
+    sleep 3
+    qmp text leiste
+    sleep 2
+    qmp key ret
+    for _ in $(seq 10); do
+        sleep 1
+        qmp shot "$pictures/bar.png"
+        now=$(convert "$pictures/bar.png" -format '%[hex:p{14,10}]' info:)
+        [ "$1" = there ] && [ "$now" = E8703A ] && return 0
+        [ "$1" = gone ] && [ "$now" != E8703A ] && return 0
+    done
+    small bar
+    echo "the bar should be $1, but the colour is $now" >&2
+    return 1
+}
+bar there
+bar gone
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== a controller"

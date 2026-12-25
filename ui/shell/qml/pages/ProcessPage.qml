@@ -40,20 +40,57 @@ Item {
             rows.remove(wanted.length, rows.count - wanted.length);
     }
 
-    Segmented {
-        anchors { right: parent.right; rightMargin: Theme.margin }
-        y: 10
-        padding: 18
-        options: [{ value: false, label: qsTr("CPU") }, { value: true, label: qsTr("RAM") }]
-        current: processes.byMemory
-        onPicked: value => processes.byMemory = value
+    // The head of a column, the list is sorted by the bright one.
+    component Head: Item {
+        id: column
+        required property string label
+        required property bool memory
+        readonly property bool active: processes.byMemory === memory
+        readonly property int focusMargin: 0
+        readonly property int radius: 5
+        width: 90
+        height: 44
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Accessible.checked: active
+        Keys.onReturnPressed: processes.byMemory = memory
+        Keys.onEnterPressed: processes.byMemory = memory
+        DeckText {
+            id: title
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            text: column.label
+            color: column.active ? Theme.accent : Theme.quiet
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+        }
+        Glyph {
+            anchors { right: title.left; rightMargin: 5; verticalCenter: parent.verticalCenter }
+            size: 14
+            visible: column.active
+            name: "lower"
+            tone: Theme.accent
+        }
+        Tap { onHit: processes.byMemory = column.memory }
     }
+
     Panel {
         anchors { left: parent.left; right: parent.right; margins: Theme.margin; top: parent.top; topMargin: 68 }
         height: 422
+        DeckText {
+            x: 17
+            height: 44
+            verticalAlignment: Text.AlignVCenter
+            text: qsTr("Program")
+            color: Theme.quiet
+            font.pixelSize: 15
+        }
+        // Above the numbers of the list below.
+        Head { id: ram; anchors { right: parent.right; rightMargin: 147 } label: qsTr("RAM"); memory: true }
+        Head { anchors.right: ram.left; label: qsTr("CPU"); memory: false }
         ListView {
             id: list
-            anchors { fill: parent; margins: 1 }
+            anchors { fill: parent; margins: 1; topMargin: 44 }
             clip: true
             keyNavigationEnabled: false
             cacheBuffer: 2000
@@ -72,8 +109,8 @@ Item {
                 required property int memory
                 required property bool own
                 width: list.width
-                height: 60
-                Rectangle { visible: row.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.line }
+                height: 54
+                Rectangle { x: 16; width: parent.width - 32; height: 1; color: Theme.line }
                 DeckText {
                     id: title
                     x: 16
@@ -110,6 +147,7 @@ Item {
                 }
                 DeckButton {
                     id: quit
+                    height: 44
                     anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                     width: 110
                     padding: 0

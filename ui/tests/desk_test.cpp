@@ -11,6 +11,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -227,6 +228,47 @@ private Q_SLOTS:
         desk->activate(1);
         QTRY_COMPARE(active(), 1);
         QTRY_COMPARE(desk->spaces(), 1);
+    }
+
+    void aProgramGetsSmall()
+    {
+        auto *desk = Desk::create(nullptr, nullptr);
+        QCOMPARE(active(), 1);
+        desk->makeSmall(1);
+        QTRY_VERIFY(orders().contains("{\"small\": 1}"));
+        QTRY_VERIFY(desk->windows().first().toMap().value(u"small"_s).toBool());
+        // Whatever needs all of the screen gets it.
+        QVERIFY(!orders().contains("{\"clear\": true}"));
+        touchHandle();
+        QTRY_VERIFY(orders().contains("{\"clear\": true}"));
+        auto *large = below(qobject_cast<QQuickItem *>(item("quickMenu")), u"fill"_s, "icon");
+        QVERIFY(large);
+        touch(large->mapToScene({large->width() / 2, large->height() / 2}).toPoint());
+        QTRY_VERIFY(orders().contains("{\"clear\": false}"));
+        QTRY_VERIFY(orders().contains("{\"fill\": 1}"));
+        QTRY_COMPARE(active(), 1);
+        QVERIFY(!desk->windows().first().toMap().value(u"small"_s).toBool());
+    }
+
+    void theBarShowsTheTime()
+    {
+        auto *desk = Desk::create(nullptr, nullptr);
+        auto *prefs = Prefs::create(nullptr, nullptr);
+        QVERIFY(desk->bar().isEmpty());
+        prefs->setProperty("bar", true);
+        QTRY_VERIFY(!desk->bar().isEmpty());
+        const auto last = [desk] { return desk->bar().value(u"items"_s).toList().last().toMap(); };
+        QCOMPARE(last().value(u"id"_s).toString(), u"clock"_s);
+        const QRegularExpression time(u"^\\d\\d:\\d\\d$"_s);
+        QTRY_VERIFY(time.match(last().value(u"text"_s).toString()).hasMatch());
+        QTRY_VERIFY(orders().contains("{\"bar\": {"));
+        // The time leads to the day.
+        Q_EMIT desk->barTouched(u"clock"_s);
+        QTRY_VERIFY(item("today")->property("shown").toBool());
+        QTest::keyClick(m_window, Qt::Key_Escape);
+        QTRY_COMPARE(active(), 1);
+        prefs->setProperty("bar", false);
+        QTRY_VERIFY(orders().contains("{\"bar\": null}"));
     }
 
     void whatWasCopiedGoesIntoTheProgram()

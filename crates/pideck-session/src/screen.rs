@@ -56,6 +56,7 @@ use wayland_protocols_wlr::output_power_management::v1::client::{
     zwlr_output_power_v1::{Mode, ZwlrOutputPowerV1},
 };
 
+use crate::bar::{self, Bar, Scene, Spot, Spots};
 use crate::card::{Card, Matrix};
 use crate::clips::Clips;
 use crate::glance::{self, After, Glance};
@@ -71,6 +72,8 @@ use crate::spaces::{Pair, Spaces};
 
 /// The interface itself.
 const OWN: &str = "io.github.screase3d.PiDeck";
+/// The digit 9, which switches whether a window stays above all others.
+const ON_TOP: u32 = 10;
 /// Without input for this long, the next one counts as waking up.
 const PAUSE: u32 = 400;
 
@@ -89,6 +92,8 @@ pub enum Role {
     Pad(u8),
     /// Makes everything darker.
     Shade,
+    /// Along the edge, below everything else here.
+    Bar,
 }
 
 /// Where something lies.
@@ -119,6 +124,8 @@ struct Known {
     handle: ZwlrForeignToplevelHandleV1,
     window: Window,
     away: Away,
+    /// Nothing else is to be seen, not even the bar.
+    full: bool,
 }
 
 /// Whether a window was put away because it belongs to another space.
@@ -193,6 +200,9 @@ pub struct State {
     pub notices: Notices,
     pub level: Option<Level>,
     pub values: Option<Values>,
+    bar: Option<Bar>,
+    /// What the bar shows, and what is where in it.
+    scene: Option<(Scene, Spots)>,
     pub keys: Keys,
     pub pad: Pad,
     pub glance: Glance,
@@ -201,6 +211,8 @@ pub struct State {
     recent: Vec<u32>,
     /// Which windows are on the screen together.
     pub spaces: Spaces,
+    /// The window that lies small in a corner, and in which one.
+    small: Option<(u32, u32)>,
     /// Whether another program was in front the last time.
     pad_seen: bool,
 }
@@ -261,12 +273,15 @@ impl Screen {
             notices: Notices::default(),
             level: None,
             values: None,
+            bar: None,
+            scene: None,
             keys: Keys::default(),
             pad: Pad::default(),
             glance,
             clips,
             recent: Vec::new(),
             spaces: Spaces::default(),
+            small: None,
             pad_seen: false,
         };
         queue.roundtrip(&mut state)?;
@@ -383,6 +398,7 @@ impl State {
             .recent
             .iter()
             .copied()
+            .filter(|id| !self.is_small(*id))
             .partition(|id| self.spaces.is_here(*id));
         let front = front.or(here.first().copied());
         let mate = front.and_then(|id| self.spaces.pair_of(id)?.mate(id));
@@ -464,7 +480,10 @@ impl State {
     fn window_before(&self) -> Option<u32> {
         let front = self.window_in_front()?;
         let mate = self.spaces.pair_of(front).and_then(|p| p.mate(front));
-        let other = |id: &&u32| **id != front && Some(**id) != mate && self.spaces.is_here(**id);
+        let other = |id: &&u32| {
+            let id = **id;
+            id != front && Some(id) != mate && self.spaces.is_here(id) && !self.is_small(id)
+        };
         self.recent.iter().find(other).copied()
     }
 
@@ -503,6 +522,10 @@ impl State {
     /// The whole screen for one again.
     pub fn fill(&mut self, id: u32) {
         const UP: u32 = 103;
+        if self.is_small(id) {
+            self.make_large();
+            return;
+        }
         if let Some(mate) = self.spaces.pair_of(id).and_then(|p| p.mate(id)) {
             self.spaces.set_pair(None);
             self.raise(mate);
@@ -510,6 +533,94 @@ impl State {
         }
         self.raise(id);
         self.press_for_compositor(UP);
+    }
+
+    pub fn is_small(&self, id: u32) -> bool {
+        self.small.is_some_and(|(small, _)| small == id)
+    }
+
+    /// Into a corner, or from there to the next one.
+    pub fn make_small(&mut self, id: u32) {
+        // The digits from 5 to 8 are the corners, see `rc.xml`.
+        const FIRST: u32 = 6;
+        const CORNERS: u32 = 4;
+        if !self.windows.iter().any(|k| k.window.id == id) {
+            return;
+        }
+        if let Some((small, corner)) = self.small {
+            // Alone with the interface it may have been put away.
+            if small == id && corner + 1 < CORNERS {
+                let below = self.below(id);
+                self.raise(id);
+                self.press_for_compositor(FIRST + corner + 1);
+                self.small = Some((id, corner + 1));
+                self.go_back_to(below);
+                return;
+            }
+            self.make_large();
+            if small == id {
+                return;
+            }
+        }
+        // Whoever has shared the screen gets all of it.
+        if let Some(mate) = self.spaces.pair_of(id).and_then(|p| p.mate(id)) {
+            self.fill(mate);
+        }
+        // From now on it is everywhere.
+        self.spaces.leave(id);
+        self.raise(id);
+        self.press_for_compositor(FIRST);
+        self.press_for_compositor(ON_TOP);
+        self.small = Some((id, 0));
+        // Even over the interface, somebody wants to use what lies below.
+        let mut others = self.recent.iter().copied().filter(|other| *other != id);
+        let below = others.find(|other| self.spaces.is_here(*other));
+        self.go_back_to(below);
+        self.settle();
+    }
+
+    /// What is in front apart from the small window, nothing for the interface.
+    fn below(&self, small: u32) -> Option<u32> {
+        let home = |k: &Known| k.window.app == OWN && k.window.active;
+        if self.windows.iter().any(home) {
+            return None;
+        }
+        let mut others = self.recent.iter().copied().filter(|id| *id != small);
+        others.find(|id| self.spaces.is_here(*id))
+    }
+
+    /// For questions and menus of the interface, which it would cover.
+    pub fn make_room(&mut self, clear: bool) {
+        let Some((id, _)) = self.small else {
+            return;
+        };
+        if clear {
+            self.put_away(id);
+        } else {
+            let below = self.below(id);
+            self.raise(id);
+            self.go_back_to(below);
+        }
+    }
+
+    /// Nothing is the interface.
+    fn go_back_to(&mut self, id: Option<u32>) {
+        match id {
+            Some(id) => self.activate(id),
+            None => self.go_home(),
+        }
+    }
+
+    fn make_large(&mut self) {
+        const UP: u32 = 103;
+        let Some((id, _)) = self.small.take() else {
+            return;
+        };
+        self.spaces.come(id);
+        self.raise(id);
+        self.press_for_compositor(ON_TOP);
+        self.press_for_compositor(UP);
+        self.settle();
     }
 
     fn press_for_compositor(&self, code: u32) {
@@ -596,7 +707,8 @@ impl State {
         }
         for known in &self.windows {
             // Until it has a name it may be one of our own.
-            if known.window.app != OWN && !known.window.app.is_empty() {
+            let small = self.small.is_some_and(|(id, _)| id == known.window.id);
+            if known.window.app != OWN && !known.window.app.is_empty() && !small {
                 self.spaces.come(known.window.id);
             }
         }
@@ -610,6 +722,7 @@ impl State {
                     .spaces
                     .pair_of(k.window.id)
                     .and_then(|p| p.part(k.window.id)),
+                small: self.is_small(k.window.id),
                 ..k.window.clone()
             })
             .collect();
@@ -629,6 +742,7 @@ impl State {
         }
         self.show_handle();
         self.show_values();
+        self.draw_bar();
         let over = self.covered();
         if self.pad_seen != over {
             self.pad_seen = over;
@@ -684,9 +798,12 @@ impl State {
             Role::Level,
             Role::Values,
             Role::Keys,
+            Role::Bar,
         ] {
             self.take_away(role);
         }
+        self.scene = None;
+        self.draw_bar();
         self.level = None;
         self.take_away(Role::Shade);
         self.show_shade();
@@ -765,9 +882,13 @@ impl State {
                 }
                 None => sheet.layer.set_margin(m, m, m, m),
             }
-            sheet
-                .layer
-                .set_exclusive_zone(if place.exclusive { h as i32 } else { -1 });
+            let zone = match role {
+                _ if place.exclusive => h as i32,
+                // They make room for the bar and the keyboard.
+                Role::Values | Role::Notices | Role::Level => 0,
+                _ => -1,
+            };
+            sheet.layer.set_exclusive_zone(zone);
             sheet.surface.commit();
         }
         sheet.waiting = Some(bytes);
@@ -855,6 +976,11 @@ impl State {
                     self.touch_notice(x as f32, y as f32);
                 }
             }
+            Role::Bar => {
+                if let Some((_, x, _)) = self.under {
+                    self.touch_bar(x as f32);
+                }
+            }
             _ => {}
         }
     }
@@ -896,6 +1022,74 @@ impl State {
         let canvas = level.draw(self.scale(), self.accent);
         self.put(Role::Level, Level::PLACE, canvas);
         self.level = Some(level);
+    }
+
+    pub fn show_bar(&mut self, bar: Option<Bar>) {
+        // Another edge needs another sheet.
+        if self.bar.as_ref().map(|b| b.bottom) != bar.as_ref().map(|b| b.bottom) {
+            self.take_away(Role::Bar);
+            self.scene = None;
+        }
+        self.bar = bar;
+        self.draw_bar();
+    }
+
+    /// Pixels the bar takes from the upper and from the lower end.
+    pub fn bar_room(&self) -> (u32, u32) {
+        let high = (bar::HEIGHT * self.scale()).round() as u32;
+        match &self.scene {
+            Some((scene, _)) if scene.hidden => (0, 0),
+            Some((scene, _)) if scene.bar.bottom => (0, high),
+            Some(_) => (high, 0),
+            None => (0, 0),
+        }
+    }
+
+    pub fn draw_bar(&mut self) {
+        let Some(bar) = self.bar.clone() else {
+            return;
+        };
+        let front = self.windows.iter().find(|k| k.window.active);
+        let title = front.map(|k| k.window.title.clone());
+        let hidden = front.is_some_and(|k| k.full);
+        let scale = self.scale();
+        let scene = Scene {
+            now: self.spaces.now(),
+            count: self.spaces.count(),
+            title: title.unwrap_or_default(),
+            wide: self.size().0 / scale,
+            scale,
+            accent: self.accent,
+            hidden,
+            bar,
+        };
+        if self.scene.as_ref().is_some_and(|(old, _)| *old == scene) {
+            return;
+        }
+        let (canvas, spots) = scene.draw();
+        self.put(Role::Bar, scene.bar.place(), canvas);
+        // It keeps its room, so that nothing moves when it comes back.
+        if let Some(sheet) = self.sheets.get(&Role::Bar) {
+            let nothing = hidden.then(|| self.tools.compositor.create_region(&self.q, ()));
+            sheet.surface.set_input_region(nothing.as_ref());
+            if let Some(nothing) = nothing {
+                nothing.destroy();
+            }
+            sheet.surface.commit();
+        }
+        self.scene = Some((scene, spots));
+    }
+
+    fn touch_bar(&mut self, x: f32) {
+        let Some(spot) = self.scene.as_ref().and_then(|(_, spots)| bar::at(spots, x)) else {
+            return;
+        };
+        match spot {
+            Spot::Space(space) => self.leave_for(After::Space(space)),
+            Spot::Spaces => tell(&News::Bar("spaces".into())),
+            Spot::Title => tell(&News::Bar("title".into())),
+            Spot::Item(id) => tell(&News::Bar(id)),
+        }
     }
 
     pub fn show_values(&mut self) {
@@ -1157,8 +1351,10 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for State {
                     active: false,
                     space: 0,
                     part: None,
+                    small: false,
                 },
                 away: Away::No,
+                full: false,
             });
         }
     }
@@ -1193,6 +1389,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for State {
                         .any(|s| s == wanted as u32)
                 };
                 window.active = has(toplevel::State::Activated);
+                known.full = has(toplevel::State::Fullscreen);
                 known.away = match (known.away, has(toplevel::State::Minimized)) {
                     (Away::Asked, true) => Away::Yes,
                     (Away::Yes, false) => Away::Back,
@@ -1207,6 +1404,9 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for State {
                 let gone = state.windows.remove(at).window.id;
                 glance::forget(Some(gone));
                 state.spaces.leave(gone);
+                if state.is_small(gone) {
+                    state.small = None;
+                }
                 state.settle();
             }
             _ => {}

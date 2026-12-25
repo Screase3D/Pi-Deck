@@ -481,8 +481,8 @@ pub const APPS: &[App] = &[
             fingerprint: "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE",
             source: "deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main",
         },
-        "KI-Assistent, braucht ein eigenes Konto",
-        "AI assistant, needs an account of your own",
+        "KI-Assistent, mit eigenem Konto",
+        "AI assistant, needs an account",
     ),
     app(
         "unattended-upgrades",
@@ -894,7 +894,12 @@ pub fn trouble(out: &str, err: &str) -> String {
             err.lines()
                 .rev()
                 .map(str::trim)
-                .find(|l| !l.is_empty() && !l.starts_with("E: "))
+                // What systemd-inhibit says about the command says nothing.
+                .find(|l| {
+                    !l.is_empty()
+                        && !l.starts_with("E: ")
+                        && !l.contains(" failed with exit status ")
+                })
         })
         .unwrap_or("apt does not say why")
         .trim_start_matches("error: ")
@@ -989,6 +994,15 @@ pub fn installed_kilobytes(status: &str, names: &[String]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flatpak_says_why_itself() {
+        let err = "error: Nothing matches org.example.Nothing in remote flathub\nflatpak failed with exit status 1.\n";
+        assert_eq!(
+            trouble("", err),
+            "Nothing matches org.example.Nothing in remote flathub"
+        );
+    }
 
     #[test]
     fn only_the_exact_name_counts() {

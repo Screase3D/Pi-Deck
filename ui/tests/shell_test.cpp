@@ -21,6 +21,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTranslator>
 
 using namespace Qt::StringLiterals;
 
@@ -48,6 +49,65 @@ class ShellTest : public QObject
             }
         }
         return nullptr;
+    }
+    /// What of the item can be seen, nothing if it has been scrolled away.
+    static QRectF seenPart(const QQuickItem *item)
+    {
+        QRectF rect = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+        for (auto *above = item->parentItem(); above; above = above->parentItem()) {
+            if (above->clip()) {
+                rect &= above->mapRectToScene(QRectF(0, 0, above->width(), above->height()));
+            }
+        }
+        return rect;
+    }
+    static void collect(QQuickItem *item, QList<QQuickItem *> &found)
+    {
+        if (!item->isVisible() || item->opacity() == 0) {
+            return;
+        }
+        if (item->activeFocusOnTab() && item->width() > 0) {
+            found << item;
+        }
+        const auto children = item->childItems();
+        for (auto *child : children) {
+            collect(child, found);
+        }
+    }
+    /// Two things to touch that lie on top of each other, or nothing.
+    QString covered() const
+    {
+        QList<QQuickItem *> all;
+        collect(page(), all);
+        if (auto *tabs = qobject_cast<QQuickItem *>(item("pivot")); tabs && tabs->isEnabled()) {
+            collect(tabs, all);
+        }
+        for (qsizetype i = 0; i < all.size(); ++i) {
+            for (qsizetype j = i + 1; j < all.size(); ++j) {
+                const auto both = seenPart(all[i]) & seenPart(all[j]);
+                if (both.width() > 3 && both.height() > 3 && !all[i]->isAncestorOf(all[j])) {
+                    const auto name = [](QQuickItem *item) {
+                        const auto text = item->property("text").toString() + item->property("label").toString();
+                        return QString::fromLatin1(item->metaObject()->className()) + u" \""_s + text + u'"';
+                    };
+                    return u"%1: %2 and %3"_s.arg(route(), name(all[i]), name(all[j]));
+                }
+            }
+        }
+        return {};
+    }
+    void truncated(QQuickItem *item, QStringList &found) const
+    {
+        if (!item->isVisible() || item->opacity() == 0) {
+            return;
+        }
+        if (item->property("truncated").toBool()) {
+            found << item->property("text").toString();
+        }
+        const auto children = item->childItems();
+        for (auto *child : children) {
+            truncated(child, found);
+        }
     }
     /// The focus is on something of the open page.
     bool focusOnPage() const { return focus() && focus()->activeFocusOnTab() && page()->isAncestorOf(focus()); }
@@ -1165,6 +1225,79 @@ private Q_SLOTS:
         QVERIFY(wanted(u"Alpha"_s, false).isEmpty());
         prefs->setProperty("controllerMouse", true);
         prefs->setProperty("controllerMaps", QString());
+        open("start");
+    }
+
+    void theSearchHandsOverToTheStore()
+    {
+        const auto store = Store::create(nullptr, nullptr);
+        open("start");
+        QMetaObject::invokeMethod(item("search"), "open");
+        QTRY_VERIFY(item("search")->property("shown").toBool());
+        type("sternw");
+        QTest::qWait(300);
+        key(Qt::Key_Return);
+        QTRY_COMPARE(route(), u"catalog"_s);
+        QTest::qWait(600);
+        // Still in the field, so that Enter leads to the first one.
+        QVERIFY(focus() && focus()->inherits("QQuickTextInput"));
+        key(Qt::Key_Return);
+        QTest::qWait(200);
+        QCOMPARE(store->found().size(), 1);
+        key(Qt::Key_Return);
+        QTRY_VERIFY(below(page(), "sheet")->property("shown").toBool());
+        key(Qt::Key_Escape, 2);
+        QTRY_VERIFY(!below(page(), "sheet")->property("shown").toBool());
+        open("start");
+    }
+
+    void everythingHasItsRoom()
+    {
+        QTranslator translator;
+        QStringList faults;
+        const auto look = [&](const QString &where) {
+            QTest::qWait(300);
+            QString two = covered();
+            // Rows that change places pass each other.
+            for (int i = 0; i < 5 && !two.isEmpty(); ++i) {
+                QTest::qWait(400);
+                two = covered();
+            }
+            if (!two.isEmpty()) {
+                faults << where + u' ' + two;
+            }
+            // What names and findings need is not up to us.
+            if (!QStringList{u"files"_s, u"processes"_s, u"selftest"_s, u"catalog"_s}.contains(route())) {
+                QStringList cut;
+                truncated(page(), cut);
+                for (const auto &text : std::as_const(cut)) {
+                    faults << where + u' ' + route() + u" is cut: "_s + text;
+                }
+            }
+        };
+        const auto pages = m_window->property("pages").toMap().keys();
+        for (const auto &language : {u"en"_s, u"de"_s}) {
+            if (language == "de"_L1) {
+                QVERIFY(translator.load(u":/i18n/pideck_de.qm"_s));
+                QCoreApplication::installTranslator(&translator);
+                m_engine.retranslate();
+            }
+            for (const auto &name : pages) {
+                open(name.toLatin1().constData());
+                look(language);
+                if (name == "settings"_L1) {
+                    const auto groups = page()->property("groups").toList();
+                    for (const auto &group : groups) {
+                        const auto id = group.toMap().value(u"id"_s).toString();
+                        page()->setProperty("group", id);
+                        look(language + u' ' + id);
+                    }
+                }
+            }
+        }
+        QCoreApplication::removeTranslator(&translator);
+        m_engine.retranslate();
+        QCOMPARE(faults.join(u'\n'), QString());
         open("start");
     }
 
