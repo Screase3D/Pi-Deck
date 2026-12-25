@@ -172,19 +172,31 @@ qmp key esc
 sleep 2
 qmp key meta_l right
 sleep 3
-look halves Datei
+# The terminal goes to the right and stays active. The letters of a program
+# that is not active are too pale to be read, its ground has to do.
+look halves
+sides() { # name, colour on the left, colour on the right
+    local left right
+    left=$(convert "$pictures/$1.png" -format '%[hex:p{100,480}]' info:)
+    right=$(convert "$pictures/$1.png" -format '%[hex:p{924,480}]' info:)
+    echo "   left $left, right $right"
+    [ "$right" = 141413 ] && [ "$left" != 141413 ] || { echo "they do not share the screen: $1" >&2; return 1; }
+}
+sides halves
 # Mousepad needs more than half of 1024 pixels. Twice more gives it 60 %.
 qmp key meta_l right
 sleep 1
 qmp key meta_l right
 sleep 3
-look shares Datei Zweites
+look shares Zweites
+sides shares
 qmp key meta_l d
 sleep 4
 look today Wecker
 qmp key esc
 sleep 2
-look back Datei Zweites
+look back Zweites
+sides back
 in_session "gsettings get org.gnome.desktop.interface color-scheme" | grep prefer-dark
 
 echo "== and away again"
