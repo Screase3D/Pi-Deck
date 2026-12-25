@@ -132,7 +132,7 @@ in_deck "sudo pideckctl selftest" | tee "$pictures/selftest.txt" || true
 
 echo "== without a password"
 in_deck "sudo pideckctl system autologin on"
-in_deck "mkdir -p ~/.config/pideck && printf '[General]\nsetup-done=true\n' > ~/.config/pideck/shell.ini"
+in_deck "mkdir -p ~/.config/pideck && printf '[General]\nsetup-done=true\nseen-version=99.0.0\n' > ~/.config/pideck/shell.ini"
 restart
 wait_for 90 "pgrep -u deck -f pideck-shell"
 sleep 15
@@ -140,10 +140,14 @@ collect autologin
 look autologin Programme Dateien
 
 echo "== a program and the way back"
-in_session() { in_deck "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0; export DBUS_SESSION_BUS_ADDRESS=unix:path=\$XDG_RUNTIME_DIR/bus; $*"; }
+in_session() { in_deck "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=wayland-0; export DBUS_SESSION_BUS_ADDRESS=unix:path=\$XDG_RUNTIME_DIR/bus XDG_CONFIG_DIRS=\$XDG_RUNTIME_DIR/pideck/xdg:/etc/xdg; $*"; }
 in_session "nohup mousepad >/dev/null 2>&1 &"
 sleep 8
 look program Datei
+# Programs with GTK 3 have to follow the dark look.
+light=$(convert "$pictures/program.png" -colorspace gray -resize 1x1! -format '%[fx:int(100*u)]' info:)
+echo "   brightness of the program: $light %"
+[ "$light" -lt 40 ]
 # With the keys of a real keyboard, the way the compositor sees them.
 qmp key meta_l a
 sleep 4

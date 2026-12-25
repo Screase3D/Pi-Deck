@@ -977,8 +977,12 @@ Window {
                 Session.lock(Theme.accent);
         }
         function onKeyPressed(name: string): void {
-            if (window.dialog || setup.active)
+            if (window.dialog || setup.active) {
+                // From another program at least to what waits for an answer.
+                if (name === "menu" && !window.active)
+                    Desk.openMenu();
                 return;
+            }
             if (name.startsWith("app-")) {
                 window.launchPinned(Number(name.slice(4)));
                 return;
