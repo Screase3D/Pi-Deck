@@ -760,10 +760,12 @@ Window {
                 function onInputRequested(question: var, callback: var): void { input.ask(question, callback); }
                 function onPickRequested(title: string, entries: var, current: string, callback: var): void { picker.ask(title, entries, current, callback); }
                 function onFinished(): void {
+                    // Gone as soon as the setup counts as done.
+                    const restore = setup.item.restore;
                     window.enqueue(setup.item.chosen);
                     Prefs.setupDone = true;
                     Prefs.seenVersion = Session.version;
-                    if (setup.item.restore)
+                    if (restore)
                         window.openSettings("backup");
                     setup.active = false;
                     window.refocus();

@@ -94,9 +94,11 @@ Kurve mit Hysterese im Dienst, Ausgabe über `pwm-fan` des Kernels. Die Regelung
 |---|---|
 | Desktop und Login-Manager | nur `pideck`, dazu Ton, Portal oder NetworkManager, falls sie fehlen |
 | Desktop ohne Login-Manager | dasselbe, SDDM auf Nachfrage |
-| nichts davon (Lite) | SDDM auf labwc, Ton, Portale, NetworkManager, Schriften und schlanke Programme. Pi-Deck wird die Sitzung, das Startziel `graphical.target` |
+| nichts davon (Lite) | SDDM auf labwc, Xwayland, Ton, Bluetooth, Kamera, USB-Laufwerke und Netzfreigaben, Portale, NetworkManager, Sprachen, Schriften und schlanke Programme. Pi-Deck wird die Sitzung, das Startziel `graphical.target` |
 
-Es installiert nur Pakete aus Debian und das eine `.deb` von Pi-Deck. Was es zusätzlich holt, ist als „automatisch“ markiert und geht bei der Deinstallation mit `apt autoremove` wieder. Ein eigenes Abbild gibt es bewusst nicht: Das müsste bei jeder Version von Raspberry Pi OS neu gebaut und auf jedem Modell geprüft werden.
+Pakete, die es nur in Raspberry Pi OS gibt (`pi-bluetooth`, `raspi-config`, `rpicam-apps`), lässt das Skript weg, wenn apt sie nicht kennt. Land, Sprache, Zeitzone, Tastatur und WLAN-Land fragt danach die Ersteinrichtung auf dem Deck ab.
+
+Es installiert nur Pakete aus Debian und Raspberry Pi OS und das eine `.deb` von Pi-Deck. Was es zusätzlich holt, ist als „automatisch“ markiert und geht bei der Deinstallation mit `apt autoremove` wieder. Ein eigenes Abbild gibt es bewusst nicht: Das müsste bei jeder Version von Raspberry Pi OS neu gebaut und auf jedem Modell geprüft werden.
 
 `tests/install.sh` spielt die Fälle mit Attrappen durch. `tests/lite.sh` nimmt eine virtuelle Maschine mit Debian 13 ohne Desktop, installiert mit dem echten Skript, meldet sich am Bildschirm an und deinstalliert wieder (`.github/workflows/lite.yml`). Was davon am Pi hängt, zeigt nur das Deck.
 
@@ -110,13 +112,20 @@ Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`)
 | Flathub | PPSSPP, RetroArch, Moonlight | PPSSPP und Moonlight fehlen in Trixie, RetroArch ist dort älter |
 | Hersteller | Google Chrome für ARM64, Claude Code | gibt es nur dort. Chrome richtet seine Updatequelle selbst ein, die von Claude Code legt der Dienst an, wenn der Schlüssel den bekannten Fingerabdruck hat |
 
+| GitHub-Release | Wine (Hangover) | Debians Wine führt auf ARM keine Programme für Intel-Prozessoren aus. Hangover übersetzt nur das Programm selbst, Wine läuft nativ. Pakete für Trixie gibt es nur im Release |
+| Valve | Steam für ARM64 | nur eine Beta aus Valves Updatequelle, kein Paket |
+
+- **GitHub-Release** (`Origin::Release`): Projekt und Ende des Dateinamens stehen fest. Die SHA-256-Summe aus der GitHub-API muss zum Archiv passen, darin zählen nur Pakete der erwarteten Familie mit dem passenden Namen. Das schützt vor kaputten Downloads, nicht vor einem übernommenen Projekt. Updates kommen nicht von selbst
+- **Steam** (`Origin::Entry`): Als Root kommen nur Pakete aus Debian und ein Starter dazu. Den Client holt `pideckctl steam start` beim ersten Start als normaler Benutzer in den persönlichen Ordner, mit den Prüfsummen aus Valves Liste. Valve unterstützt Steam auf ARM nicht offiziell
+- **4K-Kernel:** Programme für Intel-Prozessoren erwarten 4K-Seiten, der übliche Kernel des Pi 5 hat 16K. Nach der Installation bietet die Oberfläche den Wechsel als Probestart an
+- **Windows-Programme** (`wine.cpp`, `WindowsPage.qml`): `.exe`, `.msi`, `.bat` und `.lnk` gehen immer an `wine start /unix`. Beim ersten Mal richtet `wineboot` den Ordner ein. Was Installationsprogramme ins Startmenü legen, findet der Launcher in Unterordnern von `applications`
 - **Vorher fragen:** `apt-get --simulate` und `--print-uris` liefern Zahl und Größe der Pakete. Würde eine Installation etwas entfernen, lehnt der Dienst sie ab.
 - **Ausführen:** eigene Einheit `pideck-packages` über `systemd-run`, weil `pideckd` selbst nicht ins System schreiben darf. Immer nur ein Auftrag, mit festen Argumentlisten und ohne Shell.
 - **Zurücknehmen:** Das Journal merkt sich, welche Pakete mit einem Programm neu kamen. Beim Entfernen gehen genau diese mit, sofern sie nach Auskunft von apt niemand sonst braucht. Bei Flatpak bleiben Spielstände, Laufzeitumgebungen ohne Programm gehen mit.
 - **Abbruch:** Nach einem Stromausfall steht der Eintrag als unterbrochen im Verlauf. Repariert wird nichts von selbst, die Liste zeigt immer, was wirklich installiert ist.
 - **Herkunft prüfen:** apt und Flatpak prüfen Signaturen. Chrome kommt über HTTPS direkt von Google, und das Paket muss den erwarteten Namen tragen.
 
-- **Mehrere hintereinander:** Der Dienst nimmt weiter nur einen Auftrag an. Die Warteschlange liegt in der Oberfläche (`Main.qml`), jedes Programm bekommt so seinen eigenen Eintrag im Verlauf. Abmelden leert sie.
+- **Mehrere hintereinander:** Der Dienst nimmt weiter nur einen Auftrag an. Die Warteschlange liegt in der Oberfläche (`Main.qml`), jedes Programm bekommt so seinen eigenen Eintrag im Verlauf. Sie steht in den Einstellungen und geht nach einem Neustart weiter.
 
 Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und haben keinen Rückweg, den der Dienst garantieren könnte.
 
@@ -135,8 +144,11 @@ Die Seite zeigt eingeschaltete Units (`service`, `socket`, `timer`) mit Beschrei
 
 ### System
 
-Name, Zeitzone, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie alle anderen: mit Prüfung, Journal und Rückweg (`crates/pideck-core/src/host.rs`). Sie verlangen das Passwort eines Administrators.
+Name, Zeitzone, Sprache, Tastatur, WLAN-Land, SSH und die Sitzung nach dem Einschalten sind Einstellungen wie alle anderen: mit Prüfung, Journal und Rückweg (`crates/pideck-core/src/host.rs`). Sie verlangen das Passwort eines Administrators.
 
+- **Sprache:** schaltet sie in `/etc/locale.gen` ein, baut sie mit `locale-gen` und setzt `LANG` mit `update-locale`. Gilt ab der nächsten Anmeldung
+- **Tastatur:** nur `XKBLAYOUT` und `XKBVARIANT` in `/etc/default/keyboard`, das lesen Konsole und Anmeldebildschirm
+- **WLAN-Land:** eine Datei in `/etc/modprobe.d` und sofort `iw reg set`. Steht das Land schon in der Startzeile des Kernels (Imager, `raspi-config`), ändert es `raspi-config`, damit nur ein Werkzeug diese Zeile anfasst
 - **Sitzung:** Bei SDDM steht die Wahl in `/etc/sddm.conf.d/zz-pideck.conf` und in `state.conf`, bei LightDM in dessen Konfiguration. Fremde Dateien ändert der Dienst nur an dieser einen Stelle. Andere Anmeldebildschirme erkennt er und lässt die Wahl dann weg.
 - **Updates:** `apt-get upgrade` mit `--with-new-pkgs`, geänderte Konfigurationsdateien bleiben. Entfernt wird dabei nichts. Es gibt keinen Rückweg, weil ältere Pakete meist nicht mehr angeboten werden. Deshalb fragt die Oberfläche vorher, und das Journal hält fest, was sich geändert hat. Danach aktualisiert `flatpak update` die Programme von Flathub. Antwortet Flathub nicht, geht der Rest trotzdem weiter.
 
@@ -243,7 +255,7 @@ Alles, was über Programmen liegt, zeichnet der Helfer selbst (`paint.rs`, Layer
 
 ## Geräte
 
-- **Bluetooth:** Die Oberfläche spricht selbst mit BlueZ und meldet sich als Agent an, damit sie Kopplungsnummern zeigen kann. In der eigenen Sitzung ist sie der Standard-Agent. Unbekannte Geräte, die von sich aus koppeln wollen, lehnt sie ab, außer der Nutzer bestätigt die Nummer.
+- **Bluetooth:** Die Oberfläche spricht selbst mit BlueZ und meldet sich als Agent an, damit sie Kopplungsnummern zeigen kann. In der eigenen Sitzung ist sie der Standard-Agent. Unbekannte Geräte, die von sich aus koppeln wollen, lehnt sie ab, außer der Nutzer bestätigt die Nummer. Verbinden sich Kopfhörer oder Lautsprecher, wartet `Mixer::expect`, bis PipeWire sie kennt, und legt den Ton dorthin.
 - **Ton:** gelesen aus `pw-dump`, geändert mit `wpctl`. Abgefragt wird nur, solange die Seite offen ist.
 - **Bildschirme:** Der Helfer ändert sie über `wlr-output-management` und merkt sich die Wahl je Anschluss in `~/.config/pideck/screens.json`. Der letzte Bildschirm lässt sich nicht ausschalten. Eine Änderung gilt erst nach der Bestätigung dauerhaft.
 - **Tastatur und Maus:** `pideck-session` legt beim Start eine Kopie von `rc.xml` mit den Werten aus `~/.config/pideck/input.json` an und lässt labwc sie bei Änderungen neu lesen.
@@ -266,6 +278,7 @@ Der Helfer der Sitzung zeichnet jede Taste als eigene kleine Fläche (`pad.rs`).
 - **Anhalten:** Ist das Fenster des Spiels 0,7 Sekunden nicht vorn, bekommen das Programm und seine Kinder `SIGSTOP`, beim Zurückkommen und vor dem Schließen `SIGCONT`. Ihre Nummern stehen in `$XDG_RUNTIME_DIR/pideck-paused`. Stirbt die Oberfläche, weckt die nächste sie auf
 - **Ende eines Spiels** meldet der Kernel über `pidfd`. Danach gilt wieder das vorige Profil. Startet die Oberfläche mitten im Spiel neu, stellt sie das Profil sofort zurück und zählt die Zeit nicht weiter.
 - **Controller** (`controllers.cpp`) liest die Oberfläche selbst und macht daraus Tasten, solange sie vorn ist. Über einem Spiel zählt nur die mittlere Taste.
+- **Tastenbelegung** (`gamepad.rs`, `ControllerMaps.qml`): Für das Programm im Vordergrund sagt die Oberfläche dem Helfer, was der Controller tun soll. Nur dann nimmt sich der Helfer das Gerät (`EVIOCGRAB`) und bietet stattdessen einen Controller, eine Tastatur und eine Maus aus `uinput` an. Ohne Belegung bleibt der Controller unberührt. Eigene Belegungen je Programm, eine für alle Spiele, und in Programmen, die keine Spiele sind, auf Wunsch eine Maus. Vibration geht mit einer Belegung verloren
 
 Zuletzt Gespieltes erscheint auf der Startseite. Solche Einträge haben in den Einstellungen Kennungen wie `game:<pfad>` oder `game:moonlight:<rechner>/<programm>`. Das große Bild eines PSP-Spiels (`PIC1.PNG`) kommt wie das kleine aus der Datei des Nutzers und liegt nur im Zwischenspeicher.
 
@@ -319,7 +332,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 
 ## Sicherung
 
-`backup.*` schreibt mit `tar` ein Archiv je Sicherung (zstd, sonst gzip) in einen Ordner auf dem NAS, einem Stick oder einer anderen Platte. Ganz vorn liegt `pi-deck-backup.json` mit Zeit, Inhalt und der Liste der von Hand installierten Pakete.
+`backup.*` schreibt mit `tar` ein Archiv je Sicherung (zstd, sonst gzip) in einen Ordner auf dem NAS, einem Stick oder einer anderen Platte. Ganz vorn liegt `pi-deck-backup.json` mit Zeit, Inhalt, den Programmen aus dem Katalog und der Liste der von Hand installierten Pakete. Nach dem Einspielen bietet Pi-Deck an, die fehlenden Programme wieder zu holen.
 
 - **Teile:** Spielstände der bekannten Emulatoren und Speicherdateien neben den Spielen, Projekte ohne `node_modules`, `target` und Ähnliches, Dokumente, Bilder. Die Spiele selbst und Zugangsdaten (`/etc/pideck/credentials`) sind nicht dabei
 - **Sicher geschrieben:** erst unter anderem Namen, dann einmal ganz gelesen, dann umbenannt. Bricht etwas ab, bleibt nichts Halbes liegen
@@ -393,4 +406,6 @@ Ohne KI funktioniert alles andere unverändert. Ein lokales Modell auf einem PC 
 
 - `tryboot` und `config.txt`: <https://www.raspberrypi.com/documentation/computers/config_txt.html>
 - Suspend-to-RAM (Vorschau): <https://www.raspberrypi.com/news/suspend-to-ram-comes-to-raspberry-pi-5>
+- Hangover: <https://github.com/AndreRH/hangover>
+- Steam für ARM64: <https://docs.armbian.com/software/steam/>, <https://github.com/armbian/configng/issues/941>
 - MCP in Claude Code: <https://code.claude.com/docs/en/mcp>

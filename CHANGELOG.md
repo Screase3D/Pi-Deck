@@ -2,6 +2,34 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.0.0
+
+Ein Handheld von Grund auf. Dafür reicht jetzt Raspberry Pi OS Lite.
+
+**Neu aufsetzen**
+
+- Das Installationsskript holt auf Raspberry Pi OS Lite alles, was ein Rechner für jeden Tag braucht: Ton, Bluetooth, Kamera, USB-Laufwerke, Netzfreigaben, Browser, Editoren, Dateimanager und mehr
+- Die Ersteinrichtung fragt nach dem Land und stellt danach Uhr, Sprache, Tastatur und WLAN ein. Alles davon steht auch in den Einstellungen unter Gerät und lässt sich im Verlauf zurücknehmen
+- Eine Sicherung merkt sich deine Programme. Nach dem Einspielen holt Pi-Deck die fehlenden auf Wunsch wieder. In der Ersteinrichtung führt „Es gibt eine Sicherung“ dorthin
+- Was noch auf seine Installation wartet, geht nach einem Neustart weiter
+
+**Controller**
+
+- Jede Taste lässt sich ändern: in andere Tasten, Tastatur, Maus oder Kombinationen, für alle Spiele oder nur für ein Programm (Einstellungen, Controller)
+- In Programmen, die keine Spiele sind, ist der Controller eine Maus
+- „Testen“ zeigt, was gerade gedrückt ist. Für Controller von Nintendo lassen sich Bestätigen und Zurück tauschen
+
+**Bluetooth**
+
+- Verbindest du Kopfhörer oder einen Lautsprecher, kommt der Ton von selbst von dort
+- Geräte melden sich mit ihrem Akkustand, auch wenn er fast leer ist. Verschwindet ein Controller mitten im Spiel, sagt das Deck Bescheid
+
+**Windows-Programme und Steam**
+
+- Wine mit einem Übersetzer für Intel-Programme steht im Katalog unter Werkzeuge. .exe und .msi öffnest du dann direkt in den Dateien, unter Programme gibt es eine Seite „Windows“
+- Steam für ARM steht im Katalog unter Spiele. Es ist eine Beta von Valve und eignet sich nur für leichte Spiele
+- Beide brauchen den Kernel mit 4K-Seiten. Pi-Deck bietet ihn nach der Installation als Probestart an
+
 ## 0.36.0
 
 Was dir an 0.35 aufgefallen ist.
