@@ -8011,6 +8011,10 @@
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
+    <message>
+        <source>Weather data by Open-Meteo.com, CC BY 4.0</source>
+        <translation>Wetterdaten von Open-Meteo.com, CC BY 4.0</translation>
+    </message>
 </context>
 <context>
     <name>TodayCard</name>

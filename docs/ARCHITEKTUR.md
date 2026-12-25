@@ -339,7 +339,7 @@ Boards kommen aus `/dev/serial/by-id`, ihren Namen nennt der USB-Eintrag. Der se
 
 - **Timer und Wecker** liegen in der Oberfläche (`timers.cpp`), nicht im Systemdienst: Sie brauchen keine Rechte und gehören dem Nutzer. Sie überstehen einen Neustart der Oberfläche (`~/.config/pideck/timers.ini`). Ein Wecker aus dem ausgeschalteten Zustand ginge nur mit der Uhr des Pi und einer Pufferbatterie.
 - **Klingeln** holt Pi-Deck nach vorn und führt danach zurück. Der Ton kommt über `pw-play`, ohne QtMultimedia.
-- **Wetter** (`weather.cpp`): open-meteo.com, ohne Konto und Schlüssel. Abgefragt wird nur, wenn der Nutzer einen Ort gewählt hat, die Seite zu sehen ist und die Werte älter als 25 Minuten sind. Die Lage wird auf zwei Stellen gerundet, etwa einen Kilometer. Der Dienst ist für nichtkommerzielle Nutzung frei.
+- **Wetter** (`weather.cpp`): open-meteo.com, ohne Konto und Schlüssel. Abgefragt wird nur, wenn der Nutzer einen Ort gewählt hat, die Seite zu sehen ist und die Werte älter als 25 Minuten sind. Die Lage wird auf zwei Stellen gerundet, etwa einen Kilometer. Der Dienst ist für nichtkommerzielle Nutzung frei, seine Daten stehen unter CC BY 4.0. Darum nennt die Tagesansicht die Quelle.
 
 ## Unterwegs
 

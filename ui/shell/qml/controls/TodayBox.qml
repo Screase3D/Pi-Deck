@@ -111,7 +111,17 @@ Item {
                     }
                     Tap { margin: 8; onHit: box.placeWanted() }
                 }
+                // The licence of the data asks for it.
+                DeckText {
+                    anchors { left: parent.left; leftMargin: 2; top: daysRow.bottom; topMargin: 10 }
+                    visible: Weather.days.length > 0
+                    text: qsTr("Weather data by Open-Meteo.com, CC BY 4.0")
+                    color: Theme.quiet
+                    opacity: 0.7
+                    font.pixelSize: 11
+                }
                 Row {
+                    id: daysRow
                     anchors { left: parent.left; right: parent.right; top: sign.bottom; topMargin: 14 }
                     Repeater {
                         model: Math.min(5, Weather.days.length)
