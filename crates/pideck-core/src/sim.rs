@@ -402,10 +402,12 @@ impl StressRunner for SimHandle {
 }
 
 const SIM_WAITING: &str = "NetworkManager-wait-online.service";
+const SIM_WAITING_TOO: &str = "systemd-networkd-wait-online.service";
 
 /// Name, description, seconds at the start and megabytes.
 const SIM_UNITS: &[(&str, &str, f32, u64)] = &[
     (SIM_WAITING, "Network Manager Wait Online", 22.0, 0),
+    (SIM_WAITING_TOO, "Wait for Network to be Configured", 0.0, 0),
     ("ModemManager.service", "Modem Manager", 1.2, 6),
     ("apt-daily.timer", "Daily apt download activities", 0.0, 0),
     ("avahi-daemon.service", "Avahi mDNS/DNS-SD Stack", 0.2, 2),
@@ -432,18 +434,29 @@ const SIM_UNITS: &[(&str, &str, f32, u64)] = &[
 
 impl Services for SimHandle {
     fn facts(&self) -> SystemFacts {
+        let waits = |unit| self.enabled(unit) == Some(true);
+        let (first, second) = (waits(SIM_WAITING), waits(SIM_WAITING_TOO));
         SystemFacts {
             failed: self.failed(),
-            optional: vec![StartTime {
-                unit: SIM_WAITING.into(),
-                seconds: 22.0,
-                enabled: self.lock().waits_for_network,
-            }],
+            optional: vec![
+                StartTime {
+                    unit: SIM_WAITING.into(),
+                    seconds: 22.0,
+                    enabled: first,
+                },
+                StartTime {
+                    unit: SIM_WAITING_TOO.into(),
+                    seconds: 0.0,
+                    enabled: second,
+                },
+            ],
             startup_s: Some(41.0),
             kernel: Vec::new(),
             clock_synced: Some(true),
+            clock_asks: Some(true),
             cuts_power: None,
             missing: Vec::new(),
+            disorder: Vec::new(),
         }
     }
 

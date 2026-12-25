@@ -242,6 +242,7 @@ QtObject {
         case "quick-installs": return { icon: "bolt", label: qsTr("Install quicker"), detail: qsTr("The index of the manuals is built at night, not after every package") };
         case "no-indexer": return { icon: "search", label: qsTr("Plasma does not index files"), detail: qsTr("Its search in the background costs processor time and space") };
         case "phone-door": return { icon: "phone", label: qsTr("Firewall lets the phone in"), detail: qsTr("Opens port 8475 for the exchange of files, only used while it runs") };
+        case "internet-time": return { icon: "timer", label: qsTr("Set the clock from the internet"), detail: qsTr("A Pi has no battery for it, a wrong time disturbs updates and secure pages") };
         case "skip-cloud-init": return { icon: "bolt", label: qsTr("Leave out the cloud setup"), detail: qsTr("Raspberry Pi OS looks for it at every start, a deck needs it only once") };
         }
         return { icon: "tools", label: id, detail: "" };
@@ -371,6 +372,7 @@ QtObject {
         case "undo": return qsTr("Take back change %1").arg(request.entry);
         case "restart": return qsTr("Start %1 again").arg(unitName(request.unit));
         case "upgrade": return qsTr("Update the system");
+        case "repair": return qsTr("Repair the packages");
         case "clean": return request.what === "orphans" ? qsTr("Remove unused packages") : request.what === "log" ? qsTr("Delete old system messages") : request.what === "settings" ? qsTr("Delete settings of removed packages") : qsTr("Delete installation files");
         case "stress-test": return qsTr("Stress test for %1 min").arg(Math.round(request.seconds / 60));
         }
@@ -520,14 +522,14 @@ QtObject {
             detail: a.gen3 ? qsTr("Often PCIe Gen 3 is too fast for the cable.") : qsTr("Check the flat cable and back up your data.") };
         case "card-errors": return { title: qsTr("The SD card reports errors"), detail: qsTr("Back up your data soon.") };
         case "ssd-hot": return { title: qsTr("The SSD gets hot"), detail: temperature(a.temp) };
-        case "ssd-slow": return { title: qsTr("The SSD could be faster"), detail: qsTr("PCIe Gen 3 doubles the speed, but is not guaranteed on the Pi 5.") };
         case "unit-failed": return { title: qsTr("%1 has failed").arg(unitName(a.unit)), detail: a.description ?? "" };
         case "memory-full": return { title: qsTr("The memory is nearly full"), detail: qsTr("Processes shows what needs the most.") };
         case "out-of-memory": return { title: qsTr("The memory was full"), detail: qsTr("The system had to end %1.").arg(a.name) };
         case "slow-start": return { title: qsTr("The start takes longer than needed"), detail: qsTr("%1 costs %2 s and is not needed.").arg(unitName(a.unit)).arg(a.seconds) };
+        case "packages-broken": return { title: qsTr("An installation was cut off"), detail: qsTr("Until it is repaired, nothing can be installed, removed or updated: %1").arg(a.names) };
         case "parts-missing": return { title: qsTr("Pi-Deck could do more"), detail: qsTr("These packages are missing: %1").arg(a.names) };
         case "halt-draw": return { title: qsTr("Switched off, the deck still draws power"), detail: qsTr("About a watt. Tuning, Optimise shows how the bootloader cuts it.") };
-        case "time-unsynced": return { title: qsTr("The time is not set"), detail: qsTr("It comes from the internet. Is the deck online?") };
+        case "time-unsynced": return { title: qsTr("The time is not set"), detail: a.asks === false ? qsTr("Nothing here asks the internet for it.") : qsTr("It comes from the internet. Is the deck online?") };
         }
         return { title: finding.text, detail: "" };
     }

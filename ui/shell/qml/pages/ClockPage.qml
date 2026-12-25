@@ -261,11 +261,16 @@ Item {
                 onMore: page.edit(() => page.gpu += 20)
             }
             Item { width: 1; height: 2 }
-            SwitchRow {
+            ChoiceRow {
+                objectName: "pcie"
                 width: parent.width; height: 44
-                label: qsTr("SSD with PCIe Gen 3")
-                on: page.pcie
-                onToggled: page.edit(() => page.pcie = !page.pcie)
+                buttonHeight: 32
+                padding: 12
+                // Gen 2 is what the Pi does by itself.
+                label: qsTr("SSD, PCIe")
+                options: [{ value: false, label: "Gen 2" }, { value: true, label: "Gen 3" }]
+                current: page.pcie
+                onPicked: value => page.edit(() => page.pcie = value)
             }
             SwitchRow {
                 width: parent.width; height: 44

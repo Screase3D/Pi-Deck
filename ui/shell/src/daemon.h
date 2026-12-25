@@ -115,6 +115,9 @@ public:
     /// Looks for updates of the system, the answer is `upgradePreviewed`.
     Q_INVOKABLE void previewUpgrade();
     Q_INVOKABLE void upgradeSystem();
+    /// What a repair of the packages means, the answer is `repairPreviewed`.
+    Q_INVOKABLE void previewRepair();
+    Q_INVOKABLE void repairPackages();
     /// The answer is `timezonesFound`.
     Q_INVOKABLE void askTimezones();
     /// The answer is `languagesFound`.
@@ -172,6 +175,10 @@ Q_SIGNALS:
     void tweaksChanged();
     /// The updates of the system are through, `fault` is empty if they worked.
     void upgradeFinished(const QString &fault);
+    /// `unfinished`, `install`, `upgrade` and `remove`.
+    void repairPreviewed(const QVariantMap &repair);
+    /// The packages are in order again, `fault` is empty if it worked.
+    void repaired(const QString &fault);
     void leftoversChanged();
     void programsChanged();
     /// `id`, `outcome`, `reason` and `facts`.
@@ -199,7 +206,7 @@ Q_SIGNALS:
     void pausedChanged();
     /// `action` names the call: `change`, `undo`, `check`, `install`, `try`,
     /// `keep`, `cancel`, `search`, `test`, `app-install`, `app-remove`,
-    /// `decide`, `refuse`, `remedy` or `upgrade`. `entry` is 0 if nothing had to
+    /// `decide`, `refuse`, `remedy`, `upgrade` or `repair`. `entry` is 0 if nothing had to
     /// change.
     void done(const QString &action, qint64 entry);
     /// `kind` is the last part of the D-Bus error name.

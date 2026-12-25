@@ -185,11 +185,19 @@ void Session::lock(const QColor &accent)
 
 void Session::powerOff()
 {
+    if (m_held) {
+        Q_EMIT heldBack(u"off"_s);
+        return;
+    }
     askLogind(u"PowerOff"_s);
 }
 
 void Session::reboot()
 {
+    if (m_held) {
+        Q_EMIT heldBack(u"restart"_s);
+        return;
+    }
     askLogind(u"Reboot"_s);
 }
 

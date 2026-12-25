@@ -22,6 +22,8 @@ Rectangle {
     property var chosen: []
     // Leads to the backups when all this is over.
     property bool restore: false
+    // Whether the system is changed to suit a handheld when all this is over.
+    property bool fit: Desk.alone
     readonly property var offers: ["chrome", "code", "claude-code", "retroarch", "ppsspp", "moonlight", "libreoffice", "wine"]
         .map(id => Daemon.apps.find(a => a.id === id)).filter(a => a)
     // The program has to start again to speak another language.
@@ -393,6 +395,14 @@ Rectangle {
             Fact { label: qsTr("Touch screen"); found: Session.touch; detail: Screen.width + " × " + Screen.height }
             Fact { label: qsTr("Power sensor"); found: setup.machine.has_power_sensor ?? false; detail: found ? qsTr("Measures the board") : qsTr("Is raspi-utils installed?") }
             Fact { label: qsTr("Clock control"); found: setup.machine.has_clock_control ?? false; detail: found ? qsTr("Profiles work") : qsTr("Profiles are off") }
+            SwitchRow {
+                objectName: "setupFit"
+                width: grid.width
+                label: qsTr("Set the system up for a handheld")
+                detail: qsTr("Quicker start and network, more memory for games. Tuning, Optimise shows each switch.")
+                on: setup.fit
+                onToggled: setup.fit = !setup.fit
+            }
         }
         Column {
             visible: setup.now === "done"

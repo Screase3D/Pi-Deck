@@ -82,6 +82,15 @@ pub struct UpgradePlan {
     pub download: u64,
 }
 
+/// See `packages::Repair` of the daemon.
+#[derive(Deserialize)]
+pub struct RepairPlan {
+    pub unfinished: Vec<String>,
+    pub install: Vec<String>,
+    pub upgrade: Vec<String>,
+    pub remove: Vec<String>,
+}
+
 /// See `packages::Listed` of the daemon.
 #[derive(Deserialize)]
 pub struct App {
@@ -219,6 +228,10 @@ impl Client {
 
     pub fn preview_upgrade(&self) -> Result<UpgradePlan> {
         self.json("Apps", "PreviewUpgrade", &())
+    }
+
+    pub fn preview_repair(&self) -> Result<RepairPlan> {
+        self.json("Apps", "PreviewRepair", &())
     }
 
     /// See `shares::Listed` of the daemon.

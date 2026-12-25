@@ -186,6 +186,8 @@ look_around() {
     need pipewire-audio pipewire-pulse pulseaudio
     need xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-desktop-portal-gnome xdg-desktop-portal-lxqt
     need network-manager
+    # A Pi has no battery for its clock.
+    need systemd-timesyncd chrony ntpsec ntp openntpd
     need xdg-utils
     need xdg-user-dirs
     [ ${#desktops[@]} -eq 0 ] || return 0

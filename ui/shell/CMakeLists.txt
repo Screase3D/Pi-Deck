@@ -46,6 +46,7 @@ set(qml_files
     qml/controls/MenuBox.qml
     qml/controls/NewsBox.qml
     qml/controls/NoticeRow.qml
+    qml/controls/Optimiser.qml
     qml/controls/PadPart.qml
     qml/controls/Panel.qml
     qml/controls/PickBox.qml

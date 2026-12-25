@@ -30,7 +30,7 @@ D-Bus-Name `io.github.screase3d.PiDeck1`, alles unter einem Objektpfad:
 | `Sensors` | `Snapshot`, `History`, `Machine` | |
 | `Settings` | `Get`, `Set`, `Host`, `Timezones` | `Changed` |
 | `Shares` | `List`, `Add`, `Remove` | `Changed` |
-| `Apps` | `List`, `Preview`, `Install`, `Remove`, `PreviewUpgrade`, `Upgrade`, `Leftovers` | `StatusChanged` |
+| `Apps` | `List`, `Preview`, `Install`, `Remove`, `PreviewUpgrade`, `Upgrade`, `PreviewRepair`, `Repair`, `Leftovers` | `StatusChanged` |
 | `Assistant` | `Status`, `Check`, `Propose`, `Decide`, `CarryOut` | `Changed` |
 | `Journal` | `List`, `Undo` | |
 | `Boot` | `Status`, `TryOut`, `Keep`, `Cancel`, `Search`, `Test` | |
@@ -62,7 +62,7 @@ Startet der Dienst und findet einen Eintrag, der nie fertig wurde, war der Strom
 - **Auto-Tuner:** Zustandsautomat in `tuner.rs`. Er prüft zuerst den Standardtakt, geht dann in 100-MHz-Schritten hoch, gibt bei Rechenfehlern in Schritten von 15 mV mehr Spannung und testet das Ergebnis 10 Minuten lang. Nach höchstens 30 Neustarts ist Schluss. Das Ergebnis läuft als Probestart, bis der Nutzer es behält.
 - Während eines Probestarts schaltet der Dienst den Hardware-Watchdog über systemd ein, falls er aus ist. Hängt das Deck schon vor dem Start von Linux, hilft nur Aus- und Einschalten.
 - Spannung nur über `over_voltage_delta`, damit die dynamische Regelung aktiv bleibt. Kein `force_turbo`.
-- Der gefundene Takt ist die Obergrenze. Profile begrenzen darunter über `scaling_max_freq` und brauchen deshalb keinen Neustart.
+- Der gefundene Takt ist die Obergrenze. „Leise“ begrenzt darunter über `scaling_max_freq`, „Balance“ und „Turbo“ gehen bis ganz nach oben. Balance taktet bei wenig Last herunter, Turbo bleibt oben. Kein Wechsel braucht einen Neustart.
 - Probestart und Suche verlangen das Passwort eines Administrators, Behalten und Abbrechen nicht.
 
 ### Lüfter
@@ -150,6 +150,9 @@ Name, Zeitzone, Sprache, Tastatur, WLAN-Land, SSH und die Sitzung nach dem Einsc
 - **Tastatur:** nur `XKBLAYOUT` und `XKBVARIANT` in `/etc/default/keyboard`, das lesen Konsole und Anmeldebildschirm
 - **WLAN-Land:** eine Datei in `/etc/modprobe.d` und sofort `iw reg set`. Steht das Land schon in der Startzeile des Kernels (Imager, `raspi-config`), ändert es `raspi-config`, damit nur ein Werkzeug diese Zeile anfasst
 - **Sitzung:** Bei SDDM steht die Wahl in `/etc/sddm.conf.d/zz-pideck.conf` und in `state.conf`, bei LightDM in dessen Konfiguration. Fremde Dateien ändert der Dienst nur an dieser einen Stelle. Andere Anmeldebildschirme erkennt er und lässt die Wahl dann weg.
+- **Nicht mittendrin ausschalten:** Jeder Lauf von apt und dpkg steckt in `systemd-inhibit --what=shutdown --mode=block`. Die Oberfläche fragt vorher und bietet an, danach von selbst auszuschalten. Probestarts lehnt der Dienst so lange ab
+- **Abgebrochene Installationen:** Bleibt trotzdem etwas halb fertig, zum Beispiel ohne Strom, verweigert apt alles andere. `packages/repair.rs` liest die Zustände aus `/var/lib/dpkg/status`. 20 Sekunden nach dem Start und vor jedem Auftrag läuft `dpkg --configure -a`, denn der Nutzer hatte der Installation schon zugestimmt. Alles Weitere (`apt-get --fix-broken install`) fragt nach, sobald etwas entfernt werden müsste. Schlägt es fehl, versucht es der Dienst nicht bei jedem Start erneut. Dazu gibt es den Befund `packages-broken` und `pideckctl system repair`
+- **Meldungen von apt:** `catalog::trouble` macht daraus eine Zeile, mit den Paketen, um die es geht. Die Erklärung des neuen Lösers von apt 3 lässt sie weg
 - **Updates:** `apt-get upgrade` mit `--with-new-pkgs`, geänderte Konfigurationsdateien bleiben. Entfernt wird dabei nichts. Es gibt keinen Rückweg, weil ältere Pakete meist nicht mehr angeboten werden. Deshalb fragt die Oberfläche vorher, und das Journal hält fest, was sich geändert hat. Danach aktualisiert `flatpak update` die Programme von Flathub. Antwortet Flathub nicht, geht der Rest trotzdem weiter.
 
 ### Schalter
@@ -171,6 +174,7 @@ Name, Zeitzone, Sprache, Tastatur, WLAN-Land, SSH und die Sitzung nach dem Einsc
 | `quick-installs` | entfernt `/var/lib/man-db/auto-update`, dann baut nur noch der nächtliche Lauf das Verzeichnis der Handbücher |
 | `no-indexer` | `/etc/xdg/baloofilerc`, gilt ab der nächsten Anmeldung in Plasma |
 | `phone-door` | öffnet in firewalld oder ufw den Port 8475/tcp für den Austausch mit dem Handy, sofort und auf Dauer. Nur mit einer eingeschalteten Firewall. „Alles einschalten“ lässt ihn aus |
+| `internet-time` | `timedatectl set-ntp true`. Fehlt ein Zeitdienst, holt ihn das Installationsskript oder der Befund „Pi-Deck könnte mehr“ |
 
 Die Einstellungen des Bootloaders liest Pi-Deck nur. Ändern muss sie der Nutzer selbst mit `rpi-eeprom-config`, weil ein abgebrochenes Schreiben das Gerät unbrauchbar machen kann, bis man es über eine SD-Karte rettet. Beim Entfernen des Pakets verschwinden alle Dateien der Schalter.
 

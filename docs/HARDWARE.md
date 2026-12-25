@@ -10,27 +10,27 @@
 | Eingabe | Rii mini X1 (Funk, mit Touchpad) |
 | Strom | Geekworm PD Power Module, USB-C, kein Akku im Gerät |
 | Weitere | IO-Adapterplatine, Gehäuselüfter 4010, Power-Taster an J2, Kamera v1.3 (optional) |
-| System | Trixie mit KDE Plasma (Wayland) |
+| System | Raspberry Pi OS Lite (Trixie), Oberfläche ist Pi-Deck. Bis zum 24. Dezember 2026 KDE Plasma |
 
 Andere Pi-5-Geräte sollen ebenfalls laufen. Fehlende Teile blendet die Ersteinrichtung aus.
 
 ## Zuerst auf dem Deck prüfen
 
-Die Ergebnisse stammen vom Bezugsgerät am 23. Dezember 2026 mit Pi-Deck 0.4.0. `pideckctl doctor` sammelt die meisten Antworten auf einmal und gibt sie als Tabelle aus. Es liest nur und lässt Namen und Adressen weg. Die einzelnen Befehle dahinter:
+Die Ergebnisse stammen vom Bezugsgerät, vom 23. Dezember 2026 mit Pi-Deck 0.4.0 und vom Selbsttest am 25. Dezember 2026 mit 1.0.0 auf Raspberry Pi OS Lite. `pideckctl doctor` sammelt die meisten Antworten auf einmal und gibt sie als Tabelle aus. Es liest nur und lässt Namen und Adressen weg. Die einzelnen Befehle dahinter:
 
 | Frage | Befehl | Ergebnis |
 |---|---|---|
-| Raspberry Pi OS oder reines Debian? | `cat /etc/os-release; ls /etc/rpi-issue` | Debian 13, KDE Plasma unter Wayland |
-| Kernel und Seitengröße | `uname -r; getconf PAGESIZE` | 6.18.65+rpt-rpi-2712, Seitengröße offen |
-| Bootloader | `vcgencmd bootloader_version` | offen |
-| Auflösung und Skalierung | `kscreen-doctor -o` | offen |
-| Erkennt der Pi 5 A? | `vcgencmd get_config usb_max_current_enable` | offen |
-| Eingangsspannung | `vcgencmd pmic_read_adc EXT5V_V` | 5,13 V |
+| Raspberry Pi OS oder reines Debian? | `cat /etc/os-release; ls /etc/rpi-issue` | Raspberry Pi OS (Debian 13) |
+| Kernel und Seitengröße | `uname -r; getconf PAGESIZE` | 6.18.65+rpt-rpi-2712, 16384 |
+| Bootloader | `vcgencmd bootloader_version` | 8. Dezember 2025 |
+| Auflösung und Skalierung | `kscreen-doctor -o` | HDMI-A-2, 1024 × 600, 60 Hz |
+| Erkennt der Pi 5 A? | `vcgencmd get_config usb_max_current_enable` | 1, also volle 1,6 A an USB |
+| Eingangsspannung | `vcgencmd pmic_read_adc EXT5V_V` | 5,10 bis 5,13 V |
 | Drosselung bisher | `vcgencmd get_throttled` | keine, `0x0` |
 | Lüfter im Kernel | `grep . /sys/class/hwmon/hwmon*/name` | regelbar und mit Drehzahl, 5797 U/min bei 46 °C |
 | Welcher Lüfter hängt am FAN-Anschluss? | nachsehen | der hintere 4010, drei Adern: 5 V, Masse, PWM |
 | Touch-Gerät | `libinput list-devices` (als Root) | erkannt |
-| SSD und PCIe | `lspci -vv` (als Root), `LnkSta` | erkannt, PCIe Gen 2. Mit Gen 3 läuft diese SSD nicht (Angabe vom 24. Dezember 2026) |
+| SSD und PCIe | `lspci -vv` (als Root), `LnkSta` | erkannt, PCIe Gen 2 (5,0 GT/s), 302 MB/s lesen und 390 MB/s schreiben. Mit Gen 3 läuft diese SSD nicht (Angabe vom 24. Dezember 2026) |
 | Farbkurven und Farbmatrix | Einstellungen, Anzeige, Farben des Bildschirms: der Hinweis unten rechts | offen, mit 6.18.65 wohl beides nicht |
 | HDMI-Pegel | dieselbe Seite: Es gibt die Auswahl nur, wenn der Treiber sie anbietet | offen |
 

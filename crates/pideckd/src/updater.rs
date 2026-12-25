@@ -574,6 +574,10 @@ fn run_apt(package: &Path, simulated: bool) -> Result<(), Fault> {
             "--quiet",
             "--wait",
             "--setenv=DEBIAN_FRONTEND=noninteractive",
+            "--",
+        ])
+        .args(crate::packages::HELD)
+        .args([
             "apt-get",
             "install",
             "--yes",

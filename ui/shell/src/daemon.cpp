@@ -193,6 +193,21 @@ void Daemon::upgradeSystem()
     act(u"upgrade"_s, "Apps", "Upgrade", {u"ui"_s}, changeTimeout);
 }
 
+void Daemon::previewRepair()
+{
+    call(
+        "Apps", "PreviewRepair", {}, changeTimeout,
+        [this](const QVariantList &answer) { Q_EMIT repairPreviewed(parse(answer).object().toVariantMap()); },
+        [this](const QDBusError &error) {
+            Q_EMIT failed(u"repair"_s, error.name().section(u'.', -1), error.message());
+        });
+}
+
+void Daemon::repairPackages()
+{
+    act(u"repair"_s, "Apps", "Repair", {u"ui"_s}, changeTimeout);
+}
+
 void Daemon::askTimezones()
 {
     call("Settings", "Timezones", {}, readTimeout,
@@ -631,6 +646,11 @@ void Daemon::onAppStatus(const QString &status)
         }
         if (before == u"upgrading"_s) {
             Q_EMIT upgradeFinished(m_appStatus.value(u"fault"_s).toString());
+            return;
+        }
+        if (before == u"repairing"_s) {
+            checkHealth();
+            Q_EMIT repaired(m_appStatus.value(u"fault"_s).toString());
             return;
         }
         if (m_appStatus.value(u"app"_s).toString().isEmpty()) {

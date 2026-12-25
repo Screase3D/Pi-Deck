@@ -2,6 +2,29 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.1.0
+
+Installationen, die nicht mehr halb fertig liegen bleiben.
+
+**Pakete**
+
+- Während ein Programm installiert wird, lässt sich das Deck nicht mehr mittendrin ausschalten. Es bietet an, danach von selbst auszugehen oder neu zu starten
+- Wurde doch etwas unterbrochen, zum Beispiel ohne Strom, bringt das Deck es nach dem nächsten Start von selbst zu Ende. Reicht das nicht, bietet Pi-Deck die Reparatur an, statt eine Meldung von apt zu zeigen
+- Fehler von apt nennen jetzt die Pakete, um die es geht
+
+**Takt und SSD**
+
+- „Balance“ nutzt jetzt den Takt, den du eingestellt hast, sobald es etwas zu tun gibt. Bisher ging nur „Turbo“ über 2,4 GHz
+- PCIe für die SSD stellst du unter Tuning, Takt auf Gen 2 oder Gen 3. Ohne Zutun gilt Gen 2, und Pi-Deck empfiehlt Gen 3 nicht mehr von sich aus
+
+**Einrichten**
+
+- Die Ersteinrichtung stellt das System auf Wunsch gleich mit auf ein Handheld ein
+- Die Uhrzeit aus dem Internet ist ein eigener Schalter unter Optimieren
+- „Beim Start auf das Netzwerk warten“ steht dort nur noch einmal
+- Die Fragen des Installationsskripts sind zu sehen und kommen vor der langen Installation
+- Der Bericht des Selbsttests nennt den höchsten Takt und worum es bei einem Befund geht
+
 ## 1.0.0
 
 Ein Handheld von Grund auf. Dafür reicht jetzt Raspberry Pi OS Lite.

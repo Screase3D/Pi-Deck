@@ -126,10 +126,15 @@ pub struct SystemFacts {
     /// Warnings and errors of the kernel since the start.
     pub kernel: Vec<String>,
     pub clock_synced: Option<bool>,
+    /// Whether anything here asks the internet for the time.
+    pub clock_asks: Option<bool>,
     /// Whether switching off really cuts the power, `None` if unknown.
     pub cuts_power: Option<bool>,
     /// Packages Pi-Deck works with that are not installed.
     pub missing: Vec<String>,
+    /// Why no program can be installed at the moment: packages that were left
+    /// in the middle, or what apt says.
+    pub disorder: Vec<String>,
 }
 
 pub trait Services: Send + Sync {
@@ -268,6 +273,10 @@ impl Services for Systemd {
                 "--lines=500",
             ],
         );
+        let clock = |property: &str| {
+            let property = format!("--property={property}");
+            output("timedatectl", &["show", &property, "--value"]).map(|text| text.trim() == "yes")
+        };
         SystemFacts {
             failed: self.failed(),
             optional: self.optional(),
@@ -281,13 +290,11 @@ impl Services for Systemd {
             kernel: kernel
                 .map(|text| text.lines().map(str::to_owned).collect())
                 .unwrap_or_default(),
-            clock_synced: output(
-                "timedatectl",
-                &["show", "--property=NTPSynchronized", "--value"],
-            )
-            .map(|text| text.trim() == "yes"),
+            clock_synced: clock("NTPSynchronized"),
+            clock_asks: clock("NTP"),
             cuts_power: None,
             missing: Vec::new(),
+            disorder: Vec::new(),
         }
     }
 

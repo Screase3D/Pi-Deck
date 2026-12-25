@@ -9,6 +9,7 @@ use crate::assistant::{Request, Rubbish};
 use crate::boot::BootConfig;
 use crate::services::{ServiceState, SystemFacts};
 use crate::store::Config;
+use crate::tweak::{Tweak, TweakState};
 use crate::{Error, FanCurve, FanSetting, Profile, Result, Setting, Snapshot};
 
 const DAY_MS: u64 = 24 * 3600 * 1000;
@@ -284,23 +285,6 @@ fn storage(s: &Situation, found: &mut Vec<Finding>) {
                 format!("The SSD is at {:.0} °C.", ssd.temp_c.unwrap_or_default()),
             ));
         }
-        if ssd.pcie_gen.is_some_and(|g| g < 3) && !s.boot.pcie_gen3 && nvme == 0 {
-            found.push(
-                finding(
-                    "ssd-slow",
-                    Severity::Hint,
-                    json!({"gen": ssd.pcie_gen}),
-                    "The SSD runs with PCIe Gen 2. Gen 3 is about twice as fast, but not certified for the Pi 5."
-                        .into(),
-                )
-                .remedy(Some(Request::TryBoot {
-                    config: BootConfig {
-                        pcie_gen3: true,
-                        ..s.boot
-                    },
-                })),
-            );
-        }
     }
 }
 
@@ -316,6 +300,21 @@ fn system(s: &Situation, found: &mut Vec<Finding>) {
             .remedy(Some(Request::Restart {
                 unit: unit.name.clone(),
             })),
+        );
+    }
+    if !s.facts.disorder.is_empty() {
+        let names = s.facts.disorder.join(", ");
+        found.push(
+            finding(
+                "packages-broken",
+                Severity::Problem,
+                json!({"names": names}),
+                format!(
+                    "An installation was cut off ({names}). Until it is repaired, nothing can be \
+                     installed, removed or updated."
+                ),
+            )
+            .remedy(Some(Request::Repair)),
         );
     }
     let memory = s.snapshot.memory;
@@ -388,12 +387,23 @@ fn system(s: &Situation, found: &mut Vec<Finding>) {
         ));
     }
     if s.facts.clock_synced == Some(false) && s.snapshot.uptime_s > 600 {
-        found.push(finding(
-            "time-unsynced",
-            Severity::Hint,
-            json!({}),
-            "The time has not been set from the internet.".into(),
-        ));
+        let asks = s.facts.clock_asks != Some(false);
+        found.push(
+            finding(
+                "time-unsynced",
+                Severity::Hint,
+                json!({"asks": asks}),
+                "The time has not been set from the internet.".into(),
+            )
+            .remedy(if asks {
+                None
+            } else {
+                set(Setting::Tweak(TweakState {
+                    id: Tweak::InternetTime,
+                    on: true,
+                }))
+            }),
+        );
     }
 }
 
@@ -441,6 +451,21 @@ mod tests {
             &SystemFacts::default(),
         );
         assert_eq!(found, []);
+    }
+
+    #[test]
+    fn offers_to_repair_what_was_cut_off() {
+        let facts = SystemFacts {
+            disorder: vec!["man-db".into()],
+            clock_synced: Some(false),
+            clock_asks: Some(false),
+            ..SystemFacts::default()
+        };
+        let found = kinds(&calm(), &Config::default(), BootConfig::default(), &facts);
+        assert_eq!(found[0].kind, "packages-broken");
+        assert_eq!(found[0].remedy, Some(Request::Repair));
+        assert_eq!(found[1].kind, "time-unsynced");
+        assert!(found[1].remedy.is_some());
     }
 
     #[test]

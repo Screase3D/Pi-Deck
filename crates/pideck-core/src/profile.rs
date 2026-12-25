@@ -1,5 +1,6 @@
 //! Performance profiles. They only limit the clock below the configured
-//! maximum, so switching never needs a reboot.
+//! maximum, so switching never needs a reboot. Whoever has raised it gets it in
+//! `Balanced` as well, whenever there is something to do.
 
 use serde::{Deserialize, Serialize};
 
@@ -33,12 +34,9 @@ impl Profile {
 
     /// Highest clock this profile allows, within what the kernel offers.
     pub fn limit_khz(self, range: ClockRange) -> u32 {
-        /// Stock clock of the Raspberry Pi 5.
-        const STOCK_KHZ: u32 = 2_400_000;
         let wanted = match self {
             Self::Quiet => 1_800_000,
-            Self::Balanced => STOCK_KHZ,
-            Self::Turbo => range.max_khz,
+            Self::Balanced | Self::Turbo => range.max_khz,
         };
         wanted.clamp(range.min_khz, range.max_khz)
     }
@@ -84,7 +82,7 @@ mod tests {
     fn limits_stay_inside_the_range() {
         assert_eq!(Profile::Quiet.limit_khz(STOCK), 1_800_000);
         assert_eq!(Profile::Turbo.limit_khz(STOCK), 2_400_000);
-        assert_eq!(Profile::Balanced.limit_khz(TUNED), 2_400_000);
+        assert_eq!(Profile::Balanced.limit_khz(TUNED), 2_800_000);
         assert_eq!(Profile::Turbo.limit_khz(TUNED), 2_800_000);
         let slow = ClockRange {
             min_khz: 600_000,

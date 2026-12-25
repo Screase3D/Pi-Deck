@@ -25,12 +25,15 @@ Window {
         { id: "settings", icon: "settings", label: qsTr("Settings"), pages: [{ id: "settings", label: qsTr("Settings") }].concat(Desk.alone || Session.simulated ? [{ id: "colours", label: qsTr("Colours of the screen") }] : []) }
     ]
     // Installing goes on while the user is on other pages.
-    readonly property string jobNote: {
+    readonly property string jobNote: jobText === "" || wayOut === "" ? jobText : jobText + " · " + (wayOut === "off" ? qsTr("then off") : qsTr("then a restart"))
+    readonly property string jobText: {
         const job = Daemon.appStatus;
         if (job.phase === "cleaning")
             return qsTr("Making room …");
         if (job.phase === "upgrading")
             return qsTr("Updating the system") + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …");
+        if (job.phase === "repairing")
+            return qsTr("Repairing the packages …");
         if (job.phase !== "installing" && job.phase !== "removing")
             return "";
         const more = queue.length > 0 ? " · " + qsTr("%1 more").arg(queue.length) : "";
@@ -38,6 +41,77 @@ Window {
                               : (job.phase === "installing" ? qsTr("Installing %1") : qsTr("Removing %1")).arg(Fmt.appName(job.app));
         return text + (typeof job.progress === "number" ? " · " + Fmt.unit(job.progress, 0, "%") : " …") + more;
     }
+    // Whoever switches off in the middle of an installation leaves packages that
+    // keep apt from doing anything else. So `off` or `restart` waits here.
+    property string wayOut
+    Binding { target: Session; property: "held"; value: window.installing }
+    Connections {
+        target: Session
+        function onHeldBack(how: string): void {
+            if (window.wayOut !== "") {
+                confirm.ask(qsTr("Stay on after all?"), qsTr("The deck waits until everything is installed, and only then it leaves."), qsTr("Stay on"), () => window.wayOut = "", true);
+                return;
+            }
+            confirm.ask(qsTr("Something is still being installed"),
+                qsTr("Cut off in the middle, it would keep all other programs from being installed. The deck can wait for it and then go on by itself."),
+                how === "off" ? qsTr("Switch off when it is done") : qsTr("Restart when it is done"), () => {
+                    window.wayOut = how;
+                    // It may have been done before the answer came.
+                    if (!window.installing)
+                        window.leaveNow();
+                    else
+                        toast.show(how === "off" ? qsTr("The deck switches off as soon as it is done") : qsTr("The deck restarts as soon as it is done"), false);
+                }, true);
+        }
+    }
+    function leaveNow(): void {
+        const how = wayOut;
+        wayOut = "";
+        power(how);
+    }
+    Timer {
+        id: leaveSoon
+        interval: 1500
+        onTriggered: if (window.wayOut !== "" && !window.installing) window.leaveNow()
+    }
+
+    // The setup has asked for it, the state of the switches comes first.
+    property bool fitting: false
+    Optimiser { id: fitter }
+    Connections {
+        target: Daemon
+        function onTweaksChanged(): void {
+            if (!window.fitting)
+                return;
+            window.fitting = false;
+            fitter.begin();
+        }
+    }
+
+    // A repair is offered wherever apt refuses to work because of it.
+    property bool repairAsked: false
+    function offerRepair(): void {
+        if (repairAsked || installing)
+            return;
+        repairAsked = true;
+        Daemon.previewRepair();
+    }
+    function askRepair(repair: var): void {
+        const lines = [qsTr("An installation was cut off. Until it is finished, no program can be installed, removed or updated.")];
+        if (repair.unfinished.length > 0)
+            lines.push(qsTr("Unfinished: %1").arg(repair.unfinished.slice(0, 6).join(", ")));
+        if (repair.remove.length > 0)
+            lines.push(qsTr("Has to go for it: %1").arg(repair.remove.slice(0, 6).join(", ")));
+        confirm.ask(qsTr("Repair the packages?"), lines.join("\n"), qsTr("Repair"), () => Daemon.repairPackages(), repair.remove.length === 0);
+    }
+    // True if this is a fault that a repair helps against.
+    function repairable(fault: string): bool {
+        if (!fault.includes("packages are left unfinished"))
+            return false;
+        offerRepair();
+        return true;
+    }
+
     // Programs that wait for their turn, apt does one thing at a time.
     property var queue: []
     onQueueChanged: if (!Session.simulated) Prefs.waitingApps = queue
@@ -63,7 +137,7 @@ Window {
         // The end of one is reported before the next may begin.
         interval: 400
         onTriggered: {
-            if (window.queue.length === 0 || window.installing || !Daemon.connected)
+            if (window.queue.length === 0 || window.installing || !Daemon.connected || window.wayOut !== "")
                 return;
             const id = window.queue[0];
             window.queue = window.queue.slice(1);
@@ -73,6 +147,10 @@ Window {
     onInstallingChanged: {
         if (installing) {
             working = Daemon.appStatus.phase === "installing" ? Daemon.appStatus.app ?? "" : "";
+            return;
+        }
+        if (wayOut !== "") {
+            leaveSoon.restart();
             return;
         }
         nextInstall.restart();
@@ -762,6 +840,10 @@ Window {
                 function onFinished(): void {
                     // Gone as soon as the setup counts as done.
                     const restore = setup.item.restore;
+                    if (setup.item.fit) {
+                        window.fitting = true;
+                        Daemon.loadTweaks();
+                    }
                     window.enqueue(setup.item.chosen);
                     Prefs.setupDone = true;
                     Prefs.seenVersion = Session.version;
@@ -1019,7 +1101,20 @@ Window {
                 toast.show(qsTr("Applied"), false);
         }
         function onFailed(action: string, kind: string, message: string): void {
-            toast.show(Fmt.failure(kind, message), true);
+            if (action === "repair")
+                window.repairAsked = false;
+            if (kind === "Disorder")
+                window.offerRepair();
+            else
+                toast.show(Fmt.failure(kind, message), true);
+        }
+        function onRepairPreviewed(repair: var): void {
+            window.repairAsked = false;
+            window.askRepair(repair);
+        }
+        function onRepaired(fault: string): void {
+            window.tell(fault ? qsTr("The repair did not work: %1").arg(fault) : qsTr("The packages are in order again"), fault !== "");
+            Programs.refresh();
         }
         function onAlerted(kind: string, temperature: var): void {
             const text = Fmt.alert(kind, temperature);
@@ -1033,18 +1128,21 @@ Window {
             if (!window.active && !Session.simulated)
                 Session.notify(qsTr("The assistant has a suggestion"), Fmt.request(proposal.request));
         }
-        function onCleaned(fault: string): void { toast.show(fault || qsTr("There is more room now"), fault !== ""); }
+        function onCleaned(fault: string): void { if (!window.repairable(fault)) toast.show(fault || qsTr("There is more room now"), fault !== ""); }
         function onUpgradeFinished(fault: string): void {
-            toast.show(fault || qsTr("The system is up to date"), fault !== "");
+            if (!window.repairable(fault))
+                toast.show(fault || qsTr("The system is up to date"), fault !== "");
             Programs.refresh();
         }
         function onProgramsMoved(installed: bool, fault: string): void {
-            toast.show(fault || (installed ? qsTr("The programs are back") : qsTr("The programs are gone")), fault !== "");
+            if (!window.repairable(fault))
+                toast.show(fault || (installed ? qsTr("The programs are back") : qsTr("The programs are gone")), fault !== "");
             Programs.refresh();
         }
         function onAppFinished(id: string, installed: bool, fault: string): void {
             const name = Fmt.appName(id);
-            toast.show(fault ? name + ": " + fault : installed ? qsTr("%1 is installed").arg(name) : qsTr("%1 is removed").arg(name), fault !== "");
+            if (!window.repairable(fault))
+                toast.show(fault ? name + ": " + fault : installed ? qsTr("%1 is installed").arg(name) : qsTr("%1 is removed").arg(name), fault !== "");
             Programs.refresh();
             Chat.refresh();
         }
