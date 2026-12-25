@@ -120,7 +120,7 @@ Window {
         interval: 4000
         running: Daemon.connected && Prefs.setupDone && Prefs.waitingApps.length > 0 && window.queue.length === 0 && !window.installing && !Session.simulated
         onTriggered: {
-            const rest = Prefs.waitingApps.filter(id => Daemon.apps.some(a => a.id === id && !a.installed));
+            const rest = Prefs.waitingApps.filter(id => id.includes(":") || Daemon.apps.some(a => a.id === id && !a.installed));
             if (rest.length > 0)
                 window.enqueue(rest);
             else
@@ -410,6 +410,10 @@ Window {
         case "settings": openSettings(value); break;
         case "file": value.folder ? openFolder(value.path, "") : Programs.open(value.path); break;
         case "line": Programs.runLine(value); break;
+        case "store":
+            open("catalog");
+            host.page.find(value);
+            break;
         case "web": Programs.open((engines[Prefs.webSearch] ?? engines.duckduckgo) + encodeURIComponent(value)); break;
         case "profile": Daemon.change("profile", value); break;
         case "power": ["screen", "lock"].includes(value) ? power(value) : confirm.ask(value === "off" ? qsTr("Switch off?") : value === "restart" ? qsTr("Restart?") : qsTr("Log out?"), qsTr("Open programs are closed."), qsTr("Yes"), () => window.power(value), true); break;
@@ -489,7 +493,7 @@ Window {
     })
     function screenshotPages(): var {
         const groups = ["start", "display", "sound", "bluetooth", "input", "controller", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
-        return Object.keys(pages).concat(groups, ["quickmenu"], Object.keys(boxShots), setupShots.map(s => "setup-" + s));
+        return Object.keys(pages).concat(groups, ["store-games", "store-search", "store-sheet", "quickmenu"], Object.keys(boxShots), setupShots.map(s => "setup-" + s));
     }
     function showForScreenshot(name: string): void {
         if (name === "quickmenu")
@@ -510,6 +514,10 @@ Window {
             openSettings(name.slice(9));
         else if (pages[name])
             open(name);
+        if (name.startsWith("store-")) {
+            open("catalog");
+            host.page.showForScreenshot(name.slice(6));
+        }
     }
 
     // Only the program in front may fill the clipboard.
@@ -643,7 +651,7 @@ Window {
                     window.dialog.close();
                 else if (quickMenu.shown)
                     quickMenu.close();
-                else if (!setup.active)
+                else if (!setup.active && !host.page?.stepBack?.())
                     window.open(host.page?.above ?? "start");
                 break;
             case Qt.Key_M:
@@ -658,7 +666,10 @@ Window {
             case Qt.Key_Slash:
             case Qt.Key_Search:
             case Qt.Key_F3:
-                window.openSearch();
+                if (!window.dialog && !quickMenu.shown && !setup.active && host.page?.startSearch)
+                    host.page.startSearch();
+                else
+                    window.openSearch();
                 break;
             case Qt.Key_K:
             case Qt.Key_F:

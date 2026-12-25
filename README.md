@@ -15,6 +15,8 @@ Turns a Raspberry Pi 5 with a small touch screen into a handheld with an interfa
 | ![Clock](docs/bilder/takt.jpg) | ![Findings](docs/bilder/befunde.jpg) |
 | **Bright look** | **Login** |
 | ![Bright look](docs/bilder/hell.jpg) | ![Login](docs/bilder/anmeldung.jpg) |
+| **All programs** | **One of them** |
+| ![Programs](docs/bilder/programme.jpg) | ![Program](docs/bilder/programm.jpg) |
 | **In the browser of a PC** | **Phone as touch pad and controller** |
 | ![Remote](docs/bilder/fernzugriff.jpg) | ![Phone](docs/bilder/handy.jpg) |
 | **Controller** | **First setup** |
@@ -30,7 +32,7 @@ Turns a Raspberry Pi 5 with a small touch screen into a handheld with an interfa
 - **From elsewhere:** see and use the screen in the browser of a PC, or make the phone a touch pad, a keyboard and a controller. Everything runs on the deck
 - **Files:** two panes, NAS, USB, exchange with the phone by QR code
 - **Tuning:** overclocking with a trial start, fan curve, power monitor, switches for the system
-- **Programs:** install and remove, tidy up, switch services, Windows programs with Wine
+- **Programs:** all of Debian and Flathub to search and install, with pictures and sizes, tidy up, switch services, Windows programs with Wine
 - **Every day:** open programs side by side, clipboard with a memory, calendar, weather, timers, alarm
 - **System:** Wi-Fi, Bluetooth, sound, screens, WireGuard, updates, backup, camera, self test
 - **Assistant:** finds problems and fixes them after you agree, [also from the phone](docs/KI.md)
@@ -51,7 +53,7 @@ The script looks which desktop and login screen are there and only adds what is 
 | Raspberry Pi OS **Lite** | Pi-Deck becomes the interface, with a login screen, sound, Bluetooth, camera, network folders and programs for every day |
 | With a desktop | Pi-Deck is added, the desktop stays. *Settings, Device* makes it the interface |
 
-Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 1.2.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
+Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 1.3.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
 
 ## Keys
 

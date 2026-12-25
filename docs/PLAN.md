@@ -68,6 +68,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Empfang vom Handy per QR-Code und PIN
 - [ ] Fernzugriff: Bildschirm im Browser von Windows, Handy als Touchpad und als Controller in einem Spiel
 - [ ] Desktops und Programme aus dem Katalog installieren und restlos entfernen
+- [ ] Alle Programme: eines aus Debian und eines von Flathub suchen, installieren, öffnen und über den Verlauf zurücknehmen
 
 - [ ] Offene Programme mit Bild, zwei nebeneinander, Griff halten zum Wechseln
 - [ ] Zwischenablage mit Verlauf, auch nach dem Schließen eines Programms

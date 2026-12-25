@@ -43,7 +43,7 @@ pub enum Pick<'a> {
 
 impl<'a> Pick<'a> {
     pub fn parse(id: &'a str) -> Result<Self> {
-        let unknown = || Error::invalid(format!("not something to remove: {id}"));
+        let unknown = || Error::invalid(format!("not a program: {id}"));
         let (kind, name) = id.split_once(':').ok_or_else(unknown)?;
         match kind {
             "apt" if package_name(name) => Ok(Self::Package(name)),
@@ -63,6 +63,18 @@ pub fn check_picks(ids: &[String]) -> Result<()> {
         return Err(Error::invalid(format!("pick 1 to {MOST} programs")));
     }
     ids.iter().try_for_each(|id| Pick::parse(id).map(|_| ()))
+}
+
+/// One program somebody wants to have. Groups only exist to be removed.
+pub fn check_wish(id: &str) -> Result<()> {
+    match Pick::parse(id)? {
+        // For apt this would mean to remove it.
+        Pick::Package(name) if name.ends_with('-') => {
+            Err(Error::invalid(format!("not a package: {name}")))
+        }
+        Pick::Package(_) | Pick::Flatpak(_) => Ok(()),
+        Pick::Group(group) => Err(Error::invalid(format!("not a program: {}", group.id))),
+    }
 }
 
 /// The rules of Debian for names. Nothing else reaches the command line.
@@ -1085,6 +1097,27 @@ mod tests {
         let marked = mark_wanted(AUTO, &["kate".into()]);
         assert!(!read_auto(&marked).contains("kate"));
         assert!(read_auto(&marked).contains("konqueror"));
+    }
+
+    #[test]
+    fn a_wish_is_one_real_name() {
+        for good in ["apt:krita", "apt:g++", "flatpak:org.kde.krita"] {
+            assert!(check_wish(good).is_ok(), "{good}");
+        }
+        for bad in [
+            "krita",
+            "apt:krita-",
+            "apt:Krita",
+            "apt:--purge",
+            "apt:krit*",
+            "apt:krita=1.0",
+            "apt:./krita.deb",
+            "group:libreoffice",
+            "flatpak:krita",
+            "flatpak:org.kde.krita//beta",
+        ] {
+            assert!(check_wish(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

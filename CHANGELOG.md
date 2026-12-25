@@ -2,6 +2,22 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.3.0
+
+Alle Programme an einem Ort.
+
+**Entdecken** (Programme, Entdecken)
+
+- Durchsucht alles aus Debian und Flathub, auf Deutsch und während du tippst. Was es an beiden Stellen gibt, steht nur einmal da
+- Neun Bereiche von Spiele bis Werkzeuge, dazu was gerade gefragt, viel installiert oder neu ist
+- Zu jedem Programm Bilder, Beschreibung, Version, Größe mit allem, was dazugehört, und die Lizenz. Bei zwei Quellen wählst du
+- Installieren braucht nur noch einen Tipp. Danach heißt der Knopf „Öffnen“
+- Der Verlauf nimmt auch diese Programme wieder zurück
+- Werkzeuge ohne eigene Beschreibung, etwa fürs Terminal, stehen unter „Weitere Pakete“
+- Die Schnellsuche bietet für jedes Wort die Suche unter allen Programmen an
+
+Gezeigt wird nur, was auf dem Raspberry Pi läuft. Würde ein Programm andere verdrängen, installiert das Deck es nicht.
+
 ## 1.2.0
 
 Das Deck im Browser und in der Hand.

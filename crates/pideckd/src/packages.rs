@@ -20,6 +20,7 @@ use zbus::object_server::SignalEmitter;
 use crate::Shared;
 use crate::service::{ApiError, AppsApi};
 
+mod addition;
 mod removal;
 mod repair;
 pub use repair::{disorder, finish_begun};
@@ -65,6 +66,9 @@ pub struct Listed {
     de: &'static str,
     en: &'static str,
     origin: &'static str,
+    /// The same as a pick, for what everybody else knows about it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pick: Option<String>,
     installed: bool,
     /// Only works with the kernel that has small pages.
     small_pages: bool,
@@ -76,6 +80,8 @@ pub struct Preview {
     #[serde(flatten)]
     plan: Plan,
     download: u64,
+    /// What it takes afterwards, zero if nobody has asked.
+    disk: u64,
     /// The numbers of Flatpak are only known while it downloads.
     exact: bool,
 }
@@ -183,6 +189,11 @@ impl Packages {
                         Origin::Release { .. } => "github",
                         Origin::Entry { .. } => "home",
                     },
+                    pick: match app.origin {
+                        Origin::Apt(names) => names.first().map(|name| format!("apt:{name}")),
+                        Origin::Flatpak(id) => Some(format!("flatpak:{id}")),
+                        _ => None,
+                    },
                     small_pages: catalog::needs_small_pages(app.id),
                     installed: match &this.0.simulated {
                         Some(list) => list
@@ -207,7 +218,12 @@ impl Packages {
         .unwrap_or_default()
     }
 
+    /// For an app of the catalogue, or for anything `programs::check_wish`
+    /// accepts.
     pub async fn preview(&self, id: &str) -> Result<Preview, ApiError> {
+        if id.contains(':') {
+            return self.preview_pick(id).await;
+        }
         let app = known(id)?;
         if self.0.simulated.is_some() {
             return Ok(Preview {
@@ -216,6 +232,7 @@ impl Packages {
                     ..Plan::default()
                 },
                 download: 48_000_000,
+                disk: 0,
                 exact: matches!(app.origin, Origin::Apt(_)),
             });
         }
@@ -231,6 +248,7 @@ impl Packages {
             Ok(Preview {
                 plan: plan_install(&packages)?,
                 download: catalog::download_size(&ask_apt(&["--print-uris", "-qq"], &packages)?),
+                disk: 0,
                 exact: matches!(app.origin, Origin::Apt(_)),
             })
         })
@@ -248,6 +266,7 @@ impl Packages {
                     ..Plan::default()
                 },
                 download: 34_000_000,
+                disk: 0,
                 exact: true,
             });
         }
@@ -256,6 +275,7 @@ impl Packages {
             let mut preview = Preview {
                 plan: Plan::parse(&upgrade_text(&["--simulate"])?),
                 download: catalog::download_size(&upgrade_text(&["--print-uris", "-qq"])?),
+                disk: 0,
                 exact: true,
             };
             for update in flatpak_updates() {
@@ -445,7 +465,7 @@ impl Packages {
         failure(message)
     }
 
-    fn claim(&self, phase: Phase, app: Option<&App>) -> Result<(), ApiError> {
+    fn claim(&self, phase: Phase, app: Option<&str>) -> Result<(), ApiError> {
         let mut status = self.lock();
         if status.phase != Phase::Idle {
             return Err(ApiError::Busy(format!(
@@ -455,7 +475,7 @@ impl Packages {
         }
         *status = Status {
             phase,
-            app: app.map(|a| a.id.into()),
+            app: app.map(Into::into),
             progress: None,
             fault: None,
         };
@@ -471,6 +491,9 @@ impl Packages {
         uid: Option<u32>,
         undo_of: Option<i64>,
     ) -> Result<i64, ApiError> {
+        if installed && id.contains(':') {
+            return self.add(id, source, uid).await;
+        }
         let app = known(id)?;
         self.claim(
             if installed {
@@ -478,7 +501,7 @@ impl Packages {
             } else {
                 Phase::Removing
             },
-            Some(app),
+            Some(app.id),
         )?;
         self.set(|_| {}).await;
         match self.prepare(app, installed, source, uid, undo_of).await {
@@ -1010,22 +1033,7 @@ fn install(app: &App, cache: &Path, report: &dyn Fn(Option<u8>)) -> Outcome<()> 
             apt("install", packages, report)
         }
         Origin::Flatpak(id) => {
-            if !Path::new("/usr/bin/flatpak").exists() {
-                refresh_lists(report);
-                apt("install", &["flatpak"], report)?;
-            }
-            report(None);
-            run(
-                &[
-                    "flatpak",
-                    "remote-add",
-                    "--system",
-                    "--if-not-exists",
-                    "flathub",
-                    catalog::FLATHUB,
-                ],
-                report,
-            )?;
+            addition::open_flathub(report)?;
             run(
                 &[
                     "flatpak",

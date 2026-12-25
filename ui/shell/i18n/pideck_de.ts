@@ -502,80 +502,10 @@
     </message>
 </context>
 <context>
-    <name>CatalogCard</name>
-    <message>
-        <source>Installed</source>
-        <translation>Installiert</translation>
-    </message>
-    <message>
-        <source>Install</source>
-        <translation>Installieren</translation>
-    </message>
-    <message>
-        <source>From the maker</source>
-        <translation>Vom Hersteller</translation>
-    </message>
-    <message>
-        <source>Waits for its turn</source>
-        <translation>Wartet</translation>
-    </message>
-</context>
-<context>
     <name>CatalogPage</name>
-    <message>
-        <source>Install or remove</source>
-        <translation>Installieren oder entfernen</translation>
-    </message>
     <message>
         <source>Back</source>
         <translation>Zurück</translation>
-    </message>
-    <message>
-        <source>Remove %1?</source>
-        <translation>%1 entfernen?</translation>
-    </message>
-    <message>
-        <source>Your saves and settings stay in your home folder.</source>
-        <translation>Deine Spielstände und Einstellungen bleiben im persönlichen Ordner.</translation>
-    </message>
-    <message>
-        <source>Packages that only %1 needed go too. Your own files stay.</source>
-        <translation>Pakete, die nur %1 brauchte, gehen mit. Deine Dateien bleiben.</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n package(s)</source>
-        <translation>
-            <numerusform>%n Paket</numerusform>
-            <numerusform>%n Pakete</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1 to download</source>
-        <translation>%1 zu laden</translation>
-    </message>
-    <message>
-        <source>The history takes it back completely.</source>
-        <translation>Über den Verlauf lässt es sich restlos zurücknehmen.</translation>
-    </message>
-    <message>
-        <source>Comes from Flathub. The first program from there also brings a runtime of several hundred megabytes.</source>
-        <translation>Kommt von Flathub. Das erste Programm von dort bringt auch eine Laufzeitumgebung mit mehreren Hundert Megabyte mit.</translation>
-    </message>
-    <message>
-        <source>Comes straight from the maker, who also adds a source for updates.</source>
-        <translation>Kommt direkt vom Hersteller, der auch eine Quelle für Updates einrichtet.</translation>
-    </message>
-    <message>
-        <source>Install %1?</source>
-        <translation>%1 installieren?</translation>
-    </message>
-    <message>
-        <source>Install</source>
-        <translation>Installieren</translation>
     </message>
     <message>
         <source>Games</source>
@@ -606,10 +536,6 @@
         <translation>Der Systemdienst antwortet nicht.</translation>
     </message>
     <message>
-        <source>%1 does not fit, it would remove: %2</source>
-        <translation>%1 passt nicht dazu, es würde entfernen: %2</translation>
-    </message>
-    <message>
         <source>Code</source>
         <translation>Code</translation>
     </message>
@@ -622,16 +548,92 @@
         <translation>Alltag</translation>
     </message>
     <message>
-        <source>Client and games stay in your home folder. The command “pideckctl steam remove” removes the client.</source>
-        <translation>Client und Spiele bleiben in deinem persönlichen Ordner. Der Befehl „pideckctl steam remove“ entfernt den Client.</translation>
+        <source>Choose</source>
+        <translation>Auswählen</translation>
     </message>
     <message>
-        <source>Valve only has a beta for this processor and does not support it. It is fetched at the first start. Light games may run, for all others streaming is better.</source>
-        <translation>Valve hat für diesen Prozessor nur eine Beta und unterstützt sie nicht offiziell. Geladen wird sie beim ersten Start. Leichte Spiele können laufen, für alle anderen ist Streamen besser.</translation>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
     </message>
     <message>
-        <source>Hangover, a Wine for this processor, straight from its project on GitHub. The checksum is compared. About 5 GB with the folder for Windows. Without updates by itself.</source>
-        <translation>Hangover, ein Wine für diesen Prozessor, direkt vom Projekt auf GitHub. Die Prüfsumme wird verglichen. Etwa 5 GB mit dem Windows-Ordner. Updates kommen nicht von selbst.</translation>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Entdecken</translation>
+    </message>
+    <message>
+        <source>In demand right now</source>
+        <translation>Gerade gefragt</translation>
+    </message>
+    <message>
+        <source>Installed most</source>
+        <translation>Am meisten installiert</translation>
+    </message>
+    <message>
+        <source>New at Flathub</source>
+        <translation>Neu bei Flathub</translation>
+    </message>
+    <message>
+        <source>Popular at Flathub</source>
+        <translation>Beliebt bei Flathub</translation>
+    </message>
+    <message>
+        <source>Everything from Debian</source>
+        <translation>Alles aus Debian</translation>
+    </message>
+    <message>
+        <source>From our selection</source>
+        <translation>Aus unserer Auswahl</translation>
+    </message>
+    <message>
+        <source>Programs</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>Other packages</source>
+        <translation>Weitere Pakete</translation>
+    </message>
+    <message>
+        <source>Our selection</source>
+        <translation>Unsere Auswahl</translation>
+    </message>
+    <message>
+        <source>Search all programs of Debian and Flathub</source>
+        <translation>Alle Programme von Debian und Flathub durchsuchen</translation>
+    </message>
+    <message>
+        <source>Searching …</source>
+        <translation>Sucht …</translation>
+    </message>
+    <message>
+        <source>The descriptions of the programs in Debian are not here yet, about 10 MB.</source>
+        <translation>Die Beschreibungen der Programme aus Debian fehlen noch, etwa 10 MB.</translation>
+    </message>
+    <message>
+        <source>Flathub does not answer, only programs from Debian are shown.</source>
+        <translation>Flathub antwortet nicht, zu sehen sind nur Programme aus Debian.</translation>
+    </message>
+    <message>
+        <source>Fetching …</source>
+        <translation>Wird geholt …</translation>
+    </message>
+    <message>
+        <source>Fetch</source>
+        <translation>Holen</translation>
+    </message>
+    <message>
+        <source>Nothing is called “%1”.</source>
+        <translation>Nichts heißt „%1“.</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Flathub does not answer. Without the internet, the search finds what Debian has.</source>
+        <translation>Flathub antwortet nicht. Ohne Internet findet die Suche, was Debian hat.</translation>
     </message>
 </context>
 <context>
@@ -6760,6 +6762,14 @@
         <source>vnc browser touchpad keyboard controller phone pc desktop screen share</source>
         <translation>vnc browser touchpad tastatur controller handy pc desktop bildschirm teilen fernsteuern</translation>
     </message>
+    <message>
+        <source>Look for “%1” among all programs</source>
+        <translation>„%1“ unter allen Programmen suchen</translation>
+    </message>
+    <message>
+        <source>Debian and Flathub</source>
+        <translation>Debian und Flathub</translation>
+    </message>
 </context>
 <context>
     <name>SelfTestPage</name>
@@ -8419,6 +8429,168 @@
     <message>
         <source>%1 packages left some behind</source>
         <translation>%1 Pakete haben welche hinterlassen</translation>
+    </message>
+</context>
+<context>
+    <name>StoreCard</name>
+    <message>
+        <source>Installed</source>
+        <translation>Installiert</translation>
+    </message>
+    <message>
+        <source>Waits for its turn</source>
+        <translation>Wartet</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+</context>
+<context>
+    <name>StoreSheet</name>
+    <message>
+        <source>Remove %1?</source>
+        <translation>%1 entfernen?</translation>
+    </message>
+    <message>
+        <source>Client and games stay in your home folder. The command “pideckctl steam remove” removes the client.</source>
+        <translation>Client und Spiele bleiben in deinem persönlichen Ordner. Der Befehl „pideckctl steam remove“ entfernt den Client.</translation>
+    </message>
+    <message>
+        <source>Your saves and settings stay in your home folder.</source>
+        <translation>Deine Spielstände und Einstellungen bleiben im persönlichen Ordner.</translation>
+    </message>
+    <message>
+        <source>Packages that only %1 needed go too. Your own files stay.</source>
+        <translation>Pakete, die nur %1 brauchte, gehen mit. Deine Dateien bleiben.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>This does not work, the deck still needs: %1</source>
+        <translation>Das geht nicht, das Deck braucht noch: %1</translation>
+    </message>
+    <message>
+        <source>These do not work without it and go along: %1</source>
+        <translation>Ohne das laufen diese nicht, sie gehen mit: %1</translation>
+    </message>
+    <message>
+        <source>%1 become free.</source>
+        <translation>%1 werden frei.</translation>
+    </message>
+    <message>
+        <source>Your own files stay, and the history brings everything back.</source>
+        <translation>Deine Dateien bleiben, und der Verlauf bringt alles zurück.</translation>
+    </message>
+    <message>
+        <source>It does not fit to this system, it would remove: %1</source>
+        <translation>Es passt nicht zu diesem System und würde entfernen: %1</translation>
+    </message>
+    <message>
+        <source>Hangover, a Wine for this processor, straight from its project on GitHub. The checksum is compared. About 5 GB with the folder for Windows. Without updates by itself.</source>
+        <translation>Hangover, ein Wine für diesen Prozessor, direkt vom Projekt auf GitHub. Die Prüfsumme wird verglichen. Etwa 5 GB mit dem Windows-Ordner. Updates kommen nicht von selbst.</translation>
+    </message>
+    <message>
+        <source>Valve only has a beta for this processor and does not support it. It is fetched at the first start. Light games may run, for all others streaming is better.</source>
+        <translation>Valve hat für diesen Prozessor nur eine Beta und unterstützt sie nicht offiziell. Geladen wird sie beim ersten Start. Leichte Spiele können laufen, für alle anderen ist Streamen besser.</translation>
+    </message>
+    <message>
+        <source>Brings everything it needs along, mostly newer than from Debian. The first program from Flathub also brings a runtime of several hundred megabytes.</source>
+        <translation>Bringt alles mit, was es braucht, meist neuer als aus Debian. Mit dem ersten Programm von Flathub kommt noch eine Laufzeit von einigen hundert Megabyte.</translation>
+    </message>
+    <message>
+        <source>Comes straight from the maker, who also adds a source for updates.</source>
+        <translation>Kommt direkt vom Hersteller, der auch eine Quelle für Updates einrichtet.</translation>
+    </message>
+    <message>
+        <source>The sources of this system do not have it at the moment.</source>
+        <translation>Die Quellen dieses Systems haben es gerade nicht.</translation>
+    </message>
+    <message>
+        <source>Tested by Debian, small, and updated together with the system.</source>
+        <translation>Von Debian geprüft, klein und wird mit dem System aktualisiert.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>published by its makers</source>
+        <translation>von den Machern selbst</translation>
+    </message>
+    <message>
+        <source>Picture %1</source>
+        <translation>Bild %1</translation>
+    </message>
+    <message>
+        <source>Looking for more about it …</source>
+        <translation>Sucht mehr darüber …</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Installiert</translation>
+    </message>
+    <message>
+        <source>%1 to download, %2 on the disk</source>
+        <translation>%1 laden, %2 belegt</translation>
+    </message>
+    <message>
+        <source>Being removed</source>
+        <translation>Wird entfernt</translation>
+    </message>
+    <message>
+        <source>Being installed</source>
+        <translation>Wird installiert</translation>
+    </message>
+    <message>
+        <source>Waits for its turn</source>
+        <translation>Wartet</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>Free software</source>
+        <translation>Freie Software</translation>
+    </message>
+    <message>
+        <source>Not free software</source>
+        <translation>Keine freie Software</translation>
+    </message>
+    <message>
+        <source>Nobody looks after it any more.</source>
+        <translation>Darum kümmert sich niemand mehr.</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <translation>Webseite</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>The picture before</source>
+        <translation>Voriges Bild</translation>
+    </message>
+    <message>
+        <source>The next picture</source>
+        <translation>Nächstes Bild</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>%1 to download</source>
+        <translation>%1 laden</translation>
     </message>
 </context>
 <context>

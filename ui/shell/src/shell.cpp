@@ -9,11 +9,37 @@
 #include <QDir>
 #include <QFontDatabase>
 #include <QLocale>
+#include <QNetworkAccessManager>
+#include <QNetworkDiskCache>
 #include <QQmlApplicationEngine>
+#include <QQmlNetworkAccessManagerFactory>
 #include <QQuickWindow>
+#include <QStandardPaths>
 #include <QTranslator>
 
 using namespace Qt::StringLiterals;
+
+namespace {
+
+/// Pictures of programs from the net. They hardly ever change, so they are
+/// only fetched once.
+class Network : public QQmlNetworkAccessManagerFactory
+{
+public:
+    QNetworkAccessManager *create(QObject *parent) override
+    {
+        auto *network = new QNetworkAccessManager(parent);
+        network->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
+        network->setTransferTimeout(20'000);
+        auto *cache = new QNetworkDiskCache(network);
+        cache->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/pideck/net"_s);
+        cache->setMaximumCacheSize(96 * 1024 * 1024);
+        network->setCache(cache);
+        return network;
+    }
+};
+
+} // namespace
 
 // Generated for the QML module. Without a reference the linker would drop it.
 extern void qml_register_types_PiDeck();
@@ -43,6 +69,8 @@ QQuickWindow *shell::open(QQmlApplicationEngine &engine, const QString &name)
     }
     engine.addImageProvider(u"glyph"_s, new Glyphs);
     engine.addImageProvider(u"qr"_s, new qrcode::Provider);
+    static Network network;
+    engine.setNetworkAccessManagerFactory(&network);
     engine.addImportPath(u"qrc:/qt/qml"_s);
     engine.load(QUrl(u"qrc:/qt/qml/PiDeck/qml/%1.qml"_s.arg(name)));
     const auto roots = engine.rootObjects();

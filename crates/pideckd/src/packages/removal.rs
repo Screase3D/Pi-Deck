@@ -268,10 +268,11 @@ fn bring_back(bundle: &Bundle, report: &dyn Fn(Option<u8>)) -> Outcome<()> {
         let mut auto = words(&bundle.auto);
         auto.extend(words(&bundle.kept));
         mark("auto", &auto)?;
+        super::addition::settle(&bundle.packages, report);
     }
     let flatpaks = flatpaks_of(bundle);
     if !flatpaks.is_empty() {
-        report(None);
+        super::addition::open_flathub(report)?;
         let mut command = vec![
             "flatpak",
             "install",
@@ -447,7 +448,7 @@ impl Packages {
         }
     }
 
-    async fn move_bundle(
+    pub(super) async fn move_bundle(
         &self,
         bundle: Bundle,
         source: Source,
@@ -491,17 +492,22 @@ impl Packages {
         };
         let mut list = lock_list(list);
         if bundle.installed {
-            let back = simulated_programs();
-            list.extend(back.into_iter().filter(|i| bundle.ids.contains(&i.id)));
+            let mut back = simulated_programs();
+            back.retain(|i| bundle.ids.contains(&i.id));
+            for (id, name) in bundle.ids.iter().zip(&bundle.names) {
+                if !back.iter().any(|i| i.id == *id) {
+                    back.push(simulated(id, Kind::Program, name, "", 87));
+                }
+            }
+            list.extend(back);
         } else {
             list.retain(|item| !bundle.ids.contains(&item.id));
         }
     }
 }
 
-/// A desktop like the one on the deck.
-pub(super) fn simulated_programs() -> Vec<Item> {
-    let item = |id: &str, kind, name: &str, about: &str, megabytes: u64| Item {
+fn simulated(id: &str, kind: Kind, name: &str, about: &str, megabytes: u64) -> Item {
+    Item {
         id: id.into(),
         kind,
         name: name.into(),
@@ -513,7 +519,12 @@ pub(super) fn simulated_programs() -> Vec<Item> {
         size: megabytes * 1_000_000,
         why: None,
         members: Vec::new(),
-    };
+    }
+}
+
+/// A desktop like the one on the deck.
+pub(super) fn simulated_programs() -> Vec<Item> {
+    let item = simulated;
     let group = |id: &str, name: &str, why, members: &[&str], megabytes| Item {
         why: Some(why),
         members: members.iter().map(|&m| m.into()).collect(),
