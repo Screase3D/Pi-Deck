@@ -2,7 +2,9 @@
 """Plays with a controller the kernel makes, in a machine where Pi-Deck runs.
 Needs python3-evdev and root. The program in front must be no game, so that the
 controller is a mouse there."""
+import queue
 import sys
+import threading
 import time
 
 import evdev
@@ -42,14 +44,23 @@ def send(kind, code, value, wait=0.4):
     time.sleep(wait)
 
 
-def heard(device):
-    events = []
-    try:
-        for event in device.read():
-            events.append(event)
-    except BlockingIOError:
-        pass
-    return events
+class Listener(threading.Thread):
+    """The kernel only keeps a few events for somebody who does not read."""
+
+    def __init__(self, device):
+        super().__init__(daemon=True)
+        self.device = device
+        self.events = queue.SimpleQueue()
+
+    def run(self):
+        for event in self.device.read_loop():
+            self.events.put(event)
+
+    def heard(self):
+        events = []
+        while not self.events.empty():
+            events.append(self.events.get())
+        return events
 
 
 keys = None
@@ -60,26 +71,28 @@ for _ in range(20):
         break
 if not keys:
     fail("nobody has taken it")
+listener = Listener(keys)
+listener.start()
 time.sleep(1)
-heard(keys)
+listener.heard()
 
 send(e.EV_ABS, e.ABS_X, 32767, 1.0)
 send(e.EV_ABS, e.ABS_X, 0)
-way = sum(ev.value for ev in heard(keys) if ev.type == e.EV_REL and ev.code == e.REL_X)
+way = sum(ev.value for ev in listener.heard() if ev.type == e.EV_REL and ev.code == e.REL_X)
 print(f"the pointer went {way} pixels")
 if not 700 < way < 1800:
     fail("the pointer does not move as it should")
 
 send(e.EV_KEY, e.BTN_SOUTH, 1)
 send(e.EV_KEY, e.BTN_SOUTH, 0)
-clicks = [ev.value for ev in heard(keys) if ev.type == e.EV_KEY and ev.code == e.BTN_LEFT]
+clicks = [ev.value for ev in listener.heard() if ev.type == e.EV_KEY and ev.code == e.BTN_LEFT]
 print(f"clicks: {clicks}")
 if clicks != [1, 0]:
     fail("the button does not click")
 
 send(e.EV_ABS, e.ABS_RY, 32767, 1.0)
 send(e.EV_ABS, e.ABS_RY, 0)
-notches = sum(ev.value for ev in heard(keys) if ev.type == e.EV_REL and ev.code == e.REL_WHEEL)
+notches = sum(ev.value for ev in listener.heard() if ev.type == e.EV_REL and ev.code == e.REL_WHEEL)
 print(f"the wheel turned {notches} notches")
 if notches >= -3:
     fail("the wheel does not turn")
@@ -88,10 +101,10 @@ if notches >= -3:
 # free again.
 send(e.EV_KEY, e.BTN_MODE, 1)
 send(e.EV_KEY, e.BTN_MODE, 0, 4)
-heard(keys)
+listener.heard()
 send(e.EV_ABS, e.ABS_X, 32767, 1.0)
 send(e.EV_ABS, e.ABS_X, 0)
-rest = [ev for ev in heard(keys) if ev.type == e.EV_REL]
+rest = [ev for ev in listener.heard() if ev.type == e.EV_REL]
 print(f"{len(rest)} movements in Pi-Deck")
 if rest:
     fail("Pi-Deck does not give it back")
