@@ -84,6 +84,10 @@ jobs:
         env:
           LANG: de_DE.UTF-8
         run: dbus-run-session -- tests/session.sh target/debug build/ui/shell pictures
+      - name: Begin the session twice
+        env:
+          LANG: de_DE.UTF-8
+        run: dbus-run-session -- tests/again.sh target/debug build/ui/shell
       - uses: actions/upload-artifact@v4
         if: always()
         with:

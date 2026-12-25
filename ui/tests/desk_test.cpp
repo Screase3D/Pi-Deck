@@ -282,7 +282,7 @@ private Q_SLOTS:
         auto *text = below(qobject_cast<QQuickItem *>(item("clipBox")), u"the first text"_s);
         QVERIFY(text);
         touch(text->mapToScene({text->width() / 2, text->height() / 2}).toPoint());
-        QTRY_VERIFY(orders().contains(R"({"paste": {"terminal": false, "text": "the first text", "window": 1}})"));
+        QTRY_VERIFY(orders().contains(R"({"paste": {"terminal": false, "text": "the first text", "typed": false, "window": 1}})"));
         QTRY_COMPARE(active(), 1);
         QVERIFY(!item("clipBox")->property("shown").toBool());
 

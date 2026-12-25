@@ -324,6 +324,14 @@ sleep 2
 
 echo "== the deck in a browser"
 in_deck "command -v wayvnc wtype; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wl-clipboard >/dev/null 2>&1"
+# A picture of the screen gets into the clipboard as one.
+qmp key meta_l shift p
+sleep 5
+look sketch Fertig Stift
+qmp key ret
+sleep 4
+in_session "timeout 10 wl-paste --list-types" | tee /dev/stderr | grep -q image/png
+in_session "timeout 10 wl-paste --type image/png | head -c 4 | grep -q PNG"
 qmp key meta_l spc
 sleep 3
 # Y and Z have changed places.

@@ -191,6 +191,7 @@ void Session::powerOff()
         Q_EMIT heldBack(u"off"_s);
         return;
     }
+    Q_EMIT goingDown();
     askLogind(u"PowerOff"_s);
 }
 
@@ -200,6 +201,7 @@ void Session::reboot()
         Q_EMIT heldBack(u"restart"_s);
         return;
     }
+    Q_EMIT goingDown();
     askLogind(u"Reboot"_s);
 }
 

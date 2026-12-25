@@ -72,6 +72,8 @@ Q_SIGNALS:
     void inputChanged();
     void failed(const QString &message);
     void heldChanged();
+    /// The deck is about to switch off or to start again.
+    void goingDown();
     /// What the user did with a message of `offer`.
     void chosen(const QString &action, const QString &picture);
     /// `how` is `off` or `restart`.

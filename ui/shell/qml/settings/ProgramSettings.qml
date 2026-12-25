@@ -67,6 +67,15 @@ Column {
         on: Prefs.mountDrives
         onToggled: Prefs.mountDrives = !on
     }
+    Heading { visible: Desk.alone; text: qsTr("After switching on"); height: 30 }
+    SwitchRow {
+        width: parent.width
+        visible: Desk.alone
+        label: qsTr("Open what was open")
+        detail: qsTr("The programs of the last time, in their workspaces. No games")
+        on: Prefs.reopen
+        onToggled: Prefs.reopen = !on
+    }
     Heading { visible: Desk.alone; text: qsTr("Start together with Pi-Deck"); height: 30 }
     Repeater {
         model: Desk.alone ? Prefs.companions : []

@@ -293,13 +293,83 @@ Window {
         if (!companionsDue || Programs.list.length === 0)
             return;
         companionsDue = false;
-        if (Prefs.companions.length === 0)
+        if (Prefs.reopen) {
+            const last = JSON.parse(Prefs.openBefore || "[]");
+            returning = last.filter(p => Programs.list.some(l => l.id === p.id) && !Prefs.companions.includes(p.id));
+        }
+        if (Prefs.companions.length > 0) {
+            Desk.stayInFront(20);
+            bringing = true;
+            for (const id of Prefs.companions)
+                Programs.start(id);
+            bringing = false;
+        }
+        bringNext();
+    }
+    // What was open the last time, one after the other, because a window only
+    // tells who it is and not who started it.
+    property var returning: []
+    function bringNext(): void {
+        patience.stop();
+        if (returning.length === 0)
             return;
         Desk.stayInFront(20);
         bringing = true;
-        for (const id of Prefs.companions)
-            Programs.start(id);
+        Programs.start(returning[0].id);
         bringing = false;
+        patience.restart();
+    }
+    function programOf(w: var): string { return Programs.of(w.program, w.app).id ?? ""; }
+    Timer {
+        id: patience
+        interval: 15000
+        onTriggered: {
+            window.returning = window.returning.slice(1);
+            window.bringNext();
+        }
+    }
+    // Written down a moment later. When the deck is switched off, the windows
+    // go one by one, and that must not count.
+    property bool goingDown: false
+    Timer {
+        id: noting
+        interval: 4000
+        onTriggered: {
+            const seen = [];
+            // The one that was used last comes last and lies on top again.
+            for (const w of Desk.windows.slice().reverse()) {
+                const id = window.programOf(w);
+                if (Programs.list.some(p => p.id === id) && !seen.some(p => p.id === id))
+                    seen.push({ id: id, space: w.space ?? 1 });
+            }
+            seen.sort((a, b) => a.space - b.space);
+            const text = JSON.stringify(seen);
+            if (text !== Prefs.openBefore)
+                Prefs.openBefore = text;
+        }
+    }
+    Connections {
+        target: Desk
+        function onWindowsChanged(): void {
+            const next = window.returning[0];
+            const back = next ? Desk.windows.find(w => window.programOf(w) === next.id) : undefined;
+            if (back) {
+                if (next.space > 1)
+                    Desk.moveTo(back.id, next.space);
+                window.returning = window.returning.slice(1);
+                window.bringNext();
+            }
+            if (Prefs.reopen && !window.goingDown && !window.companionsDue && window.returning.length === 0)
+                noting.restart();
+        }
+    }
+    Connections {
+        target: Session
+        function onGoingDown(): void {
+            window.goingDown = true;
+            noting.stop();
+        }
+        function onFailed(): void { window.goingDown = false; }
     }
     // Also reaches somebody who is in another program right now.
     function tell(text: string, bad: bool): void {
@@ -312,7 +382,11 @@ Window {
         switch (id) {
         case "off": Session.powerOff(); break;
         case "restart": Session.reboot(); break;
-        case "logout": Desk.logOut(); break;
+        case "logout":
+            goingDown = true;
+            noting.stop();
+            Desk.logOut();
+            break;
         case "lock": lock(); break;
         case "screen":
             Desk.goBack();

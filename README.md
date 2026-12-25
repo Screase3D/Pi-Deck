@@ -53,7 +53,7 @@ The script looks which desktop and login screen are there and only adds what is 
 | Raspberry Pi OS **Lite** | Pi-Deck becomes the interface, with a login screen, sound, Bluetooth, camera, network folders and programs for every day |
 | With a desktop | Pi-Deck is added, the desktop stays. *Settings, Device* makes it the interface |
 
-Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 1.5.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
+Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves out the extra programs, `--version 1.6.0`, `--uninstall`, `--yes`. Pi-Deck then finds updates itself.
 
 ## Keys
 
@@ -67,6 +67,8 @@ Options go after `bash -s --`: `--check` only shows the plan, `--minimal` leaves
 | Super + 1 to 9 | pinned program |
 | Super + ← → ↑ ↓ | two programs side by side, one on the whole screen, or small in a corner |
 | Super + plus, minus | magnifier |
+| Super + . | emojis and special characters by name |
+| Super + Shift + P | cut and draw on a screenshot |
 | Super + H | shows all keys |
 | Super + Tab | all workspaces, drag windows between them |
 | Ctrl + Alt + ← → | next workspace, with Shift the program comes along |

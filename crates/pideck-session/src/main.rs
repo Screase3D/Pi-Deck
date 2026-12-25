@@ -139,6 +139,12 @@ fn greeter() -> Result<()> {
     bail!("labwc: {}", labwc.exec())
 }
 
+/// Whether the compositor that started us is still there. Who logs in again
+/// quickly gets a new one that is called the same.
+fn same_screen(compositor: Option<&str>) -> bool {
+    compositor.is_none_or(|pid| Path::new("/proc").join(pid).exists())
+}
+
 /// Runs the interface and starts it again if it crashes. When it ends by
 /// itself, the session is over.
 fn inside() -> Result<()> {
@@ -160,6 +166,7 @@ fn inside() -> Result<()> {
     let extra: Vec<String> = std::env::var("PIDECK_SHELL_ARGUMENTS")
         .map(|text| text.split_whitespace().map(str::to_owned).collect())
         .unwrap_or_default();
+    let compositor = std::env::var("LABWC_PID").ok();
     let mut brief = 0;
     let mut first = true;
     let result = loop {
@@ -188,7 +195,9 @@ fn inside() -> Result<()> {
             Ok(status) => eprintln!("pideck-shell ended: {status}"),
             Err(e) => break Err(anyhow::anyhow!("pideck-shell: {e}")),
         }
-        if wayland_client::Connection::connect_to_env().is_err() {
+        if !same_screen(compositor.as_deref())
+            || wayland_client::Connection::connect_to_env().is_err()
+        {
             // The screen went first, there is nothing left to show.
             return Ok(());
         }

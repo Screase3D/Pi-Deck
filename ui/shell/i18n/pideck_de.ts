@@ -5721,6 +5721,18 @@
         <source>Bits per second</source>
         <translation>Bit pro Sekunde</translation>
     </message>
+    <message>
+        <source>After switching on</source>
+        <translation>Nach dem Einschalten</translation>
+    </message>
+    <message>
+        <source>Open what was open</source>
+        <translation>Öffnen, was offen war</translation>
+    </message>
+    <message>
+        <source>The programs of the last time, in their workspaces. No games</source>
+        <translation>Die Programme vom letzten Mal auf ihren Arbeitsflächen. Keine Spiele</translation>
+    </message>
 </context>
 <context>
     <name>Projects</name>

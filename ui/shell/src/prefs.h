@@ -146,6 +146,10 @@ class Prefs : public QObject
     Q_PROPERTY(QString paneRight MEMBER m_paneRight NOTIFY changed)
     /// Programs that start together with Pi-Deck.
     Q_PROPERTY(QStringList companions MEMBER m_companions NOTIFY changed)
+    /// What is open comes back after switching on.
+    Q_PROPERTY(bool reopen MEMBER m_reopen NOTIFY changed)
+    /// Which programs that is, with their workspaces, as JSON.
+    Q_PROPERTY(QString openBefore MEMBER m_openBefore NOTIFY changed)
     /// Messages of programs only go to the list.
     Q_PROPERTY(bool quiet MEMBER m_quiet NOTIFY changed)
     /// Readings on top of other programs.
@@ -250,6 +254,8 @@ private:
     bool m_scrollNatural = false;
     qreal m_scrollSpeed = 1;
     QStringList m_companions;
+    bool m_reopen = false;
+    QString m_openBefore;
     bool m_mountDrives = true;
     QString m_gameProfile = QStringLiteral("turbo");
     bool m_pauseGames = true;
