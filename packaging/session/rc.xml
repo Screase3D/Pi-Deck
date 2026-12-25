@@ -138,6 +138,9 @@
     <keybind key="W-d">
       <action name="Execute" command="pideck-session key today"/>
     </keybind>
+    <keybind key="W-period">
+      <action name="Execute" command="pideck-session key signs"/>
+    </keybind>
     <keybind key="W-h">
       <action name="Execute" command="pideck-session key help"/>
     </keybind>

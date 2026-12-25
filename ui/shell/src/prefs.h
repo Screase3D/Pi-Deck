@@ -41,6 +41,9 @@ class Prefs : public QObject
     Q_PROPERTY(bool hidePointer MEMBER m_hidePointer NOTIFY changed)
     /// Copied texts are kept until logging out.
     Q_PROPERTY(bool clipHistory MEMBER m_clipHistory NOTIFY changed)
+    /// The last emojis and characters, and the colour of skin from 0 to 5.
+    Q_PROPERTY(QStringList signs MEMBER m_signs NOTIFY changed)
+    Q_PROPERTY(int signTone MEMBER m_signTone NOTIFY changed)
     /// Other programs become dark or bright as well.
     Q_PROPERTY(bool dressOthers MEMBER m_dressOthers NOTIFY changed)
     /// The quick menu can be pulled in from the right edge.
@@ -226,6 +229,8 @@ private:
     QString m_startPage = QStringLiteral("start");
     bool m_hidePointer = true;
     bool m_clipHistory = true;
+    QStringList m_signs;
+    int m_signTone = 0;
     bool m_dressOthers = true;
     bool m_edgeSwipe = true;
     bool m_edgeHandle = true;

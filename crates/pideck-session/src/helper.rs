@@ -152,11 +152,13 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>)
         Order::Move { window, space } => state.move_window(window, space),
         Order::Take(by) => state.take_along(by),
         Order::Copy(text) => state.copy_text(text),
+        Order::CopyPicture(path) => state.copy_picture(&path),
         Order::Paste {
             text,
             window,
             terminal,
-        } => state.paste_text(text, window, terminal),
+            typed,
+        } => state.paste_text(text, window, terminal, typed),
         Order::Home => state.home(),
         Order::Handle(grip) => {
             let grip = grip.sane();

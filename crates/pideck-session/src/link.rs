@@ -231,12 +231,17 @@ pub enum Order {
     Take(i32),
     /// Has it ready for all programs.
     Copy(String),
+    /// The same for a picture in a file.
+    CopyPicture(String),
     /// Puts it into a window. Terminals want other keys.
     Paste {
         text: String,
         window: u32,
         #[serde(default)]
         terminal: bool,
+        /// Not to stay in the clipboard.
+        #[serde(default)]
+        typed: bool,
     },
     /// Brings the interface to the front.
     Home,
@@ -347,6 +352,8 @@ mod tests {
             r#"{"take":1}"#,
             r#"{"copy":"a word"}"#,
             r#"{"paste":{"text":"a word","window":3,"terminal":true}}"#,
+            r#"{"paste":{"text":"☂","window":3,"typed":true}}"#,
+            r#"{"copy-picture":"/home/deck/Pictures/one.png"}"#,
             r##"{"look":{"accent":"#E8703A","quiet":true}}"##,
             r##"{"look":{"accent":"#E8703A","quiet":true,"bright":false}}"##,
             r#"{"level":{"icon":"sound","value":0.4,"text":"40 %"}}"#,

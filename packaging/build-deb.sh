@@ -67,6 +67,7 @@ install -Dm644 assets/logo/camera.svg \
     "$root/usr/share/icons/hicolor/scalable/apps/io.github.screase3d.PiDeck.Camera.svg"
 install -Dm644 ui/shell/fonts/Inter-LICENSE.txt "$root/usr/share/doc/pideck/Inter-LICENSE.txt"
 install -Dm644 ui/shell/fonts/JetBrainsMono-LICENSE.txt "$root/usr/share/doc/pideck/JetBrainsMono-LICENSE.txt"
+install -Dm644 ui/shell/signs/LICENSE "$root/usr/share/doc/pideck/emojibase-LICENSE.txt"
 install -Dm644 README.md "$root/usr/share/doc/pideck/README.md"
 
 depends="libc6 (>= 2.39), libgcc-s1, libstdc++6, zlib1g, dbus, polkitd, systemd"

@@ -34,6 +34,7 @@ Item {
         { key: "Super A", label: qsTr("Quick menu") },
         { key: "Super 1 … 9", label: qsTr("Pinned program") },
         { key: "Super V", label: qsTr("Clipboard") },
+        { key: "Super .", label: qsTr("Emojis and characters") },
         { key: "Super ← →", label: qsTr("Side by side") },
         { key: "Super ↑", label: qsTr("Whole screen") },
         { key: "Super ↓", label: qsTr("Small in a corner") },

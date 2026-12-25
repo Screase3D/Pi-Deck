@@ -70,6 +70,10 @@ qt_add_executable(today-test today_test.cpp)
 target_link_libraries(today-test PRIVATE deckshell Qt6::Test)
 add_test(NAME today COMMAND today-test)
 
+qt_add_executable(signs-test signs_test.cpp)
+target_link_libraries(signs-test PRIVATE deckshell Qt6::Test)
+add_test(NAME signs COMMAND signs-test)
+
 qt_add_executable(store-test store_test.cpp flathub.h)
 target_link_libraries(store-test PRIVATE deckshell Qt6::Network Qt6::Test)
 target_compile_definitions(store-test PRIVATE APPSTREAM="${CMAKE_SOURCE_DIR}/../tests/appstream")

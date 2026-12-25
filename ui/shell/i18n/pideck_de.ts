@@ -4196,6 +4196,10 @@
         <source>Magnifier</source>
         <translation>Lupe</translation>
     </message>
+    <message>
+        <source>Emojis and characters</source>
+        <translation>Emojis und Zeichen</translation>
+    </message>
 </context>
 <context>
     <name>LaunchCover</name>
@@ -6830,6 +6834,14 @@
         <source>Keyboard, mouse</source>
         <translation>Tastatur und Maus</translation>
     </message>
+    <message>
+        <source>Emojis and characters</source>
+        <translation>Emojis und Zeichen</translation>
+    </message>
+    <message>
+        <source>smiley symbol special sign euro arrow</source>
+        <translation>Smiley Symbol Sonderzeichen Euro Pfeil</translation>
+    </message>
 </context>
 <context>
     <name>SelfTestPage</name>
@@ -8271,6 +8283,89 @@
     <message>
         <source>No network</source>
         <translation>Kein Netzwerk</translation>
+    </message>
+</context>
+<context>
+    <name>SignsBox</name>
+    <message>
+        <source>Last ones</source>
+        <translation>Zuletzt</translation>
+    </message>
+    <message>
+        <source>Smileys</source>
+        <translation>Smileys</translation>
+    </message>
+    <message>
+        <source>People</source>
+        <translation>Menschen</translation>
+    </message>
+    <message>
+        <source>Animals and nature</source>
+        <translation>Tiere und Natur</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Essen</translation>
+    </message>
+    <message>
+        <source>Travel</source>
+        <translation>Reisen</translation>
+    </message>
+    <message>
+        <source>Activities</source>
+        <translation>Aktivitäten</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Gegenstände</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symbole</translation>
+    </message>
+    <message>
+        <source>Flags</source>
+        <translation>Flaggen</translation>
+    </message>
+    <message>
+        <source>Characters</source>
+        <translation>Zeichen</translation>
+    </message>
+    <message>
+        <source>Search, for example heart or arrow</source>
+        <translation>Suchen, zum Beispiel Herz oder Pfeil</translation>
+    </message>
+    <message>
+        <source>Colour of the skin</source>
+        <translation>Hautfarbe</translation>
+    </message>
+    <message>
+        <source>Keyboard on the screen</source>
+        <translation>Bildschirmtastatur</translation>
+    </message>
+    <message>
+        <source>Nothing has this name</source>
+        <translation>Nichts heißt so</translation>
+    </message>
+    <message>
+        <source>Next group</source>
+        <translation>Nächste Gruppe</translation>
+    </message>
+    <message>
+        <source>Into %1</source>
+        <translation>In %1</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Einfügen</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>

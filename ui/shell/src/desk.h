@@ -165,7 +165,7 @@ public:
     Q_INVOKABLE void moveTo(int window, int space);
     /// Hands a text to all programs, or puts it into one window right away.
     Q_INVOKABLE void copy(const QString &text);
-    Q_INVOKABLE void paste(const QString &text, int window, bool terminal);
+    Q_INVOKABLE void paste(const QString &text, int window, bool terminal, bool typed = false);
     Q_INVOKABLE void dropClip(const QString &text);
     Q_INVOKABLE void clearClips();
     /// The window Pi-Deck came up over by a key. From then on it is up to the

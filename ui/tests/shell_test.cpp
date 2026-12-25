@@ -1251,6 +1251,44 @@ private Q_SLOTS:
         open("start");
     }
 
+    void signsAreFoundAndPutIn()
+    {
+        auto *box = item("signsBox");
+        const auto prefs = Prefs::create(nullptr, nullptr);
+        open("catalog");
+        key(Qt::Key_Slash);
+        QTRY_VERIFY(focus() && focus()->inherits("QQuickTextInput"));
+        auto *writing = focus();
+        type("ab");
+        QMetaObject::invokeMethod(box, "open", Q_ARG(int, 0), Q_ARG(QQuickItem *, writing));
+        QTRY_VERIFY(box->property("shown").toBool());
+        QVERIFY(focus() != writing);
+        type("unicorn");
+        QTRY_COMPARE(box->property("signs").toList().size(), 1);
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QTRY_COMPARE(writing->property("text").toString(), u"ab🦄"_s);
+        QTest::qWait(300);
+        QCOMPARE(focus(), writing);
+        QCOMPARE(prefs->property("signs").toStringList(), QStringList{u"🦄"_s});
+
+        // The last ones come first, Tab leads to the next group and the arrows
+        // from sign to sign.
+        QMetaObject::invokeMethod(box, "open", Q_ARG(int, 0), Q_ARG(QQuickItem *, writing));
+        QCOMPARE(box->property("group").toString(), u"last"_s);
+        key(Qt::Key_Tab);
+        QCOMPARE(box->property("group").toString(), u"smileys"_s);
+        key(Qt::Key_Down);
+        key(Qt::Key_Right);
+        QCOMPARE(box->property("at").toInt(), box->property("columns").toInt() + 1);
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QCOMPARE(writing->property("text").toString(), u"ab🦄"_s);
+        prefs->setProperty("signs", QStringList());
+        key(Qt::Key_Escape, 2);
+        open("start");
+    }
+
     void everythingHasItsRoom()
     {
         QTranslator translator;

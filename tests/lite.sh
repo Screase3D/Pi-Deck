@@ -212,6 +212,20 @@ sleep 2
 in_session "nohup foot sh -c 'echo; echo Zweites; sleep 600' >/dev/null 2>&1 &"
 sleep 5
 look second Zweite
+# An emoji by its name, straight into the program in front.
+in_session "nohup foot --title=Zeichen sh -c 'cat > /tmp/signs.txt' >/dev/null 2>&1 &"
+sleep 5
+qmp key meta_l dot
+sleep 3
+qmp text einhorn
+sleep 2
+look signs Einhorn Zeichen
+qmp key ret
+sleep 3
+qmp key ret
+sleep 1
+in_deck "cat /tmp/signs.txt; grep -q 🦄 /tmp/signs.txt; pkill -f signs.tx[t]"
+sleep 3
 # The handle at the edge, held long enough to lead to the program before.
 qmp hold 0.995 0.5 0.8
 sleep 2

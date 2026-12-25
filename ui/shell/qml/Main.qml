@@ -394,7 +394,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
+    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : signsBox.shown ? signsBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
 
     // The small window of another program would lie on top.
     readonly property bool crowded: Desk.windows.some(w => w.small) && (dialog !== null && dialog !== cover || quickMenu.shown)
@@ -465,6 +465,7 @@ Window {
             case "terminal": Programs.openTerminal(Places.home); break;
             case "today": today.open(); break;
             case "clips": clipBox.open(0); break;
+            case "signs": signsBox.open(0, null); break;
             case "spaces": showSpaces(0); break;
             case "keys": keysBox.open(); break;
             case "later": switchOffLater(); break;
@@ -507,6 +508,11 @@ Window {
         "box-rest": () => { restClock.shown = true; },
         "box-keys": () => keysBox.open(),
         "box-spaces": () => spacesBox.open(),
+        "box-signs": () => {
+            Prefs.signs = ["❤️", "👍", "😂", "🎉", "→", "°"];
+            signsBox.open(0, null);
+            signsBox.choose("smileys");
+        },
         "box-power": () => powerMenu.open(),
         "box-try": () => controllerBox.open("", qsTr("Try it out")),
         "box-buttons": () => {
@@ -1005,6 +1011,13 @@ Window {
             onClosed: window.refocus()
             onCopied: toast.show(qsTr("Ready to be pasted"), false)
         }
+        SignsBox {
+            id: signsBox
+            objectName: "signsBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onCopied: toast.show(qsTr("Ready to be pasted"), false)
+        }
         SpacesBox {
             id: spacesBox
             objectName: "spacesBox"
@@ -1126,6 +1139,8 @@ Window {
         function onTabPressed(back: bool): void {
             if (!setup.active && !quickMenu.shown && !window.dialog)
                 host.page?.tab ? host.page.tab(back) : window.step(back ? -1 : 1);
+            else if (signsBox.shown)
+                signsBox.turn(back ? -1 : 1);
             else
                 Navigator.move(stage.scope, back ? Qt.Key_Up : Qt.Key_Down);
         }
@@ -1210,6 +1225,10 @@ Window {
                     spacesBox.close();
                 return;
             }
+            if (signsBox.shown && name === "signs") {
+                signsBox.close();
+                return;
+            }
             if (window.dialog || setup.active) {
                 // From another program at least to what waits for an answer.
                 if (name === "menu" && !window.active)
@@ -1237,12 +1256,16 @@ Window {
                 else
                     Desk.openMenu();
                 break;
-            case "clipboard": case "help": {
+            case "clipboard": case "help": case "signs": {
+                const field = activeFocusItem;
                 const from = quickMenu.shown ? quickMenu.origin : Desk.takeOrigin();
                 if (quickMenu.shown)
                     quickMenu.leave();
                 if (name === "clipboard") {
                     clipBox.open(from);
+                } else if (name === "signs") {
+                    if (!signsBox.shown)
+                        signsBox.open(from, from === 0 && field instanceof TextInput ? field : null);
                 } else {
                     keysBox.origin = from;
                     keysBox.open();

@@ -556,7 +556,7 @@ void Desk::clearNotices()
 void Desk::Key(const QString &name)
 {
     // Those that lead into Pi-Deck.
-    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"help"_s, u"settings"_s, u"today"_s, u"spaces"_s};
+    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"signs"_s, u"help"_s, u"settings"_s, u"today"_s, u"spaces"_s};
     if (inside.contains(name)) {
         comeUp();
     }
@@ -626,9 +626,9 @@ void Desk::copy(const QString &text)
     send(QJsonObject{{u"copy"_s, text}});
 }
 
-void Desk::paste(const QString &text, int window, bool terminal)
+void Desk::paste(const QString &text, int window, bool terminal, bool typed)
 {
-    send(QJsonObject{{u"paste"_s, QJsonObject{{u"text"_s, text}, {u"window"_s, window}, {u"terminal"_s, terminal}}}});
+    send(QJsonObject{{u"paste"_s, QJsonObject{{u"text"_s, text}, {u"window"_s, window}, {u"terminal"_s, terminal}, {u"typed"_s, typed}}}});
 }
 
 void Desk::dropClip(const QString &text)
