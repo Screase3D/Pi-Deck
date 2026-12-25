@@ -17,7 +17,6 @@ set(qml_files
     qml/controls/ActionRow.qml
     qml/controls/AppTile.qml
     qml/controls/Bubble.qml
-    qml/controls/CatalogCard.qml
     qml/controls/ChoiceRow.qml
     qml/controls/ClipBox.qml
     qml/controls/ClockBar.qml
@@ -66,6 +65,8 @@ set(qml_files
     qml/controls/SlashMeter.qml
     qml/controls/SliderRow.qml
     qml/controls/StartTile.qml
+    qml/controls/StoreCard.qml
+    qml/controls/StoreSheet.qml
     qml/controls/Stepper.qml
     qml/controls/SwitchRow.qml
     qml/controls/Tap.qml
@@ -199,8 +200,10 @@ qt_add_qml_module(deckshell
         src/cameraview.cpp src/cameraview.h
         src/sections.h
         src/session.cpp src/session.h
+        src/shelf.cpp src/shelf.h
         src/shell.cpp src/shell.h
         src/storage.cpp src/storage.h
+        src/store.cpp src/store.h
         src/streams.cpp src/streams.h
         src/timers.cpp src/timers.h
         src/transfers.cpp src/transfers.h
@@ -210,7 +213,7 @@ qt_add_qml_module(deckshell
 )
 target_include_directories(deckshell PUBLIC src)
 target_compile_definitions(deckshell PUBLIC PIDECK_VERSION="${PIDECK_VERSION}")
-target_link_libraries(deckshell PUBLIC deckcore Qt6::DBus Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick)
+target_link_libraries(deckshell PUBLIC deckcore Qt6::DBus Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick PRIVATE AppStreamQt)
 
 qt_add_executable(pideck-shell src/main.cpp)
 target_link_libraries(pideck-shell PRIVATE deckshell)

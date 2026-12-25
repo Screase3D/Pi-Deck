@@ -1,0 +1,87 @@
+---
+File: DEP-11
+Version: '1.0'
+Origin: example-main
+MediaBaseUrl: https://media.example.org/pool
+Time: 20261201T120000
+---
+Type: desktop-application
+ID: org.example.Skizze.desktop
+Package: skizze
+Name:
+  C: Skizze
+Summary:
+  C: Draw with pen and finger
+  de: Zeichnen mit Stift und Finger
+Description:
+  C: <p>For <em>quick</em> drawings.</p><ul><li>Layers</li></ul>
+  de: <p>Für <em>schnelle</em> Zeichnungen.</p><ul><li>Ebenen</li></ul>
+ProjectLicense: GPL-3.0+
+Categories:
+- Graphics
+- 2DGraphics
+Keywords:
+  C:
+  - paint
+Url:
+  homepage: https://example.org/skizze
+Icon:
+  cached:
+  - name: skizze_skizze.png
+    width: 64
+    height: 64
+  remote:
+  - url: org/example/Skizze/1/icons/128x128/skizze_skizze.png
+    width: 128
+    height: 128
+  stock: skizze
+Launchable:
+  desktop-id:
+  - org.example.Skizze.desktop
+Screenshots:
+- default: true
+  caption:
+    C: The canvas
+  thumbnails:
+  - url: org/example/Skizze/1/screenshots/image-1_224x126.png
+    width: 224
+    height: 126
+  - url: org/example/Skizze/1/screenshots/image-1_752x423.png
+    width: 752
+    height: 423
+  - url: org/example/Skizze/1/screenshots/image-1_1248x702.png
+    width: 1248
+    height: 702
+  source-image:
+    url: org/example/Skizze/1/screenshots/image-1_orig.png
+    width: 3840
+    height: 2160
+---
+Type: desktop-application
+ID: kartenhaus.desktop
+Package: kartenhaus
+Name:
+  C: Kartenhaus
+Summary:
+  C: Twelve card games
+Categories:
+- Game
+- CardGame
+---
+Type: desktop-application
+ID: org.example.Bergwerk.desktop
+Package: bergwerk
+Name:
+  C: Bergwerk
+Summary:
+  C: Dig and build
+Categories:
+- Game
+---
+Type: font
+ID: org.example.Schrift
+Package: fonts-schrift
+Name:
+  C: Schrift
+Summary:
+  C: Letters

@@ -34,6 +34,8 @@ users:
   - name: deck
     gecos: Deck
     shell: /bin/bash
+    # An administrator for polkit too, like on Raspberry Pi OS.
+    groups: sudo
     lock_passwd: false
     plain_text_passwd: $password
     sudo: ALL=(ALL) NOPASSWD:ALL
@@ -289,6 +291,59 @@ sleep 25
 in_deck "! pgrep -a wayvnc"
 qmp key meta_l
 sleep 2
+
+echo "== all programs of Debian and Flathub"
+in_deck "dpkg-query -W appstream apt-config-icons"
+# The search offers it for whatever it does not know.
+qmp key meta_l spc
+sleep 3
+qmp text featherpad
+sleep 3
+look asked featherpad
+qmp key ret
+# The lists with the descriptions come by themselves the first time.
+wait_for 240 "ls /var/lib/apt/lists/*dep11* && ls /var/lib/swcatalog/yaml/*.gz"
+sleep 25
+look found FeatherPad
+qmp key ret
+sleep 1
+qmp key ret
+sleep 8
+look sheet FeatherPad Debian
+qmp key ret
+sleep 4
+# Whoever installs something has to be an administrator.
+look password Passwort
+qmp text "$password"
+qmp key ret
+wait_for 240 "dpkg-query -W -f '\${db:Status-Status}' featherpad | grep -qx installed"
+sleep 8
+look installed Entfernen
+qmp key ret
+wait_for 30 "pgrep -x featherpad"
+in_deck "pkill -x featherpad"
+sleep 3
+in_deck "sudo pideckctl journal | head -n 3" | tee "$pictures/store.txt"
+grep -qi 'featherpad' "$pictures/store.txt"
+in_deck "sudo pideckctl undo $(awk '/[Ff]eatherpad/ { print $1; exit }' "$pictures/store.txt")"
+wait_for 120 "! dpkg-query -W -f '\${db:Status-Status}' featherpad | grep -qx installed"
+# Names are names and nothing else.
+in_deck "! sudo pideckctl app install 'apt:featherpa.'; ! sudo pideckctl app install apt:featherpad-; ! dpkg-query -W -f '\${db:Status-Status}' featherpad | grep -qx installed"
+in_deck "sudo pideckctl app install flatpak:org.example.Nothing 2>&1 | tail -n 2; command -v flatpak"
+qmp key esc
+sleep 1
+qmp key esc
+sleep 1
+qmp key esc
+sleep 2
+# What Flathub has to say, and pictures from both.
+qmp key meta_l spc
+sleep 3
+qmp text entdecken
+sleep 2
+qmp key ret
+sleep 25
+look discover Gerade gefragt
 
 echo "== a phone comes along"
 page() { curl -fsS -m 6 http://127.0.0.1:8475/ 2>/dev/null; }

@@ -336,7 +336,7 @@ QtObject {
     }
 
     function appName(id: string): string {
-        return Daemon.apps.find(a => a.id === id)?.name ?? id;
+        return Daemon.apps.find(a => a.id === id)?.name ?? (id.includes(":") ? Store.nameOf(id) : id);
     }
 
     function unitName(unit: var): string { return String(unit).replace(/\.service$/, ""); }

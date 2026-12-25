@@ -102,6 +102,16 @@ expect "PPSSPP installed" ctl journal
 expect "not in the catalogue" ctl app install bash
 expect "Undone" ctl undo "$(ctl journal | grep -m1 "PPSSPP installed" | awk '{print $1}')"
 expect "PPSSPP removed" ctl journal
+# One job at a time.
+sleep 4
+expect "not a package" ctl app install apt:krita-
+expect "not a program" ctl app install apt:Krita
+expect "Done" ctl app install apt:krita
+expect "krita installed" ctl journal
+expect "krita" ctl app installed
+expect "Undone" ctl undo "$(ctl journal | grep -m1 "krita installed" | awk '{print $1}')"
+expect "krita removed" ctl journal
+sleep 4
 
 expect "Available" ctl update check
 expect "does not install anything" ctl update install

@@ -9,6 +9,7 @@
 #include "remote.h"
 #include "session.h"
 #include "shell.h"
+#include "store.h"
 #include "timers.h"
 
 #include <QJSValue>
@@ -285,18 +286,34 @@ private Q_SLOTS:
         open("catalog");
         QTRY_VERIFY(!Daemon::instance()->apps().isEmpty());
         QVERIFY(!installed(u"ppsspp"_s));
-        const QPoint first{140, 240};
+        page()->setProperty("group", u"games"_s);
+        auto *sheet = below(page(), "sheet");
+        const auto press = [this, sheet](const char *name) {
+            auto *button = below(sheet, name);
+            QTRY_VERIFY(button->isEnabled());
+            button->forceActiveFocus();
+            key(Qt::Key_Return);
+        };
+        const QPoint first{300, 220};
+        QTRY_COMPARE(page()->property("rows").toList().value(1).toMap().value(u"cards"_s).toList().value(0).toMap().value(u"app"_s).toString(), u"ppsspp"_s);
         QTest::mouseClick(m_window, Qt::LeftButton, {}, first);
-        QTRY_VERIFY(box->property("shown").toBool());
-        // Installing does no harm, Enter is enough.
+        QTRY_VERIFY(sheet->property("shown").toBool());
+        QCOMPARE(sheet->property("wanted").toString(), u"ppsspp"_s);
+        // The button has the focus, so Enter is enough.
+        auto *action = below(sheet, "action");
+        QTRY_VERIFY(action->hasActiveFocus());
         key(Qt::Key_Return);
         QTRY_COMPARE(phase(), u"installing"_s);
+        // The way back leads to the card, then to the start page.
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!sheet->property("shown").toBool());
+        QCOMPARE(route(), u"catalog"_s);
         // One job at a time: the next one waits, and all goes on behind other
         // pages.
-        QTRY_VERIFY(!box->property("shown").toBool());
-        QTest::mouseClick(m_window, Qt::LeftButton, {}, {400, 240});
-        QTRY_VERIFY(box->property("shown").toBool());
-        key(Qt::Key_Return);
+        QTRY_VERIFY(sheet->property("opacity").toDouble() == 0);
+        QTest::mouseClick(m_window, Qt::LeftButton, {}, {560, 220});
+        QTRY_VERIFY(sheet->property("shown").toBool());
+        press("action");
         QTRY_COMPARE(m_window->property("queue").toList().size(), 1);
         QVERIFY(!installed(u"retroarch"_s));
         open("monitor");
@@ -308,12 +325,59 @@ private Q_SLOTS:
 
         // Removing starts at "Cancel".
         open("catalog");
-        QTest::mouseClick(m_window, Qt::LeftButton, {}, first);
+        QTRY_VERIFY(sheet->property("installed").toBool());
+        press("remove");
         QTRY_VERIFY(box->property("shown").toBool());
         key(Qt::Key_Return);
         QTRY_VERIFY(!box->property("shown").toBool());
         QTest::qWait(200);
         QCOMPARE(phase(), u"idle"_s);
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!sheet->property("shown").toBool());
+    }
+
+    void findsProgramsBeyondTheCatalogue()
+    {
+        const auto phase = [] { return Daemon::instance()->appStatus().value(u"phase"_s).toString(); };
+        const auto store = Store::create(nullptr, nullptr);
+        auto *box = item("confirm");
+        open("catalog");
+        auto *sheet = below(page(), "sheet");
+        const auto press = [this, sheet](const char *name) {
+            auto *button = below(sheet, name);
+            QTRY_VERIFY(button->isEnabled());
+            button->forceActiveFocus();
+            key(Qt::Key_Return);
+        };
+        // The same key as everywhere, but here it searches among programs.
+        key(Qt::Key_Slash);
+        type("sternw");
+        QTRY_COMPARE(store->found().size(), 1);
+        key(Qt::Key_Return);
+        QTest::qWait(100);
+        key(Qt::Key_Return);
+        QTRY_VERIFY(sheet->property("shown").toBool());
+        // Both have it, Debian comes first.
+        QCOMPARE(sheet->property("sources").toList().size(), 2);
+        QCOMPARE(sheet->property("wanted").toString(), u"apt:sternwarte"_s);
+        QTRY_COMPARE(sheet->property("plan").toMap().value(u"disk"_s).toDouble(), 87e6);
+        press("action");
+        QTRY_COMPARE(phase(), u"installing"_s);
+        QCOMPARE(m_window->property("jobNote").toString().contains("Sternwarte"_L1), true);
+        QTRY_VERIFY_WITH_TIMEOUT(sheet->property("installed").toBool(), 10000);
+        press("remove");
+        QTRY_VERIFY(box->property("shown").toBool());
+        key(Qt::Key_Right);
+        key(Qt::Key_Return);
+        QTRY_VERIFY_WITH_TIMEOUT(!sheet->property("installed").toBool() && phase() == u"idle"_s, 10000);
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(!sheet->property("shown").toBool());
+        // First out of the words, then out of the page.
+        key(Qt::Key_Escape);
+        QTRY_VERIFY(store->words().isEmpty());
+        QCOMPARE(route(), u"catalog"_s);
+        key(Qt::Key_Escape);
+        QTRY_COMPARE(route(), u"start"_s);
     }
 
     void clearsOutWhatIsHardlyNeeded()
@@ -429,7 +493,7 @@ private Q_SLOTS:
         key(Qt::Key_Return);
         QTRY_COMPARE(reported.size(), 1);
         const auto text = reported.first().at(1).toString();
-        QVERIFY(text.contains("| CPU "_L1) || text.contains("5.0"_L1));
+        QVERIFY(text.contains("MHz, CPU "_L1));
         QVERIFY(text.count(u'\n') > 33);
         QFile::remove(reported.first().first().toString());
 

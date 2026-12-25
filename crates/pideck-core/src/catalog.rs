@@ -791,6 +791,25 @@ pub fn download_size(text: &str) -> u64 {
         .sum()
 }
 
+/// Bytes on the disk, from the output of `apt-cache show`.
+pub fn unpacked_size(text: &str) -> u64 {
+    text.lines()
+        .filter_map(|l| l.strip_prefix("Installed-Size: ")?.parse::<u64>().ok())
+        .sum::<u64>()
+        * 1024
+}
+
+/// Whether the sources have a package of exactly this name, from the output of
+/// `apt-cache policy`.
+pub fn has_candidate(text: &str, name: &str) -> bool {
+    text.lines()
+        .skip_while(|l| l.strip_suffix(':') != Some(name))
+        .skip(1)
+        .take_while(|l| l.starts_with(' '))
+        .find_map(|l| l.trim().strip_prefix("Candidate: "))
+        .is_some_and(|version| version != "(none)")
+}
+
 /// Percent from a line of `APT::Status-Fd`. Downloading is the first half,
 /// installing the second.
 pub fn progress(line: &str) -> Option<u8> {
@@ -970,6 +989,23 @@ pub fn installed_kilobytes(status: &str, names: &[String]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_exact_name_counts() {
+        let answer = "fonts-gfs-theokritos:\n  Installed: (none)\n  Candidate: 1.1-6\n  Version table:\n     1.1-6 500\n\
+            krita:\n  Installed: (none)\n  Candidate: 1:5.2.9\n\
+            www-browser:\n  Installed: (none)\n  Candidate: (none)\n";
+        assert!(has_candidate(answer, "krita"));
+        assert!(!has_candidate(answer, "krit."));
+        assert!(!has_candidate(answer, "www-browser"));
+        assert!(!has_candidate("", "krita"));
+    }
+
+    #[test]
+    fn adds_up_what_packages_take() {
+        let answer = "Package: a\nInstalled-Size: 100\nSize: 7\n\nPackage: b\nInstalled-Size: 24\n";
+        assert_eq!(unpacked_size(answer), 124 * 1024);
+    }
 
     #[test]
     fn finds_what_dpkg_has_not_finished() {

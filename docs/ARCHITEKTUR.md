@@ -104,7 +104,7 @@ Es installiert nur Pakete aus Debian und Raspberry Pi OS und das eine `.deb` von
 
 ### Programme
 
-Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`). Zum Installieren kommt über D-Bus nur die Kennung eines Eintrags, nie ein Paketname, eine Adresse oder ein Befehl.
+Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`). Zum Installieren kommt über D-Bus die Kennung eines Eintrags, oder für alles andere `apt:name` und `flatpak:kennung` (siehe „Alle Programme“). Nie eine Adresse, eine Datei oder ein Befehl.
 
 | Quelle | Wofür | Warum |
 |---|---|---|
@@ -127,11 +127,26 @@ Der Katalog ist eine feste Liste im Dienst (`crates/pideck-core/src/catalog.rs`)
 
 - **Mehrere hintereinander:** Der Dienst nimmt weiter nur einen Auftrag an. Die Warteschlange liegt in der Oberfläche (`Main.qml`), jedes Programm bekommt so seinen eigenen Eintrag im Verlauf. Sie steht in den Einstellungen und geht nach einem Neustart weiter.
 
+#### Alle Programme
+
+Die Seite „Entdecken“ zeigt neben dem Katalog alles aus Debian und Flathub.
+
+- **Debian** (`ui/shell/src/shelf.*`): Beschreibungen, Kategorien und Bilder stehen in den AppStream-Daten der Paketquellen. Das Paket `appstream` lässt apt sie mit den Paketlisten holen, `libappstreamqt` liest sie in einem eigenen Thread. Das erste Mal dauert einige Sekunden, danach liegt ein Zwischenspeicher bereit
+- **Flathub** (`store.*`): die Schnittstelle, die auch flathub.org benutzt, `https://flathub.org/api/v2`. Suchworte gehen also dorthin. Ohne Antwort bleibt Debian. Gezeigt wird nur, was es für diesen Prozessor gibt
+- **Zusammenlegen:** Gleiche Kennung heißt gleiches Programm, sonst gleicher Name und Paketname. Debian steht vorn, weil es klein ist und mit dem System aktualisiert wird
+- **Fremde Texte:** Von Beschreibungen bleiben nur Absätze, Listen und Hervorhebungen. Bilder und Webseiten nur über HTTPS
+- **Weitere Pakete** ohne Beschreibung kommen aus `apt-cache search`, ohne Bibliotheken und andere Teile
+- **Installieren** (`crates/pideckd/src/packages/addition.rs`): Der Dienst nimmt genau einen Namen an und prüft Form und Vorhandensein. Das zweite ist nötig, weil apt einen unbekannten Namen für ein Muster hält und dann etwas anderes nimmt. Würde etwas entfernt, lehnt er ab. Es gelten nur die Paketquellen des Systems und Flathub
+- **Journal:** ein Eintrag wie bei „Aufräumen“, der Rückweg entfernt das Programm und was nur dafür kam
+- **Assistent:** darf weiter nur aus dem Katalog installieren
+
+`ui/tests/store_test.cpp` prüft das mit erfundenen Programmen und fragt in CI einmal das echte Flathub.
+
 Pi-Apps wird nicht eingebunden: Dessen Skripte laufen mit vollen Rechten und haben keinen Rückweg, den der Dienst garantieren könnte.
 
 ### Aufräumen
 
-Entfernen lässt sich auch, was nicht im Katalog steht (`crates/pideck-core/src/programs.rs`, `crates/pideckd/src/packages/removal.rs`). Der Dienst nimmt dafür `apt:name`, `flatpak:kennung` oder `group:kennung` an. Namen müssen den Regeln von Debian entsprechen und installiert sein, installiert wird auf diesem Weg nur, was der Verlauf zurückholt.
+Entfernen lässt sich auch, was nicht im Katalog steht (`crates/pideck-core/src/programs.rs`, `crates/pideckd/src/packages/removal.rs`). Der Dienst nimmt dafür `apt:name`, `flatpak:kennung` oder `group:kennung` an. Namen müssen den Regeln von Debian entsprechen und installiert sein, zurück kommen sie über den Verlauf.
 
 - **Vorschläge:** eine feste Liste von Gruppen mit einem Grund, etwa Bürosoftware oder Spiele des Desktops. Genannt wird nur, was da ist, und ein zweiter Browser nur, wenn ein besserer installiert ist. Von selbst geht nie etwas.
 - **Was bleibt:** wesentliche Pakete nach Debian, Kernel, Firmware, Netzwerk, SSH, Anmeldung, Bild, Ton, Plasma als Rückfall und alles, was `pideck` braucht oder empfiehlt. Was davon abhängt, steht gar nicht erst in der Liste, und nähme apt eines davon mit, lehnt der Dienst ab.

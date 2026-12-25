@@ -18,6 +18,8 @@ endif()
 include(CTest)
 include(GNUInstallDirs)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core DBus Gui Network Qml Quick)
+# The programs of Debian, see shelf.cpp.
+find_package(AppStreamQt 1.0 REQUIRED)
 # Compressed discs, see discs.cpp.
 find_package(ZLIB REQUIRED)
 qt_standard_project_setup()
