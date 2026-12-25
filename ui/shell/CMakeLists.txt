@@ -65,6 +65,7 @@ set(qml_files
     qml/controls/SlashMeter.qml
     qml/controls/SliderRow.qml
     qml/controls/SignsBox.qml
+    qml/controls/SketchBox.qml
     qml/controls/SpacesBox.qml
     qml/controls/StartTile.qml
     qml/controls/StoreCard.qml
@@ -203,6 +204,7 @@ qt_add_qml_module(deckshell
         src/sections.h
         src/session.cpp src/session.h
         src/signs.cpp src/signs.h
+        src/sketch.cpp src/sketch.h
         src/shelf.cpp src/shelf.h
         src/shell.cpp src/shell.h
         src/storage.cpp src/storage.h

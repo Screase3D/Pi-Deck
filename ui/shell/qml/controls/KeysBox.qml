@@ -50,7 +50,7 @@ Item {
         { key: "Super I", label: qsTr("Settings") },
         { key: "Super D", label: qsTr("Day and timers") },
         { key: "Super K", label: qsTr("Keyboard on the screen") },
-        { key: "Super P", label: qsTr("Picture of the screen") },
+        { key: "Super P", label: qsTr("Picture, with Shift to edit") },
         { key: "Super R", label: qsTr("Record the screen") },
         { key: "Super O", label: qsTr("Readings") },
         { key: "Super L", label: qsTr("Lock") },

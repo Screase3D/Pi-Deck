@@ -186,6 +186,9 @@
     <keybind key="W-k">
       <action name="Execute" command="pideck-session key keyboard"/>
     </keybind>
+    <keybind key="W-S-p">
+      <action name="Execute" command="pideck-session key cutout"/>
+    </keybind>
     <keybind key="W-p">
       <action name="Execute" command="pideck-session key picture"/>
     </keybind>

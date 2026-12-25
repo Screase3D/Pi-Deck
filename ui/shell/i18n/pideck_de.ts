@@ -4093,10 +4093,6 @@
         <translation>Bildschirmtastatur</translation>
     </message>
     <message>
-        <source>Picture of the screen</source>
-        <translation>Bildschirmfoto</translation>
-    </message>
-    <message>
         <source>Record the screen</source>
         <translation>Bildschirm aufnehmen</translation>
     </message>
@@ -4199,6 +4195,10 @@
     <message>
         <source>Emojis and characters</source>
         <translation>Emojis und Zeichen</translation>
+    </message>
+    <message>
+        <source>Picture, with Shift to edit</source>
+        <translation>Foto, mit Umsch. bearbeiten</translation>
     </message>
 </context>
 <context>
@@ -5399,6 +5399,14 @@
     <message>
         <source>Seen from elsewhere</source>
         <translation>Wird mitgesehen</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Bearbeiten</translation>
+    </message>
+    <message>
+        <source>To the phone</source>
+        <translation>Aufs Handy</translation>
     </message>
 </context>
 <context>
@@ -6841,6 +6849,14 @@
     <message>
         <source>smiley symbol special sign euro arrow</source>
         <translation>Smiley Symbol Sonderzeichen Euro Pfeil</translation>
+    </message>
+    <message>
+        <source>Cut something out of the screen</source>
+        <translation>Etwas aus dem Bildschirm ausschneiden</translation>
+    </message>
+    <message>
+        <source>screenshot picture region draw mark hide</source>
+        <translation>Screenshot Bildschirmfoto Bereich zeichnen markieren verpixeln</translation>
     </message>
 </context>
 <context>
@@ -8366,6 +8382,81 @@
     <message>
         <source>Close</source>
         <translation>Schließen</translation>
+    </message>
+</context>
+<context>
+    <name>SketchBox</name>
+    <message>
+        <source>Cut out</source>
+        <translation>Zuschnitt</translation>
+    </message>
+    <message>
+        <source>Pen</source>
+        <translation>Stift</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Marker</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Verpixeln</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read</source>
+        <translation>Das Bild lässt sich nicht lesen</translation>
+    </message>
+    <message>
+        <source>The picture could not be saved</source>
+        <translation>Das Bild ließ sich nicht speichern</translation>
+    </message>
+    <message>
+        <source>The picture is saved and ready to be pasted</source>
+        <translation>Das Bild ist gespeichert und bereit zum Einfügen</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>Drag over what should stay.</source>
+        <translation>Zieh über das, was bleiben soll.</translation>
+    </message>
+    <message>
+        <source>Drag over what nobody should read.</source>
+        <translation>Zieh über das, was niemand lesen soll.</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Zurücknehmen</translation>
+    </message>
+    <message>
+        <source>To the phone</source>
+        <translation>Aufs Handy</translation>
+    </message>
+    <message>
+        <source>Into the trash</source>
+        <translation>In den Papierkorb</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Picture saved</source>
+        <translation>Bild gespeichert</translation>
+    </message>
+    <message>
+        <source>Ready to be pasted</source>
+        <translation>Bereit zum Einfügen</translation>
     </message>
 </context>
 <context>

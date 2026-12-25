@@ -12,7 +12,9 @@
 #include "store.h"
 #include "timers.h"
 
+#include <QImage>
 #include <QJSValue>
+#include <QPainter>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQuickItem>
@@ -111,6 +113,7 @@ class ShellTest : public QObject
     }
     /// The focus is on something of the open page.
     bool focusOnPage() const { return focus() && focus()->activeFocusOnTab() && page()->isAncestorOf(focus()); }
+    bool focusIn(QObject *box) const { return focus() && qobject_cast<QQuickItem *>(box)->isAncestorOf(focus()); }
     void key(Qt::Key key, int times = 1)
     {
         for (int i = 0; i < times; ++i) {
@@ -1287,6 +1290,73 @@ private Q_SLOTS:
         prefs->setProperty("signs", QStringList());
         key(Qt::Key_Escape, 2);
         open("start");
+    }
+
+    void aPictureIsCutAndDrawnOn()
+    {
+        const QTemporaryDir directory;
+        const auto path = directory.filePath(u"one.png"_s);
+        QImage picture(800, 400, QImage::Format_RGB32);
+        picture.fill(Qt::black);
+        {
+            // Lines as fine as writing.
+            QPainter painter(&picture);
+            for (int x = 400; x < 800; x += 4) {
+                painter.fillRect(x, 0, 2, 400, Qt::white);
+            }
+        }
+        QVERIFY(picture.save(path));
+
+        open("start");
+        auto *box = item("sketchBox");
+        QMetaObject::invokeMethod(box, "open", Q_ARG(QString, path), Q_ARG(int, 0));
+        auto *sketch = item("sketch");
+        QTRY_VERIFY(sketch->property("ready").toBool());
+        QTest::qWait(400);
+        // Drags in the pixels of the picture.
+        const auto drag = [&](QPointF from, QPointF to) {
+            auto *view = qobject_cast<QQuickItem *>(sketch);
+            const auto size = sketch->property("size").toSizeF();
+            const qreal scale = std::min({view->width() / size.width(), view->height() / size.height(), 3.0});
+            const QPointF corner((view->width() - size.width() * scale) / 2, (view->height() - size.height() * scale) / 2);
+            const auto at = [&](QPointF point) { return view->mapToScene(corner + point * scale).toPoint(); };
+            QTest::mousePress(m_window, Qt::LeftButton, {}, at(from));
+            QTest::mouseMove(m_window, at((from + to) / 2));
+            QTest::mouseMove(m_window, at(to));
+            QTest::mouseRelease(m_window, Qt::LeftButton, {}, at(to));
+        };
+        sketch->setProperty("tool", u"hide"_s);
+        drag({500, 100}, {700, 300});
+        QTRY_COMPARE(sketch->property("steps").toInt(), 1);
+        sketch->setProperty("tool", u"pen"_s);
+        sketch->setProperty("ink", QColor(Qt::red));
+        drag({100, 200}, {300, 200});
+        QTRY_COMPARE(sketch->property("steps").toInt(), 2);
+        // A tap cuts nothing off.
+        sketch->setProperty("tool", u"cut"_s);
+        drag({50, 50}, {52, 52});
+        QCOMPARE(sketch->property("steps").toInt(), 2);
+        drag({50, 50}, {750, 350});
+        QTRY_COMPARE(sketch->property("steps").toInt(), 3);
+        const auto cut = sketch->property("size").toSize();
+        QVERIFY(qAbs(cut.width() - 700) <= 4 && qAbs(cut.height() - 300) <= 4);
+        QMetaObject::invokeMethod(sketch, "undo");
+        QCOMPARE(sketch->property("size").toSize(), QSize(800, 400));
+        drag({50, 50}, {750, 350});
+
+        QTRY_VERIFY(focusIn(box));
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        const QImage saved(path);
+        QCOMPARE(saved.size(), cut);
+        QVERIFY(saved.pixelColor(150, 150).red() > 200 && saved.pixelColor(150, 150).green() < 60);
+        // What has been hidden cannot be told from grey any more.
+        for (int x = 480; x < 620; ++x) {
+            const int grey = saved.pixelColor(x, 150).red();
+            QVERIFY2(grey > 90 && grey < 165, qPrintable(QString::number(grey)));
+        }
+        QCOMPARE(saved.pixelColor(400, 20).red() % 255, 0);
+        QTRY_VERIFY(focusOnPage());
     }
 
     void everythingHasItsRoom()

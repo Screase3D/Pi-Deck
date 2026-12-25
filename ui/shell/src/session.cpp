@@ -54,6 +54,8 @@ Session *Session::create(QQmlEngine *, QJSEngine *)
 Session::Session(QObject *parent)
     : QObject(parent)
 {
+    QDBusConnection::sessionBus().connect(QString(), u"/org/freedesktop/Notifications"_s, u"org.freedesktop.Notifications"_s,
+                                          u"ActionInvoked"_s, this, SLOT(actionInvoked(uint, QString)));
 }
 
 QString Session::version() const
@@ -237,6 +239,33 @@ void Session::notify(const QString &title, const QString &text, bool important)
             m_notification = id.value();
         }
     });
+}
+
+void Session::offer(const QString &title, const QString &text, const QString &picture, const QStringList &actions)
+{
+    auto message = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s,
+                                                  u"org.freedesktop.Notifications"_s, u"Notify"_s);
+    const QVariantMap hints{{u"urgency"_s, QVariant::fromValue(uchar(1))},
+                            {u"image-path"_s, picture},
+                            {u"desktop-entry"_s, u"io.github.screase3d.PiDeck"_s}};
+    message << u"Pi-Deck"_s << 0U << u"io.github.screase3d.PiDeck"_s << title << text
+            << (QStringList{u"default"_s, actions.value(1)} + actions) << hints << 10'000;
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 5000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, picture, first = actions.value(0)] {
+        watcher->deleteLater();
+        if (const QDBusPendingReply<uint> id = *watcher; !id.isError()) {
+            m_offers.insert(id.value(), picture);
+            m_first = first;
+        }
+    });
+}
+
+void Session::actionInvoked(uint id, const QString &action)
+{
+    const auto picture = m_offers.take(id);
+    if (!picture.isEmpty()) {
+        Q_EMIT chosen(action == "default"_L1 ? m_first : action, picture);
+    }
 }
 
 void Session::quit()

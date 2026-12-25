@@ -394,7 +394,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : signsBox.shown ? signsBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
+    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : signsBox.shown ? signsBox : sketchBox.shown ? sketchBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
 
     // The small window of another program would lie on top.
     readonly property bool crowded: Desk.windows.some(w => w.small) && (dialog !== null && dialog !== cover || quickMenu.shown)
@@ -452,7 +452,8 @@ Window {
             break;
         case "do":
             switch (value) {
-            case "picture": onTop.takePicture(); break;
+            case "picture": onTop.takePicture(false); break;
+            case "cutout": onTop.takePicture(true); break;
             case "film": onTop.film(); break;
             case "mute": Audio.muted = !Audio.muted; break;
             case "wifi": Network.wifiOn = !Network.wifiOn; break;
@@ -508,6 +509,7 @@ Window {
         "box-rest": () => { restClock.shown = true; },
         "box-keys": () => keysBox.open(),
         "box-spaces": () => spacesBox.open(),
+        "box-sketch": () => sketchBox.open(":/images/city.jpg", 0),
         "box-signs": () => {
             Prefs.signs = ["❤️", "👍", "😂", "🎉", "→", "°"];
             signsBox.open(0, null);
@@ -579,6 +581,30 @@ Window {
     OnTop {
         id: onTop
         onSaid: (text, bad) => toast.show(text, bad)
+        onTaken: path => sketchBox.open(path, Desk.takeOrigin())
+    }
+    Connections {
+        target: Session
+        // From the message about a picture of the screen.
+        function onChosen(action: string, picture: string): void {
+            if (window.dialog || setup.active)
+                return;
+            if (quickMenu.shown)
+                quickMenu.leave();
+            if (action === "phone") {
+                Exchange.offer([picture]);
+                window.open("transfer");
+            } else {
+                sketchBox.open(picture, window.pictured);
+            }
+            Desk.stay();
+        }
+    }
+    // The program that was in front when the last picture was taken.
+    property int pictured: 0
+    Connections {
+        target: Desk
+        function onPictureTaken(): void { window.pictured = window.active ? 0 : Desk.windows[0]?.id ?? 0; }
     }
     Binding {
         target: Theme
@@ -1010,6 +1036,17 @@ Window {
             anchors.fill: parent
             onClosed: window.refocus()
             onCopied: toast.show(qsTr("Ready to be pasted"), false)
+        }
+        SketchBox {
+            id: sketchBox
+            objectName: "sketchBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onTold: (text, bad) => window.tell(text, bad)
+            onSent: path => {
+                Exchange.offer([path]);
+                window.open("transfer");
+            }
         }
         SignsBox {
             id: signsBox
