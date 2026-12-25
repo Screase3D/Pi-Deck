@@ -22,7 +22,8 @@ Item {
     readonly property var services: (Daemon.tweaks.services ?? []).filter(s => s.unit.includes("wait-online"))
     readonly property var bootloader: Daemon.tweaks.bootloader ?? ({})
     // Everything that is not yet how it should be.
-    readonly property var open: tweaks.filter(t => !t.on).map(t => ({ key: "tweak", value: { id: t.id, on: true } }))
+    // A hole in the firewall is for those who need it.
+    readonly property var open: tweaks.filter(t => !t.on && t.id !== "phone-door").map(t => ({ key: "tweak", value: { id: t.id, on: true } }))
         .concat(services.filter(s => s.enabled).map(s => ({ key: "service", value: { unit: s.unit, enabled: false } })))
 
     // One after the other, the service only does one thing at a time.

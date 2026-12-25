@@ -2,6 +2,17 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 0.36.0
+
+Was dir an 0.35 aufgefallen ist.
+
+- Austausch mit dem Handy: Pi-Deck sagt jetzt, warum niemand auf die Seite kommt. Eine Firewall (firewalld oder ufw) lässt sich mit einem Druck für genau diesen Port öffnen und über den Verlauf wieder schließen. Lenkt ein WireGuard-Tunnel die Antworten um, steht das auch da
+- Browser, die zuerst verschlüsselt anklopfen, bekommen sofort eine Absage und öffnen die Seite dann normal, statt zu warten
+- Der Selbsttest prüft, ob das Handy das Deck erreichen kann
+- Beim Einrichten des Wetters liegen die Fenster nicht mehr hinter der Tagesansicht, und während der Suche steht da, dass gesucht wird
+- Der Ort fürs Wetter lässt sich ändern: Stift neben dem Ort in der Tagesansicht oder Einstellungen, Gerät
+- Dolphin und andere KDE-Programme kennen in der Pi-Deck-Sitzung wieder alle Programme zum Öffnen einer Datei, auch das in den Einstellungen gewählte
+
 ## 0.35.0
 
 Schneller zwischen Programmen wechseln.

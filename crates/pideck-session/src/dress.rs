@@ -106,6 +106,52 @@ fn accent_name(tone: Tone) -> &'static str {
     }
 }
 
+/// The menu of Plasma. KDE keeps one list for all sessions of a user, so with
+/// Plasma around ours has to use the same menu.
+const PLASMA_MENU: &str = "/etc/xdg/menus/plasma-applications.menu";
+
+/// Programs of KDE find all others through a menu. Without it, Dolphin would
+/// not know a single program for a file.
+const MENU: &str = r#"<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+  <DefaultAppDirs/>
+  <DefaultDirectoryDirs/>
+  <Include><All/></Include>
+</Menu>
+"#;
+
+fn write_menu(dir: &Path) -> Result<()> {
+    let menus = dir.join("menus");
+    std::fs::create_dir_all(&menus)?;
+    std::fs::write(menus.join("applications.menu"), MENU)?;
+    Ok(())
+}
+
+/// What the name of the menu starts with.
+pub fn menu_prefix() -> Option<&'static str> {
+    Path::new(PLASMA_MENU).exists().then_some("plasma-")
+}
+
+/// Has to be done before the first program starts. The list of KDE may come
+/// from a time without a menu.
+pub fn list_programs() {
+    let own = menu_prefix().is_none().then(directory).flatten();
+    if let Some(Err(e)) = own.map(|dir| write_menu(&dir)) {
+        eprintln!("programs of KDE do not know the others: {e:#}");
+        return;
+    }
+    std::thread::spawn(|| {
+        let _ = Command::new("nice")
+            .args(["-n", "10", "kbuildsycoca6"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    });
+}
+
 fn write(dir: &Path, bright: bool, accent: Tone) -> Result<()> {
     for (name, text) in [
         ("foot/foot.ini", terminal(bright, accent)),
@@ -164,6 +210,14 @@ mod tests {
         ] {
             assert_eq!(accent_name(parse_tone(tone).unwrap()), name, "{tone}");
         }
+    }
+
+    #[test]
+    fn knows_all_programs() {
+        let dir = tempfile::tempdir().unwrap();
+        write_menu(dir.path()).unwrap();
+        let text = std::fs::read_to_string(dir.path().join("menus/applications.menu")).unwrap();
+        assert!(text.starts_with("<!DOCTYPE Menu") && text.contains("<Include><All/></Include>"));
     }
 
     #[test]

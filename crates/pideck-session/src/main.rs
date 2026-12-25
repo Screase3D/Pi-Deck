@@ -104,6 +104,10 @@ fn start() -> Result<()> {
             .unwrap_or_else(|| "/etc/xdg".into());
         labwc.env("XDG_CONFIG_DIRS", format!("{}:{dirs}", own.display()));
     }
+    match dress::menu_prefix() {
+        Some(prefix) => labwc.env("XDG_MENU_PREFIX", prefix),
+        None => labwc.env_remove("XDG_MENU_PREFIX"),
+    };
     // Programs of KDE look like they do on the desktop.
     let plugins = ["aarch64-linux-gnu", "x86_64-linux-gnu"]
         .map(|triple| format!("/usr/lib/{triple}/qt6/plugins/platformthemes"));
@@ -136,6 +140,7 @@ fn inside() -> Result<()> {
     // Documents, pictures and the like, in the language of the user. A desktop
     // does that at every login.
     let _ = Command::new("xdg-user-dirs-update").status();
+    dress::list_programs();
     // Programs started through D-Bus or systemd need to find the screen.
     let _ = Command::new("dbus-update-activation-environment")
         .args(["--systemd", "WAYLAND_DISPLAY", "DISPLAY"])
@@ -144,6 +149,7 @@ fn inside() -> Result<()> {
             "XDG_SESSION_TYPE",
             "QT_QPA_PLATFORMTHEME",
             "XDG_CONFIG_DIRS",
+            "XDG_MENU_PREFIX",
         ])
         .status();
     let extra: Vec<String> = std::env::var("PIDECK_SHELL_ARGUMENTS")

@@ -561,6 +561,7 @@ Window {
             function onTodayRequested(): void { today.open(); }
             function onSetupRequested(): void { setup.active = true; }
             function onKeysRequested(): void { keysBox.open(); }
+            function onPlaceRequested(): void { window.choosePlace(); }
             function onConfirmRequested(title: string, text: string, action: string, callback: var): void {
                 confirm.ask(title, text, action, callback);
             }
@@ -755,6 +756,16 @@ Window {
             onHomeRequested: window.open("start")
             onOpenRequested: id => window.open(id)
         }
+        // Asks questions of its own, which have to lie on top.
+        TodayBox {
+            id: today
+            objectName: "today"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onPlaceWanted: window.choosePlace()
+            onAlarmWanted: timeBox.open(true)
+            onLengthWanted: timeBox.open(false)
+        }
         ConfirmBox {
             id: confirm
             objectName: "confirm"
@@ -806,15 +817,6 @@ Window {
             onClosed: window.refocus()
             onDismissed: Desk.goBack()
             onChosen: (kind, value) => window.take(kind, value)
-        }
-        TodayBox {
-            id: today
-            objectName: "today"
-            anchors.fill: parent
-            onClosed: window.refocus()
-            onPlaceWanted: window.choosePlace()
-            onAlarmWanted: timeBox.open(true)
-            onLengthWanted: timeBox.open(false)
         }
         ClipBox {
             id: clipBox
@@ -1194,7 +1196,10 @@ Window {
     // Asks for a name first and then which of the places it is.
     function choosePlace(): void {
         const known = Weather.place.name ?? "";
-        input.ask({ title: qsTr("Weather for which place?"), text: qsTr("The name and then the rough position go to open-meteo.com."), placeholder: qsTr("Town"), value: known, action: qsTr("Search") }, name => Weather.find(name));
+        input.ask({ title: qsTr("Weather for which place?"), text: qsTr("The name and then the rough position go to open-meteo.com."), placeholder: qsTr("Town"), value: known, action: qsTr("Search") }, name => {
+            Weather.find(name);
+            toast.show(qsTr("Looking for %1 …").arg(name.trim()), false);
+        });
     }
     function switchOffLater(): void {
         const minutes = [15, 30, 60, 90, 120];

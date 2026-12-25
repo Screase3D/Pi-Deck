@@ -227,6 +227,12 @@ void Door::listen(QTcpSocket *socket)
         return;
     }
     visit->head += socket->read(longestHead + 4 - visit->head.size());
+    // Many browsers try an encrypted connection first and wait for an answer.
+    // They only go on when they are refused.
+    if (const char first = visit->head.isEmpty() ? 'G' : visit->head.front(); first < 'A' || first > 'Z') {
+        drop(socket);
+        return;
+    }
     const auto end = visit->head.indexOf("\r\n\r\n");
     if (end < 0) {
         if (visit->head.size() > longestHead) {

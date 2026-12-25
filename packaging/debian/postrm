@@ -33,6 +33,15 @@ if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
         systemctl set-property system.slice CPUWeight= || true
     fi
     systemctl daemon-reload || true
+    # The door for the phone, see the switch `phone-door`.
+    if [ -x /usr/bin/firewall-cmd ] && firewall-cmd --quiet --state 2>/dev/null; then
+        for where in "" --permanent; do
+            firewall-cmd --quiet $where --remove-port=8475/tcp 2>/dev/null || true
+        done
+    fi
+    if [ -x /usr/sbin/ufw ] && grep -qs '^### tuple ### allow tcp 8475 ' /etc/ufw/user.rules; then
+        ufw delete allow 8475/tcp >/dev/null || true
+    fi
 fi
 if [ "$1" = purge ]; then
     if [ -x /usr/bin/deb-systemd-helper ]; then

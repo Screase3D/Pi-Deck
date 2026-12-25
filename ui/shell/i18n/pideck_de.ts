@@ -3151,6 +3151,30 @@
         <source>Thunderstorm</source>
         <translation>Gewitter</translation>
     </message>
+    <message>
+        <source>Firewall lets the phone in</source>
+        <translation>Firewall lässt das Handy herein</translation>
+    </message>
+    <message>
+        <source>Opens port 8475 for the exchange of files, only used while it runs</source>
+        <translation>Öffnet Port 8475 für den Austausch von Dateien, genutzt nur, solange er läuft</translation>
+    </message>
+    <message>
+        <source>Reachable for the phone</source>
+        <translation>Erreichbar fürs Handy</translation>
+    </message>
+    <message>
+        <source>The firewall blocks it, see Files, Phone.</source>
+        <translation>Die Firewall sperrt, siehe Dateien, Handy.</translation>
+    </message>
+    <message>
+        <source>A tunnel carries off the answers:</source>
+        <translation>Ein Tunnel lenkt die Antworten um:</translation>
+    </message>
+    <message>
+        <source>No network.</source>
+        <translation>Kein Netzwerk.</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -4543,6 +4567,10 @@
     <message>
         <source>Uninstall …</source>
         <translation>Deinstallieren …</translation>
+    </message>
+    <message>
+        <source>Looking for %1 …</source>
+        <translation>%1 wird gesucht …</translation>
     </message>
 </context>
 <context>
@@ -7081,6 +7109,14 @@
         <source>A tap opens the quick menu, holding it leads to the program before</source>
         <translation>Antippen öffnet das Schnellmenü, Halten führt zum vorigen Programm</translation>
     </message>
+    <message>
+        <source>Place for the weather</source>
+        <translation>Ort für das Wetter</translation>
+    </message>
+    <message>
+        <source>Shown on the start page and behind the clock</source>
+        <translation>Steht auf der Startseite und hinter der Uhr</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -8161,6 +8197,10 @@
         <source>Weather data by Open-Meteo.com, CC BY 4.0</source>
         <translation>Wetterdaten von Open-Meteo.com, CC BY 4.0</translation>
     </message>
+    <message>
+        <source>Another place</source>
+        <translation>Anderer Ort</translation>
+    </message>
 </context>
 <context>
     <name>TodayCard</name>
@@ -8282,6 +8322,38 @@
     <message>
         <source>By kind, games by console</source>
         <translation>Nach Art, Spiele nach Konsole</translation>
+    </message>
+    <message>
+        <source>The firewall lets nobody in</source>
+        <translation>Die Firewall lässt niemanden herein</translation>
+    </message>
+    <message>
+        <source>It is opened for port 8475 only, the history takes it back.</source>
+        <translation>Geöffnet wird nur Port 8475, der Verlauf nimmt es zurück.</translation>
+    </message>
+    <message>
+        <source>Let in</source>
+        <translation>Hereinlassen</translation>
+    </message>
+    <message>
+        <source>The tunnel “%1” carries off the answers</source>
+        <translation>Der Tunnel „%1“ lenkt die Antworten um</translation>
+    </message>
+    <message>
+        <source>It claims your own network for itself. Disconnect it while you exchange files.</source>
+        <translation>Er beansprucht dein eigenes Netz für sich. Trenn ihn, solange du Dateien austauschst.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Trennen</translation>
+    </message>
+    <message>
+        <source>The page does not open?</source>
+        <translation>Die Seite öffnet sich nicht?</translation>
+    </message>
+    <message>
+        <source>The phone has to be in the same Wi-Fi, not in a network for guests, and without a VPN of its own.</source>
+        <translation>Das Handy muss im selben WLAN sein, nicht im Gastnetz, und ohne eigenes VPN.</translation>
     </message>
 </context>
 <context>

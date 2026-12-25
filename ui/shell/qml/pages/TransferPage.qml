@@ -17,6 +17,40 @@ Item {
     ]
     readonly property string note: Exchange.running ? qsTr("Only reachable in your own network, ends by itself after 15 minutes without use") : ""
     readonly property Item entry: toggle
+    onShownChanged: {
+        if (shown) {
+            Daemon.loadTweaks();
+            Exchange.look();
+        }
+    }
+
+    // What keeps the phone out, as far as the deck can tell.
+    readonly property var gate: (Daemon.tweaks.tweaks ?? []).find(t => t.id === "phone-door") ?? ({ on: false, possible: false })
+    readonly property bool closed: gate.possible && !gate.on
+    readonly property var tunnels: Tunnels.list.filter(t => t.on)
+    property bool waited: false
+    Connections {
+        target: Exchange
+        function onRunningChanged(): void { page.waited = false; }
+    }
+    Timer { interval: 25000; running: Exchange.running && !Exchange.visited && !page.waited; onTriggered: page.waited = true }
+    Connections {
+        target: Tunnels
+        function onListChanged(): void { Exchange.look(); }
+    }
+    readonly property var hurdle: Exchange.visited ? null
+        : closed ? { icon: "lock", title: qsTr("The firewall lets nobody in"), text: qsTr("It is opened for port 8475 only, the history takes it back."), action: qsTr("Let in") }
+        : !Exchange.running ? null
+        : Exchange.detour !== "" ? { icon: "globe", title: qsTr("The tunnel “%1” carries off the answers").arg(tunnels[0]?.name ?? Exchange.detour), text: qsTr("It claims your own network for itself. Disconnect it while you exchange files."), action: tunnels.length > 0 ? qsTr("Disconnect") : "" }
+        : waited ? { icon: "info", title: qsTr("The page does not open?"), text: qsTr("The phone has to be in the same Wi-Fi, not in a network for guests, and without a VPN of its own."), action: "" }
+        : null
+    function clear(): void {
+        if (closed)
+            Daemon.change("tweak", { id: "phone-door", on: true });
+        else
+            tunnels.forEach(t => Tunnels.set(t.id, false));
+    }
+
     readonly property var placeNames: ({ games: qsTr("Games"), pictures: qsTr("Pictures"), music: qsTr("Music"), videos: qsTr("Videos"), documents: qsTr("Documents"), downloads: qsTr("Downloads") })
 
     DeckButton {
@@ -100,7 +134,7 @@ Item {
         }
         ListView {
             id: list
-            anchors { left: parent.left; right: parent.right; top: arriving.bottom; bottom: parent.bottom; margins: 10; topMargin: 6 }
+            anchors { left: parent.left; right: parent.right; top: arriving.bottom; bottom: problem.visible ? problem.top : parent.bottom; margins: 10; topMargin: 6 }
             clip: true
             keyNavigationEnabled: false
             interactive: contentHeight > height
@@ -124,6 +158,33 @@ Item {
                 DeckText { anchors { left: parent.left; leftMargin: 8; right: where.left; rightMargin: 10; verticalCenter: parent.verticalCenter } text: row.one.name ?? ""; font.pixelSize: 15; font.weight: Font.DemiBold }
                 DeckText { id: where; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: (page.placeNames[row.one.place] ?? "") + (row.one.console ? ", " + row.one.console : ""); color: Theme.quiet; font.pixelSize: 14 }
                 Tap { onHit: row.show() }
+            }
+        }
+        Rectangle {
+            id: problem
+            objectName: "hurdle"
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
+            visible: page.hurdle !== null
+            height: Math.max(66, words.height + 24)
+            radius: Theme.buttonRadius
+            color: Theme.raised
+            border.color: Theme.line
+            Glyph { id: mark; anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter } name: page.hurdle?.icon ?? "info"; size: 26; tone: Theme.accent }
+            Column {
+                id: words
+                anchors { left: mark.right; leftMargin: 14; right: remedy.visible ? remedy.left : parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                spacing: 2
+                DeckText { width: parent.width; text: page.hurdle?.title ?? ""; font.weight: Font.DemiBold; font.pixelSize: 15; wrapMode: Text.Wrap; elide: Text.ElideNone }
+                DeckText { width: parent.width; text: page.hurdle?.text ?? ""; color: Theme.quiet; font.pixelSize: 14; wrapMode: Text.Wrap; elide: Text.ElideNone }
+            }
+            DeckButton {
+                id: remedy
+                objectName: "remedy"
+                anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+                visible: (page.hurdle?.action ?? "") !== ""
+                height: 48
+                text: page.hurdle?.action ?? ""
+                onClicked: page.clear()
             }
         }
     }
