@@ -357,8 +357,12 @@ Window {
     }
     // Where the user was on each page.
     property var remembered: ({})
-    function refocus(): void {
-        if (setup.active)
+    // Taking the focus asks the compositor to bring Pi-Deck to the front. When
+    // a menu closes because another program is chosen, that must not happen,
+    // and who is chosen is only known a moment later.
+    function refocus(): void { Qt.callLater(refocusNow); }
+    function refocusNow(): void {
+        if (setup.active || Desk.leaving || dialog || quickMenu.shown)
             return;
         const last = remembered[route];
         const entry = host.page?.entry;
@@ -388,6 +392,10 @@ Window {
 
     // The one in front that wants an answer.
     readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
+
+    // The small window of another program would lie on top.
+    readonly property bool crowded: Desk.windows.some(w => w.small) && (dialog !== null && dialog !== cover || quickMenu.shown)
+    onCrowdedChanged: Desk.makeRoom(crowded)
 
     // Shows a folder, and in it the file with this name.
     function openFolder(path: string, name: string): void {
@@ -549,6 +557,7 @@ Window {
     onActiveChanged: {
         if (active) {
             missedAlert = false;
+            Qt.callLater(settleFocus);
             copyPhoneText();
         }
     }

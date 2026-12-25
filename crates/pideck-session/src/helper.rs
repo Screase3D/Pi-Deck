@@ -146,6 +146,7 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>)
         } => state.split((left, right), share, focus),
         Order::Fill(id) => state.fill(id),
         Order::Small(id) => state.make_small(id),
+        Order::Clear(clear) => state.make_room(clear),
         Order::Go(space) => state.leave_for(After::Space(space)),
         Order::Step(by) => state.step(by),
         Order::Move { window, space } => state.move_window(window, space),

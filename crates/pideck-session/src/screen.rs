@@ -548,12 +548,13 @@ impl State {
             return;
         }
         if let Some((small, corner)) = self.small {
+            // Alone with the interface it may have been put away.
             if small == id && corner + 1 < CORNERS {
-                let before = self.window_in_front();
+                let below = self.below(id);
                 self.raise(id);
                 self.press_for_compositor(FIRST + corner + 1);
                 self.small = Some((id, corner + 1));
-                self.go_back_to(before.filter(|b| *b != id));
+                self.go_back_to(below);
                 return;
             }
             self.make_large();
@@ -571,13 +572,35 @@ impl State {
         self.press_for_compositor(FIRST);
         self.press_for_compositor(ON_TOP);
         self.small = Some((id, 0));
-        let next = self
-            .recent
-            .iter()
-            .copied()
-            .find(|other| *other != id && self.spaces.is_here(*other));
-        self.go_back_to(next);
+        // Even over the interface, somebody wants to use what lies below.
+        let mut others = self.recent.iter().copied().filter(|other| *other != id);
+        let below = others.find(|other| self.spaces.is_here(*other));
+        self.go_back_to(below);
         self.settle();
+    }
+
+    /// What is in front apart from the small window, nothing for the interface.
+    fn below(&self, small: u32) -> Option<u32> {
+        let home = |k: &Known| k.window.app == OWN && k.window.active;
+        if self.windows.iter().any(home) {
+            return None;
+        }
+        let mut others = self.recent.iter().copied().filter(|id| *id != small);
+        others.find(|id| self.spaces.is_here(*id))
+    }
+
+    /// For questions and menus of the interface, which it would cover.
+    pub fn make_room(&mut self, clear: bool) {
+        let Some((id, _)) = self.small else {
+            return;
+        };
+        if clear {
+            self.put_away(id);
+        } else {
+            let below = self.below(id);
+            self.raise(id);
+            self.go_back_to(below);
+        }
     }
 
     /// Nothing is the interface.

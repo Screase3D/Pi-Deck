@@ -62,6 +62,9 @@ Desk::Desk(QObject *parent)
     bus.registerService(shellService);
 
     connect(&m_helper, &QProcess::readyReadStandardOutput, this, &Desk::read);
+    m_leaving.setSingleShot(true);
+    m_leaving.setInterval(700);
+    connect(&m_leaving, &QTimer::timeout, this, &Desk::leavingChanged);
     m_again.setSingleShot(true);
     m_again.setInterval(2000);
     connect(&m_again, &QTimer::timeout, this, &Desk::startHelper);
@@ -147,6 +150,11 @@ void Desk::send(const QJsonValue &order)
     if (m_helper.state() == QProcess::NotRunning) {
         return;
     }
+    static const QStringList outside{u"activate"_s, u"split"_s, u"fill"_s, u"small"_s, u"go"_s, u"step"_s, u"take"_s, u"paste"_s};
+    if (m_front && order.isObject() && outside.contains(order.toObject().constBegin().key())) {
+        m_leaving.start();
+        Q_EMIT leavingChanged();
+    }
     // A single word is allowed too, but QJsonDocument only knows containers.
     auto line = order.isString() ? u"\"%1\""_s.arg(order.toString()).toUtf8()
                                  : QJsonDocument(order.toObject()).toJson(QJsonDocument::Compact);
@@ -186,6 +194,10 @@ void Desk::take(const QJsonObject &news)
         findPair();
     } else if (news.contains("front"_L1)) {
         m_front = news["front"_L1].toBool();
+        if (!m_front && m_leaving.isActive()) {
+            m_leaving.stop();
+            Q_EMIT leavingChanged();
+        }
         if (!m_front && m_holding.isActive()) {
             send(u"home"_s);
         }
@@ -582,6 +594,11 @@ void Desk::split(int left, int right, int focus, int share)
 void Desk::makeSmall(int window)
 {
     send(QJsonObject{{u"small"_s, window}});
+}
+
+void Desk::makeRoom(bool clear)
+{
+    send(QJsonObject{{u"clear"_s, clear}});
 }
 
 void Desk::go(int space)

@@ -30,6 +30,9 @@ class Desk : public QObject
     /// and how many there are.
     Q_PROPERTY(int space READ space NOTIFY windowsChanged)
     Q_PROPERTY(int spaces READ spaces NOTIFY windowsChanged)
+    /// Another program is about to come to the front. Whoever takes the focus
+    /// in Pi-Deck now would bring it back again.
+    Q_PROPERTY(bool leaving READ leaving NOTIFY leavingChanged)
     /// Small pictures of the windows from when they were last in front, a file
     /// for every id.
     Q_PROPERTY(QVariantMap pictures READ pictures NOTIFY picturesChanged)
@@ -96,6 +99,7 @@ public:
     bool alone() const { return isAlone(); }
     QVariantList windows() const { return m_windows; }
     int space() const { return m_space; }
+    bool leaving() const { return m_leaving.isActive(); }
     int spaces() const;
     QVariantMap pictures() const { return m_pictures; }
     QVariantList pair() const { return m_pair; }
@@ -150,6 +154,9 @@ public:
     /// Small in a corner above everything else, then to the next corner, and at
     /// the end large again.
     Q_INVOKABLE void makeSmall(int window);
+    /// The small window goes away while something in Pi-Deck needs all of the
+    /// screen.
+    Q_INVOKABLE void makeRoom(bool clear);
     /// To another group of windows. The number after the last one is a new one.
     Q_INVOKABLE void go(int space);
     /// To the next one or the one before, alone or with the window in front.
@@ -201,6 +208,7 @@ public Q_SLOTS:
 
 Q_SIGNALS:
     void windowsChanged();
+    void leavingChanged();
     void picturesChanged();
     void pairChanged();
     void clipsChanged();
@@ -266,6 +274,8 @@ private:
     QHash<int, QString> m_programs;
     QString m_expected;
     QTimer m_patience;
+    /// Runs until the other program is there, or for a moment at most.
+    QTimer m_leaving;
     bool m_front = true;
     /// The window Pi-Deck has interrupted.
     int m_interrupted = 0;

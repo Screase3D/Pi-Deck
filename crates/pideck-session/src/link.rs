@@ -215,6 +215,9 @@ pub enum Order {
     /// Small in a corner, above everything else. Again for the next corner, and
     /// after the last one it is large again.
     Small(u32),
+    /// The interface needs all of the screen, the small window has to go for as
+    /// long as this is true.
+    Clear(bool),
     /// To the space with this number. The first free one is made for it.
     Go(u32),
     /// So many spaces further, or back.
@@ -337,6 +340,7 @@ mod tests {
             r#"{"split":{"left":3,"right":5,"share":60,"focus":5}}"#,
             r#"{"fill":3}"#,
             r#"{"small":3}"#,
+            r#"{"clear":true}"#,
             r#"{"go":2}"#,
             r#"{"step":-1}"#,
             r#"{"move":{"window":3,"space":2}}"#,
