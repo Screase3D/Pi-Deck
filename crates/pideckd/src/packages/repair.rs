@@ -28,7 +28,7 @@ fn unfinished() -> Vec<String> {
 }
 
 /// Before something else is installed or removed.
-pub(super) fn finish_begun(report: &dyn Fn(Option<u8>)) {
+pub fn finish_begun(report: &dyn Fn(Option<u8>)) {
     if unfinished().is_empty() {
         return;
     }

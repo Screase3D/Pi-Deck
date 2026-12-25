@@ -565,6 +565,8 @@ fn run_apt(package: &Path, simulated: bool) -> Result<(), Fault> {
             "the simulation does not install anything",
         ));
     }
+    // apt refuses to work as long as something else is not finished.
+    crate::packages::finish_begun(&|_| {});
     let output = Command::new("systemd-run")
         .env_remove("NOTIFY_SOCKET")
         .args([

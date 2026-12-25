@@ -4,12 +4,13 @@ Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im
 
 ## 1.1.0
 
-Installationen, die nicht mehr halb fertig liegen bleiben.
+Installationen, die wirklich fertig werden.
 
 **Pakete**
 
+- Behoben: Pakete, deren Einrichtung etwas ausgibt, blieben über Pi-Deck halb fertig, zum Beispiel `man-db` und VLC. Danach verweigerte apt alles Weitere. Schuld war der Kanal, über den Pi-Deck den Fortschritt liest
 - Während ein Programm installiert wird, lässt sich das Deck nicht mehr mittendrin ausschalten. Es bietet an, danach von selbst auszugehen oder neu zu starten
-- Wurde doch etwas unterbrochen, zum Beispiel ohne Strom, bringt das Deck es nach dem nächsten Start von selbst zu Ende. Reicht das nicht, bietet Pi-Deck die Reparatur an, statt eine Meldung von apt zu zeigen
+- Ist noch etwas halb fertig oder wurde etwas unterbrochen, zum Beispiel ohne Strom, bringt das Deck es nach dem nächsten Start von selbst zu Ende. Reicht das nicht, bietet Pi-Deck die Reparatur an, statt eine Meldung von apt zu zeigen
 - Fehler von apt nennen jetzt die Pakete, um die es geht
 
 **Takt und SSD**

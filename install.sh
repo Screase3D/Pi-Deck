@@ -439,6 +439,8 @@ install_deck() {
     chmod 755 "$dir"
     chmod 644 "$dir/$package"
     step "Installiere, dafür fragt sudo nach deinem Passwort" "Installing, sudo will ask for your password"
+    # Something may have been cut off before, then apt refuses to work.
+    as_root dpkg --configure -a || true
     as_root apt-get update -qq || warn "Die Paketlisten ließen sich nicht erneuern." "The package lists could not be refreshed."
     add_parts
     as_root apt-get install -y "$dir/$package"

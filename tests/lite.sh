@@ -316,6 +316,8 @@ wait_for 60 "systemd-inhibit --list --no-pager | grep -q 'Programs are being'"
 in_deck "systemctl --no-ask-password --check-inhibitors=yes reboot 2>&1" | tee "$pictures/inhibit.txt" || true
 grep -qi inhibit "$pictures/inhibit.txt"
 wait_for 300 "! systemctl is-active --quiet pideck-packages && dpkg-query -W -f '\${db:Status-Status}' vlc | grep -qx installed"
+# Scripts of packages may say something while they work.
+in_deck "cat /tmp/vlc.log | tr '\r' '\n' | tail -n 1; ! dpkg --audit | grep ."
 # The way a deck looks that has lost its power: unpacked, and what it needs is
 # not there. From then on, apt refuses everything.
 in_deck "cd /tmp && apt-get download -qq fortunes 2>/dev/null; sudo dpkg --unpack fortunes_*.deb >/dev/null; ! sudo apt-get --simulate install >/dev/null 2>&1"

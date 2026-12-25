@@ -22,7 +22,7 @@ use crate::service::{ApiError, AppsApi};
 
 mod removal;
 mod repair;
-pub use repair::disorder;
+pub use repair::{disorder, finish_begun};
 
 /// The daemon itself may not write to the system, so apt runs in a unit of
 /// its own.
@@ -598,7 +598,7 @@ impl Packages {
             let report = |percent| {
                 let _ = report.send_if_modified(|p| std::mem::replace(p, percent) != percent);
             };
-            repair::finish_begun(&report);
+            finish_begun(&report);
             work(&report)
         })
         .await;
@@ -960,11 +960,22 @@ impl Tail {
     }
 }
 
-const APT: [&str; 7] = [
+/// apt closes the channel it reports to for everything it starts. If that were
+/// the ordinary output, every script of a package that says a word would fail,
+/// and the package would stay in the middle. So the reports get a channel of
+/// their own that leads to the same place. The text is fixed, what to run comes
+/// as arguments.
+const ANOTHER_CHANNEL: &str = r#"exec "$@" 3>&1"#;
+
+const APT: [&str; 11] = [
+    "sh",
+    "-c",
+    ANOTHER_CHANNEL,
+    "sh",
     "apt-get",
     "-y",
     "-o",
-    "APT::Status-Fd=1",
+    "APT::Status-Fd=3",
     "-o",
     "Dpkg::Use-Pty=0",
     "-o",
@@ -1304,7 +1315,7 @@ fn package_name_of(file: &Path) -> Outcome<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Command, family_of, key_fingerprint, only_fingerprint, open_archive};
+    use super::{APT, Command, family_of, key_fingerprint, only_fingerprint, open_archive};
 
     /// Made for this test.
     const KEY: &str = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\
@@ -1325,6 +1336,24 @@ mod tests {
         VBkHezsMu+CxaA==\n\
         =gmi1\n\
         -----END PGP PUBLIC KEY BLOCK-----\n";
+
+    #[test]
+    fn reports_and_words_do_not_share_a_channel() {
+        assert!(APT.contains(&"APT::Status-Fd=3"));
+        // Closes the channel of the reports the way apt does, then a script of
+        // a package says something.
+        let apt = "echo pmstatus:x:50.0:y >&3; exec 3>&-; sh -ec 'echo Building the index; exit 0'";
+        let output = Command::new(APT[0])
+            .args(&APT[1..4])
+            .args(["sh", "-c", apt])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "pmstatus:x:50.0:y\nBuilding the index\n"
+        );
+    }
 
     #[test]
     fn asks_gpg_for_the_fingerprint() {
