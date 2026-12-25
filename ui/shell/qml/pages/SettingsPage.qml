@@ -343,12 +343,21 @@ Item {
                 on: Prefs.startGames
                 onToggled: Prefs.startGames = !Prefs.startGames
             }
-            SwitchRow {
+            ChoiceRow {
                 width: parent.width
-                label: qsTr("Card with readings")
-                detail: qsTr("Heat, clock, fan and profile. Problems always show up.")
-                on: Prefs.startCard
-                onToggled: Prefs.startCard = !Prefs.startCard
+                label: qsTr("Card on the right")
+                detail: qsTr("Problems always show up")
+                options: [
+                    { value: "values", label: qsTr("Readings") },
+                    { value: "today", label: qsTr("Day and weather") },
+                    { value: "none", label: qsTr("None") }
+                ]
+                current: Prefs.startCard ? Prefs.startCardKind : "none"
+                onPicked: value => {
+                    Prefs.startCard = value !== "none";
+                    if (value !== "none")
+                        Prefs.startCardKind = value;
+                }
             }
         }
     }
@@ -404,6 +413,14 @@ Item {
                 ]
                 current: Prefs.dimAfter
                 onPicked: value => Prefs.dimAfter = value
+            }
+            SwitchRow {
+                width: parent.width
+                enabled: Prefs.dimAfter > 0
+                label: qsTr("Clock while it is dark")
+                detail: qsTr("Shows the time instead of the darkened page")
+                on: Prefs.restClock
+                onToggled: Prefs.restClock = !Prefs.restClock
             }
             ChoiceRow {
                 width: parent.width

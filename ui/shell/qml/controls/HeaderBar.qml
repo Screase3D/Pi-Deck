@@ -14,6 +14,7 @@ Rectangle {
     signal opened(string id)
     signal updateRequested
     signal menuRequested
+    signal todayRequested
     signal searchRequested
 
     height: 60
@@ -116,7 +117,7 @@ Rectangle {
         DeckText {
             anchors.verticalCenter: parent.verticalCenter
             // Gives way to what is more important.
-            visible: !update.visible && !bell.visible || !Daemon.connected
+            visible: !update.visible && !bell.visible && !watch.counts || !Daemon.connected
             text: {
                 const now = Daemon.snapshot;
                 if (!Daemon.connected)
@@ -133,20 +134,63 @@ Rectangle {
             font.weight: Font.Medium
             font.pixelSize: 15
         }
-        DeckText {
-            id: time
+        // Leads to the day, the weather and the timers.
+        Row {
+            id: watch
+            objectName: "clockButton"
+            readonly property bool counts: Timers.list.length > 0
+            property int rest: 0
+            readonly property int focusMargin: 6
+            readonly property int radius: 8
             anchors.verticalCenter: parent.verticalCenter
-            color: header.ink.text
-            font.family: Theme.display
-            font.weight: Font.Bold
-            font.pixelSize: 15
+            spacing: 6
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: time.text
+            Accessible.description: qsTr("Day, weather and timers")
+            Keys.onReturnPressed: header.todayRequested()
+            Keys.onEnterPressed: header.todayRequested()
+            Glyph {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: watch.counts || Timers.alarm.on
+                name: watch.counts ? "timer" : "alarm"
+                tone: header.ink.accent
+                size: 18
+            }
+            DeckText {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: watch.counts
+                rightPadding: 8
+                text: Fmt.countdown(watch.rest)
+                color: header.ink.accent
+                font.family: Theme.display
+                font.weight: Font.Bold
+                font.pixelSize: 15
+            }
+            DeckText {
+                id: time
+                anchors.verticalCenter: parent.verticalCenter
+                property string hour
+                text: hour
+                color: header.ink.text
+                font.family: Theme.display
+                font.weight: Font.Bold
+                font.pixelSize: 15
+            }
             Timer {
                 interval: 1000
                 running: true
                 repeat: true
                 triggeredOnStart: true
-                onTriggered: time.text = Qt.formatTime(new Date(), "hh:mm")
+                onTriggered: {
+                    const now = new Date();
+                    time.hour = Qt.formatTime(now, "hh:mm");
+                    if (watch.counts)
+                        watch.rest = Math.max(0, Math.ceil((Timers.list[0].ends - now.getTime()) / 1000));
+                }
             }
+            onCountsChanged: if (counts) rest = Math.max(0, Math.ceil((Timers.list[0].ends - Date.now()) / 1000))
+            Tap { margin: 10; onHit: header.todayRequested() }
         }
         Row {
             anchors.verticalCenter: parent.verticalCenter

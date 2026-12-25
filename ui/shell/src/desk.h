@@ -157,6 +157,8 @@ public:
     Q_INVOKABLE void screenOff();
     /// Back to the program that was in front before Pi-Deck came up by itself.
     Q_INVOKABLE void goBack();
+    /// Pi-Deck has something to say that cannot wait, `goBack` ends it.
+    Q_INVOKABLE void interrupt() { comeUp(); }
     /// Forgets that program.
     Q_INVOKABLE void stay();
 

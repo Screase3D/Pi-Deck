@@ -44,6 +44,47 @@ QtObject {
         return hours > 0 ? qsTr("%1 h %2 min").arg(hours).arg(minutes % 60) : qsTr("%1 min").arg(minutes);
     }
 
+    // What is left of a timer.
+    function countdown(seconds: real): string {
+        const all = Math.max(0, Math.round(seconds)), two = n => String(n).padStart(2, "0");
+        const h = Math.floor(all / 3600), m = Math.floor(all / 60) % 60;
+        return h > 0 ? h + ":" + two(m) + ":" + two(all % 60) : m + ":" + two(all % 60);
+    }
+    // A time that is still to come: today only the hour, otherwise with the day.
+    function soon(time: real): string {
+        const then = new Date(time), hour = Qt.formatTime(then, "hh:mm");
+        return then.toDateString() === new Date().toDateString() ? hour : Qt.locale().standaloneDayName(then.getDay(), Locale.ShortFormat) + " " + hour;
+    }
+    // Days of the week from 1 for Monday.
+    function days(list: var): string {
+        const days = list ?? [];
+        const same = other => days.length === other.length && other.every(d => days.includes(d));
+        if (days.length === 0)
+            return qsTr("Once");
+        if (days.length === 7)
+            return qsTr("Every day");
+        if (same([1, 2, 3, 4, 5]))
+            return qsTr("On weekdays");
+        if (same([6, 7]))
+            return qsTr("On weekends");
+        return days.map(d => Qt.locale().standaloneDayName(d % 7, Locale.ShortFormat).slice(0, 2)).join(", ");
+    }
+    // For the codes of the World Meteorological Organization.
+    function weather(code: int): string {
+        if (code === 0) return qsTr("Clear");
+        if (code === 1) return qsTr("Mostly clear");
+        if (code === 2) return qsTr("Partly cloudy");
+        if (code <= 3) return qsTr("Overcast");
+        if (code <= 48) return qsTr("Fog");
+        if (code <= 55) return qsTr("Drizzle");
+        if (code === 56 || code === 57 || code === 66 || code === 67) return qsTr("Freezing rain");
+        if (code <= 65) return code === 65 ? qsTr("Heavy rain") : qsTr("Rain");
+        if (code <= 77) return code === 75 ? qsTr("Heavy snow") : qsTr("Snow");
+        if (code <= 82) return qsTr("Showers");
+        if (code <= 86) return qsTr("Snow showers");
+        return qsTr("Thunderstorm");
+    }
+
     // Short label for a point in time: today the hour, then the day.
     function moment(time: var): string {
         if (!time)

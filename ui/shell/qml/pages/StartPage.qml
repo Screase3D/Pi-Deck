@@ -7,6 +7,7 @@ Item {
     // Set by the host while this page is the open one.
     property bool shown: false
     signal openRequested(string id)
+    signal todayRequested
     signal launchRequested(string id)
     property string chosen: Prefs.lastProgram
     // Pinned ones first, then the order the user has chosen.
@@ -182,6 +183,7 @@ Item {
 
     Rectangle {
         id: status
+        readonly property bool today: Prefs.startCard && Prefs.startCardKind === "today"
         visible: Prefs.startCard || page.problem !== ""
         anchors { right: parent.right; rightMargin: Theme.margin; bottom: hero.bottom; bottomMargin: 28 }
         width: 300
@@ -205,9 +207,15 @@ Item {
                 wrapMode: Text.Wrap
                 Tap { onHit: page.openRequested("power") }
             }
+            TodayCard {
+                width: parent.width
+                visible: status.today
+                Tap { margin: 10; onHit: page.todayRequested() }
+            }
             Item {
                 width: parent.width
                 height: 32
+                visible: !status.today
                 DeckText {
                     id: temperature
                     anchors.verticalCenter: parent.verticalCenter
@@ -228,12 +236,13 @@ Item {
             SlashMeter {
                 width: parent.width
                 height: 26
+                visible: !status.today
                 bars: 20
                 // 30 °C is empty, 90 °C full.
                 value: Math.max(0, Math.min(1, ((page.snapshot.temp_c ?? 30) - 30) / 60))
                 limits: [0.35, 0.6, 0.83]
             }
-            ProfilePicker { width: parent.width; padding: 0 }
+            ProfilePicker { width: parent.width; padding: 0; visible: !status.today }
         }
     }
 

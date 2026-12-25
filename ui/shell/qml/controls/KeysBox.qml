@@ -42,6 +42,7 @@ Item {
         { key: "Super C", label: qsTr("Code") },
         { key: "Super T", label: qsTr("Terminal") },
         { key: "Super I", label: qsTr("Settings") },
+        { key: "Super D", label: qsTr("Day and timers") },
         { key: "Super K", label: qsTr("Keyboard on the screen") },
         { key: "Super P", label: qsTr("Picture of the screen") },
         { key: "Super R", label: qsTr("Record the screen") },
@@ -74,11 +75,21 @@ Item {
         Rectangle {
             id: cap
             anchors.verticalCenter: parent.verticalCenter
-            width: 124; height: 26
+            width: 112; height: 26
             radius: 5
             color: Theme.raised
             border.color: Theme.line
-            DeckText { anchors.centerIn: parent; text: parent.parent.modelData.key; font.family: Theme.display; font.weight: Font.Medium; font.pixelSize: 13 }
+            DeckText {
+                anchors.centerIn: parent
+                width: parent.width - 10
+                horizontalAlignment: Text.AlignHCenter
+                text: parent.parent.modelData.key
+                font.family: Theme.display
+                font.weight: Font.Medium
+                font.pixelSize: 13
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 10
+            }
         }
         DeckText {
             anchors { left: cap.right; leftMargin: 10; right: parent.right; verticalCenter: parent.verticalCenter }

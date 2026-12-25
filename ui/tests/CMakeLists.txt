@@ -65,3 +65,7 @@ qt_add_executable(camera-test camera_test.cpp)
 target_link_libraries(camera-test PRIVATE deckshell Qt6::Test)
 target_compile_definitions(camera-test PRIVATE STAND_INS="${CMAKE_SOURCE_DIR}/../tests/camera")
 add_test(NAME camera COMMAND camera-test)
+
+qt_add_executable(today-test today_test.cpp)
+target_link_libraries(today-test PRIVATE deckshell Qt6::Test)
+add_test(NAME today COMMAND today-test)

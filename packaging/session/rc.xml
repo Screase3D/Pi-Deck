@@ -90,6 +90,9 @@
     <keybind key="W-v">
       <action name="Execute" command="pideck-session key clipboard"/>
     </keybind>
+    <keybind key="W-d">
+      <action name="Execute" command="pideck-session key today"/>
+    </keybind>
     <keybind key="W-h">
       <action name="Execute" command="pideck-session key help"/>
     </keybind>

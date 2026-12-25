@@ -110,12 +110,22 @@ Item {
             text: qsTr("Open programs are closed. Pressing the button again switches off.")
             color: Theme.quiet
         }
-        DeckButton {
+        Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            height: 52
-            text: qsTr("Cancel")
-            onClicked: menu.close()
-            MouseArea { anchors.fill: parent; z: -1 }
+            spacing: 12
+            DeckButton {
+                height: 52
+                icon: "timer"
+                text: Timers.offAt > 0 ? qsTr("Off at %1").arg(Qt.formatTime(new Date(Timers.offAt), "hh:mm")) : qsTr("Switch off later …")
+                onClicked: menu.choose("later")
+                MouseArea { anchors.fill: parent; z: -1 }
+            }
+            DeckButton {
+                height: 52
+                text: qsTr("Cancel")
+                onClicked: menu.close()
+                MouseArea { anchors.fill: parent; z: -1 }
+            }
         }
     }
 }
