@@ -86,6 +86,7 @@ Item {
         { kind: "do", value: "night", icon: "moon", label: Prefs.nightLight === "off" ? qsTr("Switch the night light on") : qsTr("Switch the night light off"), words: qsTr("warm colours eyes"), quiet: true },
         { kind: "do", value: "values", icon: "gauge", label: Prefs.overlay ? qsTr("Hide the readings") : qsTr("Show readings over programs"), words: qsTr("overlay temperature fps"), quiet: true },
         { kind: "do", value: "today", icon: "calendar", label: qsTr("Day, weather and timers"), words: qsTr("calendar date alarm clock month forecast rain") },
+        { kind: "do", value: "spaces", icon: "grid", label: qsTr("Show all workspaces"), words: qsTr("overview windows desktops move") },
         { kind: "do", value: "keys", icon: "keyboard", label: qsTr("Show all keys"), words: qsTr("shortcuts help") },
         { kind: "do", value: "later", icon: "timer", label: qsTr("Switch off later"), words: qsTr("sleep timer shutdown") },
         { kind: "do", value: "terminal", icon: "terminal", label: qsTr("Open a terminal"), words: qsTr("console shell command") },

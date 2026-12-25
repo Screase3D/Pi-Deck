@@ -84,7 +84,7 @@ Rectangle {
             DeckText {
                 id: state
                 anchors.centerIn: parent
-                text: card.paused ? qsTr("Paused") : card.game ? qsTr("Runs") : card.shared ? qsTr("Side by side") : ""
+                text: (card.window.space ?? Desk.space) !== Desk.space ? qsTr("Workspace %1").arg(card.window.space) : card.paused ? qsTr("Paused") : card.game ? qsTr("Runs") : card.shared ? qsTr("Side by side") : ""
                 color: "white"
                 font.pixelSize: 13
             }

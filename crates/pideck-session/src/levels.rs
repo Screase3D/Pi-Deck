@@ -19,6 +19,8 @@ pub struct Level {
     /// Between 0 and 1.
     value: f32,
     text: String,
+    /// The number of a space and how many there are, instead of a bar.
+    spaces: Option<(u32, u32)>,
     pub until: Instant,
 }
 
@@ -36,11 +38,23 @@ impl Level {
             icon,
             value: value.clamp(0.0, 1.0),
             text,
+            spaces: None,
             until: Instant::now() + SHOWN,
         }
     }
 
+    pub fn spaces(now: u32, count: u32) -> Self {
+        Self {
+            spaces: Some((now, count)),
+            until: Instant::now() + SHOWN * 2 / 3,
+            ..Self::new(String::new(), 0.0, String::new())
+        }
+    }
+
     pub fn draw(&self, scale: f32, accent: Tone) -> Canvas {
+        if let Some((now, count)) = self.spaces {
+            return Self::draw_spaces(now, count, scale, accent);
+        }
         let (w, h) = (320.0, 60.0);
         let mut c = Canvas::new(w, h, scale);
         c.fill(0.0, 0.0, w, h, 14.0, SURFACE);
@@ -48,6 +62,37 @@ impl Level {
         c.icon(&self.icon, 18.0, 17.0, 26.0, TEXT);
         c.slashes(60.0, 21.0, 180.0, 18.0, self.value, accent);
         c.text_right(Face::Display, 17.0, w - 18.0, 36.0, TEXT, &self.text);
+        c
+    }
+}
+
+impl Level {
+    fn draw_spaces(now: u32, count: u32, scale: f32, accent: Tone) -> Canvas {
+        const SIDE: f32 = 40.0;
+        const GAP: f32 = 8.0;
+        let (w, h) = (count as f32 * (SIDE + GAP) - GAP + 20.0, SIDE + 20.0);
+        let mut c = Canvas::new(w, h, scale);
+        c.fill(0.0, 0.0, w, h, 14.0, SURFACE);
+        c.frame(0.0, 0.0, w, h, 14.0, LINE);
+        for number in 1..=count {
+            let x = 10.0 + (number - 1) as f32 * (SIDE + GAP);
+            let here = number == now;
+            if here {
+                c.fill(x, 10.0, SIDE, SIDE, 8.0, accent);
+            } else {
+                c.frame(x, 10.0, SIDE, SIDE, 8.0, LINE);
+            }
+            let text = number.to_string();
+            let left = x + (SIDE - width(Face::Display, 18.0, &text)) / 2.0;
+            c.text(
+                Face::Display,
+                18.0,
+                left,
+                36.5,
+                if here { GROUND } else { QUIET },
+                &text,
+            );
+        }
         c
     }
 }

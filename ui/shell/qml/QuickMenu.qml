@@ -17,6 +17,7 @@ Item {
     // With the window the user came from.
     signal clipsRequested(int window)
     signal todayRequested(int window)
+    signal spacesRequested(int window)
     // `lock`, `screen`, `later` or `terminal`.
     signal actionRequested(string id)
 
@@ -125,7 +126,8 @@ Item {
 
     // Next to the one that was used last.
     function beside(window: int): void {
-        const other = Desk.windows.find(w => w.id !== window);
+        const space = Desk.windows.find(w => w.id === window)?.space;
+        const other = Desk.windows.find(w => w.id !== window && w.space === space) ?? Desk.windows.find(w => w.id !== window);
         if (!other)
             return;
         leave();
@@ -194,7 +196,19 @@ Item {
                 Item {
                     width: parent.width
                     height: 40
-                    Heading { text: qsTr("Open"); font.pixelSize: 22; height: 40 }
+                    Heading { id: opened; text: qsTr("Open"); font.pixelSize: 22; height: 40 }
+                    DeckButton {
+                        objectName: "allSpaces"
+                        anchors { left: opened.right; leftMargin: 14; top: parent.top; topMargin: -4 }
+                        height: 40
+                        visible: Desk.windows.length > 0
+                        padding: 14
+                        fontSize: 14
+                        icon: "grid"
+                        text: Desk.spaces > 1 ? qsTr("Workspace %1 of %2").arg(Desk.space).arg(Desk.spaces) : qsTr("Workspaces")
+                        MouseArea { anchors.fill: parent; z: -1 }
+                        onClicked: menu.spacesRequested(menu.origin)
+                    }
                     // The time, for those who come from a program.
                     Row {
                         id: watch

@@ -175,6 +175,12 @@ void Desk::take(const QJsonObject &news)
 {
     if (news.contains("windows"_L1)) {
         takeWindows(news["windows"_L1].toArray());
+    } else if (news.contains("space"_L1)) {
+        if (const int space = news["space"_L1].toInt(1); space != m_space) {
+            m_space = space;
+            Q_EMIT windowsChanged();
+        }
+        findPair();
     } else if (news.contains("front"_L1)) {
         m_front = news["front"_L1].toBool();
         if (!m_front && m_holding.isActive()) {
@@ -295,10 +301,6 @@ void Desk::takeWindows(const QJsonArray &windows)
     if (m_pictures.removeIf([&now](const auto &it) { return !now.contains(it.key().toInt()); }) > 0) {
         Q_EMIT picturesChanged();
     }
-    if (std::ranges::any_of(m_pair, [&now](const auto &id) { return !now.contains(id.toInt()); })) {
-        setPair({});
-    }
-
     // Keeps the order of use: known ones stay where they are, new ones and
     // the active one go to the front.
     QVariantList sorted;
@@ -318,6 +320,43 @@ void Desk::takeWindows(const QJsonArray &windows)
         m_windows = sorted;
         Q_EMIT windowsChanged();
     }
+    findPair();
+}
+
+/// Those two of the space on the screen that have only a part of its width.
+void Desk::findPair()
+{
+    QVariant left;
+    QVariant right;
+    int share = 50;
+    for (const auto &one : std::as_const(m_windows)) {
+        const auto window = one.toMap();
+        const auto part = window.value(u"part"_s).toList();
+        if (part.size() != 2 || window.value(u"space"_s).toInt() != m_space) {
+            continue;
+        }
+        if (part.at(0).toInt() == 0) {
+            left = window.value(u"id"_s);
+            share = part.at(1).toInt();
+        } else {
+            right = window.value(u"id"_s);
+        }
+    }
+    const auto pair = left.isValid() && right.isValid() ? QVariantList{left.toInt(), right.toInt()} : QVariantList();
+    if (pair != m_pair || share != m_share) {
+        m_pair = pair;
+        m_share = share;
+        Q_EMIT pairChanged();
+    }
+}
+
+int Desk::spaces() const
+{
+    int most = m_space;
+    for (const auto &window : m_windows) {
+        most = qMax(most, window.toMap().value(u"space"_s).toInt());
+    }
+    return most;
 }
 
 void Desk::setGrip(const QVariantMap &grip)
@@ -491,7 +530,7 @@ void Desk::clearNotices()
 void Desk::Key(const QString &name)
 {
     // Those that lead into Pi-Deck.
-    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"help"_s, u"settings"_s, u"today"_s};
+    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"help"_s, u"settings"_s, u"today"_s, u"spaces"_s};
     if (inside.contains(name)) {
         comeUp();
     }
@@ -524,13 +563,26 @@ void Desk::close(int window)
 void Desk::split(int left, int right, int focus, int share)
 {
     send(QJsonObject{{u"split"_s, QJsonObject{{u"left"_s, left}, {u"right"_s, right}, {u"share"_s, share}, {u"focus"_s, focus}}}});
-    setPair({left, right}, share);
+}
+
+void Desk::go(int space)
+{
+    send(QJsonObject{{u"go"_s, space}});
+}
+
+void Desk::step(int by, bool along)
+{
+    send(QJsonObject{{along ? u"take"_s : u"step"_s, by}});
+}
+
+void Desk::moveTo(int window, int space)
+{
+    send(QJsonObject{{u"move"_s, QJsonObject{{u"window"_s, window}, {u"space"_s, space}}}});
 }
 
 void Desk::fill(int window)
 {
     send(QJsonObject{{u"fill"_s, window}});
-    setPair({});
 }
 
 void Desk::copy(const QString &text)
@@ -570,15 +622,6 @@ void Desk::setKeepsClips(bool keeps)
 int Desk::takeOrigin()
 {
     return std::exchange(m_interrupted, 0);
-}
-
-void Desk::setPair(const QVariantList &pair, int share)
-{
-    if (pair != m_pair || share != m_share) {
-        m_pair = pair;
-        m_share = share;
-        Q_EMIT pairChanged();
-    }
 }
 
 void Desk::expect(const QString &program)

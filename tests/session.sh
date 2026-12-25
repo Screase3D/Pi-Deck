@@ -140,6 +140,48 @@ in_front foot "and back to the program"
 foot --app-id=second --title=Second --override=colors.background=203050 &
 in_front second "a second program opens"
 sleep 1
+# Groups of windows. The compositor only knows that some are put away.
+away() { # how many, what it means
+    local list=
+    for _ in $(seq 50); do
+        list=$(wlrctl toplevel list state:minimized 2>/dev/null || true)
+        if [ "$(grep -c . <<< "$list")" = "$1" ]; then
+            echo "ok: $2"
+            return
+        fi
+        sleep 0.1
+    done
+    echo "$2, but: $list" >&2
+    return 1
+}
+pideck-session key space-next
+in_front "$own" "a new workspace has only the start page"
+away 2 "the programs of the other one are gone"
+appears 0.4 0.8 0.6 0.95 "for a moment it says which one this is"
+foot --app-id=third --title=Third --override=colors.background=503020 &
+in_front third "a program opens there"
+pideck-session key space-before
+in_front second "back to the first one"
+away 1 "the third program is gone"
+pideck-session key space-take-next
+in_front second "a program can be taken along"
+away 1 "only one stays behind"
+pideck-session key spaces
+in_front "$own" "all of them can be seen"
+picture spaces
+pideck-session key spaces
+in_front second "and it leads back"
+# Something else than Pi-Deck brings back a window of another one.
+wlrctl toplevel focus app_id:foot
+in_front foot "whoever chooses a window gets to where it is"
+away 2 "and leaves the others behind"
+pideck-session key space-take-next
+in_front foot "all are together"
+wlrctl toplevel close app_id:third
+wlrctl toplevel focus app_id:second
+in_front second "one workspace is left"
+away 0 "nothing is gone"
+sleep 2
 pideck-session key right
 sleep 1.5
 halves=$(grim -t ppm - | python3 -c '

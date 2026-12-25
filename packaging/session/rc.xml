@@ -95,8 +95,22 @@
     <keybind key="W-a">
       <action name="Execute" command="pideck-session key menu"/>
     </keybind>
+    <!-- Groups of windows: all of them, the next one and the one before, alone
+         or with the window in front. -->
     <keybind key="W-Tab">
-      <action name="Execute" command="pideck-session key menu"/>
+      <action name="Execute" command="pideck-session key spaces"/>
+    </keybind>
+    <keybind key="C-A-Right">
+      <action name="Execute" command="pideck-session key space-next"/>
+    </keybind>
+    <keybind key="C-A-Left">
+      <action name="Execute" command="pideck-session key space-before"/>
+    </keybind>
+    <keybind key="C-A-S-Right">
+      <action name="Execute" command="pideck-session key space-take-next"/>
+    </keybind>
+    <keybind key="C-A-S-Left">
+      <action name="Execute" command="pideck-session key space-take-before"/>
     </keybind>
     <keybind key="W-v">
       <action name="Execute" command="pideck-session key clipboard"/>

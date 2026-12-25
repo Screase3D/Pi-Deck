@@ -26,10 +26,18 @@ const PATIENCE: Duration = Duration::from_millis(120);
 /// About as wide as the cards of the interface.
 const WIDTH: u32 = 480;
 
+/// What the user sees next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum After {
+    /// The interface.
+    Home,
+    Window(u32),
+    Space(u32),
+}
+
 struct Pending {
     window: u32,
-    /// Where to go after that, to the interface if it is nothing.
-    next: Option<u32>,
+    next: After,
     frame: ZwlrScreencopyFrameV1,
     until: Instant,
     shape: Option<Shape>,
@@ -144,11 +152,11 @@ fn save(path: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<()> {
 impl State {
     /// To the interface, after a last look at what was in front.
     pub fn home(&mut self) {
-        self.leave_for(None);
+        self.leave_for(After::Home);
     }
 
-    /// To another window or to the interface, after that look.
-    pub fn leave_for(&mut self, next: Option<u32>) {
+    /// The same for everything else that may come next.
+    pub fn leave_for(&mut self, next: After) {
         if self.glance.pending.is_some() {
             return;
         }
@@ -157,16 +165,17 @@ impl State {
         }
     }
 
-    fn go_on(&self, next: Option<u32>) {
+    fn go_on(&mut self, next: After) {
         match next {
-            Some(window) => self.activate(window),
-            None => self.go_home(),
+            After::Home => self.go_home(),
+            After::Window(window) => self.activate(window),
+            After::Space(space) => self.enter(space, None),
         }
     }
 
     /// Asks for a picture of the window in front. `false` if there is nothing
     /// to wait for.
-    fn look_back(&mut self, next: Option<u32>) -> bool {
+    fn look_back(&mut self, next: After) -> bool {
         let Some(window) = self.window_in_front() else {
             return false;
         };
@@ -216,19 +225,18 @@ impl State {
         let Some(pending) = self.glance.drop_pending() else {
             return;
         };
+        // Both that share the screen are in the picture, a part for each.
+        let pair = self.spaces.pair_of(pending.window);
         self.go_on(pending.next);
         let (Some(shape), Some(memory)) = (pending.shape, pending.memory) else {
             return;
         };
         self.glance.count += 1;
         let count = self.glance.count;
-        // Both that share the screen are in the picture, a part for each.
-        let share = self.share;
-        let windows = match self.pair {
-            Some((a, b)) if a == pending.window || b == pending.window => {
-                vec![(a, Some(false)), (b, Some(true))]
-            }
-            _ => vec![(pending.window, None)],
+        let share = pair.map_or(50, |p| p.share);
+        let windows = match pair {
+            Some(pair) => vec![(pair.left, Some(false)), (pair.right, Some(true))],
+            None => vec![(pending.window, None)],
         };
         // The interface comes up meanwhile.
         std::thread::spawn(move || {

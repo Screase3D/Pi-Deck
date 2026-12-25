@@ -27,6 +27,7 @@ mod range;
 mod remote;
 mod screen;
 mod server;
+mod spaces;
 
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
