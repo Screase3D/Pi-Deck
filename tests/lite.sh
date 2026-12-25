@@ -77,6 +77,10 @@ wait_for() { # seconds, command in the machine
     done
 }
 qmp() { python3 tests/qmp.py "$work/qmp" "$@"; }
+# For the log, where a picture is quicker to get at than in an archive.
+small() {
+    echo "   picture $1: $(convert "$pictures/$1.png" -resize 512x -quality 45 jpg:- | base64 -w0)"
+}
 # Takes a picture and reads what is written on it.
 look() { # name, words that have to be there …
     local name=$1 word text
@@ -87,7 +91,7 @@ look() { # name, words that have to be there …
     printf '   | %s\n' "${text//$'\n'/$'\n'   | }"
     echo "   colours: $(convert "$pictures/$name.png" -resize 64x38! -colors 5 -format '%c' histogram:info: | sort -rn | sed 's/.*#\([0-9A-F]*\).*/\1/' | tr '\n' ' ')"
     for word in "$@"; do
-        grep -qi -- "$word" <<< "$text" || { echo "there is no \"$word\" on the picture $name" >&2; return 1; }
+        grep -qi -- "$word" <<< "$text" || { small "$name"; echo "there is no \"$word\" on the picture $name" >&2; return 1; }
     done
 }
 restart() {
@@ -181,6 +185,7 @@ sides() { # name, colour on the left, colour on the right
     right=$(convert "$pictures/$1.png" -format '%[hex:p{924,480}]' info:)
     echo "   left $left, right $right"
     if [ "$right" != 141413 ] || [ "$left" = 141413 ]; then
+        small "$1"
         echo "they do not share the screen: $1" >&2
         return 1
     fi
