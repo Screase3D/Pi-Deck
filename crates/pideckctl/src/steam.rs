@@ -24,6 +24,9 @@ const PARTS: [&str; 3] = [
     "sdl3_linuxarm64_linuxarm64",
 ];
 const CLIENT: &str = "steamrtarm64/steam";
+/// Tells the client which one it is. Written last, so it also tells us that the
+/// first start came to its end.
+const READY: &str = ".steam-enable-steamrt64-client";
 /// The client ends with this to be started again, for example after an update.
 const AGAIN: i32 = 42;
 const LIMIT: u64 = 2 * 1024 * 1024 * 1024;
@@ -215,7 +218,6 @@ fn arrange(home: &Path, root: &Path) -> Result<()> {
     );
     fs::create_dir_all(root.join("package"))?;
     fs::write(root.join("package/beta"), "publicbeta\n")?;
-    fs::write(root.join(".steam-enable-steamrt64-client"), "")?;
     for name in [
         "steam",
         "steamwebhelper",
@@ -235,7 +237,9 @@ fn arrange(home: &Path, root: &Path) -> Result<()> {
     fs::create_dir_all(&dot)?;
     link(root, &dot.join("steam"))?;
     link(root, &dot.join("root"))?;
-    link(&root.join("linuxarm64"), &dot.join("sdkarm64"))
+    link(&root.join("linuxarm64"), &dot.join("sdkarm64"))?;
+    fs::write(root.join(READY), "")?;
+    Ok(())
 }
 
 fn set_up(home: &Path, root: &Path) -> Result<()> {
@@ -335,7 +339,7 @@ fn begin(address: Option<&str>) -> Result<()> {
         "not an address of Steam"
     );
     let (home, root) = (home()?, root()?);
-    let fresh = !root.join(CLIENT).exists();
+    let fresh = !(root.join(CLIENT).exists() && root.join(READY).exists());
     if (fresh || page_size() != 4096) && !std::io::stdin().is_terminal() {
         return in_terminal();
     }
