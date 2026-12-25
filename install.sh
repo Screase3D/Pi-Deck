@@ -47,16 +47,22 @@ step() { printf '%s//%s %s\n' "$orange" "$plain" "$(say "$1" "$2")"; }
 warn() { printf '%s!%s  %s\n' "$orange" "$plain" "$(say "$1" "$2")" >&2; }
 fail() { printf '%sx%s  %s\n' "$red" "$plain" "$(say "$1" "$2")" >&2; exit 1; }
 
-# The answers come from the terminal, because the script itself may arrive
-# through standard input. Without a terminal the answer is no.
-confirm() {
-    [ -n "$yes" ] && return 0
-    local answer=
-    { read -r -p "   $(say "$1 [j/N] " "$2 [y/N] ")" answer < /dev/tty; } 2>/dev/null || return 1
-    case "$answer" in [jJyY]*) return 0 ;; *) return 1 ;; esac
-}
-
 have_terminal() { { : < /dev/tty; } 2>/dev/null; }
+
+# Question and answer go through the terminal, because the script itself may
+# arrive through standard input. Nobody there means no.
+ask() { # what Enter means, choices, German, English
+    [ -z "$yes" ] || return 0
+    have_terminal || return 1
+    local answer=''
+    printf '   %s %s ' "$(say "$3" "$4")" "$2" > /dev/tty
+    read -r answer < /dev/tty || answer=n
+    case "${answer:-$1}" in [jJyY]*) return 0 ;; *) return 1 ;; esac
+}
+# Enter says no.
+confirm() { ask n "$(say '[j/N]' '[y/N]')" "$@"; }
+# Enter says yes, for what the script was started for.
+offer() { ask y "$(say '[J/n]' '[Y/n]')" "$@"; }
 
 as_root() {
     if [ "$(id -u)" -eq 0 ] && [ -z "$root" ]; then
@@ -315,7 +321,6 @@ add_parts() {
 
 add_programs() {
     [ ${#programs[@]} -gt 0 ] || return 0
-    confirm "Programme für den Alltag dazu?" "Add the programs for every day?" || return 0
     # Without them they would speak English and mark every word as wrong.
     if [ -n "$german" ]; then
         programs+=(hunspell-de-de)
@@ -353,10 +358,35 @@ offer_german() {
         */Europe/Berlin | */Europe/Vienna | */Europe/Zurich) ;;
         *) return 0 ;;
     esac
-    confirm "" "Switch the system to German? / Das System auf Deutsch umstellen?" || return 0
+    offer "" "Switch the system to German? / Das System auf Deutsch umstellen?" || return 0
+    german=1 to_german=1
+}
+
+become_german() {
     as_root sed -i 's/^# *\(de_DE.UTF-8 UTF-8\)/\1/' /etc/locale.gen
     as_root locale-gen >/dev/null || return 0
-    as_root update-locale LANG=de_DE.UTF-8 && german=1
+    as_root update-locale LANG=de_DE.UTF-8 || true
+}
+
+# Everything there is to ask, before the part that takes long.
+ask_ahead() {
+    [ -z "$yes" ] || return 0
+    # Without a terminal nobody can say no, and without all this there would be
+    # nothing to see.
+    have_terminal || { programs=(); return 0; }
+    if ! offer "So einrichten?" "Set it up like this?"; then
+        say "   Nichts geändert." "   Nothing changed."
+        exit 0
+    fi
+    if [ ${#programs[@]} -gt 0 ]; then
+        offer "Auch die Programme für den Alltag?" "The programs for every day too?" || programs=()
+    fi
+    # Never without being asked, whoever finds the deck would be in.
+    if [ "$(id -u)" -ne 0 ] \
+        && confirm "Nach dem Einschalten ohne Passwort starten?" "Start without a password after switching on?"; then
+        autologin=1
+    fi
+    if offer "Am Ende gleich neu starten?" "Restart as soon as it is done?"; then restart=1; fi
 }
 
 # Makes the deck start into Pi-Deck. Everything goes through the service, so
@@ -370,29 +400,23 @@ become_interface() {
     if [ "$login" = sddm ]; then
         as_root pideckctl system tweak login-screen on || true
     fi
-    # Never without being asked, whoever finds the deck would be in.
-    if [ -z "$yes" ] && [ "$(id -u)" -ne 0 ] \
-        && confirm "Nach dem Einschalten ohne Passwort starten?" "Start without a password after switching on?"; then
+    if [ -n "$autologin" ]; then
         as_root pideckctl system autologin on --user "$(id -un)" || true
     fi
     start_graphical
 }
 
 install_deck() {
+    local lite='' to_german='' autologin='' restart=''
     check_system
     look_around
-    show_plan
-    if [ -n "$check" ]; then exit 0; fi
-    local lite=''
     if [ ${#desktops[@]} -eq 0 ]; then
         lite=1
-        # Without a terminal nobody can say no, and without all this there
-        # would be nothing to see.
-        if [ -z "$yes" ] && have_terminal && ! confirm "So einrichten?" "Set it up like this?"; then
-            say "   Nichts geändert." "   Nothing changed."
-            exit 0
-        fi
+        [ -n "$check" ] || offer_german
     fi
+    show_plan
+    if [ -n "$check" ]; then exit 0; fi
+    [ -z "$lite" ] || ask_ahead
     local new_login=''
     if [ -z "$login" ]; then
         new_login=1
@@ -419,7 +443,7 @@ install_deck() {
     [ -z "$lite" ] || add_programs
     [ -z "$new_login" ] || set_up_login
     if [ -n "$lite" ]; then
-        offer_german
+        [ -z "$to_german" ] || become_german
         become_interface
     elif [ -n "$new_login" ]; then
         start_graphical
@@ -440,7 +464,8 @@ install_deck() {
     say "   Updates holt Pi-Deck ab jetzt selbst, unter System." "   From now on Pi-Deck fetches updates itself, under System."
 
     if [ -n "$lite" ]; then
-        if [ -z "$yes" ] && confirm "Jetzt neu starten?" "Restart now?"; then
+        if [ -n "$restart" ]; then
+            step "Neustart" "Restarting"
             as_root systemctl reboot
         fi
     elif [ "$(id -u)" -ne 0 ] && [ -n "${WAYLAND_DISPLAY:-${DISPLAY:-}}" ] && [ -z "$yes" ] \

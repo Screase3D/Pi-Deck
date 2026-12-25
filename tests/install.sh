@@ -54,6 +54,11 @@ STUB
 echo "sudo \$*" >> "$work/calls"
 case \$1 in apt-get | env) exec "\$@" ;; esac
 STUB
+    # Root is asked less.
+    cat > "$work/bin/id" <<'STUB'
+#!/bin/sh
+case $1 in -u) echo 1000 ;; -un) echo deck ;; *) exec /usr/bin/id "$@" ;; esac
+STUB
     # A system with a desktop, and one without.
     mkdir -p "$work/kde/usr/share/wayland-sessions" "$work/kde/etc/systemd/system" "$work/lite/usr/share/wayland-sessions"
     printf '[Desktop Entry]\nName=Plasma (Wayland)\n' > "$work/kde/usr/share/wayland-sessions/plasma.desktop"
@@ -129,6 +134,39 @@ if grep -q autologin "$work/calls"; then
     echo "nobody was asked about the password" >&2
     exit 1
 fi
+
+
+# Somebody sits in front of it and presses Enter. The script comes through a
+# pipe, so the questions need the terminal.
+mkdir -p "$work/lite/etc"
+ln -s /usr/share/zoneinfo/Europe/Berlin "$work/lite/etc/localtime"
+by_hand() { # question=answer … -- option …
+    local questions=()
+    while [ "$1" != -- ]; do questions+=("$1"); shift; done
+    shift
+    PIDECK_ROOT=$work/lite python3 tests/answers.py "${questions[@]}" -- bash -c 'cat install.sh | bash -s -- "$@"' sh "$@"
+}
+: > "$work/calls"
+check "ist installiert" by_hand "auf Deutsch umstellen? [Y/n]=" "So einrichten? [J/n]=" "Programme für den Alltag? [J/n]=" \
+    "ohne Passwort starten? [j/N]=" "neu starten? [J/n]=" --
+for wanted in "mousepad" "hunspell-de-de" "LANG=de_DE.UTF-8" "session pideck" "set-default graphical.target" "systemctl reboot"; do
+    check "$wanted" cat "$work/calls"
+done
+if grep -q autologin "$work/calls"; then
+    echo "Enter should not switch the password off" >&2
+    exit 1
+fi
+: > "$work/calls"
+check "is installed" by_hand "umstellen?=n" "Set it up like this? [Y/n]=" "every day too?=n" "without a password after switching on? [y/N]=y" "Restart as soon=n" --
+check "autologin on" cat "$work/calls"
+if grep -q "mousepad\|reboot\|de_DE" "$work/calls"; then
+    echo "does what nobody wanted" >&2
+    exit 1
+fi
+: > "$work/calls"
+check "Nothing changed" by_hand "umstellen?=n" "Set it up like this?=n" --
+check "Nothing changed" env PIDECK_ROOT="$work/kde" python3 tests/answers.py "settings and history? [y/N]=" -- bash install.sh --uninstall
+[ ! -s "$work/calls" ] || { echo "did something after a no" >&2; exit 1; }
 
 calls=$(wc -l < "$work/calls")
 printf 'x' >> "$site/latest/download/$file"

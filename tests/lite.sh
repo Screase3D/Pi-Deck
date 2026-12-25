@@ -120,7 +120,11 @@ in_deck "locale | grep -q LANG=de_DE.UTF-8"
 in_deck "sudo sh -c 'printf \"WLR_RENDERER_ALLOW_SOFTWARE=1\nWLR_NO_HARDWARE_CURSORS=1\n\" >> /etc/environment'"
 
 echo "== the script"
-in_deck "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 PIDECK_DOWNLOAD=http://10.0.2.2:8642 bash -s -- --yes" 2>&1 | tee "$pictures/install.log" | grep -v '^\(Get\|Selecting\|Preparing\|Unpacking\|Setting\|Processing\):\?'
+# The way README says it, with somebody who presses Enter whenever there is a
+# question to be seen.
+python3 tests/answers.py "So einrichten?=" "Programme für den Alltag?=" "ohne Passwort starten?=" "neu starten?=n" -- \
+    ssh -tt -q -i "$work/key" -p 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null deck@127.0.0.1 \
+    "curl -fsSL http://10.0.2.2:8642/install.sh | PIDECK_ARCH=amd64 PIDECK_DOWNLOAD=http://10.0.2.2:8642 bash" 2>&1 | tr -d '\r' | tee "$pictures/install.log" | grep -v '^\(Get\|Selecting\|Preparing\|Unpacking\|Setting\|Processing\):\?'
 in_deck "systemctl get-default; cat /etc/sddm.conf.d/*.conf; sudo pideckctl system" | tee "$pictures/state.txt"
 grep -qx graphical.target "$pictures/state.txt"
 in_deck "dpkg-query -W xwayland bluez libspa-0.2-bluetooth gvfs-backends exfatprogs avahi-daemon thunar geany mousepad chromium"
