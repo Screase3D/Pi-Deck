@@ -329,7 +329,8 @@ Item {
             fetching = true;
             Daemon.previewUpgrade();
         } else {
-            installRequested("apt:appstream");
+            // Brings the other one along.
+            installRequested("apt:apt-config-icons");
         }
     }
     Connections {
@@ -342,7 +343,7 @@ Item {
         }
         function onFailed(): void { page.fetching = false; }
         function onAppFinished(id: string): void {
-            if (id === "apt:appstream")
+            if (id === "apt:apt-config-icons")
                 Store.look();
         }
     }

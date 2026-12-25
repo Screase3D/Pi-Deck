@@ -48,7 +48,7 @@ Item {
         scroll.contentY = 0;
         strip.positionViewAtBeginning();
         Store.open(program);
-        Qt.callLater(() => (action.visible ? action : back).forceActiveFocus());
+        Qt.callLater(() => (sheet.installed && sheet.start === "" ? back : action).forceActiveFocus());
     }
     function close(): bool {
         if (large.at >= 0) {
@@ -70,6 +70,8 @@ Item {
         plan = null;
         Daemon.previewApp(wanted);
     }
+    // The button has become another one, "Open" after an installation.
+    onStartChanged: if (shown && installed && start !== "" && large.at < 0) Qt.callLater(() => action.forceActiveFocus())
     onWantedChanged: Qt.callLater(ask)
     onInstalledChanged: Qt.callLater(ask)
     onShownChanged: Qt.callLater(ask)
@@ -135,7 +137,8 @@ Item {
         return qsTr("Tested by Debian, small, and updated together with the system.");
     }
 
-    visible: opacity > 0
+    // At once, only what is visible can take the focus.
+    visible: shown || opacity > 0
     enabled: shown
     opacity: shown ? 1 : 0
     transform: Translate { x: sheet.shown ? 0 : 36; Behavior on x { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } } }

@@ -16,7 +16,7 @@ use crate::service::ApiError;
 
 /// What finds its descriptions of programs in the lists of apt. They only come
 /// with the next look at the sources.
-const DESCRIPTIONS: &str = "appstream";
+const DESCRIPTIONS: [&str; 2] = ["appstream", "apt-config-icons"];
 
 /// apt takes an unknown name for a pattern, and then picks whatever fits.
 fn exists(name: &str) -> Outcome<bool> {
@@ -80,7 +80,10 @@ pub(super) fn open_flathub(report: &dyn Fn(Option<u8>)) -> Outcome<()> {
 
 /// After `packages` have come.
 pub(super) fn settle(packages: &[String], report: &dyn Fn(Option<u8>)) {
-    if packages.iter().any(|name| name == DESCRIPTIONS) {
+    if packages
+        .iter()
+        .any(|name| DESCRIPTIONS.contains(&name.as_str()))
+    {
         report(None);
         if let Err(e) = run(&["apt-get", "update", "-qq"], report) {
             tracing::warn!("the descriptions could not be fetched: {e}");

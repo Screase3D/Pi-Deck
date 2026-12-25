@@ -299,7 +299,10 @@ private Q_SLOTS:
         QTest::mouseClick(m_window, Qt::LeftButton, {}, first);
         QTRY_VERIFY(sheet->property("shown").toBool());
         QCOMPARE(sheet->property("wanted").toString(), u"ppsspp"_s);
-        press("action");
+        // The button has the focus, so Enter is enough.
+        auto *action = below(sheet, "action");
+        QTRY_VERIFY(action->hasActiveFocus());
+        key(Qt::Key_Return);
         QTRY_COMPARE(phase(), u"installing"_s);
         // The way back leads to the card, then to the start page.
         key(Qt::Key_Escape);
