@@ -2,6 +2,13 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.9.1
+
+Das Projekt heißt auf GitHub bald **Pi-Deck Companion**.
+
+- Updates kommen unter dem alten und dem neuen Namen an. Installiere diese Version, bevor das Projekt umbenannt wird, ältere finden danach keine Updates mehr
+- Paket, Dienst, Ordner und Einstellungen heißen weiter wie bisher
+
 ## 1.9.0
 
 Wenn das Deck Pause hat.

@@ -24,7 +24,7 @@ Item {
         { key: "Enter", label: qsTr("Choose") },
         { key: "Esc", label: qsTr("Back") }
     ]
-    readonly property string note: "github.com/Screase3D/Pi-Deck"
+    readonly property string note: "github.com/Screase3D/Pi-Deck-Companion"
     readonly property Item entry: groupItems.itemAtIndex(Math.max(0, groups.findIndex(g => g.id === group)))
     // The window marks the area at the edge.
     readonly property bool showsEdge: shown && group === "edge"
@@ -964,7 +964,7 @@ Item {
             Column {
                 x: 20; y: 16
                 width: parent.width - 40
-                Heading { text: "Pi-Deck " + Session.version; font.pixelSize: 24; height: 44 }
+                Heading { text: "Pi-Deck Companion " + Session.version; font.pixelSize: 24; height: 44 }
                 ValueRow { width: parent.width; label: qsTr("System service"); value: Daemon.update.installed ?? Fmt.none }
                 ValueRow { objectName: "ownAddress"; width: parent.width; label: qsTr("Address"); value: Network.address === "" ? qsTr("in no network") : Network.name === "" ? Network.address : Network.address + " · " + Network.name }
                 ValueRow { width: parent.width; label: qsTr("Board"); value: (Daemon.machine.model ?? "").replace(/ Rev.*/, "") || Fmt.none }
@@ -972,7 +972,7 @@ Item {
                 ValueRow { width: parent.width; label: qsTr("Memory"); value: Fmt.gigabytes(Daemon.snapshot.memory?.total_mb) }
                 ValueRow { width: parent.width; label: qsTr("Running for"); value: Fmt.duration(Daemon.snapshot.uptime_s) }
                 ValueRow { width: parent.width; label: qsTr("Fonts"); value: "Inter, JetBrains Mono (OFL)" }
-                ValueRow { width: parent.width; label: qsTr("Source code"); value: "github.com/Screase3D/Pi-Deck" }
+                ValueRow { width: parent.width; label: qsTr("Source code"); value: "github.com/Screase3D/Pi-Deck-Companion" }
             }
             SlashMeter {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 20 }

@@ -10104,10 +10104,6 @@
         <translation>Zurück</translation>
     </message>
     <message>
-        <source>From github.com/Screase3D/Pi-Deck</source>
-        <translation>Von github.com/Screase3D/Pi-Deck</translation>
-    </message>
-    <message>
         <source>Asking GitHub …</source>
         <translation>GitHub wird gefragt …</translation>
     </message>
@@ -10221,6 +10217,10 @@
     <message>
         <source>What is new</source>
         <translation>Was ist neu</translation>
+    </message>
+    <message>
+        <source>From github.com/Screase3D/Pi-Deck-Companion</source>
+        <translation>Von github.com/Screase3D/Pi-Deck-Companion</translation>
     </message>
 </context>
 <context>

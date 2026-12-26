@@ -1,6 +1,6 @@
 [Unit]
 Description=Pi-Deck system daemon
-Documentation=https://github.com/Screase3D/Pi-Deck
+Documentation=https://github.com/Screase3D/Pi-Deck-Companion
 After=dbus.socket polkit.service
 Wants=dbus.socket
 

@@ -10,7 +10,7 @@ Item {
         { key: "Enter", label: qsTr("Choose") },
         { key: "Esc", label: qsTr("Back") }
     ]
-    readonly property string note: qsTr("From github.com/Screase3D/Pi-Deck")
+    readonly property string note: qsTr("From github.com/Screase3D/Pi-Deck-Companion")
 
     readonly property var update: Daemon.update
     readonly property var offered: update.offered
