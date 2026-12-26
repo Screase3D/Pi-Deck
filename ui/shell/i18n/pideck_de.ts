@@ -3632,6 +3632,14 @@
         <source>Opens the ports 8475 and 8476 for exchange and remote access</source>
         <translation>Öffnet die Ports 8475 und 8476 für Austausch und Fernzugriff</translation>
     </message>
+    <message>
+        <source>Another device has the same address</source>
+        <translation>Ein anderes Gerät hat dieselbe Adresse</translation>
+    </message>
+    <message>
+        <source>%1 also belongs to the device with the MAC %2, so SSH and remote access hardly reach the deck. Reserve another address for the deck in the router and connect it again.</source>
+        <translation>%1 gehört auch dem Gerät mit der MAC %2, deshalb erreichen SSH und Fernzugriff das Deck kaum. Reserviere dem Deck im Router eine andere Adresse und verbinde es neu.</translation>
+    </message>
 </context>
 <context>
     <name>FooterBar</name>
@@ -5237,6 +5245,10 @@
         <source>The screen could not be shown: %1</source>
         <translation>Der Bildschirm ließ sich nicht zeigen: %1</translation>
     </message>
+    <message>
+        <source>The findings say what helps.</source>
+        <translation>Unter Befunde steht, was hilft.</translation>
+    </message>
 </context>
 <context>
     <name>MenuBox</name>
@@ -5424,6 +5436,10 @@
     <message>
         <source>Look again</source>
         <translation>Neu suchen</translation>
+    </message>
+    <message>
+        <source>%1, used twice</source>
+        <translation>%1, doppelt</translation>
     </message>
 </context>
 <context>
@@ -6373,7 +6389,7 @@
     </message>
     <message>
         <source>Nothing</source>
-        <translation type="unfinished">Nichts</translation>
+        <translation>Nichts</translation>
     </message>
     <message>
         <source>Digits</source>

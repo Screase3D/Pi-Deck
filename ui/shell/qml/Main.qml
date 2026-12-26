@@ -1019,6 +1019,30 @@ Window {
             anchors.fill: parent
             onClosed: window.refocus()
         }
+        // Two devices with one address notice each other a moment after the
+        // connection, and then nobody finds the deck any more.
+        Timer { id: addressCheck; interval: 60000; onTriggered: Daemon.checkHealth() }
+        Connections {
+            target: Network
+            property string last
+            function onChanged(): void {
+                if (Network.address === last)
+                    return;
+                last = Network.address;
+                if (last !== "" && !Session.simulated)
+                    addressCheck.restart();
+            }
+        }
+        Connections {
+            target: Daemon
+            property string told
+            function onFindingsChanged(): void {
+                const twice = Daemon.findings.find(f => f.kind === "address-conflict");
+                if (twice && twice.id !== told)
+                    window.tell(Fmt.finding(twice).title + ". " + qsTr("The findings say what helps."), true);
+                told = twice?.id ?? "";
+            }
+        }
         // Once after every update.
         Timer {
             interval: 1500

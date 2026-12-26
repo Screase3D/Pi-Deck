@@ -35,6 +35,7 @@ Item {
         : gate.possible && !gate.on ? { icon: "lock", title: qsTr("The firewall lets nobody in"), text: qsTr("It is opened for the ports 8475 and 8476 only, the history takes it back."), action: qsTr("Let in") }
         : Remote.fault === "port" ? { icon: "info", title: qsTr("Another program uses port 8476"), text: qsTr("It tries again by itself."), action: "" }
         : Remote.fault !== "" ? { icon: "info", title: qsTr("It could not be started"), text: Remote.fault, action: "" }
+        : shared ? { icon: "warning", title: Fmt.finding(shared).title, text: Fmt.finding(shared).detail, action: "" }
         : Exchange.detour !== "" ? { icon: "globe", title: qsTr("The tunnel “%1” carries off the answers").arg(tunnels[0]?.name ?? Exchange.detour), text: qsTr("It claims your own network for itself, so nobody in it gets an answer."), action: tunnels.length > 0 ? qsTr("Disconnect") : "" }
         : Remote.ready && Remote.address === "" ? { icon: "wifi", title: qsTr("The deck is in no network"), text: qsTr("Connect it with the Wi-Fi first."), action: "" }
         : null
@@ -46,6 +47,8 @@ Item {
         else
             tunnels.forEach(t => Tunnels.set(t.id, false));
     }
+    // Somebody else has the address of the deck.
+    readonly property var shared: Daemon.findings.find(f => f.kind === "address-conflict")
     readonly property var tunnels: Tunnels.list.filter(t => t.on)
     Connections {
         target: Tunnels

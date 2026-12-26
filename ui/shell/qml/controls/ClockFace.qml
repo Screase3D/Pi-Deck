@@ -84,6 +84,7 @@ Item {
                 }
             }
             component Hand: Rectangle {
+                id: hand
                 property real length: 100
                 property real angle: 0
                 width: 12 * face.u; height: length * face.u
@@ -91,7 +92,7 @@ Item {
                 x: (dial.width - width) / 2
                 y: dial.height / 2 - height + width / 2
                 antialiasing: true
-                transform: Rotation { origin.x: width / 2; origin.y: height - width / 2; angle: parent.angle }
+                transform: Rotation { origin.x: width / 2; origin.y: height - width / 2; angle: hand.angle }
             }
             Hand { length: 122; angle: dial.hours * 30; color: Theme.night.text }
             Hand { length: 178; angle: dial.minutes * 6; color: face.tone }

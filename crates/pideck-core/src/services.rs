@@ -135,6 +135,51 @@ pub struct SystemFacts {
     /// Why no program can be installed at the moment: packages that were left
     /// in the middle, or what apt says.
     pub disorder: Vec<String>,
+    /// Addresses of the deck that somebody else in the network has as well.
+    pub conflicts: Vec<Conflict>,
+}
+
+/// NetworkManager notices it when the other one says something. After that it
+/// leaves the address, but no direct way into the own network, and nobody
+/// there reaches the deck any more.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Conflict {
+    pub address: String,
+    /// The hardware address of the other one.
+    pub other: String,
+}
+
+/// The last word about each address, in the order of the journal.
+fn parse_conflicts(text: &str) -> Vec<Conflict> {
+    let mut found: Vec<Conflict> = Vec::new();
+    for line in text.lines() {
+        let Some((_, rest)) = line.split_once("conflict detected for IP address ") else {
+            continue;
+        };
+        let Some((address, other)) = rest.trim().split_once(" with host ") else {
+            continue;
+        };
+        if address.parse::<std::net::IpAddr>().is_err() {
+            continue;
+        }
+        let other: String = other
+            .chars()
+            .take_while(|c| c.is_ascii_hexdigit() || *c == ':')
+            .collect();
+        found.retain(|c| c.address != address);
+        found.push(Conflict {
+            address: address.into(),
+            other,
+        });
+    }
+    found
+}
+
+/// Only an address of this computer can be used for that. Nothing is sent.
+fn is_own(address: &str) -> bool {
+    address
+        .parse::<std::net::IpAddr>()
+        .is_ok_and(|a| std::net::UdpSocket::bind((a, 0)).is_ok())
 }
 
 pub trait Services: Send + Sync {
@@ -273,6 +318,17 @@ impl Services for Systemd {
                 "--lines=500",
             ],
         );
+        let conflicts = output(
+            "journalctl",
+            &[
+                "--unit=NetworkManager",
+                "--boot",
+                "--grep=conflict detected for IP address",
+                "--output=cat",
+                "--no-pager",
+                "--lines=20",
+            ],
+        );
         let clock = |property: &str| {
             let property = format!("--property={property}");
             output("timedatectl", &["show", &property, "--value"]).map(|text| text.trim() == "yes")
@@ -295,6 +351,12 @@ impl Services for Systemd {
             cuts_power: None,
             missing: Vec::new(),
             disorder: Vec::new(),
+            conflicts: conflicts
+                .map(|text| parse_conflicts(&text))
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|c| is_own(&c.address))
+                .collect(),
         }
     }
 
@@ -506,6 +568,23 @@ fn parse_optional(text: &str) -> Vec<StartTime> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_who_has_the_same_address() {
+        let text = "<info>  [1.2] device (wlan0): conflict detected for IP address 192.0.2.175 with host 02:00:00:2F:8B:8E\n\
+            <info>  [1.3] device (wlan0): state change: secondaries -> activated\n\
+            <info>  [1.4] device (wlan0): conflict detected for IP address nonsense with host 02:00:00:2F:8B:8E\n\
+            <info>  [1.5] device (wlan0): conflict detected for IP address 192.0.2.175 with host 02:00:00:2F:8B:8F\n";
+        assert_eq!(
+            parse_conflicts(text),
+            [Conflict {
+                address: "192.0.2.175".into(),
+                other: "02:00:00:2F:8B:8F".into(),
+            }]
+        );
+        assert!(is_own("127.0.0.1"));
+        assert!(!is_own("192.0.2.175"));
+    }
 
     #[test]
     fn reads_how_long_units_took() {

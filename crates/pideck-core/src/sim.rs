@@ -457,6 +457,7 @@ impl Services for SimHandle {
             cuts_power: None,
             missing: Vec::new(),
             disorder: Vec::new(),
+            conflicts: Vec::new(),
         }
     }
 
