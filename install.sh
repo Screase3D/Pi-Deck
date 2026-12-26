@@ -190,6 +190,7 @@ look_around() {
     need systemd-timesyncd chrony ntpsec ntp openntpd
     need xdg-utils
     need xdg-user-dirs
+    need fonts-noto-color-emoji
     [ ${#desktops[@]} -eq 0 ] || return 0
 
     # The screen, also for programs that only know X11.

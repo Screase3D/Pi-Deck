@@ -350,8 +350,10 @@ fn type_text(text: &str) {
     }
     // Through its input, because everybody can see arguments. It may be a
     // password.
+    // The program in front needs a moment for the new keys, or the first letter
+    // is lost.
     let child = Command::new("wtype")
-        .arg("-")
+        .args(["-s", "50", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .spawn();

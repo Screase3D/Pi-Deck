@@ -71,6 +71,9 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Alle Programme: eines aus Debian und eines von Flathub suchen, installieren, öffnen und über den Verlauf zurücknehmen
 
 - [ ] Offene Programme mit Bild, zwei nebeneinander, Griff halten zum Wechseln
+- [ ] Emoji mit Super und Punkt im Browser, im Terminal und in einem Programm mit X11
+- [ ] Bildschirmfoto mit dem Finger zuschneiden und in ein Programm einfügen
+- [ ] Programme vom letzten Mal: neu starten, alles ist auf seiner Fläche
 - [ ] Leiste oben und unten, ein Spiel im Vollbild verdeckt sie. Video klein in der Ecke über dem Browser. Lupe mit Super und Plus
 - [ ] Arbeitsflächen: wechseln mit Tasten und am Griff, Fenster in der Übersicht mit dem Finger verschieben
 - [ ] Zwischenablage mit Verlauf, auch nach dem Schließen eines Programms

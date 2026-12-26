@@ -24,7 +24,7 @@ jobs:
             ca-certificates git gcc g++ libc6-dev cargo rustfmt rust-clippy dbus dbus-daemon \
             cmake make zlib1g-dev libappstreamqt-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qt6-l10n-tools \
             qt6-qpa-plugins qt6-svg-plugins qml6-module-qtquick qml6-module-qtquick-window \
-            locales shellcheck python3 gpg procps labwc xwayland foot grim wlrctl libnotify-bin python3-dbusmock qt6-wayland
+            locales shellcheck python3 gpg procps labwc xwayland foot grim wlrctl wtype libnotify-bin python3-dbusmock qt6-wayland
           echo "de_DE.UTF-8 UTF-8" > /etc/locale.gen && locale-gen
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -84,6 +84,10 @@ jobs:
         env:
           LANG: de_DE.UTF-8
         run: dbus-run-session -- tests/session.sh target/debug build/ui/shell pictures
+      - name: Begin the session twice
+        env:
+          LANG: de_DE.UTF-8
+        run: dbus-run-session -- tests/again.sh target/debug build/ui/shell
       - uses: actions/upload-artifact@v4
         if: always()
         with:

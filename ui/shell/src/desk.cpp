@@ -246,7 +246,12 @@ void Desk::take(const QJsonObject &news)
         Q_EMIT rangeChanged();
     } else if (news.contains("shot"_L1)) {
         const auto shot = news["shot"_L1].toObject();
-        Q_EMIT pictureTaken(shot["path"_L1].toString(), shot["ok"_L1].toBool());
+        const bool ok = shot["ok"_L1].toBool();
+        const bool edit = std::exchange(m_editing, false) && ok;
+        if (edit) {
+            comeUp();
+        }
+        Q_EMIT pictureTaken(shot["path"_L1].toString(), ok, edit);
     } else if (news.contains("ask"_L1)) {
         m_question = news["ask"_L1].toObject().toVariantMap();
         Q_EMIT questionChanged();
@@ -508,8 +513,9 @@ void Desk::showLevel(const QString &icon, qreal value, const QString &text)
     send(QJsonObject{{u"level"_s, QJsonObject{{u"icon"_s, icon}, {u"value"_s, value}, {u"text"_s, text}}}});
 }
 
-void Desk::takePicture()
+void Desk::takePicture(bool edit)
 {
+    m_editing = edit;
     const auto pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
     const auto directory = pictures + u'/' + tr("Screenshots");
     QDir().mkpath(directory);
@@ -556,7 +562,7 @@ void Desk::clearNotices()
 void Desk::Key(const QString &name)
 {
     // Those that lead into Pi-Deck.
-    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"help"_s, u"settings"_s, u"today"_s, u"spaces"_s};
+    static const QStringList inside{u"search"_s, u"files"_s, u"code"_s, u"clipboard"_s, u"signs"_s, u"help"_s, u"settings"_s, u"today"_s, u"spaces"_s};
     if (inside.contains(name)) {
         comeUp();
     }
@@ -626,9 +632,14 @@ void Desk::copy(const QString &text)
     send(QJsonObject{{u"copy"_s, text}});
 }
 
-void Desk::paste(const QString &text, int window, bool terminal)
+void Desk::copyPicture(const QString &path)
 {
-    send(QJsonObject{{u"paste"_s, QJsonObject{{u"text"_s, text}, {u"window"_s, window}, {u"terminal"_s, terminal}}}});
+    send(QJsonObject{{u"copy-picture"_s, path}});
+}
+
+void Desk::paste(const QString &text, int window, bool terminal, bool typed)
+{
+    send(QJsonObject{{u"paste"_s, QJsonObject{{u"text"_s, text}, {u"window"_s, window}, {u"terminal"_s, terminal}, {u"typed"_s, typed}}}});
 }
 
 void Desk::dropClip(const QString &text)

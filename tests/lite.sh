@@ -212,10 +212,36 @@ sleep 2
 in_session "nohup foot sh -c 'echo; echo Zweites; sleep 600' >/dev/null 2>&1 &"
 sleep 5
 look second Zweite
+# An emoji by its name, straight into the program in front.
+in_session "nohup foot --title=Zeichen sh -c 'cat > /tmp/signs.txt' >/dev/null 2>&1 &"
+sleep 5
+qmp key meta_l dot
+sleep 3
+qmp text einhorn
+sleep 2
+look signs Einhorn Gruppe
+qmp key ret
+sleep 3
+qmp key ret
+sleep 1
+in_deck "cat /tmp/signs.txt; grep -q 🦄 /tmp/signs.txt"
+in_deck "pkill -x cat"
+sleep 3
+# The box was part of Pi-Deck, so that may be what lies below. The key leads to
+# the program from there.
+for _ in 1 2 3; do
+    qmp shot "$pictures/closed.png"
+    ground=$(convert "$pictures/closed.png" -format '%[hex:p{700,130}]' info:)
+    echo "   below lies $ground"
+    [ "$ground" != 141413 ] || break
+    qmp key meta_l
+    sleep 3
+done
+look terminal Zweite
 # The handle at the edge, held long enough to lead to the program before.
 qmp hold 0.995 0.5 0.8
 sleep 2
-look before Datei
+look before Datei Bearbeiten
 qmp hold 0.995 0.5 0.8
 sleep 2
 look again Zweite
@@ -309,6 +335,14 @@ sleep 2
 
 echo "== the deck in a browser"
 in_deck "command -v wayvnc wtype; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wl-clipboard >/dev/null 2>&1"
+# A picture of the screen gets into the clipboard as one.
+qmp key meta_l shift p
+sleep 5
+look sketch Fertig Stift
+qmp key ret
+sleep 4
+in_session "timeout 10 wl-paste --list-types" | tee /dev/stderr | grep -q image/png
+in_session "timeout 10 wl-paste --type image/png | head -c 4 | grep -q PNG"
 qmp key meta_l spc
 sleep 3
 # Y and Z have changed places.

@@ -148,9 +148,15 @@ Item {
     Timer {
         id: shutter
         interval: 450
-        onTriggered: Desk.takePicture()
+        property bool edit: false
+        onTriggered: Desk.takePicture(edit)
     }
-    function takePicture(): void { shutter.restart(); }
+    function takePicture(edit: bool): void {
+        shutter.edit = edit;
+        shutter.restart();
+    }
+    // To be edited right away.
+    signal taken(string path)
 
     Timer {
         id: slate
@@ -198,6 +204,7 @@ Item {
             case "brightness-up": onTop.changeBrightness(0.1); break;
             case "brightness-down": onTop.changeBrightness(-0.1); break;
             case "picture": Desk.takePicture(); break;
+            case "cutout": Desk.takePicture(true); break;
             case "film": onTop.film(); break;
             case "keyboard": Desk.keyboard = !Desk.keyboard; break;
             case "values": Prefs.overlay = !Prefs.overlay; break;
@@ -206,9 +213,11 @@ Item {
             case "previous": Player.previous(); break;
             }
         }
-        function onPictureTaken(path: string, saved: bool): void {
-            if (saved)
-                Session.notify(qsTr("Picture saved"), path.replace(/^.*\/([^/]+\/[^/]+)$/, "$1"), false);
+        function onPictureTaken(path: string, saved: bool, edit: bool): void {
+            if (edit)
+                onTop.taken(path);
+            else if (saved)
+                Session.offer(qsTr("Picture saved"), path.replace(/^.*\/([^/]+\/[^/]+)$/, "$1"), path, ["edit", qsTr("Edit"), "phone", qsTr("To the phone")]);
             else
                 onTop.said(qsTr("The picture could not be saved"), true);
         }

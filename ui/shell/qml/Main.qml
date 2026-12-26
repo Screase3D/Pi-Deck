@@ -293,13 +293,83 @@ Window {
         if (!companionsDue || Programs.list.length === 0)
             return;
         companionsDue = false;
-        if (Prefs.companions.length === 0)
+        if (Prefs.reopen) {
+            const last = JSON.parse(Prefs.openBefore || "[]");
+            returning = last.filter(p => Programs.list.some(l => l.id === p.id) && !Prefs.companions.includes(p.id));
+        }
+        if (Prefs.companions.length > 0) {
+            Desk.stayInFront(20);
+            bringing = true;
+            for (const id of Prefs.companions)
+                Programs.start(id);
+            bringing = false;
+        }
+        bringNext();
+    }
+    // What was open the last time, one after the other, because a window only
+    // tells who it is and not who started it.
+    property var returning: []
+    function bringNext(): void {
+        patience.stop();
+        if (returning.length === 0)
             return;
         Desk.stayInFront(20);
         bringing = true;
-        for (const id of Prefs.companions)
-            Programs.start(id);
+        Programs.start(returning[0].id);
         bringing = false;
+        patience.restart();
+    }
+    function programOf(w: var): string { return Programs.of(w.program, w.app).id ?? ""; }
+    Timer {
+        id: patience
+        interval: 15000
+        onTriggered: {
+            window.returning = window.returning.slice(1);
+            window.bringNext();
+        }
+    }
+    // Written down a moment later. When the deck is switched off, the windows
+    // go one by one, and that must not count.
+    property bool goingDown: false
+    Timer {
+        id: noting
+        interval: 4000
+        onTriggered: {
+            const seen = [];
+            // The one that was used last comes last and lies on top again.
+            for (const w of Desk.windows.slice().reverse()) {
+                const id = window.programOf(w);
+                if (Programs.list.some(p => p.id === id) && !seen.some(p => p.id === id))
+                    seen.push({ id: id, space: w.space ?? 1 });
+            }
+            seen.sort((a, b) => a.space - b.space);
+            const text = JSON.stringify(seen);
+            if (text !== Prefs.openBefore)
+                Prefs.openBefore = text;
+        }
+    }
+    Connections {
+        target: Desk
+        function onWindowsChanged(): void {
+            const next = window.returning[0];
+            const back = next ? Desk.windows.find(w => window.programOf(w) === next.id) : undefined;
+            if (back) {
+                if (next.space > 1)
+                    Desk.moveTo(back.id, next.space);
+                window.returning = window.returning.slice(1);
+                window.bringNext();
+            }
+            if (Prefs.reopen && !window.goingDown && !window.companionsDue && window.returning.length === 0)
+                noting.restart();
+        }
+    }
+    Connections {
+        target: Session
+        function onGoingDown(): void {
+            window.goingDown = true;
+            noting.stop();
+        }
+        function onFailed(): void { window.goingDown = false; }
     }
     // Also reaches somebody who is in another program right now.
     function tell(text: string, bad: bool): void {
@@ -312,7 +382,11 @@ Window {
         switch (id) {
         case "off": Session.powerOff(); break;
         case "restart": Session.reboot(); break;
-        case "logout": Desk.logOut(); break;
+        case "logout":
+            goingDown = true;
+            noting.stop();
+            Desk.logOut();
+            break;
         case "lock": lock(); break;
         case "screen":
             Desk.goBack();
@@ -394,7 +468,7 @@ Window {
     onFocusLostChanged: Qt.callLater(settleFocus)
 
     // The one in front that wants an answer.
-    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
+    readonly property Item dialog: ring.shown ? ring : timeBox.shown ? timeBox : clipBox.shown ? clipBox : signsBox.shown ? signsBox : sketchBox.shown ? sketchBox : keysBox.shown ? keysBox : exam.shown ? exam : powerMenu.shown ? powerMenu : news.shown ? news : cover.shown ? cover : search.shown ? search : password.shown ? password : input.shown ? input : form.shown ? form : menuBox.shown ? menuBox : pictures.shown ? pictures : picker.shown ? picker : confirm.shown ? confirm : controllerBox.shown ? controllerBox : today.shown ? today : spacesBox.shown ? spacesBox : null
 
     // The small window of another program would lie on top.
     readonly property bool crowded: Desk.windows.some(w => w.small) && (dialog !== null && dialog !== cover || quickMenu.shown)
@@ -452,7 +526,8 @@ Window {
             break;
         case "do":
             switch (value) {
-            case "picture": onTop.takePicture(); break;
+            case "picture": onTop.takePicture(false); break;
+            case "cutout": onTop.takePicture(true); break;
             case "film": onTop.film(); break;
             case "mute": Audio.muted = !Audio.muted; break;
             case "wifi": Network.wifiOn = !Network.wifiOn; break;
@@ -465,6 +540,7 @@ Window {
             case "terminal": Programs.openTerminal(Places.home); break;
             case "today": today.open(); break;
             case "clips": clipBox.open(0); break;
+            case "signs": signsBox.open(0, null); break;
             case "spaces": showSpaces(0); break;
             case "keys": keysBox.open(); break;
             case "later": switchOffLater(); break;
@@ -507,6 +583,13 @@ Window {
         "box-rest": () => { restClock.shown = true; },
         "box-keys": () => keysBox.open(),
         "box-spaces": () => spacesBox.open(),
+        "box-news": () => news.open("1.1.0"),
+        "box-sketch": () => sketchBox.open(":/images/city.jpg", 0),
+        "box-signs": () => {
+            Prefs.signs = ["❤️", "👍", "😂", "🎉", "→", "°"];
+            signsBox.open(0, null);
+            signsBox.choose("smileys");
+        },
         "box-power": () => powerMenu.open(),
         "box-try": () => controllerBox.open("", qsTr("Try it out")),
         "box-buttons": () => {
@@ -573,6 +656,30 @@ Window {
     OnTop {
         id: onTop
         onSaid: (text, bad) => toast.show(text, bad)
+        onTaken: path => sketchBox.open(path, Desk.takeOrigin())
+    }
+    Connections {
+        target: Session
+        // From the message about a picture of the screen.
+        function onChosen(action: string, picture: string): void {
+            if (window.dialog || setup.active)
+                return;
+            if (quickMenu.shown)
+                quickMenu.leave();
+            if (action === "phone") {
+                Exchange.offer([picture]);
+                window.open("transfer");
+            } else {
+                sketchBox.open(picture, window.pictured);
+            }
+            Desk.stay();
+        }
+    }
+    // The program that was in front when the last picture was taken.
+    property int pictured: 0
+    Connections {
+        target: Desk
+        function onPictureTaken(): void { window.pictured = window.active ? 0 : Desk.windows[0]?.id ?? 0; }
     }
     Binding {
         target: Theme
@@ -904,6 +1011,8 @@ Window {
             interval: 1500
             running: Prefs.setupDone && Prefs.seenVersion !== Session.version && !Session.simulated && window.active && window.dialog === null && !quickMenu.shown
             onTriggered: {
+                // Also says what goes with the new version and is not there.
+                Daemon.checkHealth();
                 news.open(Prefs.seenVersion);
                 Prefs.seenVersion = Session.version;
             }
@@ -1001,6 +1110,24 @@ Window {
         ClipBox {
             id: clipBox
             objectName: "clipBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onCopied: toast.show(qsTr("Ready to be pasted"), false)
+        }
+        SketchBox {
+            id: sketchBox
+            objectName: "sketchBox"
+            anchors.fill: parent
+            onClosed: window.refocus()
+            onTold: (text, bad) => window.tell(text, bad)
+            onSent: path => {
+                Exchange.offer([path]);
+                window.open("transfer");
+            }
+        }
+        SignsBox {
+            id: signsBox
+            objectName: "signsBox"
             anchors.fill: parent
             onClosed: window.refocus()
             onCopied: toast.show(qsTr("Ready to be pasted"), false)
@@ -1126,6 +1253,8 @@ Window {
         function onTabPressed(back: bool): void {
             if (!setup.active && !quickMenu.shown && !window.dialog)
                 host.page?.tab ? host.page.tab(back) : window.step(back ? -1 : 1);
+            else if (signsBox.shown)
+                signsBox.turn(back ? -1 : 1);
             else
                 Navigator.move(stage.scope, back ? Qt.Key_Up : Qt.Key_Down);
         }
@@ -1210,6 +1339,10 @@ Window {
                     spacesBox.close();
                 return;
             }
+            if (signsBox.shown && name === "signs") {
+                signsBox.close();
+                return;
+            }
             if (window.dialog || setup.active) {
                 // From another program at least to what waits for an answer.
                 if (name === "menu" && !window.active)
@@ -1237,12 +1370,16 @@ Window {
                 else
                     Desk.openMenu();
                 break;
-            case "clipboard": case "help": {
+            case "clipboard": case "help": case "signs": {
+                const field = activeFocusItem;
                 const from = quickMenu.shown ? quickMenu.origin : Desk.takeOrigin();
                 if (quickMenu.shown)
                     quickMenu.leave();
                 if (name === "clipboard") {
                     clipBox.open(from);
+                } else if (name === "signs") {
+                    if (!signsBox.shown)
+                        signsBox.open(from, from === 0 && field instanceof TextInput ? field : null);
                 } else {
                     keysBox.origin = from;
                     keysBox.open();

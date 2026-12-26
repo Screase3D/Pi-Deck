@@ -9,6 +9,9 @@ Item {
     property bool shown: false
     signal closed
 
+    readonly property string missing: Daemon.findings.find(f => f.id === "parts-missing")?.args?.names ?? ""
+    readonly property bool fetching: Daemon.appStatus.phase === "installing" && missing !== ""
+
     // Everything after this version, or all of it.
     function open(since: string): void {
         versions = Session.news(since);
@@ -65,9 +68,35 @@ Item {
             text: qsTr("Let's go")
             onClicked: box.close()
         }
+        // An update brings only itself, not what goes with it.
+        Rectangle {
+            id: more
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
+            height: 72
+            visible: box.missing !== "" || box.fetching
+            radius: Theme.radius
+            color: Theme.raised
+            border.color: Theme.accent
+            Column {
+                anchors { left: parent.left; leftMargin: 18; right: fetch.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                spacing: 2
+                DeckText { width: parent.width; text: box.fetching ? qsTr("The packages are being installed") : qsTr("Some of it needs more packages from Debian"); font.pixelSize: 16; font.weight: Font.DemiBold }
+                DeckText { width: parent.width; text: box.missing; color: Theme.quiet; font.pixelSize: 14 }
+            }
+            DeckButton {
+                id: fetch
+                objectName: "newsFetch"
+                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                height: 48
+                icon: "download"
+                enabled: !box.fetching
+                text: box.fetching ? qsTr("One moment …") : qsTr("Install")
+                onClicked: Daemon.carryOut({ do: "add-parts" })
+            }
+        }
         Flickable {
             id: scroll
-            anchors { left: parent.left; right: parent.right; top: title.bottom; bottom: parent.bottom; leftMargin: 28; rightMargin: 20; topMargin: 16; bottomMargin: 6 }
+            anchors { left: parent.left; right: parent.right; top: title.bottom; bottom: more.visible ? more.top : parent.bottom; leftMargin: 28; rightMargin: 20; topMargin: 16; bottomMargin: 6 }
             contentWidth: width
             contentHeight: list.height + 20
             clip: true
@@ -106,20 +135,22 @@ Item {
                             model: entry.news.points
                             Item {
                                 id: point
-                                required property string modelData
+                                required property var modelData
                                 width: entry.width
-                                height: words.height
-                                Rectangle { x: 2; y: 9; width: 5; height: 5; radius: 2.5; color: Theme.quiet }
+                                height: words.height + (modelData.head ? 6 : 0)
+                                Rectangle { visible: !point.modelData.head; x: 2; y: 9; width: 5; height: 5; radius: 2.5; color: Theme.quiet }
                                 DeckText {
                                     id: words
-                                    x: 18
-                                    width: parent.width - 18
+                                    x: point.modelData.head ? 0 : 18
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width - x
                                     wrapMode: Text.Wrap
                                     elide: Text.ElideNone
                                     lineHeight: 1.2
                                     font.pixelSize: 16
+                                    font.weight: point.modelData.head ? Font.DemiBold : Font.Normal
                                     textFormat: Text.PlainText
-                                    text: point.modelData
+                                    text: point.modelData.text
                                 }
                             }
                         }

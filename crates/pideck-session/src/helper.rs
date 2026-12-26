@@ -32,6 +32,9 @@ pub fn run() -> Result<()> {
     let _power_key = power::keep_the_key()
         .map_err(|e| eprintln!("the power button switches off at once: {e:#}"))
         .ok();
+    if let Err(e) = crate::input::renew() {
+        eprintln!("the compositor keeps its rules: {e:#}");
+    }
     let mut screen = Screen::open()?;
     let mut calls = match server::open() {
         Ok((calls, reply)) => {
@@ -152,11 +155,13 @@ fn obey(order: Order, screen: &mut Screen, desk: &Desk, mapper: Option<&Mapper>)
         Order::Move { window, space } => state.move_window(window, space),
         Order::Take(by) => state.take_along(by),
         Order::Copy(text) => state.copy_text(text),
+        Order::CopyPicture(path) => state.copy_picture(&path),
         Order::Paste {
             text,
             window,
             terminal,
-        } => state.paste_text(text, window, terminal),
+            typed,
+        } => state.paste_text(text, window, terminal, typed),
         Order::Home => state.home(),
         Order::Handle(grip) => {
             let grip = grip.sane();

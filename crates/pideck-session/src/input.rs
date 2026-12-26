@@ -166,12 +166,36 @@ pub fn change(input: &Input) -> Result<bool> {
     }
     std::fs::write(&file, serde_json::to_string_pretty(&input)?)?;
     prepare(&crate::config_dir(), &input)?;
+    read_again()?;
+    Ok(true)
+}
+
+/// An update may have brought other rules, such as new keys. The compositor is
+/// still the one from before it.
+pub fn renew() -> Result<()> {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").context("no runtime directory")?;
+    let used = PathBuf::from(runtime).join("pideck/labwc/rc.xml");
+    // Without a copy it reads ours directly, or it is not our compositor.
+    let Ok(used) = std::fs::read_to_string(used) else {
+        return Ok(());
+    };
+    let input = stored();
+    let ours = crate::config_dir();
+    let rules = std::fs::read_to_string(ours.join("rc.xml")).context("rc.xml")?;
+    if input.merged(&rules) == used {
+        return Ok(());
+    }
+    prepare(&ours, &input)?;
+    read_again()
+}
+
+fn read_again() -> Result<()> {
     let compositor: i32 = std::env::var("LABWC_PID")
         .context("the compositor has not said who it is")?
         .parse()?;
     let compositor = rustix::process::Pid::from_raw(compositor).context("LABWC_PID")?;
     rustix::process::kill_process(compositor, rustix::process::Signal::HUP)?;
-    Ok(true)
+    Ok(())
 }
 
 #[cfg(test)]

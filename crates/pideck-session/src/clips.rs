@@ -2,7 +2,8 @@
 //! from ends, so the helper offers the last text again. It also tells the
 //! interface about every text, which keeps the last ones for the user.
 //!
-//! Only text, and nothing a password manager marks as secret.
+//! Only text, and nothing a password manager marks as secret. A picture of the
+//! screen can be offered as well, but it is not kept.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -35,8 +36,14 @@ const PATIENCE: Duration = Duration::from_secs(2);
 const SETTLE: Duration = Duration::from_millis(250);
 /// Some programs take their old text away right before they offer a new one.
 const PAUSE: Duration = Duration::from_millis(400);
+/// Until a program has taken what was pasted into it.
+const TAKEN: Duration = Duration::from_millis(900);
+/// Larger pictures are not offered.
+const LARGEST: u64 = 60_000_000;
 /// Says that something comes from here.
 const OWN: &str = "application/x-pideck-clip";
+/// How a picture of this kind begins.
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 /// Password managers add this one.
 const SECRET: &str = "x-kde-passwordManagerHint";
 const TEXT: [&str; 5] = [
@@ -46,6 +53,17 @@ const TEXT: [&str; 5] = [
     "TEXT",
     "STRING",
 ];
+
+/// What programs get when they paste.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Held {
+    #[default]
+    Nothing,
+    /// The one in `last`.
+    Text,
+    /// Something we could not bring back.
+    Other,
+}
 
 #[derive(Default)]
 pub struct Clips {
@@ -58,6 +76,9 @@ pub struct Clips {
     empty: Option<Instant>,
     /// When to press the keys that paste, and whether for a terminal.
     paste: Option<(Instant, bool)>,
+    held: Held,
+    /// What to offer again after something that was only typed.
+    back: Option<(Instant, String)>,
 }
 
 impl Clips {
@@ -72,6 +93,7 @@ impl Clips {
         self.empty
             .into_iter()
             .chain(self.paste.map(|(when, _)| when))
+            .chain(self.back.as_ref().map(|(when, _)| *when))
             .min()
     }
 }
@@ -121,20 +143,50 @@ impl State {
 
     /// Offers a text to all programs.
     pub fn copy_text(&mut self, text: String) {
-        let (Some(manager), Some(device)) = (&self.clips.manager, &self.clips.device) else {
-            return;
-        };
-        let source = manager.create_data_source(&self.q, Arc::from(text.as_str()));
-        for kind in TEXT.into_iter().chain([OWN]) {
-            source.offer(kind.into());
-        }
-        device.set_selection(Some(&source));
+        self.offer(text.as_bytes(), &TEXT, Held::Text);
         *self.clips.last.lock().unwrap() = Some(text);
     }
 
-    /// Puts it into the window, as if the user had pressed the keys.
-    pub fn paste_text(&mut self, text: String, window: u32, terminal: bool) {
+    /// Offers a picture to all programs.
+    pub fn copy_picture(&mut self, path: &str) {
+        let mut bytes = Vec::new();
+        let read = File::open(path).and_then(|f| f.take(LARGEST + 1).read_to_end(&mut bytes));
+        // Whatever else it is, it should not be offered as a picture.
+        if read.is_err() || bytes.len() as u64 > LARGEST || !bytes.starts_with(PNG) {
+            eprintln!("this is not a picture to copy: {path}");
+            return;
+        }
+        self.offer(&bytes, &["image/png"], Held::Other);
+    }
+
+    fn offer(&mut self, bytes: &[u8], kinds: &[&str], held: Held) {
+        let (Some(manager), Some(device)) = (&self.clips.manager, &self.clips.device) else {
+            return;
+        };
+        let source = manager.create_data_source(&self.q, Arc::from(bytes));
+        for kind in kinds.iter().chain([&OWN]) {
+            source.offer((*kind).into());
+        }
+        device.set_selection(Some(&source));
+        self.clips.held = held;
+        self.clips.back = None;
+    }
+
+    /// Puts it into the window, as if the user had pressed the keys. What was
+    /// typed rather than copied leaves the clipboard as it was.
+    pub fn paste_text(&mut self, text: String, window: u32, terminal: bool, typed: bool) {
+        let before = match self.clips.held {
+            // Several in a row.
+            Held::Text => match self.clips.back.take() {
+                Some((_, text)) => Some(text),
+                None => self.clips.last.lock().unwrap().clone(),
+            },
+            _ => None,
+        };
         self.copy_text(text);
+        if typed {
+            self.clips.back = before.map(|b| (Instant::now() + SETTLE + TAKEN, b));
+        }
         self.activate(window);
         self.clips.paste = Some((Instant::now() + SETTLE, terminal));
     }
@@ -148,6 +200,9 @@ impl State {
             if let Some(last) = last {
                 self.copy_text(last);
             }
+        }
+        if let Some((_, before)) = self.clips.back.take_if(|(when, _)| *when <= now) {
+            self.copy_text(before);
         }
         let Some((_, terminal)) = self.clips.paste.take_if(|(when, _)| *when <= now) else {
             return;
@@ -166,9 +221,16 @@ impl State {
         };
         self.clips.empty = None;
         let kinds = self.clips.offers.get(&chosen.id());
+        if kinds.is_some_and(|k| k.iter().any(|k| k == OWN)) {
+            return;
+        }
+        // The user has copied something else meanwhile.
+        self.clips.back = None;
         let Some(kind) = kinds.and_then(|k| choose(k)) else {
+            self.clips.held = Held::Other;
             return;
         };
+        self.clips.held = Held::Text;
         let Ok((from, to)) = pipe_with(PipeFlags::CLOEXEC) else {
             return;
         };
@@ -235,21 +297,21 @@ impl Dispatch<ZwlrDataControlOfferV1, ()> for State {
     }
 }
 
-impl Dispatch<ZwlrDataControlSourceV1, Arc<str>> for State {
+impl Dispatch<ZwlrDataControlSourceV1, Arc<[u8]>> for State {
     fn event(
         _: &mut Self,
         one: &ZwlrDataControlSourceV1,
         event: source::Event,
-        text: &Arc<str>,
+        bytes: &Arc<[u8]>,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
         match event {
             source::Event::Send { fd, .. } => {
-                let text = text.clone();
+                let bytes = bytes.clone();
                 // The other side may read as slowly as it likes.
                 std::thread::spawn(move || {
-                    let _ = File::from(fd).write_all(text.as_bytes());
+                    let _ = File::from(fd).write_all(&bytes);
                 });
             }
             source::Event::Cancelled => one.destroy(),

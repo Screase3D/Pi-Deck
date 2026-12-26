@@ -2,7 +2,9 @@
 #pragma once
 
 #include <QColor>
+#include <QHash>
 #include <QObject>
+#include <QStringList>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
@@ -62,18 +64,29 @@ public:
     Q_INVOKABLE void quit();
     /// Shows a message over other programs.
     Q_INVOKABLE void notify(const QString &title, const QString &text, bool important = true);
+    /// One about a picture with buttons, a name and a label for each. The
+    /// answer is `chosen`, tapping on the message counts as the first one.
+    Q_INVOKABLE void offer(const QString &title, const QString &text, const QString &picture, const QStringList &actions);
 
 Q_SIGNALS:
     void inputChanged();
     void failed(const QString &message);
     void heldChanged();
+    /// The deck is about to switch off or to start again.
+    void goingDown();
+    /// What the user did with a message of `offer`.
+    void chosen(const QString &action, const QString &picture);
     /// `how` is `off` or `restart`.
     void heldBack(const QString &how);
 
 private:
     explicit Session(QObject *parent);
+    Q_SLOT void actionInvoked(uint id, const QString &action);
     void askLogind(const QString &method);
 
     uint m_notification = 0;
+    /// The pictures the last messages were about.
+    QHash<uint, QString> m_offers;
+    QString m_first;
     bool m_held = false;
 };

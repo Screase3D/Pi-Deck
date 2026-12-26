@@ -2,6 +2,35 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.6.0
+
+Kleine Dinge, die man jeden Tag braucht.
+
+**Emojis und Zeichen** mit Super und Punkt
+
+- Fast 2000 Emojis und Zeichen wie €, ß, → oder ½, zu finden über ihren Namen auf Deutsch und Englisch
+- Eingabe setzt das Zeichen direkt in das Programm. Was in der Zwischenablage war, bleibt dort
+
+**Bildschirmfotos bearbeiten**
+
+- Super, Umschalt und P öffnet das Foto gleich zum Zuschneiden, Zeichnen, Markieren und Verpixeln
+- „Fertig“ speichert es und legt es in die Zwischenablage. Von dort lässt es sich als Bild einfügen
+- Nach einem normalen Foto führen Knöpfe in der Mitteilung zum Bearbeiten und aufs Handy
+
+**Weiter, wo du warst**
+
+- Auf Wunsch öffnet Pi-Deck nach dem Einschalten die Programme vom letzten Mal wieder, jedes auf seiner Arbeitsfläche (Einstellungen, Programme)
+
+**Nach einem Update**
+
+- „Was ist neu“ bietet Pakete an, die neue Funktionen brauchen und noch fehlen
+
+**Behoben**
+
+- Beim Tippen vom Handy oder Browser aus konnte der erste Buchstabe verloren gehen
+- Wer sich ab- und gleich wieder anmeldete, konnte Pi-Deck doppelt bekommen
+- Neue Tastenkürzel gelten nach einem Update sofort und nicht erst nach dem Abmelden
+
 ## 1.5.0
 
 Mehr Überblick, wenn Programme laufen.

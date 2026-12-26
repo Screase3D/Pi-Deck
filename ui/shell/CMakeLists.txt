@@ -64,6 +64,8 @@ set(qml_files
     qml/controls/SignalIcon.qml
     qml/controls/SlashMeter.qml
     qml/controls/SliderRow.qml
+    qml/controls/SignsBox.qml
+    qml/controls/SketchBox.qml
     qml/controls/SpacesBox.qml
     qml/controls/StartTile.qml
     qml/controls/StoreCard.qml
@@ -201,6 +203,8 @@ qt_add_qml_module(deckshell
         src/cameraview.cpp src/cameraview.h
         src/sections.h
         src/session.cpp src/session.h
+        src/signs.cpp src/signs.h
+        src/sketch.cpp src/sketch.h
         src/shelf.cpp src/shelf.h
         src/shell.cpp src/shell.h
         src/storage.cpp src/storage.h
@@ -237,7 +241,8 @@ qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
 file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*.ttf)
 file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)
 file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
-qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} shaders/tint.frag.qsb sounds/chime.wav web/phone.html web/pin.html)
+qt_add_resources(deckshell assets PREFIX / FILES ${fonts} ${images} ${icons} shaders/tint.frag.qsb sounds/chime.wav web/phone.html web/pin.html
+    signs/signs.txt)
 
 # Shown after an update.
 set(changes "${CMAKE_CURRENT_SOURCE_DIR}/../../CHANGELOG.md")

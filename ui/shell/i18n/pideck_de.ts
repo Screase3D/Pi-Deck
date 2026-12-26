@@ -4093,10 +4093,6 @@
         <translation>Bildschirmtastatur</translation>
     </message>
     <message>
-        <source>Picture of the screen</source>
-        <translation>Bildschirmfoto</translation>
-    </message>
-    <message>
         <source>Record the screen</source>
         <translation>Bildschirm aufnehmen</translation>
     </message>
@@ -4195,6 +4191,14 @@
     <message>
         <source>Magnifier</source>
         <translation>Lupe</translation>
+    </message>
+    <message>
+        <source>Emojis and characters</source>
+        <translation>Emojis und Zeichen</translation>
+    </message>
+    <message>
+        <source>Picture, with Shift to edit</source>
+        <translation>Foto, mit Umsch. bearbeiten</translation>
     </message>
 </context>
 <context>
@@ -5346,6 +5350,22 @@
         <source>Let&apos;s go</source>
         <translation>Los geht’s</translation>
     </message>
+    <message>
+        <source>The packages are being installed</source>
+        <translation>Die Pakete werden installiert</translation>
+    </message>
+    <message>
+        <source>Some of it needs more packages from Debian</source>
+        <translation>Einiges davon braucht weitere Pakete von Debian</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
 </context>
 <context>
     <name>NoticeRow</name>
@@ -5395,6 +5415,14 @@
     <message>
         <source>Seen from elsewhere</source>
         <translation>Wird mitgesehen</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Bearbeiten</translation>
+    </message>
+    <message>
+        <source>To the phone</source>
+        <translation>Aufs Handy</translation>
     </message>
 </context>
 <context>
@@ -5708,6 +5736,18 @@
     <message>
         <source>Bits per second</source>
         <translation>Bit pro Sekunde</translation>
+    </message>
+    <message>
+        <source>After switching on</source>
+        <translation>Nach dem Einschalten</translation>
+    </message>
+    <message>
+        <source>Open what was open</source>
+        <translation>Öffnen, was offen war</translation>
+    </message>
+    <message>
+        <source>The programs of the last time, in their workspaces. No games</source>
+        <translation>Die Programme vom letzten Mal auf ihren Arbeitsflächen. Keine Spiele</translation>
     </message>
 </context>
 <context>
@@ -6829,6 +6869,22 @@
     <message>
         <source>Keyboard, mouse</source>
         <translation>Tastatur und Maus</translation>
+    </message>
+    <message>
+        <source>Emojis and characters</source>
+        <translation>Emojis und Zeichen</translation>
+    </message>
+    <message>
+        <source>smiley symbol special sign euro arrow</source>
+        <translation>Smiley Symbol Sonderzeichen Euro Pfeil</translation>
+    </message>
+    <message>
+        <source>Cut something out of the screen</source>
+        <translation>Etwas aus dem Bildschirm ausschneiden</translation>
+    </message>
+    <message>
+        <source>screenshot picture region draw mark hide</source>
+        <translation>Screenshot Bildschirmfoto Bereich zeichnen markieren verpixeln</translation>
     </message>
 </context>
 <context>
@@ -8271,6 +8327,164 @@
     <message>
         <source>No network</source>
         <translation>Kein Netzwerk</translation>
+    </message>
+</context>
+<context>
+    <name>SignsBox</name>
+    <message>
+        <source>Last ones</source>
+        <translation>Zuletzt</translation>
+    </message>
+    <message>
+        <source>Smileys</source>
+        <translation>Smileys</translation>
+    </message>
+    <message>
+        <source>People</source>
+        <translation>Menschen</translation>
+    </message>
+    <message>
+        <source>Animals and nature</source>
+        <translation>Tiere und Natur</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Essen</translation>
+    </message>
+    <message>
+        <source>Travel</source>
+        <translation>Reisen</translation>
+    </message>
+    <message>
+        <source>Activities</source>
+        <translation>Aktivitäten</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Gegenstände</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symbole</translation>
+    </message>
+    <message>
+        <source>Flags</source>
+        <translation>Flaggen</translation>
+    </message>
+    <message>
+        <source>Characters</source>
+        <translation>Zeichen</translation>
+    </message>
+    <message>
+        <source>Search, for example heart or arrow</source>
+        <translation>Suchen, zum Beispiel Herz oder Pfeil</translation>
+    </message>
+    <message>
+        <source>Colour of the skin</source>
+        <translation>Hautfarbe</translation>
+    </message>
+    <message>
+        <source>Keyboard on the screen</source>
+        <translation>Bildschirmtastatur</translation>
+    </message>
+    <message>
+        <source>Nothing has this name</source>
+        <translation>Nichts heißt so</translation>
+    </message>
+    <message>
+        <source>Next group</source>
+        <translation>Nächste Gruppe</translation>
+    </message>
+    <message>
+        <source>Into %1</source>
+        <translation>In %1</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Einfügen</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+</context>
+<context>
+    <name>SketchBox</name>
+    <message>
+        <source>Cut out</source>
+        <translation>Zuschnitt</translation>
+    </message>
+    <message>
+        <source>Pen</source>
+        <translation>Stift</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Marker</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Verpixeln</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read</source>
+        <translation>Das Bild lässt sich nicht lesen</translation>
+    </message>
+    <message>
+        <source>The picture could not be saved</source>
+        <translation>Das Bild ließ sich nicht speichern</translation>
+    </message>
+    <message>
+        <source>The picture is saved and ready to be pasted</source>
+        <translation>Das Bild ist gespeichert und bereit zum Einfügen</translation>
+    </message>
+    <message>
+        <source>One moment …</source>
+        <translation>Einen Moment …</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>Drag over what should stay.</source>
+        <translation>Zieh über das, was bleiben soll.</translation>
+    </message>
+    <message>
+        <source>Drag over what nobody should read.</source>
+        <translation>Zieh über das, was niemand lesen soll.</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Zurücknehmen</translation>
+    </message>
+    <message>
+        <source>To the phone</source>
+        <translation>Aufs Handy</translation>
+    </message>
+    <message>
+        <source>Into the trash</source>
+        <translation>In den Papierkorb</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Picture saved</source>
+        <translation>Bild gespeichert</translation>
+    </message>
+    <message>
+        <source>Ready to be pasted</source>
+        <translation>Bereit zum Einfügen</translation>
     </message>
 </context>
 <context>

@@ -165,7 +165,8 @@ public:
     Q_INVOKABLE void moveTo(int window, int space);
     /// Hands a text to all programs, or puts it into one window right away.
     Q_INVOKABLE void copy(const QString &text);
-    Q_INVOKABLE void paste(const QString &text, int window, bool terminal);
+    Q_INVOKABLE void copyPicture(const QString &path);
+    Q_INVOKABLE void paste(const QString &text, int window, bool terminal, bool typed = false);
     Q_INVOKABLE void dropClip(const QString &text);
     Q_INVOKABLE void clearClips();
     /// The window Pi-Deck came up over by a key. From then on it is up to the
@@ -179,8 +180,9 @@ public:
     Q_INVOKABLE void logOut();
     /// Shows a bar for a moment.
     Q_INVOKABLE void showLevel(const QString &icon, qreal value, const QString &text);
-    /// Saves a picture of the screen, the answer is `pictureTaken`.
-    Q_INVOKABLE void takePicture();
+    /// Saves a picture of the screen, the answer is `pictureTaken`. To `edit`
+    /// it, Pi-Deck comes to the front with it.
+    Q_INVOKABLE void takePicture(bool edit = false);
     /// Changes a screen with `on`, `scale`, `turn` and `mode`. Without `keep`
     /// only until it changes again.
     Q_INVOKABLE void arrange(const QString &name, const QVariantMap &wish, bool keep);
@@ -241,7 +243,7 @@ Q_SIGNALS:
     void restAfterChanged();
     /// A screen could not be changed.
     void arrangeFailed();
-    void pictureTaken(const QString &path, bool saved);
+    void pictureTaken(const QString &path, bool saved, bool edit);
     void asleepChanged(bool asleep);
     /// The handle was touched, the interface comes to the front.
     void handleTouched();
@@ -273,6 +275,8 @@ private:
     QVariantMap m_question;
     QHash<int, QString> m_programs;
     QString m_expected;
+    /// The next picture is to be edited.
+    bool m_editing = false;
     QTimer m_patience;
     /// Runs until the other program is there, or for a moment at most.
     QTimer m_leaving;
