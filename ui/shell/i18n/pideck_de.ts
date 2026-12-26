@@ -6282,6 +6282,18 @@
         <source>Forget</source>
         <translation>Vergessen</translation>
     </message>
+    <message>
+        <source>The tunnel “%1” carries off the answers</source>
+        <translation>Der Tunnel „%1“ lenkt die Antworten um</translation>
+    </message>
+    <message>
+        <source>It claims your own network for itself, so nobody in it gets an answer.</source>
+        <translation>Er beansprucht dein eigenes Netz für sich, deshalb bekommt dort niemand eine Antwort.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Trennen</translation>
+    </message>
 </context>
 <context>
     <name>RingBox</name>
@@ -6611,10 +6623,6 @@
         <translation>Über</translation>
     </message>
     <message>
-        <source>licence version</source>
-        <translation>lizenz version</translation>
-    </message>
-    <message>
         <source>cooling curve noise</source>
         <translation>kühlung kurve lautstärke</translation>
     </message>
@@ -6629,10 +6637,6 @@
     <message>
         <source>quit task manager</source>
         <translation>beenden taskmanager</translation>
-    </message>
-    <message>
-        <source>wlan wifi internet address</source>
-        <translation>wlan wifi internet adresse ip</translation>
     </message>
     <message>
         <source>disk space clean up nvme</source>
@@ -6941,6 +6945,14 @@
     <message>
         <source>Search, 3*7, 5 inch in cm or &gt; command</source>
         <translation>Suchen, 3*7, 5 Zoll in cm oder &gt; Befehl</translation>
+    </message>
+    <message>
+        <source>licence version ip address</source>
+        <translation>lizenz version ip adresse</translation>
+    </message>
+    <message>
+        <source>wlan wifi internet ip address</source>
+        <translation>wlan wifi internet adresse ip</translation>
     </message>
 </context>
 <context>
@@ -8033,6 +8045,14 @@
     <message>
         <source>Keyboard, mouse</source>
         <translation>Tastatur und Maus</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <source>in no network</source>
+        <translation>in keinem Netz</translation>
     </message>
 </context>
 <context>

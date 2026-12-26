@@ -123,6 +123,47 @@ with sync_playwright() as play:
     print("   " + heard.replace("\n", "\n   ").rstrip())
     for what in ("click", "right", "south"):
         check(f"the kernel hears: {what}", what in heard.split())
+    # A large program opens in front of somebody's eyes.
+    def picture():
+        return page.evaluate("document.querySelector('#view canvas').toDataURL()")
+
+    def seen():
+        return page.evaluate("document.querySelector('#hint').hidden && document.querySelector('#lost').hidden")
+
+    before = picture()
+    server = on_deck("pgrep -x wayvnc").strip()
+    on_deck(f"{SESSION} nohup chromium --ozone-platform=wayland --no-first-run --password-store=basic about:blank >chromium.txt 2>&1 &", wait=False)
+    opened = until(lambda: picture() != before, 60)
+    check("a browser opens on the deck", opened, "" if opened else on_deck("pgrep -a chromium | head -n 2; tail -n 12 chromium.txt; pgrep -a wayvnc"))
+    for _ in range(20):
+        time.sleep(1)
+        if not seen():
+            check("the picture stays", False)
+    page.screenshot(path=f"{pictures}/browser-browser.png")
+    check("nothing has crashed", on_deck("pgrep -x wayvnc").strip() == server)
+    before = picture()
+    box = page.locator("#view canvas").bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.keyboard.press("Control+t")
+    page.keyboard.type("chrome://version")
+    page.keyboard.press("Enter")
+    check("and it moves", until(lambda: picture() != before))
+    on_deck("pkill -x chromium; sleep 3")
+
+    # What sends the picture stops answering, without ending.
+    on_deck("pkill -STOP -x wayvnc")
+    check("nobody waits forever", until(lambda: not seen(), 60))
+    check("it comes back by itself", until(seen, 30))
+    on_deck("pkill -STOP -x wayvnc")
+    page.reload()
+    page.wait_for_selector("#screen:not([hidden]) canvas", timeout=20000)
+    check("so it does when the page is loaded again", until(seen, 30))
+    before = picture()
+    page.click("#keys-super")
+    check("with a picture that moves", until(lambda: picture() != before))
+    page.click("#keys-super")
+    time.sleep(2)
+
     check("no errors on the page", not problems, "; ".join(problems))
 
     page.click("#more")

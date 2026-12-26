@@ -120,11 +120,11 @@ Item {
         { value: "backup", icon: "archive", label: qsTr("Backup"), words: qsTr("save restore nas usb saved games") },
         { value: "deck", icon: "deck", label: qsTr("Deck"), words: qsTr("session login desktop hostname") },
         { value: "system", icon: "refresh", label: "Pi-Deck", words: qsTr("update version automatic") },
-        { value: "about", icon: "info", label: qsTr("About"), words: qsTr("licence version") }
+        { value: "about", icon: "info", label: qsTr("About"), words: qsTr("licence version ip address") }
     ].filter(s => s.value !== "input" || Desk.alone)
     readonly property var pageWords: ({
         clock: qsTr("overclock voltage gpu ram ssd nvme pcie gen 2 gen 3 usb 4k"), fan: qsTr("cooling curve noise"), power: qsTr("watt energy power bank profile"), tweaks: qsTr("optimise tweaks zram swap wifi latency bootloader"),
-        monitor: qsTr("temperature load cpu"), processes: qsTr("quit task manager"), network: qsTr("wlan wifi internet address"), tunnel: qsTr("vpn wireguard home on the road"),
+        monitor: qsTr("temperature load cpu"), processes: qsTr("quit task manager"), network: qsTr("wlan wifi internet ip address"), tunnel: qsTr("vpn wireguard home on the road"),
         storage: qsTr("disk space clean up nvme"), updates: qsTr("upgrade packages system"), catalog: qsTr("install program store"), tidy: qsTr("uninstall remove programs packages clean up bloat"), services: qsTr("systemd daemon autostart background docker switch off"),
         history: qsTr("journal undo changes"), colours: qsTr("contrast gamma saturation pale washed out hdmi levels black"), layouts: qsTr("touch buttons gamepad psp"), games: qsTr("library roms emulator"), stream: qsTr("moonlight pc steam sunshine geforce"),
         files: qsTr("folder nas usb trash"), transfer: qsTr("handy upload receive send qr airdrop"), remote: qsTr("vnc browser touchpad keyboard controller phone pc desktop screen share"), projects: qsTr("code git github"), check: qsTr("problem diagnosis"), selftest: qsTr("test hardware report works broken"), chat: qsTr("ai claude ask")

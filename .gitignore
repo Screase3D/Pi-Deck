@@ -11,3 +11,4 @@
 # The trash of a test
 /files/
 /info/
+__pycache__/
