@@ -11,6 +11,12 @@ Dateien, die man sieht.
 - Im Menü eines Bildes: zuschneiden und zeichnen, das Original bleibt, oder als Hintergrund nehmen
 - Wer einen Ordner öffnet, ist gleich bei der ersten Datei statt beim Pfeil nach oben
 
+**Behoben**
+
+- Nach „Pakete installieren“ im Fenster „Was ist neu“ verschwindet der Hinweis von selbst
+- Im hellen Aussehen hatte die Ersteinrichtung dunkle Flecken neben dem Bild
+- Mikrofone haben ein eigenes Symbol
+
 ## 1.7.0
 
 Eine Suche, die mehr weiß.
