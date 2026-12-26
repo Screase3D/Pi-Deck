@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs Pi-Deck on a Raspberry Pi 5 with Debian 13 or Raspberry Pi OS "Trixie".
 #
-#   curl -fsSL https://raw.githubusercontent.com/Screase3D/Pi-Deck/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Screase3D/Pi-Deck-Companion/main/install.sh | bash
 #
 # Options (after "bash -s --" when piped):
 #   --version 0.3.0   a certain version instead of the newest one
@@ -26,7 +26,7 @@
 # shellcheck disable=SC1111 # German quotation marks
 set -euo pipefail
 
-readonly REPO="Screase3D/Pi-Deck"
+readonly REPO="Screase3D/Pi-Deck-Companion"
 readonly wanted_arch=${PIDECK_ARCH:-arm64}
 readonly root=${PIDECK_ROOT:-}
 # Says that Pi-Deck is the only interface here, and what started before.
