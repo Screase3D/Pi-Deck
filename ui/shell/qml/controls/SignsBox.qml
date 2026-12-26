@@ -114,7 +114,9 @@ Item {
         property string sign
         // Written with letters rather than painted.
         property bool plain: false
-        text: sign
+        // Qt before 6.9 does not put signs together that have a selector for
+        // colour in the middle. The font is only in colour anyway.
+        text: sign.includes("\u200d") ? sign.replace(/\ufe0f/g, "") : sign
         color: Theme.text
         font.family: plain ? Theme.body : "Noto Color Emoji"
         font.pixelSize: 28

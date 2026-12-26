@@ -294,7 +294,12 @@ Window {
             return;
         companionsDue = false;
         if (Prefs.reopen) {
-            const last = JSON.parse(Prefs.openBefore || "[]");
+            let last = [];
+            try {
+                last = JSON.parse(Prefs.openBefore || "[]");
+            } catch (e) {
+                // Written down anew in a moment.
+            }
             returning = last.filter(p => Programs.list.some(l => l.id === p.id) && !Prefs.companions.includes(p.id));
         }
         if (Prefs.companions.length > 0) {
@@ -445,6 +450,9 @@ Window {
         const entry = host.page?.entry;
         if (last && last.visible && last.enabled)
             last.forceActiveFocus();
+        else if (host.page?.land)
+            // Knows better than a property where to go, see the files.
+            host.page.land();
         else if (entry && entry.visible && entry.enabled)
             entry.forceActiveFocus();
         else if (!Navigator.enter(host.page))
@@ -878,6 +886,7 @@ Window {
                 window.open("catalog");
                 host.page.group = group;
             }
+            function onEditRequested(path: string): void { sketchBox.open(path, 0, true); }
             function onFolderRequested(path: string, name: string): void { window.openFolder(path, name); }
         }
         HeaderBar {
@@ -1365,7 +1374,7 @@ Window {
             case "menu":
                 if (quickMenu.shown)
                     quickMenu.close();
-                else if (window.active)
+                else if (window.active && !Desk.leaving)
                     quickMenu.open();
                 else
                     Desk.openMenu();

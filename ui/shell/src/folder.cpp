@@ -22,7 +22,9 @@ constexpr auto shares = "/media/pideck/"_L1;
 
 const auto trashPath = u"trash:/"_s;
 
-QString kindOf(const QFileInfo &info)
+} // namespace
+
+QString Folder::kindOf(const QFileInfo &info)
 {
     if (info.isDir()) {
         return u"folder"_s;
@@ -45,8 +47,6 @@ QString kindOf(const QFileInfo &info)
     }();
     return kinds.value(info.suffix().toLower(), u"file"_s);
 }
-
-} // namespace
 
 Folder::Folder(QObject *parent)
     : QAbstractListModel(parent)

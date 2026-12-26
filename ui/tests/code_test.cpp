@@ -141,6 +141,11 @@ private Q_SLOTS:
         // What Pi-Deck has opened counts as well, the file that is gone not.
         finder->recall({u"1796400000 "_s + letter, u"1700000000 "_s + diary, u"1796400001 /gone.txt"_s});
         QTRY_COMPARE(names(), (QStringList{u"a letter.txt"_s, u"plan.md"_s, u"diary.txt"_s}));
+        // A NAS may be switched off, looking for the file would take minutes.
+        finder->recall({u"1600000000 /media/pideck/nas/film.mkv"_s});
+        QTRY_COMPARE(names(), (QStringList{u"plan.md"_s, u"a letter.txt"_s, u"film.mkv"_s}));
+        finder->recall({u"1796400000 "_s + letter});
+        QTRY_COMPARE(names().value(0), u"a letter.txt"_s);
         QCOMPARE(finder->recent().first().toMap().value(u"place"_s).toString(), u"~"_s);
     }
 

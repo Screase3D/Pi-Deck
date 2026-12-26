@@ -31,8 +31,9 @@ public:
     void paint(QPainter *painter) override;
 
     Q_INVOKABLE void undo();
-    /// Writes it back into the file, the answer is `saved`.
-    Q_INVOKABLE void save();
+    /// Writes it back into the file, or into one next to it that is new. The
+    /// answer is `saved`.
+    Q_INVOKABLE void save(bool beside = false);
     /// For a desktop, where only the program in front can do that.
     Q_INVOKABLE void copy() const;
 

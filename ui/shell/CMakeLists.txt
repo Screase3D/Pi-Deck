@@ -210,6 +210,7 @@ qt_add_qml_module(deckshell
         src/storage.cpp src/storage.h
         src/store.cpp src/store.h
         src/streams.cpp src/streams.h
+        src/thumbs.cpp src/thumbs.h
         src/timers.cpp src/timers.h
         src/transfers.cpp src/transfers.h
         src/tunnels.cpp src/tunnels.h

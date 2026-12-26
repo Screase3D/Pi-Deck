@@ -2,6 +2,23 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.8.0
+
+Dateien, die man sieht.
+
+- Bilder und Videos haben im Dateimanager eine Vorschau. Andere Programme nutzen dieselben Vorschaubilder
+- Ein Knopf oben rechts wechselt zwischen Liste und Kacheln
+- Im Menü eines Bildes: zuschneiden und zeichnen, das Original bleibt, oder als Hintergrund nehmen
+- Wer einen Ordner öffnet, ist gleich bei der ersten Datei statt beim Pfeil nach oben
+
+**Behoben**
+
+- Nach „Pakete installieren“ im Fenster „Was ist neu“ verschwindet der Hinweis von selbst
+- Im hellen Aussehen hatte die Ersteinrichtung dunkle Flecken neben dem Bild
+- Mikrofone haben ein eigenes Symbol
+- Tasten direkt hintereinander, etwa Super und gleich danach Super + A, gehen nicht mehr verloren
+- Zusammengesetzte Emojis wie ❤️‍🔥 erscheinen in der Auswahl als eines, und bei „Herz“ kommen zuerst die Herzen
+
 ## 1.7.0
 
 Eine Suche, die mehr weiß.

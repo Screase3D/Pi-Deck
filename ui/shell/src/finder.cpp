@@ -413,13 +413,14 @@ void Finder::recall(const QStringList &own)
         QVariantList files;
         QSet<QString> seen;
         for (const auto &[time, path] : std::as_const(used)) {
-            // A NAS that has gone would make every look at it wait.
+            // Nothing that is only there for a while.
             const bool passing = path.startsWith("/run/"_L1) || path.startsWith("/tmp/"_L1);
             if (files.size() == 20 || seen.contains(path) || (passing && !path.startsWith(home))) {
                 continue;
             }
             seen.insert(path);
-            if (QFileInfo::exists(path)) {
+            // A NAS is only asked when somebody wants the file, it may be off.
+            if (path.startsWith("/media/pideck/"_L1) || QFileInfo::exists(path)) {
                 files << about(path, false);
             }
         }

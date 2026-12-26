@@ -82,11 +82,15 @@ Rectangle {
         width: 264
         height: parent.height
         color: Theme.surface
+        clip: true
         // The chosen picture, so that a choice shows at once.
         Backdrop {
             id: scene
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 150
+            // Wide enough that the picture reaches the ground.
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+            width: 340
+            height: 128
+            bare: true
             choice: Prefs.background
             cut: 0.6
             Component.onCompleted: stir()

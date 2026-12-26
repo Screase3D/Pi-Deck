@@ -50,6 +50,14 @@ for _ in $(seq 100); do
     sleep 0.1
 done
 
+# It crashes when a window goes while it makes its list.
+wlrctl() {
+    local result=0
+    command wlrctl "$@" || result=$?
+    [ "$result" != 139 ] || { result=0; command wlrctl "$@" || result=$?; }
+    return "$result"
+}
+
 own=io.github.screase3d.PiDeck
 in_front() { # app, what it means
     local list=
@@ -176,6 +184,8 @@ wlrctl toplevel focus app_id:foot
 in_front foot "whoever chooses a window gets to where it is"
 away 2 "and leaves the others behind"
 pideck-session key space-take-next
+# It was in front before, so wait until it has moved.
+sleep 0.7
 in_front foot "all are together"
 wlrctl toplevel close app_id:third
 wlrctl toplevel focus app_id:second
@@ -244,6 +254,8 @@ if [ "$views" != 2 ]; then
     exit 1
 fi
 echo "ok: both have a picture"
+# The interface hears a moment after the compositor that it is in front.
+sleep 0.5
 pideck-session home
 in_front second "and to both again"
 pideck-session key menu

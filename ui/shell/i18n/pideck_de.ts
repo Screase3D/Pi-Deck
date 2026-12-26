@@ -1794,6 +1794,14 @@
         <source>Nothing in here.</source>
         <translation>Hier ist nichts.</translation>
     </message>
+    <message>
+        <source>Show as a list</source>
+        <translation>Als Liste zeigen</translation>
+    </message>
+    <message>
+        <source>Show as tiles</source>
+        <translation>Als Kacheln zeigen</translation>
+    </message>
 </context>
 <context>
     <name>FilesPage</name>
@@ -2148,6 +2156,18 @@
     <message>
         <source>Files you open show up here.</source>
         <translation>Hier erscheinen Dateien, die du öffnest.</translation>
+    </message>
+    <message>
+        <source>Cut and draw</source>
+        <translation>Zuschneiden und zeichnen</translation>
+    </message>
+    <message>
+        <source>Use as background</source>
+        <translation>Als Hintergrund nehmen</translation>
+    </message>
+    <message>
+        <source>The start page has a new background</source>
+        <translation>Die Startseite hat einen neuen Hintergrund</translation>
     </message>
 </context>
 <context>

@@ -71,6 +71,7 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 - [ ] Alle Programme: eines aus Debian und eines von Flathub suchen, installieren, öffnen und über den Verlauf zurücknehmen
 
 - [ ] Offene Programme mit Bild, zwei nebeneinander, Griff halten zum Wechseln
+- [ ] Ordner mit vielen Fotos als Kacheln: flüssig, auch vom NAS
 - [ ] Datei in einem Programm öffnen, danach steht sie in der Suche
 - [ ] Emoji mit Super und Punkt im Browser, im Terminal und in einem Programm mit X11
 - [ ] Bildschirmfoto mit dem Finger zuschneiden und in ein Programm einfügen

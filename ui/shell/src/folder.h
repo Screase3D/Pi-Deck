@@ -3,6 +3,7 @@
 
 #include <QAbstractListModel>
 #include <QDateTime>
+#include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QSet>
 #include <QTimer>
@@ -80,6 +81,8 @@ public:
     Q_INVOKABLE QVariantMap at(int row) const;
     Q_INVOKABLE int find(const QString &name) const;
 
+    /// `folder`, `image`, `video` and so on, by the ending.
+    static QString kindOf(const QFileInfo &info);
     static Listing list(const QString &path, bool hidden);
     static void sort(QList<Entry> &entries, const QString &order);
 

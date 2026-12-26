@@ -39,6 +39,8 @@ class Prefs : public QObject
     Q_PROPERTY(bool controllerSwap MEMBER m_controllerSwap NOTIFY changed)
     /// No mouse pointer while it is not moved.
     Q_PROPERTY(bool hidePointer MEMBER m_hidePointer NOTIFY changed)
+    /// Files as tiles with large pictures instead of lines.
+    Q_PROPERTY(bool fileTiles MEMBER m_fileTiles NOTIFY changed)
     /// The search and the files offer what was used last. Those opened from
     /// Pi-Deck, each with the second in front of it.
     Q_PROPERTY(bool recentFiles MEMBER m_recentFiles NOTIFY changed)
@@ -238,6 +240,7 @@ private:
     QString m_headline = QStringLiteral("temperature");
     QString m_startPage = QStringLiteral("start");
     bool m_hidePointer = true;
+    bool m_fileTiles = false;
     bool m_recentFiles = true;
     QStringList m_openedFiles;
     bool m_clipHistory = true;

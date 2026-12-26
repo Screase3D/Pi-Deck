@@ -265,6 +265,7 @@ Ohne eigene Sitzung läuft Pi-Deck als normales Programm auf dem Desktop. Dann g
 
 Alles, was über Programmen liegt, zeichnet der Helfer selbst (`paint.rs`, Layer-Shell): Griff, Mitteilungen, Balken für die Lautstärke, Messwerte und Bildschirmtastatur. So bleibt die Oberfläche ein normales Fenster und muss dafür nicht nach vorn. Schriften, Farben und Symbole sind dieselben. Entschieden wird in `OnTop.qml`, der Helfer führt nur aus.
 
+- **Vorschaubilder** (`thumbs.cpp`): nach dem Standard von freedesktop unter `~/.cache/thumbnails/large`, höchstens zwei gleichzeitig. Vom Netzlaufwerk nur Bilder bis 4 MB und keine Videos, sonst zieht jeder Blick in einen Ordner alles herüber
 - **Zeichen:** `ui/shell/signs/signs.txt` entsteht mit `make.py` aus emojibase-data (MIT). Eingesetzt wird über die Zwischenablage, die der Helfer danach auf den alten Text zurückstellt. Tippen mit `wtype` ist bei zusammengesetzten Emojis nicht verlässlich
 - **Bild bearbeiten** (`sketch.cpp`): Jede Änderung ist ein neues Bild, zurück geht es über die alten. Der Helfer bietet das fertige Bild den Programmen an, weil er nicht mit dem Fenster verschwindet
 - **Vom letzten Mal:** Die Oberfläche notiert offene Programme mit Fläche und öffnet sie nacheinander. Erst das Fenster zeigt, wer es ist

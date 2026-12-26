@@ -13,6 +13,7 @@ Item {
     signal noticeRequested(string text)
     signal toldRequested(string text)
     signal openRequested(string id)
+    signal editRequested(string path)
     readonly property var hints: folder.trash ? [
         { key: "Enter", label: qsTr("Choose") },
         { key: "Tab", label: qsTr("Other side") },
@@ -27,10 +28,12 @@ Item {
     ]
     readonly property string note: ""
     readonly property Item entry: here.entry
+    // The row that had the focus may be gone, renamed or not there yet.
+    function land(): void { here.land(); }
     // Tab goes to the other side instead of the next page.
     function tab(back: bool): void {
         rightSide = !rightSide;
-        here.entry.forceActiveFocus();
+        land();
     }
 
     property bool rightSide: false
@@ -280,6 +283,15 @@ Item {
         case "open":
             Programs.open(paths[0]);
             break;
+        case "edit":
+            editRequested(paths[0]);
+            folder.chooseNone();
+            break;
+        case "background":
+            page.hanging = true;
+            Pictures.add("file://" + paths[0].split("/").map(encodeURIComponent).join("/"));
+            folder.chooseNone();
+            break;
         case "with":
             asking = paths[0];
             Programs.askSuitable(paths[0]);
@@ -327,6 +339,9 @@ Item {
         const bin = folder.trash;
         add(one && !item.folder && !bin, "open", "play", qsTr("Open"));
         add(one && !item.folder && !bin, "with", "grid", qsTr("Open with …"));
+        const picture = one && !bin && !item.folder && item.kind === "image";
+        add(picture && folder.writable, "edit", "crop", qsTr("Cut and draw"));
+        add(picture, "background", "image", qsTr("Use as background"));
         add(one && !bin && folder.writable, "rename", "edit", qsTr("Rename"));
         add(one && !bin && folder.writable && Transfers.isArchive(paths[0]), "unpack", "archive", qsTr("Unpack here"));
         add(some && !bin && folder.writable, "pack", "archive", qsTr("Pack into a zip file"));
@@ -342,6 +357,18 @@ Item {
         add(!some, "order", "list", qsTr("Order"));
         add(!some && !bin, "hidden", "info", folder.hidden ? qsTr("Hide hidden files") : qsTr("Show hidden files"));
         menuRequested(some ? one ? item.name ?? "" : qsTr("%n chosen", "", paths.length) : here.title, "", entries, id => run(id), null);
+    }
+    // A picture is on its way to the start page.
+    property bool hanging: false
+    Connections {
+        target: Pictures
+        enabled: page.hanging
+        function onAdded(name: string): void {
+            page.hanging = false;
+            Prefs.background = "own:" + name;
+            toldRequested(qsTr("The start page has a new background"));
+        }
+        function onFailed(): void { page.hanging = false; }
     }
     property string asking
     Connections {

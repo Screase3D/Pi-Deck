@@ -171,7 +171,10 @@ impl State {
 
     /// The same for everything else that may come next.
     pub fn leave_for(&mut self, next: After) {
-        if self.glance.pending.is_some() {
+        // Somebody is quick: the picture is on its way already, but where it
+        // goes after that is what was asked last.
+        if let Some(pending) = &mut self.glance.pending {
+            pending.next = next;
             return;
         }
         if !self.look_back(next) {

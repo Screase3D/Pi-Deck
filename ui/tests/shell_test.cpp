@@ -214,6 +214,7 @@ private Q_SLOTS:
         };
         QDir(dir.path()).mkpath(u"a/inner"_s);
         QDir(dir.path()).mkpath(u"b"_s);
+        QDir(dir.path()).mkpath(u"c"_s);
         write(u"a/one.txt"_s);
         write(u"a/two.txt"_s);
         open("files");
@@ -224,6 +225,7 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(left, "enter", Q_ARG(QString, dir.filePath(u"a"_s)), Q_ARG(QVariant, u"one.txt"_s));
         const auto count = [](QQuickItem *pane) { return pane->property("folder").value<QObject *>()->property("count").toInt(); };
         QTRY_COMPARE(count(left), 3);
+        QTRY_COMPARE(left->property("entry").value<QQuickItem *>()->property("name").toString(), u"one.txt"_s);
         left->property("entry").value<QQuickItem *>()->forceActiveFocus();
         key(Qt::Key_Down);
         key(Qt::Key_Up);
@@ -244,12 +246,37 @@ private Q_SLOTS:
         QVERIFY(QFile::exists(dir.filePath(u"b/one (2).txt"_s)));
 
         key(Qt::Key_Tab);
-        QTRY_VERIFY(right->isAncestorOf(focus()));
+        // The rows of a folder that has just been read again take a moment.
+        QTRY_VERIFY(right->isAncestorOf(focus()) && focus()->property("name").isValid());
         key(Qt::Key_F2);
         QTRY_VERIFY(item("input")->property("shown").toBool());
         type("new.txt");
         key(Qt::Key_Return);
         QTRY_VERIFY(QFile::exists(dir.filePath(u"b/new.txt"_s)));
+        // Still on this side, although the row has gone.
+        QTRY_VERIFY(right->isAncestorOf(focus()) && focus()->property("name").isValid());
+        // As tiles, with pictures of the pictures. The arrows go in both
+        // directions then.
+        QImage photo(300, 200, QImage::Format_RGB32);
+        photo.fill(Qt::red);
+        for (int i = 0; i < 6; ++i) {
+            QVERIFY(photo.save(dir.filePath(u"c/photo %1.png"_s.arg(i))));
+        }
+        Prefs::create(nullptr, nullptr)->setProperty("fileTiles", true);
+        QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, dir.filePath(u"c"_s)), Q_ARG(QVariant, QString()));
+        QTRY_COMPARE(count(right), 6);
+        // Whoever comes in is in the first one.
+        QTRY_COMPARE(focus()->property("name").toString(), u"photo 0.png"_s);
+        QTRY_VERIFY(focus()->property("pictured").toBool());
+        key(Qt::Key_Right);
+        QTRY_COMPARE(focus()->property("name").toString(), u"photo 1.png"_s);
+        key(Qt::Key_Down);
+        QTRY_COMPARE(focus()->property("name").toString(), u"photo 5.png"_s);
+        Prefs::create(nullptr, nullptr)->setProperty("fileTiles", false);
+        QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, dir.filePath(u"b"_s)), Q_ARG(QVariant, QString()));
+        QTRY_COMPARE(count(right), 3);
+        QTRY_COMPARE(focus()->property("name").toString(), u"new.txt"_s);
+        QCOMPARE(focus()->property("index").toInt(), 0);
         // Up again, and the focus is where it came from.
         key(Qt::Key_Backspace);
         QTRY_COMPARE(right->property("path").toString(), dir.path());
@@ -1311,7 +1338,7 @@ private Q_SLOTS:
 
         open("start");
         auto *box = item("sketchBox");
-        QMetaObject::invokeMethod(box, "open", Q_ARG(QString, path), Q_ARG(int, 0));
+        QMetaObject::invokeMethod(box, "open", Q_ARG(QString, path), Q_ARG(int, 0), Q_ARG(QVariant, false));
         auto *sketch = item("sketch");
         QTRY_VERIFY(sketch->property("ready").toBool());
         QTest::qWait(400);
@@ -1358,6 +1385,20 @@ private Q_SLOTS:
             QVERIFY2(grey > 90 && grey < 165, qPrintable(QString::number(grey)));
         }
         QCOMPARE(saved.pixelColor(400, 20).red() % 255, 0);
+        QTRY_VERIFY(focusOnPage());
+
+        // A photo of the user stays as it is.
+        const auto photo = directory.filePath(u"photo.jpg"_s);
+        QVERIFY(picture.save(photo));
+        QMetaObject::invokeMethod(box, "open", Q_ARG(QString, photo), Q_ARG(int, 0), Q_ARG(QVariant, true));
+        QTRY_VERIFY(sketch->property("ready").toBool());
+        QTest::qWait(400);
+        drag({50, 50}, {750, 350});
+        QTRY_COMPARE(sketch->property("steps").toInt(), 1);
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QCOMPARE(QImage(photo).size(), QSize(800, 400));
+        QCOMPARE(QImage(directory.filePath(u"photo-2.png"_s)).size(), cut);
         QTRY_VERIFY(focusOnPage());
     }
 

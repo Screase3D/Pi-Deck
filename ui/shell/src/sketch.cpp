@@ -3,6 +3,7 @@
 #include <QBuffer>
 #include <QClipboard>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QImageReader>
 #include <QMouseEvent>
@@ -208,11 +209,20 @@ void Sketch::undo()
     update();
 }
 
-void Sketch::save()
+void Sketch::save(bool beside)
 {
-    QThreadPool::globalInstance()->start([self = QPointer(this), path = m_source, picture = m_picture, same = m_past.isEmpty()] {
+    QThreadPool::globalInstance()->start([self = QPointer(this), source = m_source, beside, picture = m_picture, same = m_past.isEmpty()] {
+        auto path = source;
+        if (beside) {
+            const QFileInfo info(source);
+            const auto name = info.path() + u'/' + info.completeBaseName();
+            int number = 2;
+            do {
+                path = name + u'-' + QString::number(number++) + u".png"_s;
+            } while (QFileInfo::exists(path));
+        }
         bool ok = !picture.isNull();
-        if (ok && !same) {
+        if (ok && (!same || beside)) {
             QSaveFile file(path);
             ok = file.open(QIODevice::WriteOnly) && picture.save(&file, "PNG") && file.commit();
         }

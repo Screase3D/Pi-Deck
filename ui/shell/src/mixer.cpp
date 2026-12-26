@@ -16,7 +16,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-QString kindOf(const QJsonObject &props)
+QString kindOf(const QJsonObject &props, bool records)
 {
     const auto name = props["node.name"_L1].toString();
     const auto form = props["device.form-factor"_L1].toString();
@@ -29,7 +29,7 @@ QString kindOf(const QJsonObject &props)
     if (name.contains("hdmi"_L1, Qt::CaseInsensitive)) {
         return u"display"_s;
     }
-    return u"sound"_s;
+    return records ? u"microphone"_s : u"sound"_s;
 }
 
 QString nameOf(const QJsonObject &props, std::initializer_list<QLatin1StringView> keys)
@@ -61,7 +61,7 @@ Mixer::Mixer(QObject *parent)
                                {u"muted"_s, false}, {u"chosen"_s, chosen}};
         };
         m_outputs = {one(1, u"HDMI 1"_s, u"display"_s, 0.6, true), one(2, u"Headphones"_s, u"headphones"_s, 0.4, false)};
-        m_inputs = {one(3, u"USB microphone"_s, u"sound"_s, 0.8, true)};
+        m_inputs = {one(3, u"USB microphone"_s, u"microphone"_s, 0.8, true)};
         m_programs = {one(4, u"Chromium"_s, u"sound"_s, 1, false), one(5, u"PPSSPP"_s, u"sound"_s, 0.7, false)};
         return;
     }
@@ -154,7 +154,7 @@ Mixer::Devices Mixer::parse(const QByteArray &dump)
         QVariantMap found{
             {u"id"_s, one.toObject()["id"_L1].toInt()},
             {u"name"_s, name},
-            {u"kind"_s, kindOf(props)},
+            {u"kind"_s, kindOf(props, !program && !output)},
             // The way it sounds to us, like in every other program.
             {u"volume"_s, std::round(std::cbrt(loudest) * 100) / 100},
             {u"muted"_s, state["mute"_L1].toBool()},

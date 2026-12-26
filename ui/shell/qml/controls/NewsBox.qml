@@ -12,6 +12,13 @@ Item {
     readonly property string missing: Daemon.findings.find(f => f.id === "parts-missing")?.args?.names ?? ""
     readonly property bool fetching: Daemon.appStatus.phase === "installing" && missing !== ""
 
+    // What was missing is there now, or it is still missing.
+    Connections {
+        target: Daemon
+        enabled: box.shown
+        function onProgramsMoved(): void { Daemon.checkHealth(); }
+    }
+
     // Everything after this version, or all of it.
     function open(since: string): void {
         versions = Session.news(since);
