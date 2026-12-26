@@ -8,6 +8,7 @@ on:
       - install.sh
       - packaging/**
       - tests/lite.sh
+      - tests/address.sh
       - tests/answers.py
       - tests/remote.py
       - tests/hands.py
