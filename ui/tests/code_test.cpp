@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 using namespace Qt::StringLiterals;
 
@@ -116,7 +117,7 @@ private Q_SLOTS:
                               .toUtf8();
         const auto read = Finder::readRecent(list);
         QCOMPARE(read.size(), 3);
-        QCOMPARE(read.first(), (std::pair{QDateTime(QDate(2026, 12, 1), QTime(10, 0), Qt::UTC).toSecsSinceEpoch(), letter}));
+        QCOMPARE(read.first(), (std::pair{QDateTime(QDate(2026, 12, 1), QTime(10, 0), QTimeZone::utc()).toSecsSinceEpoch(), letter}));
         QVERIFY(Finder::readRecent("no list").isEmpty());
 
         QVERIFY(QDir().mkpath(shared));
