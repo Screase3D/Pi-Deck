@@ -229,14 +229,21 @@ find_program(LUPDATE NAMES lupdate HINTS /usr/lib/qt6/bin)
 set(ts "${CMAKE_CURRENT_SOURCE_DIR}/i18n/pideck_de.ts")
 set(qm "${CMAKE_CURRENT_BINARY_DIR}/pideck_de.qm")
 add_custom_command(OUTPUT "${qm}" COMMAND "${LRELEASE}" -silent "${ts}" -qm "${qm}" DEPENDS "${ts}" VERBATIM)
+# Even English needs one, for "1 program" and "2 programs".
+set(plurals "${CMAKE_CURRENT_SOURCE_DIR}/i18n/pideck_en.ts")
+set(plurals_qm "${CMAKE_CURRENT_BINARY_DIR}/pideck_en.qm")
+add_custom_command(OUTPUT "${plurals_qm}" COMMAND "${LRELEASE}" -silent "${plurals}" -qm "${plurals_qm}" DEPENDS "${plurals}" VERBATIM)
 if(LUPDATE)
     add_custom_target(update-translations
         COMMAND "${LUPDATE}" -no-obsolete -locations none -source-language en -target-language de
                 "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/qml" -ts "${ts}"
+        COMMAND "${LUPDATE}" -no-obsolete -locations none -pluralonly -source-language en -target-language en_GB
+                "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/qml" -ts "${plurals}"
         VERBATIM)
 endif()
 set_source_files_properties("${qm}" PROPERTIES QT_RESOURCE_ALIAS pideck_de.qm)
-qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}")
+set_source_files_properties("${plurals_qm}" PROPERTIES QT_RESOURCE_ALIAS pideck_en.qm)
+qt_add_resources(deckshell translations PREFIX /i18n FILES "${qm}" "${plurals_qm}")
 
 file(GLOB fonts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS fonts/*.ttf)
 file(GLOB images RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS images/*.jpg images/*.png)

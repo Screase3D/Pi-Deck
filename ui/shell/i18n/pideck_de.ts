@@ -4153,10 +4153,6 @@
         <translation>Zurück</translation>
     </message>
     <message>
-        <source>More about a program</source>
-        <translation>Mehr zum Programm</translation>
-    </message>
-    <message>
         <source>Full screen</source>
         <translation>Vollbild</translation>
     </message>
@@ -4225,8 +4221,20 @@
         <translation>Emojis und Zeichen</translation>
     </message>
     <message>
-        <source>Picture, with Shift to edit</source>
-        <translation>Foto, mit Umsch. bearbeiten</translation>
+        <source>More, or pin</source>
+        <translation>Mehr, auch anheften</translation>
+    </message>
+    <message>
+        <source>Picture of the screen</source>
+        <translation>Bildschirmfoto</translation>
+    </message>
+    <message>
+        <source>Super Shift P</source>
+        <translation>Super Umsch P</translation>
+    </message>
+    <message>
+        <source>Cut out and draw</source>
+        <translation>Zuschneiden</translation>
     </message>
 </context>
 <context>

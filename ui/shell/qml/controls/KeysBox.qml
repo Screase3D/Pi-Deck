@@ -50,7 +50,8 @@ Item {
         { key: "Super I", label: qsTr("Settings") },
         { key: "Super D", label: qsTr("Day and timers") },
         { key: "Super K", label: qsTr("Keyboard on the screen") },
-        { key: "Super P", label: qsTr("Picture, with Shift to edit") },
+        { key: "Super P", label: qsTr("Picture of the screen") },
+        { key: qsTr("Super Shift P"), label: qsTr("Cut out and draw") },
         { key: "Super R", label: qsTr("Record the screen") },
         { key: "Super O", label: qsTr("Readings") },
         { key: "Super L", label: qsTr("Lock") },
@@ -63,7 +64,7 @@ Item {
         { key: "Esc", label: qsTr("Back") },
         { key: "M", label: qsTr("Quick menu") },
         { key: "/", label: qsTr("Search") },
-        { key: "F", label: qsTr("More about a program") },
+        { key: "F", label: qsTr("More, or pin") },
         { key: "F11", label: qsTr("Full screen") }
     ]
 
