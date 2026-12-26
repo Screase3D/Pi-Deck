@@ -2165,6 +2165,10 @@
         <source>Use as background</source>
         <translation>Als Hintergrund nehmen</translation>
     </message>
+    <message>
+        <source>The start page has a new background</source>
+        <translation>Die Startseite hat einen neuen Hintergrund</translation>
+    </message>
 </context>
 <context>
     <name>Fmt</name>
