@@ -450,6 +450,9 @@ Window {
         const entry = host.page?.entry;
         if (last && last.visible && last.enabled)
             last.forceActiveFocus();
+        else if (host.page?.land)
+            // Knows better than a property where to go, see the files.
+            host.page.land();
         else if (entry && entry.visible && entry.enabled)
             entry.forceActiveFocus();
         else if (!Navigator.enter(host.page))

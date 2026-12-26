@@ -246,12 +246,15 @@ private Q_SLOTS:
         QVERIFY(QFile::exists(dir.filePath(u"b/one (2).txt"_s)));
 
         key(Qt::Key_Tab);
-        QTRY_VERIFY(right->isAncestorOf(focus()));
+        // The rows of a folder that has just been read again take a moment.
+        QTRY_VERIFY(right->isAncestorOf(focus()) && focus()->property("name").isValid());
         key(Qt::Key_F2);
         QTRY_VERIFY(item("input")->property("shown").toBool());
         type("new.txt");
         key(Qt::Key_Return);
         QTRY_VERIFY(QFile::exists(dir.filePath(u"b/new.txt"_s)));
+        // Still on this side, although the row has gone.
+        QTRY_VERIFY(right->isAncestorOf(focus()) && focus()->property("name").isValid());
         // As tiles, with pictures of the pictures. The arrows go in both
         // directions then.
         QImage photo(300, 200, QImage::Format_RGB32);

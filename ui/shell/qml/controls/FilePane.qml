@@ -24,15 +24,46 @@ Rectangle {
         list.last = 0;
         list.seen = false;
         folder.path = path;
+        if (active)
+            aim(0);
     }
-    // Whoever has just come got the first thing there was, and that was not a
-    // file yet.
-    function arrive(): void {
-        if (!up.activeFocus || list.seen || list.count === 0)
+    // The row that gets the focus as soon as it is there. A folder takes a
+    // moment to be read, and its rows are made another moment later.
+    property int goal: -1
+    property int tries: 0
+    function aim(row: int): void {
+        goal = Math.max(0, row);
+        tries = 0;
+        reach();
+    }
+    // To the row used last, or the one that has taken its place.
+    function land(): void {
+        up.forceActiveFocus();
+        aim(list.last);
+    }
+    function reach(): void {
+        if (goal < 0)
             return;
-        list.forceLayout();
-        list.itemAtIndex(Math.max(0, Math.min(list.last, list.count - 1)))?.forceActiveFocus();
+        // Only from the button at the top or from nowhere. Somebody who is
+        // somewhere else by now stays there.
+        const focused = Window.activeFocusItem;
+        const free = !focused || focused === up || !focused.activeFocusOnTab;
+        // The rows of the folder as it was before are still in the list until
+        // it has been laid out again. They have no number any more.
+        if (free)
+            list.forceLayout();
+        const index = Math.min(goal, list.count - 1);
+        const row = free && index >= 0 ? list.itemAtIndex(index) : null;
+        if (row && row.index === index) {
+            goal = -1;
+            row.forceActiveFocus();
+        } else if (folder.loading || ++tries < 80) {
+            again.restart();
+        } else {
+            goal = -1;
+        }
     }
+    Timer { id: again; interval: 25; onTriggered: pane.reach() }
     function press(row: int): void {
         const item = folder.at(row);
         if (item.path === undefined)
@@ -54,17 +85,14 @@ Rectangle {
     Folder {
         id: folder
         onListed: {
-            Qt.callLater(pane.arrive);
-            if (list.wanted === "")
-                return;
-            const row = find(list.wanted);
+            const row = list.wanted === "" ? -1 : find(list.wanted);
             list.wanted = "";
-            if (row < 0)
-                return;
-            list.last = row;
-            list.positionViewAtIndex(row, GridView.Center);
-            if (Navigator.keyboard && pane.active)
-                Qt.callLater(() => list.itemAtIndex(row)?.forceActiveFocus());
+            if (row >= 0) {
+                list.last = row;
+                list.positionViewAtIndex(row, GridView.Center);
+                if (pane.active)
+                    pane.aim(row);
+            }
         }
     }
     Item {
@@ -80,7 +108,7 @@ Rectangle {
             color: "transparent"
             border.width: 0
             Accessible.name: qsTr("One folder up")
-            onActiveFocusChanged: if (activeFocus && !list.seen) Qt.callLater(pane.arrive)
+            onActiveFocusChanged: if (activeFocus && !list.seen && pane.goal < 0) pane.aim(list.last)
             onClicked: {
                 pane.activated();
                 pane.upRequested();
@@ -184,8 +212,9 @@ Rectangle {
             Accessible.onPressAction: pane.press(index)
             onActiveFocusChanged: {
                 // Rows of the folder before may get it once more on their way.
-                if (activeFocus && index < list.count) {
+                if (activeFocus && index >= 0 && index < list.count) {
                     list.seen = true;
+                    pane.goal = -1;
                     list.last = index;
                     pane.activated();
                 }

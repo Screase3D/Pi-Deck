@@ -28,10 +28,12 @@ Item {
     ]
     readonly property string note: ""
     readonly property Item entry: here.entry
+    // The row that had the focus may be gone, renamed or not there yet.
+    function land(): void { here.land(); }
     // Tab goes to the other side instead of the next page.
     function tab(back: bool): void {
         rightSide = !rightSide;
-        here.entry.forceActiveFocus();
+        land();
     }
 
     property bool rightSide: false
