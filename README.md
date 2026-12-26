@@ -46,7 +46,7 @@ Turns a Raspberry Pi 5 with a small touch screen into a handheld with an interfa
 Needs a Raspberry Pi 5 with 64-bit Raspberry Pi OS or Debian 13 "Trixie".
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Screase3D/Pi-Deck/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Screase3D/Pi-Deck-Companion/main/install.sh | bash
 ```
 
 The script looks which desktop and login screen are there and only adds what is missing:
