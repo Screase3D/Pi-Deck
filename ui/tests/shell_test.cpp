@@ -1333,7 +1333,7 @@ private Q_SLOTS:
 
         open("start");
         auto *box = item("sketchBox");
-        QMetaObject::invokeMethod(box, "open", Q_ARG(QString, path), Q_ARG(int, 0));
+        QMetaObject::invokeMethod(box, "open", Q_ARG(QString, path), Q_ARG(int, 0), Q_ARG(QVariant, false));
         auto *sketch = item("sketch");
         QTRY_VERIFY(sketch->property("ready").toBool());
         QTest::qWait(400);
@@ -1380,6 +1380,20 @@ private Q_SLOTS:
             QVERIFY2(grey > 90 && grey < 165, qPrintable(QString::number(grey)));
         }
         QCOMPARE(saved.pixelColor(400, 20).red() % 255, 0);
+        QTRY_VERIFY(focusOnPage());
+
+        // A photo of the user stays as it is.
+        const auto photo = directory.filePath(u"photo.jpg"_s);
+        QVERIFY(picture.save(photo));
+        QMetaObject::invokeMethod(box, "open", Q_ARG(QString, photo), Q_ARG(int, 0), Q_ARG(QVariant, true));
+        QTRY_VERIFY(sketch->property("ready").toBool());
+        QTest::qWait(400);
+        drag({50, 50}, {750, 350});
+        QTRY_COMPARE(sketch->property("steps").toInt(), 1);
+        key(Qt::Key_Return);
+        QTRY_VERIFY(!box->property("shown").toBool());
+        QCOMPARE(QImage(photo).size(), QSize(800, 400));
+        QCOMPARE(QImage(directory.filePath(u"photo-2.png"_s)).size(), cut);
         QTRY_VERIFY(focusOnPage());
     }
 
