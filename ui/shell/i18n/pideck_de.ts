@@ -90,6 +90,25 @@
     </message>
 </context>
 <context>
+    <name>BackgroundRow</name>
+    <message>
+        <source>Own picture</source>
+        <translation>Eigenes Bild</translation>
+    </message>
+    <message>
+        <source>Own %1</source>
+        <translation>Eigenes %1</translation>
+    </message>
+    <message>
+        <source>New every day</source>
+        <translation>Täglich neu</translation>
+    </message>
+    <message>
+        <source>Without picture</source>
+        <translation>Ohne Bild</translation>
+    </message>
+</context>
+<context>
     <name>BackupSettings</name>
     <message>
         <source>Saved games and emulators</source>
@@ -942,6 +961,17 @@
     <message>
         <source>Empty the rest</source>
         <translation>Rest leeren</translation>
+    </message>
+</context>
+<context>
+    <name>ClockFace</name>
+    <message>
+        <source>Processor</source>
+        <translation>Prozessor</translation>
+    </message>
+    <message>
+        <source>Fan</source>
+        <translation>Lüfter</translation>
     </message>
 </context>
 <context>
@@ -6296,6 +6326,129 @@
     </message>
 </context>
 <context>
+    <name>RestSettings</name>
+    <message>
+        <source>Picture on the lock screen</source>
+        <translation>Bild auf dem Sperrbildschirm</translation>
+    </message>
+    <message>
+        <source>Like the start page</source>
+        <translation>Wie Startseite</translation>
+    </message>
+    <message>
+        <source>Visible part</source>
+        <translation>Ausschnitt</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Oben</translation>
+    </message>
+    <message>
+        <source>Middle</source>
+        <translation>Mitte</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Unten</translation>
+    </message>
+    <message>
+        <source>Darken the screen</source>
+        <translation>Bildschirm abdunkeln</translation>
+    </message>
+    <message>
+        <source>The next touch only wakes it up</source>
+        <translation>Die nächste Berührung weckt ihn nur auf</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>While it is dark</source>
+        <translation>Solange es dunkel ist</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation type="unfinished">Nichts</translation>
+    </message>
+    <message>
+        <source>Digits</source>
+        <translation>Ziffern</translation>
+    </message>
+    <message>
+        <source>Flip clock</source>
+        <translation>Klappuhr</translation>
+    </message>
+    <message>
+        <source>Hands</source>
+        <translation>Zeiger</translation>
+    </message>
+    <message>
+        <source>In words</source>
+        <translation>In Worten</translation>
+    </message>
+    <message>
+        <source>With readings</source>
+        <translation>Mit Werten</translation>
+    </message>
+    <message>
+        <source>Colour of the clock</source>
+        <translation>Farbe der Uhr</translation>
+    </message>
+    <message>
+        <source>Red keeps the eyes used to the dark</source>
+        <translation>Rot blendet nachts am wenigsten</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <translation>Akzent</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>Weiß</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Brightness of the clock</source>
+        <translation>Helligkeit der Uhr</translation>
+    </message>
+    <message>
+        <source>Bright</source>
+        <translation>Hell</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <source>Dim</source>
+        <translation>Schwach</translation>
+    </message>
+    <message>
+        <source>Switch the screen off</source>
+        <translation>Bildschirm ausschalten</translation>
+    </message>
+    <message>
+        <source>Also over other programs. A video or a controller keeps it on</source>
+        <translation>Auch über anderen Programmen. Ein Video oder Controller hält ihn an</translation>
+    </message>
+    <message>
+        <source>Lock with the screen off</source>
+        <translation>Sperren, wenn der Bildschirm ausgeht</translation>
+    </message>
+    <message>
+        <source>Then the deck asks for your password. Super + L locks it at once.</source>
+        <translation>Danach fragt das Deck nach deinem Passwort. Super + L sperrt sofort.</translation>
+    </message>
+</context>
+<context>
     <name>RingBox</name>
     <message>
         <source>Time is up</source>
@@ -6537,10 +6690,6 @@
     <message>
         <source>Display</source>
         <translation>Anzeige</translation>
-    </message>
-    <message>
-        <source>screen resolution scaling rotate dim night light brightness</source>
-        <translation>bildschirm auflösung skalierung drehen abdunkeln nachtlicht helligkeit monitor</translation>
     </message>
     <message>
         <source>Sound</source>
@@ -6954,6 +7103,18 @@
         <source>wlan wifi internet ip address</source>
         <translation>wlan wifi internet adresse ip</translation>
     </message>
+    <message>
+        <source>screen resolution scaling rotate night light brightness</source>
+        <translation>bildschirm auflösung skalierung drehen nachtlicht helligkeit</translation>
+    </message>
+    <message>
+        <source>Lock and rest</source>
+        <translation>Sperren und Ruhe</translation>
+    </message>
+    <message>
+        <source>lock screen picture background clock screensaver dim password off</source>
+        <translation>sperrbildschirm bild hintergrund uhr bildschirmschoner abdunkeln passwort aus lockscreen</translation>
+    </message>
 </context>
 <context>
     <name>SelfTestPage</name>
@@ -7291,22 +7452,6 @@
         <translation>Monitor</translation>
     </message>
     <message>
-        <source>Darken the screen</source>
-        <translation>Bildschirm abdunkeln</translation>
-    </message>
-    <message>
-        <source>The next touch only wakes it up</source>
-        <translation>Die nächste Berührung weckt ihn nur auf</translation>
-    </message>
-    <message>
-        <source>Never</source>
-        <translation>Nie</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1 min</translation>
-    </message>
-    <message>
         <source>Hide the mouse pointer</source>
         <translation>Mauszeiger ausblenden</translation>
     </message>
@@ -7461,22 +7606,6 @@
     <message>
         <source>Background</source>
         <translation>Hintergrund</translation>
-    </message>
-    <message>
-        <source>Own picture</source>
-        <translation>Eigenes Bild</translation>
-    </message>
-    <message>
-        <source>Own %1</source>
-        <translation>Eigenes %1</translation>
-    </message>
-    <message>
-        <source>New every day</source>
-        <translation>Täglich neu</translation>
-    </message>
-    <message>
-        <source>Without picture</source>
-        <translation>Ohne Bild</translation>
     </message>
     <message>
         <source>Visible part</source>
@@ -7891,14 +8020,6 @@
         <translation>Was du zuletzt gespielt hast, hier oder vom PC</translation>
     </message>
     <message>
-        <source>Switch the screen off</source>
-        <translation>Bildschirm ausschalten</translation>
-    </message>
-    <message>
-        <source>Also over other programs. A video or a controller keeps it on</source>
-        <translation>Auch über anderen Programmen. Ein Video oder Controller hält ihn an</translation>
-    </message>
-    <message>
         <source>Backup</source>
         <translation>Sicherung</translation>
     </message>
@@ -7909,14 +8030,6 @@
     <message>
         <source>Games</source>
         <translation>Spiele</translation>
-    </message>
-    <message>
-        <source>Lock with the screen off</source>
-        <translation>Sperren, wenn der Bildschirm ausgeht</translation>
-    </message>
-    <message>
-        <source>Then the deck asks for your password. Super + L locks it at once.</source>
-        <translation>Danach fragt das Deck nach deinem Passwort. Super + L sperrt sofort.</translation>
     </message>
     <message>
         <source>Bright from 7:00 to 19:00</source>
@@ -8007,14 +8120,6 @@
         <translation>Keine</translation>
     </message>
     <message>
-        <source>Clock while it is dark</source>
-        <translation>Uhr im Dunkeln</translation>
-    </message>
-    <message>
-        <source>Shows the time instead of the darkened page</source>
-        <translation>Zeigt die Zeit statt der abgedunkelten Seite</translation>
-    </message>
-    <message>
         <source>Quick menu</source>
         <translation>Schnellmenü</translation>
     </message>
@@ -8053,6 +8158,10 @@
     <message>
         <source>in no network</source>
         <translation>in keinem Netz</translation>
+    </message>
+    <message>
+        <source>Lock and rest</source>
+        <translation>Sperren und Ruhe</translation>
     </message>
 </context>
 <context>

@@ -50,6 +50,8 @@ set(qml_files
     qml/controls/Panel.qml
     qml/controls/PickBox.qml
     qml/controls/PictureBox.qml
+    qml/controls/BackgroundRow.qml
+    qml/controls/ClockFace.qml
     qml/controls/PictureTile.qml
     qml/controls/RoundPicture.qml
     qml/controls/PickRow.qml
@@ -124,6 +126,7 @@ set(qml_files
     qml/pages/WindowsPage.qml
     qml/settings/BackupSettings.qml
     qml/settings/BluetoothSettings.qml
+    qml/settings/RestSettings.qml
     qml/settings/GameSettings.qml
     qml/settings/InputSettings.qml
     qml/settings/ControllerSettings.qml

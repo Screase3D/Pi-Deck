@@ -19,6 +19,21 @@ QtObject {
 
     function percent(value: var): string { return unit(value, 0, "%"); }
     function temperature(value: var): string { return unit(value, 0, "°C"); }
+    // How one would say the time, in three parts. Nobody says seven past.
+    function spokenTime(time: date): var {
+        const german = Qt.locale().name.startsWith("de");
+        const steps = Math.round(time.getMinutes() / 5);
+        const hour = time.getHours() + (steps >= (german ? 5 : 7) ? 1 : 0);
+        const part = steps % 12;
+        const hours = german ? ["zwölf", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf"]
+                             : ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
+        const name = hours[hour % 12];
+        if (german)
+            return part === 0 ? ["Es ist", name === "eins" ? "ein" : name, "Uhr"]
+                : ["Es ist", ["", "fünf nach", "zehn nach", "Viertel nach", "zwanzig nach", "fünf vor halb", "halb", "fünf nach halb", "zwanzig vor", "Viertel vor", "zehn vor", "fünf vor"][part], name];
+        return part === 0 ? ["It is", name, "o’clock"]
+            : ["It is", ["", "five past", "ten past", "a quarter past", "twenty past", "twenty-five past", "half past", "twenty-five to", "twenty to", "a quarter to", "ten to", "five to"][part], name];
+    }
     function watts(value: var): string { return unit(value, 1, "W"); }
     function volts(value: var): string { return unit(value, 2, "V"); }
 

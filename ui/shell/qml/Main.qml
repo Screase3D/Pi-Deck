@@ -588,7 +588,11 @@ Window {
         "box-timer": () => timeBox.open(false),
         "box-ring": () => ring.show({ kind: "timer", label: qsTr("Pizza") }),
         "box-day": () => { Prefs.startCardKind = "today"; },
-        "box-rest": () => { restClock.shown = true; },
+        "box-rest": () => { Prefs.restStyle = "digital"; },
+        "box-rest-flip": () => { Prefs.restStyle = "flip"; },
+        "box-rest-analog": () => { Prefs.restStyle = "analog"; },
+        "box-rest-words": () => { Prefs.restStyle = "words"; },
+        "box-rest-values": () => { Prefs.restStyle = "values"; },
         "box-keys": () => keysBox.open(),
         "box-spaces": () => spacesBox.open(),
         "box-news": () => news.open("1.1.0"),
@@ -607,7 +611,7 @@ Window {
         }
     })
     function screenshotPages(): var {
-        const groups = ["start", "display", "sound", "bluetooth", "input", "controller", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
+        const groups = ["start", "display", "rest", "sound", "bluetooth", "input", "controller", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
         return Object.keys(pages).concat(groups, ["store-games", "store-search", "store-sheet", "quickmenu"], Object.keys(boxShots), setupShots.map(s => "setup-" + s));
     }
     function showForScreenshot(name: string): void {
@@ -617,7 +621,7 @@ Window {
             quickMenu.close();
         if (dialog)
             dialog.close();
-        restClock.shown = name === "box-rest";
+        restClock.shown = name.startsWith("box-rest");
         if (boxShots[name]) {
             open("start");
             boxShots[name]();

@@ -34,6 +34,7 @@ Item {
         { id: "look", icon: "palette", label: qsTr("Look"), content: look },
         { id: "start", icon: "home", label: qsTr("Start page"), content: start },
         { id: "display", icon: "display", label: qsTr("Display"), content: display },
+        { id: "rest", icon: "lock", label: qsTr("Lock and rest"), content: atRest },
         { id: "sound", icon: "sound", label: qsTr("Sound"), content: sound },
         { id: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), content: bluetooth }
     ].concat(Desk.alone || Session.simulated ? [{ id: "input", icon: "keyboard", label: qsTr("Keyboard, mouse"), content: input }] : []).concat([
@@ -266,43 +267,12 @@ Item {
                 target: Pictures
                 function onAdded(name: string): void { Prefs.background = "own:" + name; }
             }
-            Panel {
+            BackgroundRow {
                 width: parent.width
-                height: 148
-                DeckText { x: 14; y: 10; text: qsTr("Background"); font.pixelSize: 15; font.weight: Font.Medium }
-                ListView {
-                    id: scenes
-                    anchors { left: parent.left; right: parent.right; margins: 2; bottom: parent.bottom; bottomMargin: 4 }
-                    height: 110
-                    leftMargin: 12
-                    rightMargin: 12
-                    clip: true
-                    orientation: ListView.Horizontal
-                    spacing: 10
-                    keyNavigationEnabled: false
-                    cacheBuffer: 2000
-                    model: [{ value: "add", label: qsTr("Own picture"), sign: "+" }]
-                        .concat(Pictures.own.map((name, i) => ({ value: "own:" + name, label: qsTr("Own %1").arg(Pictures.own.length - i), source: Pictures.url(name) })))
-                        .concat(Scenes.all.map(s => ({ value: s.id, label: s.label, source: Scenes.source(s.id + "-small.jpg") })))
-                        .concat([{ value: Scenes.daily, label: qsTr("New every day"), sign: "1–" + Scenes.fitting(Theme.bright).length }, { value: Scenes.plain, label: qsTr("Without picture"), sign: "//" }])
-                    Component.onCompleted: positionViewAtIndex(Math.max(0, model.findIndex(e => e.value === Prefs.background)), ListView.Contain)
-                    delegate: PictureTile {
-                        required property var modelData
-                        y: 6
-                        width: 156
-                        height: 98
-                        source: modelData.source ?? ""
-                        label: modelData.label
-                        sign: modelData.sign ?? ""
-                        selected: modelData.value === Prefs.background
-                        onChosen: {
-                            if (modelData.value === "add")
-                                page.pictureRequested(url => Pictures.add(url));
-                            else
-                                Prefs.background = modelData.value;
-                        }
-                    }
-                }
+                label: qsTr("Background")
+                current: Prefs.background
+                onPicked: value => Prefs.background = value
+                onPictureWanted: page.pictureRequested(url => Pictures.add(url))
             }
             Row {
                 visible: startColumn.own
@@ -326,6 +296,8 @@ Item {
                     onClicked: {
                         const name = Prefs.background.slice(4);
                         Prefs.background = "sea";
+                        if (Prefs.lockBackground === "own:" + name)
+                            Prefs.lockBackground = "";
                         Pictures.remove(name);
                     }
                 }
@@ -367,6 +339,13 @@ Item {
         }
     }
     Component {
+        id: atRest
+        RestSettings {
+            onPictureRequested: callback => page.pictureRequested(callback)
+            onLockRequested: callback => page.lockRequested(callback)
+        }
+    }
+    Component {
         id: display
         Column {
             id: displayColumn
@@ -405,49 +384,6 @@ Item {
                 value: Tint.presets.find(p => p.value === Tint.preset)?.label ?? qsTr("Own")
                 action: qsTr("Change")
                 onRequested: page.openRequested("colours")
-            }
-            ChoiceRow {
-                width: parent.width
-                label: qsTr("Darken the screen")
-                detail: qsTr("The next touch only wakes it up")
-                options: [
-                    { value: 0, label: qsTr("Never") },
-                    { value: 2, label: qsTr("%1 min").arg(2) },
-                    { value: 5, label: qsTr("%1 min").arg(5) },
-                    { value: 10, label: qsTr("%1 min").arg(10) }
-                ]
-                current: Prefs.dimAfter
-                onPicked: value => Prefs.dimAfter = value
-            }
-            SwitchRow {
-                width: parent.width
-                enabled: Prefs.dimAfter > 0
-                label: qsTr("Clock while it is dark")
-                detail: qsTr("Shows the time instead of the darkened page")
-                on: Prefs.restClock
-                onToggled: Prefs.restClock = !Prefs.restClock
-            }
-            ChoiceRow {
-                width: parent.width
-                visible: Desk.alone
-                label: qsTr("Switch the screen off")
-                detail: qsTr("Also over other programs. A video or a controller keeps it on")
-                options: [
-                    { value: 0, label: qsTr("Never") },
-                    { value: 5, label: qsTr("%1 min").arg(5) },
-                    { value: 15, label: qsTr("%1 min").arg(15) },
-                    { value: 30, label: qsTr("%1 min").arg(30) }
-                ]
-                current: Prefs.offAfter
-                onPicked: value => Prefs.offAfter = value
-            }
-            SwitchRow {
-                width: parent.width
-                visible: (Desk.alone || Session.simulated) && Session.canLock()
-                label: qsTr("Lock with the screen off")
-                detail: qsTr("Then the deck asks for your password. Super + L locks it at once.")
-                on: Prefs.lockAsleep
-                onToggled: on ? Prefs.lockAsleep = false : page.lockRequested(() => Prefs.lockAsleep = true)
             }
             ChoiceRow {
                 width: parent.width
