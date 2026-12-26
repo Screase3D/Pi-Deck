@@ -15,7 +15,8 @@ Rectangle {
     signal placesRequested
     signal opened(string path)
     signal upRequested
-    readonly property Item entry: list.count > 0 ? list.itemAtIndex(Math.max(0, list.last)) ?? up : up
+    // The rows are there as soon as they need their height.
+    readonly property Item entry: list.count > 0 && list.contentHeight > 0 ? list.itemAtIndex(Math.max(0, list.last)) ?? up : up
 
     // Comes back to the row the user was in.
     function enter(path: string, from = ""): void {
@@ -30,7 +31,7 @@ Rectangle {
         if (!up.activeFocus || list.seen || list.count === 0)
             return;
         list.forceLayout();
-        list.itemAtIndex(0)?.forceActiveFocus();
+        list.itemAtIndex(Math.max(0, Math.min(list.last, list.count - 1)))?.forceActiveFocus();
     }
     function press(row: int): void {
         const item = folder.at(row);
@@ -179,7 +180,8 @@ Rectangle {
             Accessible.checked: chosen
             Accessible.onPressAction: pane.press(index)
             onActiveFocusChanged: {
-                if (activeFocus) {
+                // Rows of the folder before may get it once more on their way.
+                if (activeFocus && index < list.count) {
                     list.seen = true;
                     list.last = index;
                     pane.activated();

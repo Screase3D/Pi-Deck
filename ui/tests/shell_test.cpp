@@ -225,6 +225,7 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(left, "enter", Q_ARG(QString, dir.filePath(u"a"_s)), Q_ARG(QVariant, u"one.txt"_s));
         const auto count = [](QQuickItem *pane) { return pane->property("folder").value<QObject *>()->property("count").toInt(); };
         QTRY_COMPARE(count(left), 3);
+        QTRY_COMPARE(left->property("entry").value<QQuickItem *>()->property("name").toString(), u"one.txt"_s);
         left->property("entry").value<QQuickItem *>()->forceActiveFocus();
         key(Qt::Key_Down);
         key(Qt::Key_Up);
