@@ -10,6 +10,10 @@ Eine Suche, die mehr weiß.
 - Zuletzt benutzte Dateien stehen in der Suche und unter Dateien bei den Orten, egal mit welchem Programm sie offen waren. Abschalten lässt sich das unter Tastatur und Maus
 - Texte in der Zwischenablage lassen sich anheften, zum Beispiel deine Adresse. Sie bleiben nach dem Abmelden
 
+**Behoben**
+
+- Die Tastenliste und die Projektseite sitzen wieder richtig. Auf Englisch stimmen Einzahl und Mehrzahl
+
 ## 1.6.0
 
 Kleine Dinge, die man jeden Tag braucht.
