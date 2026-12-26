@@ -35,8 +35,10 @@ private:
         QString sign;
         QStringList tones;
         QString name;
-        /// Of both languages, folded. The first is the name.
+        /// Of both languages, folded. The first is the name, and so is this one
+        /// in the other language.
         QStringList words;
+        qsizetype second = 0;
     };
 
     using QObject::QObject;

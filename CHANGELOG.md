@@ -16,6 +16,7 @@ Dateien, die man sieht.
 - Nach „Pakete installieren“ im Fenster „Was ist neu“ verschwindet der Hinweis von selbst
 - Im hellen Aussehen hatte die Ersteinrichtung dunkle Flecken neben dem Bild
 - Mikrofone haben ein eigenes Symbol
+- Zusammengesetzte Emojis wie ❤️‍🔥 erscheinen in der Auswahl als eines, und bei „Herz“ kommen zuerst die Herzen
 
 ## 1.7.0
 

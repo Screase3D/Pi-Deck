@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QLocale>
 #include <QQmlEngine>
+#include <QSet>
 
 #include <algorithm>
 
@@ -27,14 +28,18 @@ QString folded(const QString &text)
 }
 
 /// How well a word fits, 0 if it does not.
-int rate(const QStringList &words, const QString &wanted)
+int rate(const QStringList &words, qsizetype second, const QString &wanted)
 {
     int best = 0;
     for (qsizetype i = 0; i < words.size() && best < 100; ++i) {
         const auto &word = words[i];
-        const int first = i == 0 ? 20 : 0;
+        const bool name = i == 0 || i == second;
+        const int first = name ? 20 : 0;
         if (word == wanted) {
             best = std::max(best, 80 + first);
+        } else if (const auto parts = word.split(u' '); name && parts.contains(wanted)) {
+            // "Red heart" is more of a heart than a face with some.
+            best = std::max(best, 95 - 2 * int(std::min(parts.size(), qsizetype(6))));
         } else if (word.startsWith(wanted)) {
             best = std::max(best, 50 + first);
         } else if (word.contains(u' ' + wanted)) {
@@ -42,6 +47,14 @@ int rate(const QStringList &words, const QString &wanted)
         }
     }
     return best;
+}
+
+/// Those most people mean, among others that fit as well.
+bool isCommon(const QString &sign)
+{
+    static const QSet<QString> common{u"😂"_s, u"❤️"_s, u"🤣"_s, u"👍"_s, u"😭"_s, u"🙏"_s, u"😘"_s, u"😍"_s, u"😊"_s, u"🎉"_s, u"😁"_s, u"😅"_s,
+                                      u"🔥"_s, u"😎"_s, u"😉"_s, u"👋"_s, u"💪"_s, u"✅"_s, u"👏"_s, u"🤔"_s, u"😀"_s, u"→"_s};
+    return common.contains(sign);
 }
 
 QVariantMap entry(const QString &sign, const QString &name, const QString &group)
@@ -89,7 +102,7 @@ void Signs::load()
         const auto &own = german ? parts[3] : parts[4];
         const auto &other = german ? parts[4] : parts[3];
         m_signs << Sign{parts[0], parts[1], parts[2].split(u' ', Qt::SkipEmptyParts), own.section(u';', 0, 0),
-                        folded(own + u';' + other).split(u';')};
+                        folded(own + u';' + other).split(u';'), own.count(u';') + 1};
     }
 }
 
@@ -113,7 +126,7 @@ QVariantList Signs::find(const QString &words, const QString &group, int tone)
     for (const auto &sign : std::as_const(m_signs)) {
         int sum = 0;
         for (const auto &word : wanted) {
-            const int value = sign.sign == words.trimmed() ? 100 : rate(sign.words, word);
+            const int value = sign.sign == words.trimmed() ? 100 : rate(sign.words, sign.second, word);
             if (value == 0) {
                 sum = 0;
                 break;
@@ -121,7 +134,7 @@ QVariantList Signs::find(const QString &words, const QString &group, int tone)
             sum += value;
         }
         if (sum > 0) {
-            rated << std::pair{sum, &sign};
+            rated << std::pair{sum + (isCommon(sign.sign) ? 6 : 0), &sign};
         }
     }
     std::stable_sort(rated.begin(), rated.end(), [](const auto &a, const auto &b) { return a.first > b.first; });

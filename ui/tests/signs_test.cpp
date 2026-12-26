@@ -41,6 +41,11 @@ private Q_SLOTS:
         QCOMPARE(find(u"einhorn"_s).value(0), u"🦄"_s);
         QCOMPARE(find(u"unicorn"_s).value(0), u"🦄"_s);
         QCOMPARE(find(u"euro"_s).value(0), u"€"_s);
+        // The one of the cards is called nothing else.
+        QCOMPARE(find(u"herz"_s).mid(0, 2), (QStringList{u"♥️"_s, u"❤️"_s}));
+        QCOMPARE(find(u"heart"_s).value(0), u"❤️"_s);
+        QCOMPARE(find(u"daumen"_s).value(0), u"👍"_s);
+        QCOMPARE(find(u"feuer"_s).value(0), u"🔥"_s);
         QVERIFY(find(u"pfeil rechts"_s).contains(u"→"_s));
         // Without the keys for it.
         QVERIFY(find(u"glucklich"_s) == find(u"glücklich"_s) && !find(u"glücklich"_s).isEmpty());
