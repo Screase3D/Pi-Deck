@@ -227,9 +227,16 @@ sleep 1
 in_deck "cat /tmp/signs.txt; grep -q 🦄 /tmp/signs.txt"
 in_deck "pkill -x cat"
 sleep 3
-# The box was part of Pi-Deck, so that is what lies below. Back to the program.
-qmp key meta_l
-sleep 3
+# The box was part of Pi-Deck, so that may be what lies below. The key leads to
+# the program from there.
+for _ in 1 2 3; do
+    qmp shot "$pictures/closed.png"
+    ground=$(convert "$pictures/closed.png" -format '%[hex:p{700,130}]' info:)
+    echo "   below lies $ground"
+    [ "$ground" != 141413 ] || break
+    qmp key meta_l
+    sleep 3
+done
 look terminal Zweite
 # The handle at the edge, held long enough to lead to the program before.
 qmp hold 0.995 0.5 0.8
