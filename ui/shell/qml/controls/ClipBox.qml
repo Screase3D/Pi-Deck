@@ -13,6 +13,9 @@ Item {
         return window ? Programs.of(window.program, window.app).name ?? window.app : "";
     }
     property bool shown: false
+    // Those that stay come first.
+    readonly property var pinned: Prefs.pinnedClips
+    readonly property var texts: pinned.concat(Desk.clips.filter(c => !pinned.includes(c)))
     signal closed
     signal copied(string text)
 
@@ -35,6 +38,16 @@ Item {
         finish();
         if (back)
             Desk.activate(back);
+    }
+    function pin(text: string, on: bool): void {
+        Prefs.pinnedClips = on ? pinned.concat([text]) : pinned.filter(p => p !== text);
+        // The row has moved.
+        Qt.callLater(() => (list.itemAtIndex(Math.max(0, texts.indexOf(text))) ?? cancel).forceActiveFocus());
+    }
+    function drop(text: string): void {
+        if (pinned.includes(text))
+            Prefs.pinnedClips = pinned.filter(p => p !== text);
+        Desk.dropClip(text);
     }
     function pick(text: string): void {
         const window = target, app = Desk.windows.find(w => w.id === window)?.app ?? "";
@@ -64,7 +77,7 @@ Item {
         DeckText {
             id: words
             anchors { left: head.left; right: head.right; top: head.bottom; topMargin: 4 }
-            text: Desk.clips.length === 0 ? "" : box.targetName !== "" ? qsTr("Goes straight into %1").arg(box.targetName) : qsTr("Ready to be pasted after that")
+            text: box.texts.length === 0 ? "" : box.targetName !== "" ? qsTr("Goes straight into %1").arg(box.targetName) : qsTr("Ready to be pasted after that")
             color: Theme.quiet
         }
         ListView {
@@ -77,10 +90,11 @@ Item {
             keyNavigationEnabled: false
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 4000
-            model: Desk.clips
+            model: box.texts
             delegate: Rectangle {
                 id: entry
                 required property string modelData
+                readonly property bool stays: box.pinned.includes(modelData)
                 x: 6
                 width: list.width - 12
                 height: line.implicitHeight + 24
@@ -99,12 +113,15 @@ Item {
                         box.pick(modelData);
                     } else if (event.key === Qt.Key_Delete) {
                         event.accepted = true;
-                        Desk.dropClip(modelData);
+                        box.drop(modelData);
+                    } else if (event.key === Qt.Key_F) {
+                        event.accepted = true;
+                        box.pin(modelData, !stays);
                     }
                 }
                 DeckText {
                     id: line
-                    anchors { left: parent.left; leftMargin: 16; right: drop.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 16; right: keep.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     // Much of it would only slow the list down.
                     text: entry.modelData.slice(0, 400).trim()
                     textFormat: Text.PlainText
@@ -113,8 +130,19 @@ Item {
                     font.pixelSize: 15
                 }
                 Item {
-                    anchors { left: parent.left; right: drop.left; top: parent.top; bottom: parent.bottom }
+                    anchors { left: parent.left; right: keep.left; top: parent.top; bottom: parent.bottom }
                     Tap { onHit: box.pick(entry.modelData) }
+                }
+                DeckButton {
+                    id: keep
+                    anchors { right: drop.left; verticalCenter: parent.verticalCenter }
+                    width: 44; height: 40
+                    padding: 0
+                    color: "transparent"
+                    border.width: 0
+                    Accessible.name: entry.stays ? qsTr("Do not keep it any longer") : qsTr("Keep this")
+                    onClicked: box.pin(entry.modelData, !entry.stays)
+                    Glyph { anchors.centerIn: parent; name: "pin"; size: 22; tone: entry.stays ? Theme.accent : Theme.quiet }
                 }
                 DeckButton {
                     id: drop
@@ -125,13 +153,13 @@ Item {
                     color: "transparent"
                     border.width: 0
                     Accessible.name: qsTr("Forget this")
-                    onClicked: Desk.dropClip(entry.modelData)
+                    onClicked: box.drop(entry.modelData)
                 }
             }
         }
         DeckText {
             anchors { left: head.left; right: head.right; verticalCenter: list.verticalCenter }
-            visible: Desk.clips.length === 0
+            visible: box.texts.length === 0
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             elide: Text.ElideNone
@@ -144,7 +172,7 @@ Item {
             height: 48
             visible: Desk.clips.length > 0
             icon: "trash"
-            text: qsTr("Empty")
+            text: box.pinned.length > 0 ? qsTr("Empty the rest") : qsTr("Empty")
             onClicked: Desk.clearClips()
         }
         DeckButton {

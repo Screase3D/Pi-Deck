@@ -1475,6 +1475,10 @@ Window {
     }
     Connections {
         target: Programs
+        function onOpened(path: string): void {
+            if (Prefs.recentFiles && path.startsWith("/"))
+                Prefs.openedFiles = [Math.floor(Date.now() / 1000) + " " + path].concat(Prefs.openedFiles.filter(f => f.slice(f.indexOf(" ") + 1) !== path)).slice(0, 20);
+        }
         function onListChanged(): void {
             Qt.callLater(window.settleFocus);
             window.startCompanions();

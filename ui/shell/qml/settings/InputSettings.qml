@@ -68,6 +68,16 @@ Column {
         on: Prefs.clipHistory
         onToggled: Prefs.clipHistory = !Prefs.clipHistory
     }
+    SwitchRow {
+        width: parent.width
+        label: qsTr("Remember files")
+        detail: qsTr("The search and the files offer what you used last")
+        on: Prefs.recentFiles
+        onToggled: {
+            Prefs.recentFiles = !on;
+            Prefs.openedFiles = [];
+        }
+    }
     Heading { text: qsTr("Mouse and touchpad"); height: 30 }
     Panel {
         width: parent.width

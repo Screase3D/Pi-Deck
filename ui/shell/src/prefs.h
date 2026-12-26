@@ -39,8 +39,14 @@ class Prefs : public QObject
     Q_PROPERTY(bool controllerSwap MEMBER m_controllerSwap NOTIFY changed)
     /// No mouse pointer while it is not moved.
     Q_PROPERTY(bool hidePointer MEMBER m_hidePointer NOTIFY changed)
+    /// The search and the files offer what was used last. Those opened from
+    /// Pi-Deck, each with the second in front of it.
+    Q_PROPERTY(bool recentFiles MEMBER m_recentFiles NOTIFY changed)
+    Q_PROPERTY(QStringList openedFiles MEMBER m_openedFiles NOTIFY changed)
     /// Copied texts are kept until logging out.
     Q_PROPERTY(bool clipHistory MEMBER m_clipHistory NOTIFY changed)
+    /// Texts that stay in the clipboard box, also after logging out.
+    Q_PROPERTY(QStringList pinnedClips MEMBER m_pinnedClips NOTIFY changed)
     /// The last emojis and characters, and the colour of skin from 0 to 5.
     Q_PROPERTY(QStringList signs MEMBER m_signs NOTIFY changed)
     Q_PROPERTY(int signTone MEMBER m_signTone NOTIFY changed)
@@ -232,7 +238,10 @@ private:
     QString m_headline = QStringLiteral("temperature");
     QString m_startPage = QStringLiteral("start");
     bool m_hidePointer = true;
+    bool m_recentFiles = true;
+    QStringList m_openedFiles;
     bool m_clipHistory = true;
+    QStringList m_pinnedClips;
     QStringList m_signs;
     int m_signTone = 0;
     bool m_dressOthers = true;

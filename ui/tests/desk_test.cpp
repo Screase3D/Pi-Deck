@@ -292,6 +292,25 @@ private Q_SLOTS:
         QTest::keyClick(m_window, Qt::Key_Escape);
         QTRY_COMPARE(active(), 1);
 
+        // What is kept comes first and survives everything.
+        auto *box = item("clipBox");
+        const auto texts = [box] { return box->property("texts").toStringList(); };
+        desk->Key(u"clipboard"_s);
+        QTRY_VERIFY(box->property("shown").toBool());
+        QTRY_COMPARE(active(), 0);
+        QTest::qWait(300);
+        QTest::keyClick(m_window, Qt::Key_Down);
+        QTest::keyClick(m_window, Qt::Key_F);
+        QTRY_COMPARE(texts(), (QStringList{u"the first text"_s, u"the second text"_s}));
+        desk->clearClips();
+        QTRY_COMPARE(texts(), QStringList{u"the first text"_s});
+        QTest::qWait(100);
+        QTest::keyClick(m_window, Qt::Key_Delete);
+        QTRY_VERIFY(texts().isEmpty());
+        QVERIFY(Prefs::create(nullptr, nullptr)->property("pinnedClips").toStringList().isEmpty());
+        QTest::keyClick(m_window, Qt::Key_Escape);
+        QTRY_COMPARE(active(), 1);
+
         Prefs::create(nullptr, nullptr)->setProperty("clipHistory", false);
         QTRY_VERIFY(desk->clips().isEmpty());
         Prefs::create(nullptr, nullptr)->setProperty("clipHistory", true);

@@ -23,6 +23,8 @@ Item {
         opacity = 1;
         field.input.forceActiveFocus();
         Projects.refresh();
+        if (Prefs.recentFiles)
+            Finder.recall(Prefs.openedFiles);
     }
     function finish(): void {
         shown = false;
@@ -187,6 +189,12 @@ Item {
                 add({ kind: "page", value: p.id, icon: "forward", label: p.label, detail: p.area }, p.label, pageWords[p.id] ?? "", 5);
             Finder.files.forEach((f, i) => found.push({ kind: "file", value: f, icon: f.folder ? "folder" : "file", label: f.name, detail: f.place, score: 38 - i }));
         }
+        // Those used last, also from places the search does not look through.
+        const seen = Finder.files.map(f => f.path);
+        (Prefs.recentFiles ? Finder.recent : []).slice(0, parts.length === 0 ? 4 : 20).forEach((f, i) => {
+            if (!seen.includes(f.path))
+                add({ kind: "file", value: f, icon: "clock", label: f.name, detail: f.place }, f.name, f.place, parts.length === 0 ? 4 - i : 6);
+        });
         found.sort((a, b) => b.score - a.score);
         const best = found.slice(0, 12);
         if (clock)
@@ -240,7 +248,7 @@ Item {
                 input.font.pixelSize: 21
                 // The marked line shows where the user is, not a frame.
                 input.activeFocusOnTab: false
-                placeholder: qsTr("Search, calculate or > command")
+                placeholder: qsTr("Search, 3*7, 5 inch in cm or > command")
                 onAccepted: { if (!(box.entries[box.at]?.idle)) box.pick(box.entries[box.at]); }
             }
             DeckButton {

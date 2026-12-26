@@ -362,6 +362,7 @@ void Programs::open(const QString &target, const QString &id)
     if (!id.isEmpty()) {
         if (const auto *program = find(id)) {
             run(*program, {target});
+            Q_EMIT opened(target);
         }
         return;
     }
@@ -378,9 +379,12 @@ void Programs::open(const QString &target, const QString &id)
     QThreadPool::globalInstance()->start([this, target, address, programs = m_programs] {
         const auto best = address ? able(programs, {u"x-scheme-handler/"_s + target.section(u':', 0, 0)})
                                   : suitable(programs, target);
-        QMetaObject::invokeMethod(this, [this, target, best] {
+        QMetaObject::invokeMethod(this, [this, target, address, best] {
             if (const auto *program = find(best.value(0))) {
                 run(*program, {target});
+                if (!address) {
+                    Q_EMIT opened(target);
+                }
             } else {
                 Q_EMIT unknown(target);
             }
