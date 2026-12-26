@@ -231,7 +231,7 @@ sleep 3
 # the program from there.
 for _ in 1 2 3; do
     qmp shot "$pictures/closed.png"
-    ground=$(convert "$pictures/closed.png" -format '%[hex:p{500,400}]' info:)
+    ground=$(convert "$pictures/closed.png" -format '%[hex:p{700,130}]' info:)
     echo "   below lies $ground"
     [ "$ground" != 141413 ] || break
     qmp key meta_l
