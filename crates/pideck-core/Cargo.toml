@@ -4,6 +4,7 @@ description = "Data types, rules, hardware access and simulation for Pi-Deck"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

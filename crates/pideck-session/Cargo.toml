@@ -4,6 +4,7 @@ description = "Session of its own for Pi-Deck: compositor, windows and passwords
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 repository.workspace = true
 publish.workspace = true
 

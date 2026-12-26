@@ -114,7 +114,6 @@ Hängt nicht von Meilenstein 0 ab und läuft deshalb parallel.
 
 ## Noch zu entscheiden
 
-- Lizenz
 - Signierte Pakete (siehe Architektur, Updates)
 - Suspend-to-RAM, sobald es die Vorschau verlässt
 
