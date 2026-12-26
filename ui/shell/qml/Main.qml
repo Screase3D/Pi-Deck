@@ -294,7 +294,12 @@ Window {
             return;
         companionsDue = false;
         if (Prefs.reopen) {
-            const last = JSON.parse(Prefs.openBefore || "[]");
+            let last = [];
+            try {
+                last = JSON.parse(Prefs.openBefore || "[]");
+            } catch (e) {
+                // Written down anew in a moment.
+            }
             returning = last.filter(p => Programs.list.some(l => l.id === p.id) && !Prefs.companions.includes(p.id));
         }
         if (Prefs.companions.length > 0) {
