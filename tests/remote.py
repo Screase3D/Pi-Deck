@@ -132,8 +132,9 @@ with sync_playwright() as play:
 
     before = picture()
     server = on_deck("pgrep -x wayvnc").strip()
-    on_deck(f"{SESSION} nohup chromium --no-first-run --password-store=basic about:blank >/dev/null 2>&1 &", wait=False)
-    check("a browser opens on the deck", until(lambda: picture() != before, 60))
+    on_deck(f"{SESSION} nohup chromium --ozone-platform=wayland --no-first-run --password-store=basic about:blank >chromium.txt 2>&1 &", wait=False)
+    opened = until(lambda: picture() != before, 60)
+    check("a browser opens on the deck", opened, "" if opened else on_deck("pgrep -a chromium | head -n 2; tail -n 12 chromium.txt; pgrep -a wayvnc"))
     for _ in range(20):
         time.sleep(1)
         if not seen():
