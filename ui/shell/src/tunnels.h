@@ -139,5 +139,7 @@ private:
     /// The place the rules were applied to last. By hand it can be different
     /// until the next one.
     QString m_followed;
+    /// How often it has waited for an address in this place.
+    int m_patience = 0;
     QThreadPool m_worker;
 };

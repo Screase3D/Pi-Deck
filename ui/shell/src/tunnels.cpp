@@ -279,10 +279,13 @@ void Tunnels::follow()
     if (m_portal || m_place == m_followed || tunnel.isEmpty()) {
         return;
     }
-    if (Exchange::ownAddress().isEmpty()) {
+    // The address may come a moment later. Some networks have none that counts
+    // as near, those are foreign.
+    if (Exchange::ownAddress().isEmpty() && m_patience++ < 10) {
         m_soon.start();
         return;
     }
+    m_patience = 0;
     m_followed = m_place;
     // The other Wi-Fi of the same router is home as well. Through the tunnel
     // the deck would answer its neighbours by a detour they do not know.
