@@ -227,10 +227,14 @@ sleep 1
 in_deck "cat /tmp/signs.txt; grep -q 🦄 /tmp/signs.txt"
 in_deck "pkill -x cat"
 sleep 3
+# The box was part of Pi-Deck, so that is what lies below. Back to the program.
+qmp key meta_l
+sleep 3
+look terminal Zweite
 # The handle at the edge, held long enough to lead to the program before.
 qmp hold 0.995 0.5 0.8
 sleep 2
-look before Datei
+look before Datei Bearbeiten
 qmp hold 0.995 0.5 0.8
 sleep 2
 look again Zweite
