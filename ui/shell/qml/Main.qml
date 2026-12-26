@@ -878,6 +878,7 @@ Window {
                 window.open("catalog");
                 host.page.group = group;
             }
+            function onEditRequested(path: string): void { sketchBox.open(path, 0, true); }
             function onFolderRequested(path: string, name: string): void { window.openFolder(path, name); }
         }
         HeaderBar {

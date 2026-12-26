@@ -214,6 +214,7 @@ private Q_SLOTS:
         };
         QDir(dir.path()).mkpath(u"a/inner"_s);
         QDir(dir.path()).mkpath(u"b"_s);
+        QDir(dir.path()).mkpath(u"c"_s);
         write(u"a/one.txt"_s);
         write(u"a/two.txt"_s);
         open("files");
@@ -250,6 +251,27 @@ private Q_SLOTS:
         type("new.txt");
         key(Qt::Key_Return);
         QTRY_VERIFY(QFile::exists(dir.filePath(u"b/new.txt"_s)));
+        // As tiles, with pictures of the pictures. The arrows go in both
+        // directions then.
+        QImage photo(300, 200, QImage::Format_RGB32);
+        photo.fill(Qt::red);
+        for (int i = 0; i < 6; ++i) {
+            QVERIFY(photo.save(dir.filePath(u"c/photo %1.png"_s.arg(i))));
+        }
+        Prefs::create(nullptr, nullptr)->setProperty("fileTiles", true);
+        QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, dir.filePath(u"c"_s)), Q_ARG(QVariant, QString()));
+        QTRY_COMPARE(count(right), 6);
+        // Whoever comes in is in the first one.
+        QTRY_COMPARE(focus()->property("name").toString(), u"photo 0.png"_s);
+        QTRY_VERIFY(focus()->property("pictured").toBool());
+        key(Qt::Key_Right);
+        QTRY_COMPARE(focus()->property("name").toString(), u"photo 1.png"_s);
+        key(Qt::Key_Down);
+        QTRY_COMPARE(focus()->property("name").toString(), u"photo 5.png"_s);
+        Prefs::create(nullptr, nullptr)->setProperty("fileTiles", false);
+        QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, dir.filePath(u"b"_s)), Q_ARG(QVariant, QString()));
+        QTRY_COMPARE(count(right), 3);
+        QTRY_COMPARE(focus()->property("index").toInt(), 0);
         // Up again, and the focus is where it came from.
         key(Qt::Key_Backspace);
         QTRY_COMPARE(right->property("path").toString(), dir.path());

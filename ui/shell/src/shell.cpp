@@ -4,6 +4,7 @@
 #include "qrcode.h"
 #include "navigator.h"
 #include "prefs.h"
+#include "thumbs.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -67,6 +68,7 @@ QQuickWindow *shell::open(QQmlApplicationEngine &engine, const QString &name)
     }
     engine.addImageProvider(u"glyph"_s, new Glyphs);
     engine.addImageProvider(u"qr"_s, new qrcode::Provider);
+    engine.addImageProvider(u"thumb"_s, new thumbs::Provider);
     static Network network;
     engine.setNetworkAccessManagerFactory(&network);
     engine.addImportPath(u"qrc:/qt/qml"_s);

@@ -10,6 +10,8 @@ Item {
     // The window the user came from, 0 without one.
     property int origin: 0
     property string path
+    // The original is a photo of the user and stays as it is.
+    property bool beside: false
     readonly property var inks: ["#F2553D", "#F2B33D", "#4FB286", "#4C9BE8", "#FFFFFF", "#141413"]
     readonly property var tools: [
         { id: "cut", icon: "crop", label: qsTr("Cut out") }, { id: "pen", icon: "edit", label: qsTr("Pen") },
@@ -19,8 +21,9 @@ Item {
     signal told(string text, bool bad)
     signal sent(string path)
 
-    function open(picture: string, window: int): void {
+    function open(picture: string, window: int, copy = false): void {
         origin = window;
+        beside = copy;
         path = picture;
         sketch.source = "";
         sketch.source = picture;
@@ -45,7 +48,11 @@ Item {
     property string next
     function keep(then: string): void {
         next = then;
-        sketch.save();
+        if (beside && sketch.steps === 0 && then === "copy") {
+            close();
+            return;
+        }
+        sketch.save(beside && sketch.steps > 0);
     }
 
     Keys.onPressed: event => {
@@ -196,6 +203,7 @@ Item {
                 width: (side.width - 16) / 3; height: 48
                 padding: 0
                 icon: "trash"
+                visible: !box.beside
                 Accessible.name: qsTr("Into the trash")
                 onClicked: {
                     Transfers.trash([box.path]);

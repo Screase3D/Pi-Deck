@@ -1,8 +1,11 @@
 #include "fileops.h"
 #include "folder.h"
+#include "thumbs.h"
 
 #include <QDir>
 #include <QFile>
+#include <QImage>
+#include <QQmlEngine>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -52,6 +55,50 @@ private Q_SLOTS:
         QVERIFY(QFile::link(u"b.txt"_s, at(u"from/sub/link"_s)));
         QDir().mkpath(at(u"to"_s));
         QDir().mkpath(at(u"data"_s));
+    }
+
+    void picturesOfFilesAreSharedAndRenewed()
+    {
+        qputenv("XDG_CACHE_HOME", QFile::encodeName(at(u"cache"_s)));
+        const auto path = at(u"from/a photo #1 50%.jpg"_s);
+        QImage photo(2000, 1000, QImage::Format_RGB32);
+        photo.fill(Qt::red);
+        QVERIFY(photo.save(path));
+        const auto small = thumbs::of(path);
+        QCOMPARE(small.size(), QSize(256, 128));
+        QVERIFY(small.pixelColor(100, 50).red() > 240);
+        // The way other programs look for it.
+        const QImage kept(thumbs::cached(path));
+        QCOMPARE(kept.size(), small.size());
+        QCOMPARE(kept.text(u"Thumb::URI"_s), QString::fromLatin1(QUrl::fromLocalFile(path).toEncoded(QUrl::FullyEncoded)));
+        QCOMPARE(kept.text(u"Thumb::MTime"_s), QString::number(QFileInfo(path).lastModified().toSecsSinceEpoch()));
+        QCOMPARE(QFileInfo(thumbs::cached(path)).permissions() & (QFile::ReadGroup | QFile::ReadOther), QFile::Permissions());
+
+        // A photo that has changed since.
+        photo.fill(Qt::blue);
+        QVERIFY(photo.save(path));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime::currentDateTime().addSecs(-3600), QFile::FileModificationTime));
+        file.close();
+        QVERIFY(thumbs::of(path).pixelColor(100, 50).blue() > 240);
+
+        // Neither what is none nor what only says so.
+        write(u"from/broken.png"_s, "nothing to see");
+        QVERIFY(thumbs::of(at(u"from/broken.png"_s)).isNull());
+        QVERIFY(thumbs::of(at(u"from/a.txt"_s)).isNull());
+        QVERIFY(thumbs::of(at(u"from/gone.png"_s)).isNull());
+
+        // The way the interface asks for it.
+        thumbs::Provider provider;
+        QQmlEngine engine;
+        const QUrl url(u"image://thumb/"_s + QString::fromLatin1(QUrl::toPercentEncoding(path)) + u"?1766700000"_s);
+        QVERIFY(QFile::remove(thumbs::cached(path)));
+        auto *response = provider.requestImageResponse(url.toString(QUrl::RemoveScheme | QUrl::RemoveAuthority).mid(1), {});
+        QSignalSpy finished(response, &QQuickImageResponse::finished);
+        QTRY_COMPARE(finished.size(), 1);
+        // It has gone through all of the work, for a file with a difficult name.
+        QVERIFY(QFile::exists(thumbs::cached(path)));
+        delete response;
     }
 
     void copiesEverything()

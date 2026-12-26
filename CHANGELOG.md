@@ -2,6 +2,15 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.8.0
+
+Dateien, die man sieht.
+
+- Bilder und Videos haben im Dateimanager eine Vorschau. Andere Programme nutzen dieselben Vorschaubilder
+- Ein Knopf oben rechts wechselt zwischen Liste und Kacheln
+- Im Menü eines Bildes: zuschneiden und zeichnen, das Original bleibt, oder als Hintergrund nehmen
+- Wer einen Ordner öffnet, ist gleich bei der ersten Datei statt beim Pfeil nach oben
+
 ## 1.7.0
 
 Eine Suche, die mehr weiß.
