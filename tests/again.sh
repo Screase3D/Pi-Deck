@@ -11,7 +11,8 @@ PATH=$(realpath "$1"):$(realpath "$2"):$PATH
 work=$(mktemp -d)
 export PATH XDG_RUNTIME_DIR=$work/run XDG_CONFIG_HOME=$work/config XDG_DATA_HOME=$work/data XDG_DATA_DIRS=$work/data
 export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman QT_QUICK_BACKEND=software
-export PIDECK_SESSION_CONFIG=$PWD/packaging/session PIDECK_SHELL_ARGUMENTS=--simulate
+cp -r packaging/session "$work/keys"
+export PIDECK_SESSION_CONFIG=$work/keys PIDECK_SHELL_ARGUMENTS=--simulate
 unset WAYLAND_DISPLAY DISPLAY
 mkdir -m 700 "$XDG_RUNTIME_DIR"
 settings=$XDG_CONFIG_HOME/pideck/shell.ini
@@ -85,3 +86,14 @@ if ! grep -qxF "$wanted" "$settings"; then
     exit 1
 fi
 echo "ok: each in its workspace"
+
+# An update brings new keys, and only the interface starts again after it.
+sed -i "s|pideck-session key signs|touch $work/pressed|" "$work/keys/rc.xml"
+pkill -x pideck-shell
+for _ in $(seq 40); do
+    sleep 0.5
+    wtype -M logo -s 50 -k period -m logo
+    [ -e "$work/pressed" ] && break
+done
+[ -e "$work/pressed" ] || { echo "the compositor still has the old keys" >&2; exit 1; }
+echo "ok: new keys after an update"

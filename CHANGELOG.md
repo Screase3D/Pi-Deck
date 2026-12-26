@@ -29,6 +29,7 @@ Kleine Dinge, die man jeden Tag braucht.
 
 - Beim Tippen vom Handy oder Browser aus konnte der erste Buchstabe verloren gehen
 - Wer sich ab- und gleich wieder anmeldete, konnte Pi-Deck doppelt bekommen
+- Neue Tastenkürzel gelten nach einem Update sofort und nicht erst nach dem Abmelden
 
 ## 1.5.0
 

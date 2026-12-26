@@ -32,6 +32,9 @@ pub fn run() -> Result<()> {
     let _power_key = power::keep_the_key()
         .map_err(|e| eprintln!("the power button switches off at once: {e:#}"))
         .ok();
+    if let Err(e) = crate::input::renew() {
+        eprintln!("the compositor keeps its rules: {e:#}");
+    }
     let mut screen = Screen::open()?;
     let mut calls = match server::open() {
         Ok((calls, reply)) => {
