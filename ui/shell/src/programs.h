@@ -56,6 +56,8 @@ Q_SIGNALS:
     /// Ids, the usual program first.
     void suited(const QString &path, const QStringList &ids);
     void started(const QString &id, const QString &name);
+    /// A file, with one of the programs.
+    void opened(const QString &path);
     void failed(const QString &name);
 
 private:

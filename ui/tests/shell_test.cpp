@@ -1404,6 +1404,23 @@ private Q_SLOTS:
                     }
                 }
             }
+            open("start");
+            for (const char *name : {"keysBox", "today", "signsBox"}) {
+                auto *box = qobject_cast<QQuickItem *>(item(name));
+                if (QLatin1StringView(name) == "signsBox"_L1) {
+                    QMetaObject::invokeMethod(box, "open", Q_ARG(int, 0), Q_ARG(QQuickItem *, nullptr));
+                } else {
+                    QMetaObject::invokeMethod(box, "open");
+                }
+                QTest::qWait(300);
+                QStringList cut;
+                truncated(box, cut);
+                for (const auto &text : std::as_const(cut)) {
+                    faults << language + u' ' + QLatin1StringView(name) + u" is cut: "_s + text;
+                }
+                key(Qt::Key_Escape);
+                QTest::qWait(300);
+            }
         }
         QCoreApplication::removeTranslator(&translator);
         m_engine.retranslate();

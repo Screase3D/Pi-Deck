@@ -51,11 +51,9 @@ void shell::translate()
     } else if (language == "en"_L1) {
         QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
     }
-    if (QLocale().language() != QLocale::German) {
-        return;
-    }
+    const bool german = QLocale().language() == QLocale::German;
     auto *translator = new QTranslator(QCoreApplication::instance());
-    if (translator->load(u":/i18n/pideck_de.qm"_s)) {
+    if (translator->load(german ? u":/i18n/pideck_de.qm"_s : u":/i18n/pideck_en.qm"_s)) {
         QCoreApplication::installTranslator(translator);
     }
 }

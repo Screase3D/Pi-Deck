@@ -2,6 +2,18 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.7.0
+
+Eine Suche, die mehr weiß.
+
+- Die Suche rechnet Einheiten um: 5 Zoll in cm, 72 F in C, 1 TB in GiB oder 100 km/h in mph. Auch 255 in hex und 0x1F
+- Zuletzt benutzte Dateien stehen in der Suche und unter Dateien bei den Orten, egal mit welchem Programm sie offen waren. Abschalten lässt sich das unter Tastatur und Maus
+- Texte in der Zwischenablage lassen sich anheften, zum Beispiel deine Adresse. Sie bleiben nach dem Abmelden
+
+**Behoben**
+
+- Die Tastenliste und die Projektseite sitzen wieder richtig. Auf Englisch stimmen Einzahl und Mehrzahl
+
 ## 1.6.0
 
 Kleine Dinge, die man jeden Tag braucht.

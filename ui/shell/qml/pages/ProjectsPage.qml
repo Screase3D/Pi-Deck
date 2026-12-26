@@ -92,7 +92,7 @@ Item {
 
     Item {
         id: top
-        anchors { left: parent.left; right: parent.right; margins: Theme.margin; top: parent.top }
+        anchors { left: parent.left; right: parent.right; leftMargin: Theme.margin; rightMargin: Theme.margin; top: parent.top }
         height: 68
         Heading {
             anchors.verticalCenter: parent.verticalCenter

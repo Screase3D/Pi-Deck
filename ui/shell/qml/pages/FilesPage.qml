@@ -100,8 +100,12 @@ Item {
     }
     function showPlaces(pane: FilePane): void {
         const line = (p, detail, extra) => ({ id: p.id, icon: p.icon, label: p.label, detail: detail, extra: extra, marked: placeOf(pane.path)?.id === p.id });
+        if (Prefs.recentFiles)
+            Finder.recall(Prefs.openedFiles);
         const drives = places.filter(p => p.drive), shares = places.filter(p => p.share);
         let entries = places.filter(p => !p.drive && !p.share).map(p => line(p));
+        if (Prefs.recentFiles)
+            entries.push({ id: "recent", icon: "clock", label: qsTr("Used last") });
         if (drives.length > 0)
             entries = entries.concat([{ heading: true, label: qsTr("Plugged in") }],
                 drives.map(d => line(d, Fmt.bytes(d.size), d.path ? { icon: "eject", label: qsTr("Eject %1").arg(d.label), id: "eject:" + d.id } : undefined)));
@@ -111,6 +115,8 @@ Item {
         menuRequested(qsTr("Places"), "", entries, id => {
             if (id === "add")
                 askForShare({}, "");
+            else if (id === "recent")
+                Qt.callLater(showRecent);
             else if (id.startsWith("eject:"))
                 eject(id.slice(6));
             else if (id.startsWith("remove:"))
@@ -118,6 +124,12 @@ Item {
             else
                 visit(pane, places.find(p => p.id === id));
         }, null);
+    }
+    // From any folder. Choosing one opens it.
+    function showRecent(): void {
+        const files = Finder.recent;
+        menuRequested(qsTr("Used last"), files.length === 0 ? qsTr("Files you open show up here.") : "",
+            files.map(f => ({ id: f.path, icon: "file", label: f.name, detail: f.place })), path => Programs.open(path), null);
     }
     property FilePane waiting: null
     function visit(pane: FilePane, place: var): void {

@@ -931,6 +931,18 @@
         <source>Switched off under Settings, Keyboard, mouse.</source>
         <translation>Ausgeschaltet unter Einstellungen, Tastatur und Maus.</translation>
     </message>
+    <message>
+        <source>Do not keep it any longer</source>
+        <translation>Nicht mehr behalten</translation>
+    </message>
+    <message>
+        <source>Keep this</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Empty the rest</source>
+        <translation>Rest leeren</translation>
+    </message>
 </context>
 <context>
     <name>ClockPage</name>
@@ -2128,6 +2140,14 @@
     <message>
         <source>Look for games in here</source>
         <translation>Hier nach Spielen suchen</translation>
+    </message>
+    <message>
+        <source>Used last</source>
+        <translation>Zuletzt benutzt</translation>
+    </message>
+    <message>
+        <source>Files you open show up here.</source>
+        <translation>Hier erscheinen Dateien, die du öffnest.</translation>
     </message>
 </context>
 <context>
@@ -4041,6 +4061,14 @@
         <source>The last texts until you log out, with Super + V. Never the ones a password manager marks</source>
         <translation>Die letzten Texte bis zum Abmelden, mit Super + V. Nie, was ein Passwortmanager markiert</translation>
     </message>
+    <message>
+        <source>Remember files</source>
+        <translation>Dateien merken</translation>
+    </message>
+    <message>
+        <source>The search and the files offer what you used last</source>
+        <translation>Die Suche und die Dateien bieten an, was du zuletzt benutzt hast</translation>
+    </message>
 </context>
 <context>
     <name>KeysBox</name>
@@ -4125,10 +4153,6 @@
         <translation>Zurück</translation>
     </message>
     <message>
-        <source>More about a program</source>
-        <translation>Mehr zum Programm</translation>
-    </message>
-    <message>
         <source>Full screen</source>
         <translation>Vollbild</translation>
     </message>
@@ -4197,8 +4221,20 @@
         <translation>Emojis und Zeichen</translation>
     </message>
     <message>
-        <source>Picture, with Shift to edit</source>
-        <translation>Foto, mit Umsch. bearbeiten</translation>
+        <source>More, or pin</source>
+        <translation>Mehr, auch anheften</translation>
+    </message>
+    <message>
+        <source>Picture of the screen</source>
+        <translation>Bildschirmfoto</translation>
+    </message>
+    <message>
+        <source>Super Shift P</source>
+        <translation>Super Umsch P</translation>
+    </message>
+    <message>
+        <source>Cut out and draw</source>
+        <translation>Zuschneiden</translation>
     </message>
 </context>
 <context>
@@ -6655,10 +6691,6 @@
         <translation>Im Internet nach „%1“ suchen</translation>
     </message>
     <message>
-        <source>Search, calculate or &gt; command</source>
-        <translation>Suchen, rechnen oder &gt; Befehl</translation>
-    </message>
-    <message>
         <source>Keyboard on the screen</source>
         <translation>Bildschirmtastatur</translation>
     </message>
@@ -6885,6 +6917,10 @@
     <message>
         <source>screenshot picture region draw mark hide</source>
         <translation>Screenshot Bildschirmfoto Bereich zeichnen markieren verpixeln</translation>
+    </message>
+    <message>
+        <source>Search, 3*7, 5 inch in cm or &gt; command</source>
+        <translation>Suchen, 3*7, 5 Zoll in cm oder &gt; Befehl</translation>
     </message>
 </context>
 <context>

@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 using namespace Qt::StringLiterals;
 
@@ -66,6 +67,24 @@ private Q_SLOTS:
         QTest::newRow("open") << u"(3+4"_s << QString();
         QTest::newRow("by nothing") << u"1/0"_s << QString();
         QTest::newRow("a path") << u"/home"_s << QString();
+        QTest::newRow("inches") << u"10 zoll in cm"_s << u"25,4 cm"_s;
+        QTest::newRow("inches in inches") << u"25,4mm in in"_s << u"1 in"_s;
+        QTest::newRow("the word is a unit") << u"5 in in cm"_s << u"12,7 cm"_s;
+        QTest::newRow("a sign") << u"7\" nach mm"_s << u"177,8 mm"_s;
+        QTest::newRow("a sum of them") << u"2*3 ft in m"_s << u"1,8288 m"_s;
+        QTest::newRow("warm") << u"72 f in c"_s << u"22,22222 °C"_s;
+        QTest::newRow("cold") << u"-40 °c in °f"_s << u"-40 °F"_s;
+        QTest::newRow("fast") << u"100 km/h in mph"_s << u"62,13712 mph"_s;
+        QTest::newRow("data") << u"1 tb in gib"_s << u"931,3226 GiB"_s;
+        QTest::newRow("time") << u"1,5 h in min"_s << u"90 min"_s;
+        QTest::newRow("not the same") << u"3 kg in m"_s << QString();
+        QTest::newRow("not a unit") << u"3 cats in kg"_s << QString();
+        QTest::newRow("a sentence") << u"2 weeks in hamburg"_s << QString();
+        QTest::newRow("to hex") << u"255 in hex"_s << u"0xFF"_s;
+        QTest::newRow("from hex") << u"0x1f"_s << u"31"_s;
+        QTest::newRow("to bin") << u"0xa to bin"_s << u"0b1010"_s;
+        QTest::newRow("from bin") << u"0b1010 in dez"_s << u"10"_s;
+        QTest::newRow("too long") << u"0xfffffffffffffffff"_s << QString();
         QTest::newRow("too deep") << QString(5000, u'(') + u"1+1"_s << QString();
     }
     void sumsAreSolved()
@@ -73,6 +92,56 @@ private Q_SLOTS:
         QFETCH(QString, text);
         QFETCH(QString, result);
         QCOMPARE(Finder::calculate(text), result);
+    }
+
+    void knowsWhatWasUsedLast()
+    {
+        const auto shared = QDir::homePath() + u"/.local/share"_s;
+        const auto file = [](const QString &name) {
+            const auto path = QDir::homePath() + u'/' + name;
+            QFile one(path);
+            [[maybe_unused]] const bool open = one.open(QIODevice::WriteOnly);
+            return path;
+        };
+        const auto letter = file(u"a letter.txt"_s);
+        const auto plan = file(u"plan.md"_s);
+        const auto diary = file(u"diary.txt"_s);
+        const auto entry = [](const QString &path, const char *time, const char *more = "") {
+            return QStringLiteral("<bookmark href=\"%1\" added=\"2026-01-01T00:00:00Z\" modified=\"%2\" visited=\"2026-01-01T00:00:00Z\">"
+                                  "<info><metadata owner=\"http://freedesktop.org\"><mime:mime-type type=\"text/plain\"/>%3</metadata></info></bookmark>")
+                .arg(QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded), QLatin1StringView(time), QLatin1StringView(more));
+        };
+        const auto list = (u"<?xml version=\"1.0\"?><xbel version=\"1.0\" xmlns:bookmark=\"b\" xmlns:mime=\"m\">"_s
+                           + entry(letter, "2026-12-01T10:00:00Z") + entry(plan, "2026-12-03T10:00:00.123456Z")
+                           + entry(diary, "2026-12-04T10:00:00Z", "<bookmark:private/>") + entry(u"/gone.txt"_s, "2026-12-05T10:00:00Z") + u"</xbel>"_s)
+                              .toUtf8();
+        const auto read = Finder::readRecent(list);
+        QCOMPARE(read.size(), 3);
+        QCOMPARE(read.first(), (std::pair{QDateTime(QDate(2026, 12, 1), QTime(10, 0), QTimeZone::utc()).toSecsSinceEpoch(), letter}));
+        QVERIFY(Finder::readRecent("no list").isEmpty());
+
+        QVERIFY(QDir().mkpath(shared));
+        {
+            QFile there(shared + u"/recently-used.xbel"_s);
+            QVERIFY(there.open(QIODevice::WriteOnly));
+            there.write(list);
+        }
+        qputenv("XDG_DATA_HOME", shared.toUtf8());
+        auto *finder = Finder::create(nullptr, nullptr);
+        const auto names = [finder] {
+            QStringList all;
+            const auto recent = finder->recent();
+            for (const auto &one : recent) {
+                all << one.toMap().value(u"name"_s).toString();
+            }
+            return all;
+        };
+        finder->recall({});
+        QTRY_COMPARE(names(), (QStringList{u"plan.md"_s, u"a letter.txt"_s}));
+        // What Pi-Deck has opened counts as well, the file that is gone not.
+        finder->recall({u"1796400000 "_s + letter, u"1700000000 "_s + diary, u"1796400001 /gone.txt"_s});
+        QTRY_COMPARE(names(), (QStringList{u"a letter.txt"_s, u"plan.md"_s, u"diary.txt"_s}));
+        QCOMPARE(finder->recent().first().toMap().value(u"place"_s).toString(), u"~"_s);
     }
 
     void filesAreFoundByTheirNames()
