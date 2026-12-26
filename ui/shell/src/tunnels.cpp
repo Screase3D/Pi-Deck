@@ -1,5 +1,6 @@
 #include "tunnels.h"
 
+#include "exchange.h"
 #include "session.h"
 
 #include <QCoreApplication>
@@ -13,7 +14,10 @@
 #include <QFileInfo>
 #include <QHostAddress>
 #include <QJSEngine>
+#include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
+#include <QTimer>
 #include <algorithm>
 #include <memory>
 #include <utility>
@@ -27,6 +31,9 @@ const auto nmPath = u"/org/freedesktop/NetworkManager"_s;
 const auto settingsPath = u"/org/freedesktop/NetworkManager/Settings"_s;
 const auto properties = u"org.freedesktop.DBus.Properties"_s;
 const auto wireguard = u"wireguard"_s;
+/// Cables have 100 and Wi-Fi 600, the smaller one wins. A tunnel would have 50
+/// and take the network away from the deck that it is in already.
+constexpr qint64 lastWay = 2000;
 // Numbers from the interface of NetworkManager.
 constexpr uint activated = 2;
 constexpr uint leaving = 3;
@@ -186,11 +193,17 @@ void Tunnels::take(const QVariantMap &state)
             ++round->open;
             ask(one.path(), nm + u".Settings.Connection"_s, u"GetSettings"_s, {},
                 [round, finish, path = one.path()](const QDBusMessage &answer) {
-                    const auto connection = qdbus_cast<Sections>(answer.arguments().value(0)).value(u"connection"_s);
+                    const auto sections = qdbus_cast<Sections>(answer.arguments().value(0));
+                    const auto connection = sections.value(u"connection"_s);
                     const auto type = connection.value(u"type"_s).toString();
                     if (type == wireguard || type == "vpn"_L1) {
-                        round->known << Tunnel{connection.value(u"uuid"_s).toString(), connection.value(u"id"_s).toString(),
-                                               path, type == wireguard};
+                        Tunnel tunnel{connection.value(u"uuid"_s).toString(), connection.value(u"id"_s).toString(), path, type == wireguard, {}, false};
+                        const auto peers = qdbus_cast<QList<QVariantMap>>(sections.value(wireguard).value(u"peers"_s));
+                        for (const auto &peer : peers) {
+                            tunnel.networks << peer.value(u"allowed-ips"_s).toStringList();
+                        }
+                        tunnel.modest = sections.value(u"ipv4"_s).value(u"route-metric"_s, -1).toLongLong() >= lastWay;
+                        round->known << tunnel;
                     }
                     finish();
                 },
@@ -204,6 +217,7 @@ void Tunnels::show()
 {
     QVariantList list;
     std::ranges::sort(m_known, {}, &Tunnel::name);
+    const auto own = Exchange::ownAddress();
     for (const auto &tunnel : std::as_const(m_known)) {
         const auto it = std::ranges::find_if(m_active, [&tunnel](const Active &a) { return a.id == tunnel.id && a.state < leaving; });
         const bool there = it != m_active.cend();
@@ -211,6 +225,7 @@ void Tunnels::show()
                             {u"name"_s, tunnel.name},
                             {u"wireguard"_s, tunnel.wireguard},
                             {u"on"_s, there},
+                            {u"inside"_s, covers(tunnel.networks, own)},
                             {u"busy"_s, there && it->state != activated}};
     }
     if (list != m_list) {
@@ -244,6 +259,15 @@ std::optional<bool> Tunnels::wanted(const QString &away, const QStringList &home
     return foreign != on ? std::optional(foreign) : std::nullopt;
 }
 
+bool Tunnels::covers(const QStringList &networks, const QString &own)
+{
+    const QHostAddress address(own);
+    return !address.isNull() && std::ranges::any_of(networks, [&address](const QString &one) {
+        const auto network = QHostAddress::parseSubnet(one);
+        return network.second >= 8 && address.isInSubnet(network);
+    });
+}
+
 /// Once per place, so that a decision by hand counts until the next one.
 void Tunnels::follow()
 {
@@ -255,8 +279,15 @@ void Tunnels::follow()
     if (m_portal || m_place == m_followed || tunnel.isEmpty()) {
         return;
     }
+    if (Exchange::ownAddress().isEmpty()) {
+        m_soon.start();
+        return;
+    }
     m_followed = m_place;
-    if (const auto on = wanted(m_away, m_homes, m_place, tunnel.value(u"on"_s).toBool())) {
+    // The other Wi-Fi of the same router is home as well. Through the tunnel
+    // the deck would answer its neighbours by a detour they do not know.
+    const auto homes = tunnel.value(u"inside"_s).toBool() ? m_homes + QStringList{m_place} : m_homes;
+    if (const auto on = wanted(m_away, homes, m_place, tunnel.value(u"on"_s).toBool())) {
         set(m_away, *on);
         Q_EMIT switched(tunnel.value(u"name"_s).toString(), *on);
     }
@@ -313,21 +344,54 @@ void Tunnels::set(const QString &id, bool on)
     if (tunnel == m_known.cend()) {
         return;
     }
+    if (on) {
+        activate(*tunnel);
+        return;
+    }
     const auto done = [this](const QDBusMessage &) { m_soon.start(); };
     const auto refused = [this, name = tunnel->name](const QDBusMessage &reply) {
         Q_EMIT failed(name, reply.errorMessage());
         refresh();
     };
-    if (on) {
-        const auto none = QVariant::fromValue(QDBusObjectPath(u"/"_s));
-        ask(nmPath, nm, u"ActivateConnection"_s, {QVariant::fromValue(QDBusObjectPath(tunnel->path)), none, none}, done, refused);
-        return;
-    }
     for (const auto &active : std::as_const(m_active)) {
         if (active.id == id && active.state < leaving) {
             ask(nmPath, nm, u"DeactivateConnection"_s, {QVariant::fromValue(QDBusObjectPath(active.path))}, done, refused);
         }
     }
+}
+
+void Tunnels::activate(const Tunnel &tunnel)
+{
+    const auto begin = [this, tunnel] {
+        const auto none = QVariant::fromValue(QDBusObjectPath(u"/"_s));
+        ask(nmPath, nm, u"ActivateConnection"_s, {QVariant::fromValue(QDBusObjectPath(tunnel.path)), none, none},
+            [this](const QDBusMessage &) { m_soon.start(); },
+            [this, name = tunnel.name](const QDBusMessage &reply) {
+                Q_EMIT failed(name, reply.errorMessage());
+                refresh();
+            });
+    };
+    const auto tool = QStandardPaths::findExecutable(u"nmcli"_s);
+    if (!tunnel.wireguard || tunnel.modest || tool.isEmpty()) {
+        begin();
+        return;
+    }
+    // One from before, or from elsewhere. nmcli keeps its secret key, which
+    // nobody else gets to see.
+    auto *change = new QProcess(this);
+    const auto metric = QString::number(lastWay);
+    connect(change, &QProcess::finished, this, [change, begin] {
+        change->deleteLater();
+        begin();
+    });
+    connect(change, &QProcess::errorOccurred, this, [change, begin](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            change->deleteLater();
+            begin();
+        }
+    });
+    QTimer::singleShot(8000, change, &QProcess::kill);
+    change->start(tool, {u"connection"_s, u"modify"_s, u"uuid"_s, tunnel.id, u"ipv4.route-metric"_s, metric, u"ipv6.route-metric"_s, metric});
 }
 
 void Tunnels::remove(const QString &id)
@@ -477,6 +541,7 @@ std::optional<Sections> Tunnels::parse(const QString &text, const QString &name,
         }
         section[u"method"_s] = u"manual"_s;
         section[u"address-data"_s] = QVariant::fromValue(addresses[six]);
+        section[u"route-metric"_s] = lastWay;
         if (!servers[six].isEmpty()) {
             section[u"dns-data"_s] = servers[six];
             if (!domains.isEmpty()) {

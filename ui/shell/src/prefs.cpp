@@ -93,6 +93,8 @@ Prefs::Prefs(QObject *parent)
     m_edgeWidth = qBound(8, m_edgeWidth, 60);
     m_edgeLength = qBound(80, m_edgeLength, 600);
     m_backgroundCut = qBound(0.0, m_backgroundCut, 1.0);
+    m_lockCut = qBound(0.0, m_lockCut, 1.0);
+    m_restGlow = qBound(10, m_restGlow, 100);
     m_pictureLevel = qBound(5, m_pictureLevel, 100);
     m_saved = values();
     connect(this, &Prefs::changed, this, &Prefs::save);

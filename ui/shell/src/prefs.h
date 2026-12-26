@@ -179,12 +179,22 @@ class Prefs : public QObject
     Q_PROPERTY(QString background MEMBER m_background NOTIFY changed)
     /// Which part of a tall picture is visible, 0 is the top and 1 the bottom.
     Q_PROPERTY(qreal backgroundCut MEMBER m_backgroundCut NOTIFY changed)
+    /// The same for the lock screen, empty if it looks like the start page.
+    Q_PROPERTY(QString lockBackground MEMBER m_lockBackground NOTIFY changed)
+    Q_PROPERTY(qreal lockCut MEMBER m_lockCut NOTIFY changed)
     /// Card with readings on the start page.
     Q_PROPERTY(bool startCard MEMBER m_startCard NOTIFY changed)
     /// What it shows: `values` or `today`.
     Q_PROPERTY(QString startCardKind MEMBER m_startCardKind NOTIFY changed)
     /// A clock instead of a dark screen while nobody uses the deck.
     Q_PROPERTY(bool restClock MEMBER m_restClock NOTIFY changed)
+    /// `digital`, `flip`, `analog`, `words` or `values`.
+    Q_PROPERTY(QString restStyle MEMBER m_restStyle NOTIFY changed)
+    /// Its colour, `accent`, `white` or `red`, and its strength in percent.
+    Q_PROPERTY(QString restTone MEMBER m_restTone NOTIFY changed)
+    Q_PROPERTY(int restGlow MEMBER m_restGlow NOTIFY changed)
+    /// It was switched off here, so it stays off after a restart.
+    Q_PROPERTY(bool bluetoothOff MEMBER m_bluetoothOff NOTIFY changed)
     /// Order of the programs there: `recent` or `name`. Pinned ones are first.
     Q_PROPERTY(QString startOrder MEMBER m_startOrder NOTIFY changed)
     /// Games and streams are among them, their ids begin with `game:`.
@@ -324,9 +334,15 @@ private:
     int m_nightUntil = 7;
     QString m_background = QStringLiteral("sea");
     qreal m_backgroundCut = 0.5;
+    QString m_lockBackground;
+    qreal m_lockCut = 0.5;
     bool m_startCard = true;
     QString m_startCardKind = QStringLiteral("values");
     bool m_restClock = false;
+    QString m_restStyle = QStringLiteral("digital");
+    QString m_restTone = QStringLiteral("accent");
+    int m_restGlow = 100;
+    bool m_bluetoothOff = false;
     QString m_startOrder = QStringLiteral("recent");
     QStringList m_pinned;
     QStringList m_tiles;

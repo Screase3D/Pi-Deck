@@ -19,7 +19,7 @@ Item {
     readonly property Item entry: some ? null : add
     readonly property bool some: Tunnels.list.length > 0
     readonly property string purpose: qsTr("Through a tunnel with WireGuard the deck reaches your NAS and the PC you stream from, wherever you are. What you do in a hotel Wi-Fi stays private as well, if the tunnel carries everything.")
-    readonly property bool athome: Prefs.tunnelHomes.includes(Tunnels.place)
+    readonly property bool athome: Prefs.tunnelHomes.includes(Tunnels.place) || Tunnels.list.some(t => t.inside)
     readonly property var chosen: Tunnels.list.find(t => t.id === Prefs.tunnelAway)
 
     onShownChanged: {
