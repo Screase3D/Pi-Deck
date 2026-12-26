@@ -272,7 +272,8 @@ private Q_SLOTS:
         Prefs::create(nullptr, nullptr)->setProperty("fileTiles", false);
         QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, dir.filePath(u"b"_s)), Q_ARG(QVariant, QString()));
         QTRY_COMPARE(count(right), 3);
-        QTRY_COMPARE(focus()->property("index").toInt(), 0);
+        QTRY_COMPARE(focus()->property("name").toString(), u"new.txt"_s);
+        QCOMPARE(focus()->property("index").toInt(), 0);
         // Up again, and the focus is where it came from.
         key(Qt::Key_Backspace);
         QTRY_COMPARE(right->property("path").toString(), dir.path());

@@ -152,6 +152,9 @@ Rectangle {
         clip: true
         model: folder
         keyNavigationEnabled: false
+        // Its current item would take the focus by itself, and which one that
+        // is after a change of the folder nobody can tell.
+        currentIndex: -1
         cacheBuffer: 600
         reuseItems: false
         boundsBehavior: Flickable.StopAtBounds
