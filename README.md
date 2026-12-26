@@ -90,4 +90,25 @@ PATH=$PWD/target/debug:$PATH build/ui/shell/pideck-shell --simulate
 
 More (in German): [plan](docs/PLAN.md), [architecture](docs/ARCHITEKTUR.md), [hardware](docs/HARDWARE.md), [design](docs/design/README.md).
 
-Pi-Deck is a private project and not connected to Raspberry Pi, Valve or Anthropic.
+## Made with Claude
+
+This repository was created with **Claude Opus 5.6** by Anthropic: code, interface, pictures and texts. The deck itself, the ideas and the tests on real hardware are by [Screase3D](https://github.com/Screase3D).
+
+## Licence and credits
+
+Pi-Deck Companion is under the [MIT licence](LICENSE). What it brings along keeps its own:
+
+| Part | Licence |
+|---|---|
+| [noVNC](https://github.com/novnc/noVNC) 1.7.0, unchanged | [MPL 2.0](third-party/novnc/LICENSE.txt) |
+| [pako](https://github.com/nodeca/pako), part of noVNC | MIT and zlib |
+| [Inter](https://github.com/rsms/inter) | [SIL OFL 1.1](ui/shell/fonts/Inter-LICENSE.txt) |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | [SIL OFL 1.1](ui/shell/fonts/JetBrainsMono-LICENSE.txt) |
+| Names of the emojis from [emojibase](https://github.com/milesj/emojibase) | [MIT](ui/shell/signs/LICENSE) |
+| Rust libraries, see [Cargo.lock](Cargo.lock) | mostly MIT or Apache 2.0 |
+
+It stands on programs that come from Debian and are not part of this repository, above all [Qt](https://www.qt.io), [labwc](https://labwc.github.io) and [wayvnc](https://github.com/any1/wayvnc).
+
+[Weather data by Open-Meteo.com](https://open-meteo.com/), places from [GeoNames](https://www.geonames.org), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Pi-Deck Companion is a private project and not connected to Raspberry Pi, Valve or Anthropic. Their names belong to them.
