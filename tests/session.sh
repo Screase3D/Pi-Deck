@@ -254,6 +254,8 @@ if [ "$views" != 2 ]; then
     exit 1
 fi
 echo "ok: both have a picture"
+# The interface hears a moment after the compositor that it is in front.
+sleep 0.5
 pideck-session home
 in_front second "and to both again"
 pideck-session key menu
