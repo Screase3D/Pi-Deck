@@ -51,7 +51,7 @@ Item {
                 label: qsTr("Strength")
                 value: Fmt.percent(Network.strength) + (Network.band ? " · " + Fmt.unit(Network.band, Network.band % 1 ? 1 : 0, "GHz") : "")
             }
-            ValueRow { width: parent.width; visible: Network.address !== ""; label: qsTr("Address"); value: page.shared ? qsTr("%1, used twice").arg(Network.address) : Network.address; tone: page.shared ? Theme.errorText : Theme.text }
+            ValueRow { width: parent.width; visible: Network.address !== ""; label: qsTr("Address"); value: Network.address; tone: page.shared ? Theme.errorText : Theme.text }
         }
         DeckText {
             anchors { left: facts.left; right: facts.right; top: facts.bottom; topMargin: 10 }

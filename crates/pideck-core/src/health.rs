@@ -323,10 +323,10 @@ fn system(s: &Situation, found: &mut Vec<Finding>) {
             Severity::Problem,
             json!({"name": conflict.address, "other": conflict.other}),
             format!(
-                "Another device ({}) in the network has the address {} as well. The deck still \
-                 gets into the internet, but others hardly reach it: SSH, remote access and the \
-                 exchange with a phone time out. The router should reserve another address for \
-                 the deck, then the network has to be connected again.",
+                "Another device ({}) has used the address {} as well, and the direct way into the \
+                 own network is gone since then. The internet still works, but SSH, remote access \
+                 and the exchange with a phone time out. Connecting the network again brings it \
+                 back, and Pi-Deck then keeps the address.",
                 conflict.other, conflict.address
             ),
         ));

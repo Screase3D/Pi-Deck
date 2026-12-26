@@ -14,7 +14,8 @@ Wenn das Deck Pause hat.
 
 **Netzwerk**
 
-- Hat ein anderes Gerät dieselbe IP-Adresse wie das Deck, sagt Pi-Deck das samt dessen MAC. Bisher blieben SSH und Fernzugriff ohne ein Wort hängen, obwohl das Internet ging
+- Benutzt ein anderes Gerät kurz dieselbe IP-Adresse, etwa ein Sensor mit alten Daten, verlor das Deck den Weg ins eigene Netz: Internet ging, SSH und Fernzugriff nicht mehr. Jetzt behält es ihn. Das gilt ab der nächsten Verbindung, starte das Deck nach dem Update also einmal neu
+- Ist der Weg schon weg, sagt Pi-Deck das und nennt die MAC des anderen Geräts
 - Ein VPN-Tunnel ins eigene Netz lenkt die Antworten des Decks zu Hause nicht mehr um. Er merkt auch von selbst, dass er dort nicht gebraucht wird
 
 **Behoben**

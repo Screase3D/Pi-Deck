@@ -3633,12 +3633,12 @@
         <translation>Öffnet die Ports 8475 und 8476 für Austausch und Fernzugriff</translation>
     </message>
     <message>
-        <source>Another device has the same address</source>
-        <translation>Ein anderes Gerät hat dieselbe Adresse</translation>
+        <source>Nobody in your network reaches the deck</source>
+        <translation>In deinem Netz erreicht niemand das Deck</translation>
     </message>
     <message>
-        <source>%1 also belongs to the device with the MAC %2, so SSH and remote access hardly reach the deck. Reserve another address for the deck in the router and connect it again.</source>
-        <translation>%1 gehört auch dem Gerät mit der MAC %2, deshalb erreichen SSH und Fernzugriff das Deck kaum. Reserviere dem Deck im Router eine andere Adresse und verbinde es neu.</translation>
+        <source>The device with the MAC %2 has used the address %1 as well. Switch the Wi-Fi off and on again, Pi-Deck then keeps the address.</source>
+        <translation>Das Gerät mit der MAC %2 hat ebenfalls die Adresse %1 benutzt. Schalte das WLAN aus und wieder ein, danach hält Pi-Deck die Adresse fest.</translation>
     </message>
 </context>
 <context>
@@ -5436,10 +5436,6 @@
     <message>
         <source>Look again</source>
         <translation>Neu suchen</translation>
-    </message>
-    <message>
-        <source>%1, used twice</source>
-        <translation>%1, doppelt</translation>
     </message>
 </context>
 <context>

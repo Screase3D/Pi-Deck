@@ -333,6 +333,10 @@ look guide Schnellmen
 qmp key esc
 sleep 2
 
+echo "== somebody else uses the address of the deck"
+scp -q -i "$work/key" -P 2242 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null tests/address.sh deck@127.0.0.1:
+in_deck "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y dnsmasq-base iputils-arping >/dev/null 2>&1; sudo ./address.sh /usr/lib/NetworkManager/conf.d/90-pideck-address.conf"
+
 echo "== the deck in a browser"
 in_deck "command -v wayvnc wtype; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wl-clipboard >/dev/null 2>&1"
 # A picture of the screen gets into the clipboard as one.

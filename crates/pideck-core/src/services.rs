@@ -141,7 +141,8 @@ pub struct SystemFacts {
 
 /// NetworkManager notices it when the other one says something. After that it
 /// leaves the address, but no direct way into the own network, and nobody
-/// there reaches the deck any more.
+/// there reaches the deck any more. `90-pideck-address.conf` prevents it from
+/// the next connection on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Conflict {
     pub address: String,
@@ -173,6 +174,27 @@ fn parse_conflicts(text: &str) -> Vec<Conflict> {
         });
     }
     found
+}
+
+/// Whether neighbours are reached without the router, from `/proc/net/route`.
+/// Its numbers have the order of the bytes in memory.
+fn has_direct_way(address: &str, table: &str) -> bool {
+    let Ok(address) = address.parse::<std::net::Ipv4Addr>() else {
+        return true;
+    };
+    let own = u32::from_ne_bytes(address.octets());
+    table.lines().skip(1).any(|line| {
+        let fields: Vec<_> = line.split_whitespace().collect();
+        let number = |at: usize| {
+            fields
+                .get(at)
+                .and_then(|text| u32::from_str_radix(text, 16).ok())
+        };
+        match (number(1), number(2), number(7)) {
+            (Some(to), Some(0), Some(mask)) => mask != 0 && mask != u32::MAX && own & mask == to,
+            _ => false,
+        }
+    })
 }
 
 /// Only an address of this computer can be used for that. Nothing is sent.
@@ -318,6 +340,7 @@ impl Services for Systemd {
                 "--lines=500",
             ],
         );
+        let routes = std::fs::read_to_string("/proc/net/route").unwrap_or_default();
         let conflicts = output(
             "journalctl",
             &[
@@ -355,7 +378,7 @@ impl Services for Systemd {
                 .map(|text| parse_conflicts(&text))
                 .unwrap_or_default()
                 .into_iter()
-                .filter(|c| is_own(&c.address))
+                .filter(|c| is_own(&c.address) && !has_direct_way(&c.address, &routes))
                 .collect(),
         }
     }
@@ -582,6 +605,22 @@ mod tests {
                 other: "02:00:00:2F:8B:8F".into(),
             }]
         );
+        let table = |lines: &str| {
+            format!(
+                "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n{lines}"
+            )
+        };
+        let default = "wlan0\t00000000\t010200C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n";
+        let direct = "wlan0\t000200C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n";
+        assert!(!has_direct_way("192.0.2.175", &table(default)));
+        assert!(has_direct_way(
+            "192.0.2.175",
+            &table(&format!("{default}{direct}"))
+        ));
+        assert!(!has_direct_way(
+            "198.51.100.5",
+            &table(&format!("{default}{direct}"))
+        ));
         assert!(is_own("127.0.0.1"));
         assert!(!is_own("192.0.2.175"));
     }

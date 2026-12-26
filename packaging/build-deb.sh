@@ -50,6 +50,7 @@ install -Dm644 -t "$root/usr/share/plymouth/themes/pideck" packaging/splash/*.pn
 install -Dm644 -t "$root/usr/share/xdg-desktop-portal" packaging/session/pideck-portals.conf
 install -Dm644 -t "$root/usr/lib/systemd/system" packaging/files/pideckd.service
 install -Dm644 -t "$root/usr/lib/udev/rules.d" packaging/files/70-pideck.rules
+install -Dm644 -t "$root/usr/lib/NetworkManager/conf.d" packaging/files/90-pideck-address.conf
 install -Dm644 -t "$root/usr/lib/modules-load.d" packaging/files/pideck.conf
 install -Dm644 -t "$root/usr/share/dbus-1/system-services" \
     packaging/files/io.github.screase3d.PiDeck1.service
