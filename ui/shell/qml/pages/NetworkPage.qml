@@ -12,6 +12,8 @@ Item {
         { key: "Enter", label: qsTr("Connect") },
         { key: "Esc", label: qsTr("Back") }
     ]
+    // Somebody else has the address as well.
+    readonly property bool shared: Daemon.findings.some(f => f.kind === "address-conflict")
     readonly property string note: Network.scanning ? qsTr("Looking for networks …") : ""
 
     Panel {
@@ -49,7 +51,7 @@ Item {
                 label: qsTr("Strength")
                 value: Fmt.percent(Network.strength) + (Network.band ? " · " + Fmt.unit(Network.band, Network.band % 1 ? 1 : 0, "GHz") : "")
             }
-            ValueRow { width: parent.width; visible: Network.address !== ""; label: qsTr("Address"); value: Network.address }
+            ValueRow { width: parent.width; visible: Network.address !== ""; label: qsTr("Address"); value: Network.address; tone: page.shared ? Theme.errorText : Theme.text }
         }
         DeckText {
             anchors { left: facts.left; right: facts.right; top: facts.bottom; topMargin: 10 }

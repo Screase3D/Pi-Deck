@@ -1,10 +1,12 @@
 // Works against a stand-in for BlueZ, see tests/bluetooth.py.
 #include "bluetooth.h"
+#include "prefs.h"
 
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -14,6 +16,15 @@ class BluetoothTest : public QObject
     Q_OBJECT
 
     Bluetooth *m_bluetooth = nullptr;
+    QTemporaryDir m_home;
+
+    static bool powered()
+    {
+        auto message = QDBusMessage::createMethodCall(u"org.bluez"_s, u"/org/bluez/hci0"_s, u"org.freedesktop.DBus.Properties"_s, u"Get"_s);
+        message.setArguments({u"org.bluez.Adapter1"_s, u"Powered"_s});
+        const QDBusReply<QVariant> reply = QDBusConnection::systemBus().call(message);
+        return reply.value().toBool();
+    }
 
     QVariantMap find(const QString &name) const
     {
@@ -38,8 +49,19 @@ class BluetoothTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        // BlueZ turns every adapter on when the deck starts, but it was
+        // switched off here the last time.
+        qputenv("XDG_CONFIG_HOME", m_home.path().toUtf8());
+        QVERIFY(powered());
+        QVERIFY(Prefs::create(nullptr, nullptr)->setProperty("bluetoothOff", true));
         m_bluetooth = Bluetooth::create(nullptr, nullptr);
         QTRY_VERIFY(m_bluetooth->present());
+        QTRY_VERIFY(!powered());
+        QTRY_VERIFY(!m_bluetooth->on());
+        m_bluetooth->setOn(true);
+        QTRY_VERIFY(powered());
+        QVERIFY(m_bluetooth->on());
+        QVERIFY(!Prefs::create(nullptr, nullptr)->property("bluetoothOff").toBool());
         QTRY_COMPARE(m_bluetooth->devices().size(), 2);
     }
 

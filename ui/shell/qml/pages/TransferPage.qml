@@ -29,6 +29,8 @@ Item {
     readonly property bool closed: gate.possible && !gate.on
     readonly property var tunnels: Tunnels.list.filter(t => t.on)
     property bool waited: false
+    // Somebody else has the address of the deck.
+    readonly property var shared: Daemon.findings.find(f => f.kind === "address-conflict")
     Connections {
         target: Exchange
         function onRunningChanged(): void { page.waited = false; }
@@ -41,6 +43,7 @@ Item {
     readonly property var hurdle: Exchange.visited ? null
         : closed ? { icon: "lock", title: qsTr("The firewall lets nobody in"), text: qsTr("It is opened for the ports 8475 and 8476 only, the history takes it back."), action: qsTr("Let in") }
         : !Exchange.running ? null
+        : shared ? { icon: "warning", title: Fmt.finding(shared).title, text: Fmt.finding(shared).detail, action: "" }
         : Exchange.detour !== "" ? { icon: "globe", title: qsTr("The tunnel “%1” carries off the answers").arg(tunnels[0]?.name ?? Exchange.detour), text: qsTr("It claims your own network for itself. Disconnect it while you exchange files."), action: tunnels.length > 0 ? qsTr("Disconnect") : "" }
         : waited ? { icon: "info", title: qsTr("The page does not open?"), text: qsTr("The phone has to be in the same Wi-Fi, not in a network for guests, and without a VPN of its own."), action: "" }
         : null

@@ -135,6 +135,73 @@ pub struct SystemFacts {
     /// Why no program can be installed at the moment: packages that were left
     /// in the middle, or what apt says.
     pub disorder: Vec<String>,
+    /// Addresses of the deck that somebody else in the network has as well.
+    pub conflicts: Vec<Conflict>,
+}
+
+/// NetworkManager notices it when the other one says something. After that it
+/// leaves the address, but no direct way into the own network, and nobody
+/// there reaches the deck any more. `90-pideck-address.conf` prevents it from
+/// the next connection on.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Conflict {
+    pub address: String,
+    /// The hardware address of the other one.
+    pub other: String,
+}
+
+/// The last word about each address, in the order of the journal.
+fn parse_conflicts(text: &str) -> Vec<Conflict> {
+    let mut found: Vec<Conflict> = Vec::new();
+    for line in text.lines() {
+        let Some((_, rest)) = line.split_once("conflict detected for IP address ") else {
+            continue;
+        };
+        let Some((address, other)) = rest.trim().split_once(" with host ") else {
+            continue;
+        };
+        if address.parse::<std::net::IpAddr>().is_err() {
+            continue;
+        }
+        let other: String = other
+            .chars()
+            .take_while(|c| c.is_ascii_hexdigit() || *c == ':')
+            .collect();
+        found.retain(|c| c.address != address);
+        found.push(Conflict {
+            address: address.into(),
+            other,
+        });
+    }
+    found
+}
+
+/// Whether neighbours are reached without the router, from `/proc/net/route`.
+/// Its numbers have the order of the bytes in memory.
+fn has_direct_way(address: &str, table: &str) -> bool {
+    let Ok(address) = address.parse::<std::net::Ipv4Addr>() else {
+        return true;
+    };
+    let own = u32::from_ne_bytes(address.octets());
+    table.lines().skip(1).any(|line| {
+        let fields: Vec<_> = line.split_whitespace().collect();
+        let number = |at: usize| {
+            fields
+                .get(at)
+                .and_then(|text| u32::from_str_radix(text, 16).ok())
+        };
+        match (number(1), number(2), number(7)) {
+            (Some(to), Some(0), Some(mask)) => mask != 0 && mask != u32::MAX && own & mask == to,
+            _ => false,
+        }
+    })
+}
+
+/// Only an address of this computer can be used for that. Nothing is sent.
+fn is_own(address: &str) -> bool {
+    address
+        .parse::<std::net::IpAddr>()
+        .is_ok_and(|a| std::net::UdpSocket::bind((a, 0)).is_ok())
 }
 
 pub trait Services: Send + Sync {
@@ -273,6 +340,18 @@ impl Services for Systemd {
                 "--lines=500",
             ],
         );
+        let routes = std::fs::read_to_string("/proc/net/route").unwrap_or_default();
+        let conflicts = output(
+            "journalctl",
+            &[
+                "--unit=NetworkManager",
+                "--boot",
+                "--grep=conflict detected for IP address",
+                "--output=cat",
+                "--no-pager",
+                "--lines=20",
+            ],
+        );
         let clock = |property: &str| {
             let property = format!("--property={property}");
             output("timedatectl", &["show", &property, "--value"]).map(|text| text.trim() == "yes")
@@ -295,6 +374,12 @@ impl Services for Systemd {
             cuts_power: None,
             missing: Vec::new(),
             disorder: Vec::new(),
+            conflicts: conflicts
+                .map(|text| parse_conflicts(&text))
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|c| is_own(&c.address) && !has_direct_way(&c.address, &routes))
+                .collect(),
         }
     }
 
@@ -506,6 +591,39 @@ fn parse_optional(text: &str) -> Vec<StartTime> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_who_has_the_same_address() {
+        let text = "<info>  [1.2] device (wlan0): conflict detected for IP address 192.0.2.175 with host 02:00:00:2F:8B:8E\n\
+            <info>  [1.3] device (wlan0): state change: secondaries -> activated\n\
+            <info>  [1.4] device (wlan0): conflict detected for IP address nonsense with host 02:00:00:2F:8B:8E\n\
+            <info>  [1.5] device (wlan0): conflict detected for IP address 192.0.2.175 with host 02:00:00:2F:8B:8F\n";
+        assert_eq!(
+            parse_conflicts(text),
+            [Conflict {
+                address: "192.0.2.175".into(),
+                other: "02:00:00:2F:8B:8F".into(),
+            }]
+        );
+        let table = |lines: &str| {
+            format!(
+                "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n{lines}"
+            )
+        };
+        let default = "wlan0\t00000000\t010200C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n";
+        let direct = "wlan0\t000200C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n";
+        assert!(!has_direct_way("192.0.2.175", &table(default)));
+        assert!(has_direct_way(
+            "192.0.2.175",
+            &table(&format!("{default}{direct}"))
+        ));
+        assert!(!has_direct_way(
+            "198.51.100.5",
+            &table(&format!("{default}{direct}"))
+        ));
+        assert!(is_own("127.0.0.1"));
+        assert!(!is_own("192.0.2.175"));
+    }
 
     #[test]
     fn reads_how_long_units_took() {

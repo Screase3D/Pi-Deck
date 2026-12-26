@@ -19,6 +19,21 @@ QtObject {
 
     function percent(value: var): string { return unit(value, 0, "%"); }
     function temperature(value: var): string { return unit(value, 0, "°C"); }
+    // How one would say the time, in three parts. Nobody says seven past.
+    function spokenTime(time: date): var {
+        const german = Qt.locale().name.startsWith("de");
+        const steps = Math.round(time.getMinutes() / 5);
+        const hour = time.getHours() + (steps >= (german ? 5 : 7) ? 1 : 0);
+        const part = steps % 12;
+        const hours = german ? ["zwölf", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf"]
+                             : ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
+        const name = hours[hour % 12];
+        if (german)
+            return part === 0 ? ["Es ist", name === "eins" ? "ein" : name, "Uhr"]
+                : ["Es ist", ["", "fünf nach", "zehn nach", "Viertel nach", "zwanzig nach", "fünf vor halb", "halb", "fünf nach halb", "zwanzig vor", "Viertel vor", "zehn vor", "fünf vor"][part], name];
+        return part === 0 ? ["It is", name, "o’clock"]
+            : ["It is", ["", "five past", "ten past", "a quarter past", "twenty past", "twenty-five past", "half past", "twenty-five to", "twenty to", "a quarter to", "ten to", "five to"][part], name];
+    }
     function watts(value: var): string { return unit(value, 1, "W"); }
     function volts(value: var): string { return unit(value, 2, "V"); }
 
@@ -527,6 +542,7 @@ QtObject {
         case "out-of-memory": return { title: qsTr("The memory was full"), detail: qsTr("The system had to end %1.").arg(a.name) };
         case "slow-start": return { title: qsTr("The start takes longer than needed"), detail: qsTr("%1 costs %2 s and is not needed.").arg(unitName(a.unit)).arg(a.seconds) };
         case "packages-broken": return { title: qsTr("An installation was cut off"), detail: qsTr("Until it is repaired, nothing can be installed, removed or updated: %1").arg(a.names) };
+        case "address-conflict": return { title: qsTr("Nobody in your network reaches the deck"), detail: qsTr("The device with the MAC %2 has used the address %1 as well. Switch the Wi-Fi off and on again, Pi-Deck then keeps the address.").arg(a.name).arg(a.other) };
         case "parts-missing": return { title: qsTr("Pi-Deck could do more"), detail: qsTr("These packages are missing: %1").arg(a.names) };
         case "halt-draw": return { title: qsTr("Switched off, the deck still draws power"), detail: qsTr("About a watt. Tuning, Optimise shows how the bootloader cuts it.") };
         case "time-unsynced": return { title: qsTr("The time is not set"), detail: a.asks === false ? qsTr("Nothing here asks the internet for it.") : qsTr("It comes from the internet. Is the deck online?") };

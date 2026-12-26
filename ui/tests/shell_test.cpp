@@ -285,6 +285,26 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(right, "enter", Q_ARG(QString, QDir::homePath()), Q_ARG(QVariant, QString()));
     }
 
+    void theClockSpeaks()
+    {
+        QQmlComponent component(qmlEngine(m_window));
+        component.setData("import QtQuick\nimport PiDeck\nQtObject { function say(h: int, m: int): string { return Fmt.spokenTime(new Date(2026, 0, 1, h, m)).join(\" \"); } }", {});
+        const std::unique_ptr<QObject> speaker(component.create());
+        QVERIFY2(speaker, qPrintable(component.errorString()));
+        const auto say = [&](int hours, int minutes) {
+            QString text;
+            QMetaObject::invokeMethod(speaker.get(), "say", Q_RETURN_ARG(QString, text), Q_ARG(int, hours), Q_ARG(int, minutes));
+            return text;
+        };
+        const bool german = QLocale().name().startsWith("de"_L1);
+        QCOMPARE(say(9, 22), german ? u"Es ist zwanzig nach neun"_s : u"It is twenty past nine"_s);
+        QCOMPARE(say(12, 58), german ? u"Es ist ein Uhr"_s : u"It is one o’clock"_s);
+        QCOMPARE(say(23, 45), german ? u"Es ist Viertel vor zwölf"_s : u"It is a quarter to twelve"_s);
+        QCOMPARE(say(8, 25), german ? u"Es ist fünf vor halb neun"_s : u"It is twenty-five past eight"_s);
+        QCOMPARE(say(0, 32), german ? u"Es ist halb eins"_s : u"It is half past twelve"_s);
+        QCOMPARE(say(8, 35), german ? u"Es ist fünf nach halb neun"_s : u"It is twenty-five to nine"_s);
+    }
+
     void aSharedFolderIsConnected()
     {
         open("files");

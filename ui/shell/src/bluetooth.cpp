@@ -1,6 +1,7 @@
 #include "bluetooth.h"
 
 #include "desk.h"
+#include "prefs.h"
 #include "session.h"
 
 #include <QCoreApplication>
@@ -10,6 +11,7 @@
 #include <QDBusVariant>
 #include <QQmlEngine>
 #include <QThreadPool>
+#include <QTimer>
 #include <algorithm>
 #include <fcntl.h>
 #include <linux/rfkill.h>
@@ -32,8 +34,9 @@ constexpr int usual = 10'000;
 constexpr int long_ = 70'000;
 
 /// The adapter can be blocked by a switch of the kernel, then BlueZ is not
-/// allowed to turn it on. Whoever sits at the deck may change that.
-void unblock()
+/// allowed to turn it on. Whoever sits at the deck may change that. systemd
+/// remembers the switch, BlueZ itself turns every adapter on with each start.
+void block(bool blocked)
 {
     const int file = ::open("/dev/rfkill", O_WRONLY | O_CLOEXEC);
     if (file < 0) {
@@ -42,6 +45,7 @@ void unblock()
     rfkill_event event = {};
     event.type = RFKILL_TYPE_BLUETOOTH;
     event.op = RFKILL_OP_CHANGE_ALL;
+    event.soft = blocked;
     [[maybe_unused]] const auto written = ::write(file, &event, RFKILL_EVENT_SIZE_V1);
     ::close(file);
 }
@@ -140,6 +144,7 @@ void Bluetooth::look()
 
 void Bluetooth::show(const ManagedObjects &objects)
 {
+    const bool fresh = m_adapter.isEmpty();
     m_adapter.clear();
     m_on = m_searching = false;
     m_devices.clear();
@@ -180,6 +185,10 @@ void Bluetooth::show(const ManagedObjects &objects)
         m_agent = false;
     } else {
         registerAgent();
+    }
+    if (fresh && m_on && Prefs::create(nullptr, nullptr)->property("bluetoothOff").toBool()) {
+        m_on = false;
+        turn(false);
     }
     Q_EMIT changed();
     compare();
@@ -240,19 +249,42 @@ void Bluetooth::setOn(bool on)
 {
     m_on = on;
     Q_EMIT changed();
-    if (Session::isSimulated() || m_adapter.isEmpty()) {
+    if (Session::isSimulated()) {
         return;
     }
-    const auto turn = [this, on] {
-        set(m_adapter, adapterInterface, u"Powered"_s, on, {}, [this](const QDBusMessage &) { look(); });
-    };
+    // Not every adapter is one systemd recognises again.
+    Prefs::create(nullptr, nullptr)->setProperty("bluetoothOff", !on);
+    turn(on);
+}
+
+void Bluetooth::turn(bool on)
+{
+    if (m_adapter.isEmpty()) {
+        return;
+    }
     if (!on) {
-        turn();
+        const auto done = [this](const QDBusMessage &) {
+            QThreadPool::globalInstance()->start([] { block(true); });
+            look();
+        };
+        set(m_adapter, adapterInterface, u"Powered"_s, false, done, done);
         return;
     }
-    QThreadPool::globalInstance()->start([this, turn] {
-        unblock();
-        QMetaObject::invokeMethod(this, turn);
+    QThreadPool::globalInstance()->start([this] {
+        block(false);
+        QMetaObject::invokeMethod(this, [this] { powerUp(8); });
+    });
+}
+
+/// BlueZ hears a moment later that it is allowed again.
+void Bluetooth::powerUp(int tries)
+{
+    set(m_adapter, adapterInterface, u"Powered"_s, true, {}, [this, tries](const QDBusMessage &) {
+        if (tries > 1 && m_on) {
+            QTimer::singleShot(250, this, [this, tries] { powerUp(tries - 1); });
+        } else {
+            look();
+        }
     });
 }
 

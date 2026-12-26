@@ -86,6 +86,17 @@ private Q_SLOTS:
         QCOMPARE(Tunnels::wanted(u"t"_s, homes, u"home"_s, true), std::optional(false));
         QCOMPARE(Tunnels::wanted(u"t"_s, homes, u"home"_s, false), std::nullopt);
     }
+
+    void knowsWhenItIsInsideAlready()
+    {
+        const QStringList networks{u"10.9.0.1/32"_s, u"192.0.2.0/24"_s, u"fd00:1::/64"_s};
+        QVERIFY(Tunnels::covers(networks, u"192.0.2.175"_s));
+        QVERIFY(Tunnels::covers(networks, u"fd00:1::5"_s));
+        QVERIFY(!Tunnels::covers(networks, u"198.51.100.7"_s));
+        QVERIFY(!Tunnels::covers(networks, {}));
+        // Everything is no place.
+        QVERIFY(!Tunnels::covers({u"0.0.0.0/0"_s, u"::/0"_s, u"0.0.0.0/1"_s, u"128.0.0.0/1"_s}, u"192.0.2.175"_s));
+    }
 };
 
 QTEST_GUILESS_MAIN(TunnelsTest)

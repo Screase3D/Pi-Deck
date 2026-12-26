@@ -105,7 +105,8 @@ Item {
     readonly property var settings: [
         { value: "look", icon: "palette", label: qsTr("Look"), words: qsTr("colour language animations") },
         { value: "start", icon: "home", label: qsTr("Start page"), words: qsTr("background picture order") },
-        { value: "display", icon: "display", label: qsTr("Display"), words: qsTr("screen resolution scaling rotate dim night light brightness") },
+        { value: "display", icon: "display", label: qsTr("Display"), words: qsTr("screen resolution scaling rotate night light brightness") },
+        { value: "rest", icon: "lock", label: qsTr("Lock and rest"), words: qsTr("lock screen picture background clock screensaver dim password off") },
         { value: "sound", icon: "sound", label: qsTr("Sound"), words: qsTr("volume headphones speaker microphone") },
         { value: "bluetooth", icon: "bluetooth", label: qsTr("Bluetooth"), words: qsTr("pair headphones controller") },
         { value: "input", icon: "keyboard", label: qsTr("Keyboard, mouse"), words: qsTr("layout touchpad pointer speed scroll") },

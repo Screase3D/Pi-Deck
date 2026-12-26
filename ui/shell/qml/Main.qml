@@ -588,7 +588,11 @@ Window {
         "box-timer": () => timeBox.open(false),
         "box-ring": () => ring.show({ kind: "timer", label: qsTr("Pizza") }),
         "box-day": () => { Prefs.startCardKind = "today"; },
-        "box-rest": () => { restClock.shown = true; },
+        "box-rest": () => { Prefs.restStyle = "digital"; },
+        "box-rest-flip": () => { Prefs.restStyle = "flip"; },
+        "box-rest-analog": () => { Prefs.restStyle = "analog"; },
+        "box-rest-words": () => { Prefs.restStyle = "words"; },
+        "box-rest-values": () => { Prefs.restStyle = "values"; },
         "box-keys": () => keysBox.open(),
         "box-spaces": () => spacesBox.open(),
         "box-news": () => news.open("1.1.0"),
@@ -607,7 +611,7 @@ Window {
         }
     })
     function screenshotPages(): var {
-        const groups = ["start", "display", "sound", "bluetooth", "input", "controller", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
+        const groups = ["start", "display", "rest", "sound", "bluetooth", "input", "controller", "games", "programs", "edge", "tiles", "backup", "deck"].map(g => "settings-" + g);
         return Object.keys(pages).concat(groups, ["store-games", "store-search", "store-sheet", "quickmenu"], Object.keys(boxShots), setupShots.map(s => "setup-" + s));
     }
     function showForScreenshot(name: string): void {
@@ -617,7 +621,7 @@ Window {
             quickMenu.close();
         if (dialog)
             dialog.close();
-        restClock.shown = name === "box-rest";
+        restClock.shown = name.startsWith("box-rest");
         if (boxShots[name]) {
             open("start");
             boxShots[name]();
@@ -1014,6 +1018,30 @@ Window {
             objectName: "news"
             anchors.fill: parent
             onClosed: window.refocus()
+        }
+        // Two devices with one address notice each other a moment after the
+        // connection, and then nobody finds the deck any more.
+        Timer { id: addressCheck; interval: 60000; onTriggered: Daemon.checkHealth() }
+        Connections {
+            target: Network
+            property string last
+            function onChanged(): void {
+                if (Network.address === last)
+                    return;
+                last = Network.address;
+                if (last !== "" && !Session.simulated)
+                    addressCheck.restart();
+            }
+        }
+        Connections {
+            target: Daemon
+            property string told
+            function onFindingsChanged(): void {
+                const twice = Daemon.findings.find(f => f.kind === "address-conflict");
+                if (twice && twice.id !== told)
+                    window.tell(Fmt.finding(twice).title + ". " + qsTr("The findings say what helps."), true);
+                told = twice?.id ?? "";
+            }
         }
         // Once after every update.
         Timer {

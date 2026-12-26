@@ -2,6 +2,26 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.9.0
+
+Wenn das Deck Pause hat.
+
+**Sperren und Ruhe** (Einstellungen)
+
+- Der Sperrbildschirm bekommt auf Wunsch ein eigenes Bild, unabhängig von der Startseite
+- Fünf Uhren für den dunklen Bildschirm: Ziffern, Klappuhr, Zeiger, in Worten oder mit Wetter, Temperatur und Lüfter. Farbe und Helligkeit sind einstellbar, Rot blendet nachts am wenigsten
+- Abdunkeln, Ausschalten und Sperren stehen jetzt an einer Stelle
+
+**Netzwerk**
+
+- Benutzt ein anderes Gerät kurz dieselbe IP-Adresse, etwa ein Sensor mit alten Daten, verlor das Deck den Weg ins eigene Netz: Internet ging, SSH und Fernzugriff nicht mehr. Jetzt behält es ihn. Das gilt ab der nächsten Verbindung, starte das Deck nach dem Update also einmal neu
+- Ist der Weg schon weg, sagt Pi-Deck das und nennt die MAC des anderen Geräts
+- Ein VPN-Tunnel ins eigene Netz lenkt die Antworten des Decks zu Hause nicht mehr um. Er merkt auch von selbst, dass er dort nicht gebraucht wird
+
+**Behoben**
+
+- Ausgeschaltetes Bluetooth bleibt nach einem Neustart aus
+
 ## 1.8.1
 
 **Behoben**

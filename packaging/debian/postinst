@@ -17,6 +17,10 @@ if [ "$1" = configure ]; then
         systemctl daemon-reload || true
         # Picks up the bus policy before the daemon asks for its name.
         systemctl reload dbus.service || true
+        # Reads the file about the address, it counts from the next connection on.
+        if systemctl --quiet is-active NetworkManager.service; then
+            timeout 10 nmcli general reload conf >/dev/null 2>&1 || true
+        fi
         # The touch buttons work right away, not only after a restart.
         modprobe uinput 2>/dev/null || true
         udevadm control --reload 2>/dev/null || true

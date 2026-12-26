@@ -70,6 +70,9 @@ public:
     static std::optional<Sections> parse(const QString &text, const QString &name, bool *commands = nullptr);
     /// What the rules want in this place. Nothing if they leave it alone.
     static std::optional<bool> wanted(const QString &away, const QStringList &homes, const QString &place, bool on);
+    /// Whether the deck already is in one of the networks a tunnel leads to.
+    /// What leads everywhere says nothing about that.
+    static bool covers(const QStringList &networks, const QString &own);
 
 Q_SIGNALS:
     void listChanged();
@@ -104,6 +107,10 @@ private:
         QString name;
         QString path;
         bool wireguard = false;
+        /// What it leads to.
+        QStringList networks;
+        /// A direct way to the same network goes first.
+        bool modest = false;
     };
     struct Active
     {
@@ -114,6 +121,7 @@ private:
         uint state = 0;
         bool usual = false;
     };
+    void activate(const Tunnel &tunnel);
     QDBusConnection m_bus;
     QTimer m_soon;
     QList<Tunnel> m_known;
@@ -131,5 +139,7 @@ private:
     /// The place the rules were applied to last. By hand it can be different
     /// until the next one.
     QString m_followed;
+    /// How often it has waited for an address in this place.
+    int m_patience = 0;
     QThreadPool m_worker;
 };

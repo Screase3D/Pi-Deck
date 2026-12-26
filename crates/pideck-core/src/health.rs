@@ -317,6 +317,20 @@ fn system(s: &Situation, found: &mut Vec<Finding>) {
             .remedy(Some(Request::Repair)),
         );
     }
+    for conflict in &s.facts.conflicts {
+        found.push(finding(
+            "address-conflict",
+            Severity::Problem,
+            json!({"name": conflict.address, "other": conflict.other}),
+            format!(
+                "Another device ({}) has used the address {} as well, and the direct way into the \
+                 own network is gone since then. The internet still works, but SSH, remote access \
+                 and the exchange with a phone time out. Connecting the network again brings it \
+                 back, and Pi-Deck then keeps the address.",
+                conflict.other, conflict.address
+            ),
+        ));
+    }
     let memory = s.snapshot.memory;
     if memory.total_mb > 0 && memory.used_mb * 10 > memory.total_mb * 9 {
         found.push(finding(
@@ -466,6 +480,28 @@ mod tests {
         assert_eq!(found[0].remedy, Some(Request::Repair));
         assert_eq!(found[1].kind, "time-unsynced");
         assert!(found[1].remedy.is_some());
+    }
+
+    #[test]
+    fn tells_who_else_has_the_address() {
+        let facts = SystemFacts {
+            conflicts: vec![crate::services::Conflict {
+                address: "192.0.2.175".into(),
+                other: "02:00:00:2F:8B:8E".into(),
+            }],
+            ..SystemFacts::default()
+        };
+        let found = check(&Situation {
+            snapshot: &calm(),
+            config: &Config::default(),
+            boot: BootConfig::default(),
+            alerts: &[],
+            facts: &facts,
+        });
+        let one = found.iter().find(|f| f.kind == "address-conflict").unwrap();
+        assert_eq!(one.id, "address-conflict:192.0.2.175");
+        assert_eq!(one.severity, Severity::Problem);
+        assert!(one.text.contains("02:00:00:2F:8B:8E"));
     }
 
     #[test]

@@ -77,6 +77,8 @@ private:
     void set(const QString &path, const QString &interface, const QString &property, const QVariant &value,
              Answer answer = {}, Answer refusal = {});
     void show(const ManagedObjects &objects);
+    void turn(bool on);
+    void powerUp(int tries);
     /// Tells what has changed since the last look.
     void compare();
     void reach(const QString &path, bool again);
