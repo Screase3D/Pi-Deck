@@ -8,7 +8,7 @@ Recommends: raspi-utils, libxcb-cursor0, wireplumber, pipewire-bin, libspa-0.2-b
 Suggests: pi-bluetooth, raspi-config, pipewire-libcamera, v4l-utils, locales, keyboard-configuration, console-setup, wireless-regdb, gvfs, gvfs-backends, gvfs-fuse, exfatprogs, ntfs-3g, dosfstools, avahi-daemon, libnss-mdns, wireguard-tools, zip, unzip, 7zip, sddm, pipewire-audio, xdg-desktop-portal-gtk, xdg-user-dirs, xdg-utils, plymouth, mesa-vulkan-drivers, adwaita-icon-theme, fonts-inter, fonts-jetbrains-mono, fonts-dejavu-core, fonts-noto-color-emoji
 Section: utils
 Priority: optional
-Homepage: https://github.com/Screase3D/Pi-Deck
+Homepage: https://github.com/Screase3D/Pi-Deck-Companion
 Description: Interface, tuning and system care for a Raspberry Pi 5 handheld
  Starts programs, controls the fan and the performance, shows the power draw
  and keeps a journal that can take back every change. Made for a cyberdeck

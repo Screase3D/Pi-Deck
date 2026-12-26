@@ -13,8 +13,10 @@ use sha2::{Digest, Sha256};
 use crate::{Error, Result};
 
 /// The only place updates come from. Deliberately not configurable, because
-/// the package is installed as root.
-pub const REPOSITORY: &str = "Screase3D/Pi-Deck";
+/// the package is installed as root. The second one is its name until 1.9,
+/// GitHub answers for both. Nobody else can take it as long as the account
+/// belongs to the same person.
+pub const REPOSITORIES: [&str; 2] = ["Screase3D/Pi-Deck-Companion", "Screase3D/Pi-Deck"];
 pub const PACKAGE: &str = "pideck";
 pub const CHECKSUM_FILE: &str = "SHA256SUMS";
 /// Larger packages are refused.

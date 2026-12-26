@@ -3,10 +3,10 @@ resolver = "3"
 members = ["crates/pideck-core", "crates/pideckd", "crates/pideckctl", "crates/pideck-session"]
 
 [workspace.package]
-version = "1.9.0"
+version = "1.9.1"
 edition = "2024"
 rust-version = "1.85"
-repository = "https://github.com/Screase3D/Pi-Deck"
+repository = "https://github.com/Screase3D/Pi-Deck-Companion"
 publish = false
 
 [workspace.dependencies]

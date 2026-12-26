@@ -3,7 +3,7 @@
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>Pi-Deck</vendor>
-  <vendor_url>https://github.com/Screase3D/Pi-Deck</vendor_url>
+  <vendor_url>https://github.com/Screase3D/Pi-Deck-Companion</vendor_url>
 
   <action id="io.github.screase3d.pideck.tune">
     <description>Change profile, fan and other settings of Pi-Deck</description>

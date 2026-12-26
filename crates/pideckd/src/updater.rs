@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use pideck_core::setting::Source;
 use pideck_core::update::{
-    self, Candidate, Channel, MAX_PACKAGE_BYTES, REPOSITORY, Release, find_checksum, is_newer,
+    self, Candidate, Channel, MAX_PACKAGE_BYTES, REPOSITORIES, Release, find_checksum, is_newer,
     sha256_of,
 };
 use pideck_core::{OBJECT_PATH, VERSION, now_ms};
@@ -216,8 +216,16 @@ impl Updater {
             return Ok(simulated_releases());
         }
         blocking(|| {
-            let url = format!("https://api.github.com/repos/{REPOSITORY}/releases?per_page=30");
-            let text = Remote::new().text(&url, "application/vnd.github+json")?;
+            let remote = Remote::new();
+            let ask = |name: &str| {
+                let url = format!("https://api.github.com/repos/{name}/releases?per_page=30");
+                remote.text(&url, "application/vnd.github+json")
+            };
+            let [name, before] = REPOSITORIES;
+            let text = match ask(name) {
+                Err(fault) if fault.kind == FaultKind::NoAccess => ask(before)?,
+                other => other?,
+            };
             serde_json::from_str(&text)
                 .map_err(|e| Fault::new(FaultKind::Failed, format!("unexpected answer: {e}")))
         })
@@ -407,6 +415,16 @@ fn architecture() -> &'static str {
 
 // ---------------------------------------------------------------- download
 
+/// Nothing else is ever asked for, whatever an answer says.
+fn is_ours(url: &str) -> bool {
+    REPOSITORIES.iter().any(|name| {
+        url.strip_prefix("https://api.github.com/repos/")
+            .and_then(|rest| rest.strip_prefix(name))
+            .and_then(|rest| rest.strip_prefix("/releases"))
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '?']))
+    })
+}
+
 struct Remote {
     agent: ureq::Agent,
     token: Option<String>,
@@ -429,8 +447,7 @@ impl Remote {
     }
 
     fn get(&self, url: &str, accept: &str) -> Result<ureq::Response, Fault> {
-        let expected = format!("https://api.github.com/repos/{REPOSITORY}/releases");
-        if !url.starts_with(&expected) {
+        if !is_ours(url) {
             return Err(Fault::new(
                 FaultKind::BadPackage,
                 format!("unexpected address: {url}"),
@@ -447,7 +464,10 @@ impl Remote {
         request.call().map_err(|e| match e {
             ureq::Error::Status(401 | 403 | 404, _) => Fault::new(
                 FaultKind::NoAccess,
-                format!("GitHub refuses access to {REPOSITORY}, see {TOKEN_FILE}"),
+                format!(
+                    "GitHub refuses access to {}, see {TOKEN_FILE}",
+                    REPOSITORIES[0]
+                ),
             ),
             ureq::Error::Status(code, _) => {
                 Fault::new(FaultKind::Failed, format!("GitHub answered with {code}"))
@@ -627,6 +647,19 @@ mod tests {
         let list = simulated_releases();
         let offered = update::newest(&list, Channel::Stable, architecture()).unwrap();
         assert!(is_newer(&offered.version, VERSION));
+    }
+
+    #[test]
+    fn knows_both_names_of_the_repository() {
+        for name in ["Pi-Deck", "Pi-Deck-Companion"] {
+            let base = format!("https://api.github.com/repos/Screase3D/{name}/releases");
+            assert!(is_ours(&format!("{base}?per_page=30")));
+            assert!(is_ours(&format!("{base}/assets/1")));
+            assert!(!is_ours(&format!("{base}x/assets/1")));
+        }
+        assert!(!is_ours(
+            "https://api.github.com/repos/Screase3D/Pi-Deck-Other/releases"
+        ));
     }
 
     #[test]
