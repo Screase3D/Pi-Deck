@@ -1371,7 +1371,7 @@ Window {
             case "menu":
                 if (quickMenu.shown)
                     quickMenu.close();
-                else if (window.active)
+                else if (window.active && !Desk.leaving)
                     quickMenu.open();
                 else
                     Desk.openMenu();

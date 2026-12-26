@@ -6,6 +6,7 @@
 #include <QDBusConnection>
 #include <QDateTime>
 #include <QDir>
+#include <QGuiApplication>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QJsonArray>
@@ -265,15 +266,19 @@ void Desk::take(const QJsonObject &news)
     }
 }
 
+/// The helper and the window say it, and whoever has not heard about a change
+/// yet is wrong. After choosing a program it takes a moment.
+bool Desk::isInFront() const
+{
+    return m_front && QGuiApplication::focusWindow() && !m_leaving.isActive();
+}
+
 /// Something that belongs to the interface has to be seen.
 void Desk::comeUp()
 {
-    if (!m_front) {
-        m_interrupted = m_windows.isEmpty() ? 0 : m_windows.first().toMap().value(u"id"_s).toInt();
-        send(u"home"_s);
-    } else {
-        m_interrupted = 0;
-    }
+    m_interrupted = isInFront() || m_windows.isEmpty() ? 0 : m_windows.first().toMap().value(u"id"_s).toInt();
+    // Changes nothing if it is there already, and neither may know better yet.
+    send(u"home"_s);
 }
 
 void Desk::goBack()
@@ -488,9 +493,7 @@ void Desk::setMapping(const QVariantMap &mapping)
 
 void Desk::openMenu()
 {
-    if (!m_front) {
-        send(u"home"_s);
-    }
+    send(u"home"_s);
     Q_EMIT handleTouched();
 }
 
@@ -695,7 +698,7 @@ void Desk::refuse()
 
 void Desk::Home()
 {
-    if (m_front) {
+    if (isInFront()) {
         Q_EMIT homePressed();
     } else {
         send(u"home"_s);

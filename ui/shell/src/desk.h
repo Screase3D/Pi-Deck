@@ -257,6 +257,7 @@ private:
     void read();
     void take(const QJsonObject &news);
     void comeUp();
+    bool isInFront() const;
     void sendAll();
     void takeNotice(QVariantMap notice);
     void takeWindows(const QJsonArray &windows);
