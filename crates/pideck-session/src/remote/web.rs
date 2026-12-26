@@ -413,12 +413,12 @@ async fn upgrade(house: &Arc<House>, mut stream: Stream, request: &Request) -> R
         }
         Err(Some(_)) => (CloseCode::Normal, String::new()),
     };
-    let _ = socket
-        .close(Some(CloseFrame {
-            code,
-            reason: reason.into(),
-        }))
-        .await;
+    // Whoever has lost the network does not take it any more.
+    let farewell = socket.close(Some(CloseFrame {
+        code,
+        reason: reason.into(),
+    }));
+    let _ = tokio::time::timeout(Duration::from_secs(3), farewell).await;
     Ok(())
 }
 

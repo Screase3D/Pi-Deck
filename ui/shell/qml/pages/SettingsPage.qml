@@ -1030,6 +1030,7 @@ Item {
                 width: parent.width - 40
                 Heading { text: "Pi-Deck " + Session.version; font.pixelSize: 24; height: 44 }
                 ValueRow { width: parent.width; label: qsTr("System service"); value: Daemon.update.installed ?? Fmt.none }
+                ValueRow { objectName: "ownAddress"; width: parent.width; label: qsTr("Address"); value: Network.address === "" ? qsTr("in no network") : Network.name === "" ? Network.address : Network.address + " · " + Network.name }
                 ValueRow { width: parent.width; label: qsTr("Board"); value: (Daemon.machine.model ?? "").replace(/ Rev.*/, "") || Fmt.none }
                 ValueRow { width: parent.width; label: qsTr("Kernel"); value: Daemon.machine.kernel ?? Fmt.none }
                 ValueRow { width: parent.width; label: qsTr("Memory"); value: Fmt.gigabytes(Daemon.snapshot.memory?.total_mb) }

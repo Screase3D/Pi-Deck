@@ -2,6 +2,19 @@
 
 Der Abschnitt der jeweiligen Version erscheint als Text im GitHub-Release und im Update-Werkzeug.
 
+## 1.8.1
+
+**Behoben**
+
+- Fernzugriff: Reagierte das Programm, das den Bildschirm überträgt, nicht mehr, kam niemand mehr herein. Jetzt fragt Pi-Deck es ständig nach einem Lebenszeichen, startet es bei Bedarf neu, und der Browser verbindet sich von selbst wieder
+- Die Seite im Browser neu zu laden, beginnt die Übertragung ganz von vorn
+- Ein Computer, der ohne Abschied aus dem Netz verschwindet, zum Beispiel weil er schläft, hält keinen Platz mehr besetzt
+- Fernzugriff sagt jetzt, wenn ein VPN-Tunnel auf dem Deck die Antworten ins eigene Netz umlenkt
+
+**Neu**
+
+- Einstellungen, Über: die aktuelle IP-Adresse und das WLAN. „IP“ in der Suche führt auch dorthin
+
 ## 1.8.0
 
 Dateien, die man sieht.

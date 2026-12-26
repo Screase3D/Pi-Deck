@@ -203,7 +203,7 @@ Item {
                 anchors { right: parent.right; rightMargin: 15; verticalCenter: parent.verticalCenter }
                 spacing: 6
                 DeckButton {
-                    visible: page.test.running && !page.searching
+                    visible: !!page.test.running && !page.searching
                     text: qsTr("Stop")
                     onClicked: Daemon.cancelBoot()
                 }

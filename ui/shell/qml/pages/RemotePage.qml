@@ -26,7 +26,7 @@ Item {
         }
     }
     // Another Wi-Fi brings another address.
-    Timer { interval: 5000; repeat: true; running: page.shown && Remote.on; onTriggered: Remote.look() }
+    Timer { interval: 5000; repeat: true; running: page.shown && Remote.on; onTriggered: { Remote.look(); Exchange.look(); } }
 
     readonly property var gate: (Daemon.tweaks.tweaks ?? []).find(t => t.id === "phone-door") ?? ({ on: false, possible: false })
     readonly property var hurdle: !possible ? { icon: "info", title: qsTr("Only without a desktop"), text: qsTr("This needs Pi-Deck as the interface of the deck. You choose it under Settings, Device."), action: "" }
@@ -35,13 +35,21 @@ Item {
         : gate.possible && !gate.on ? { icon: "lock", title: qsTr("The firewall lets nobody in"), text: qsTr("It is opened for the ports 8475 and 8476 only, the history takes it back."), action: qsTr("Let in") }
         : Remote.fault === "port" ? { icon: "info", title: qsTr("Another program uses port 8476"), text: qsTr("It tries again by itself."), action: "" }
         : Remote.fault !== "" ? { icon: "info", title: qsTr("It could not be started"), text: Remote.fault, action: "" }
+        : Exchange.detour !== "" ? { icon: "globe", title: qsTr("The tunnel “%1” carries off the answers").arg(tunnels[0]?.name ?? Exchange.detour), text: qsTr("It claims your own network for itself, so nobody in it gets an answer."), action: tunnels.length > 0 ? qsTr("Disconnect") : "" }
         : Remote.ready && Remote.address === "" ? { icon: "wifi", title: qsTr("The deck is in no network"), text: qsTr("Connect it with the Wi-Fi first."), action: "" }
         : null
     function clear(): void {
         if (!Remote.capable)
             Daemon.carryOut({ do: "add-parts" });
-        else
+        else if (gate.possible && !gate.on)
             Daemon.change("tweak", { id: "phone-door", on: true });
+        else
+            tunnels.forEach(t => Tunnels.set(t.id, false));
+    }
+    readonly property var tunnels: Tunnels.list.filter(t => t.on)
+    Connections {
+        target: Tunnels
+        function onListChanged(): void { Exchange.look(); }
     }
     Connections {
         target: Daemon
